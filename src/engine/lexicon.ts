@@ -1,0 +1,41 @@
+import { canonical } from './canonical';
+import { LEXICON_SOURCE } from './lexiconData';
+import { ZWNJ } from './orthography';
+
+export interface LexEntry {
+  fa: string;
+  alts: string[];
+}
+
+export type Lexicon = Map<string, LexEntry>;
+
+/** Parst das Zeilenformat "a,b = fa | alt" in eine Map kanonischer Schlüssel. */
+export function parseLexicon(source: string): Lexicon {
+  const lex: Lexicon = new Map();
+  for (const rawLine of source.split('\n')) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq < 0) continue;
+    const keys = line.slice(0, eq).split(',').map((k) => canonical(k.trim())).filter(Boolean);
+    const values = line
+      .slice(eq + 1)
+      .split('|')
+      .map((v) => v.trim().replace(/\\u200C/gi, ZWNJ))
+      .filter(Boolean);
+    if (!values.length) continue;
+    const [fa, ...alts] = values;
+    for (const key of keys) {
+      const existing = lex.get(key);
+      if (existing) {
+        // spätere Einträge ergänzen nur Alternativen
+        for (const v of values) if (v !== existing.fa && !existing.alts.includes(v)) existing.alts.push(v);
+      } else {
+        lex.set(key, { fa, alts: [...alts] });
+      }
+    }
+  }
+  return lex;
+}
+
+export const DEFAULT_LEXICON: Lexicon = parseLexicon(LEXICON_SOURCE);

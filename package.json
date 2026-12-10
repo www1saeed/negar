@@ -1,0 +1,41 @@
+{
+  "name": "negar",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Negar (نگار) – offline Pinglish to Persian (Farsi) converter with editable output and learned corrections",
+  "license": "MIT",
+  "keywords": [
+    "pinglish",
+    "persian",
+    "farsi",
+    "finglish",
+    "transliteration",
+    "zwnj",
+    "rtl",
+    "offline"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "app": "npm run build && vite preview --port 4173 --open",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "shortcut": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1"
+  },
+  "dependencies": {
+    "@fontsource/vazirmatn": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

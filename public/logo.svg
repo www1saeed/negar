@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Negar logo">
+  <!-- Negar – نگار. Glyph outline: Vazirmatn ExtraBold (SIL Open Font License 1.1) -->
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16856e"/><stop offset="1" stop-color="#0a3b33"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4efe6"/></linearGradient></defs>
+  <rect width="256" height="256" rx="58" fill="url(#bg)"/>
+  <path fill="url(#gl)" transform="translate(128 134) scale(2.4) translate(-35.1 12.3)" d="M34.81 7.62Q27.93 7.62 23.97 5.27Q20.02 2.93 18.36-0.98Q16.70-4.88 16.70-9.57Q16.70-13.87 17.92-18.80Q19.14-23.73 20.95-28.91L9.08-33.45Q6.69-27.29 5.42-21.07Q4.15-14.84 4.15-9.03Q4.15-0.29 7.42 6.62Q10.69 13.53 17.50 17.55Q24.32 21.58 34.81 21.58Q45.02 21.58 51.98 17.77Q58.94 13.96 62.50 6.91Q66.06-0.15 66.06-9.86Q66.06-16.26 64.94-22.44Q63.82-28.61 61.04-35.94L48-31.05Q50.10-25.93 51.78-20.36Q53.47-14.79 53.47-9.52Q53.47-4.59 51.76-0.73Q50.05 3.13 45.97 5.37Q41.89 7.62 34.81 7.62"/>
+  <path fill="#ffc861" transform="translate(128 134) scale(2.4) translate(-35.1 12.3)" d="M42.97-37.30L34.18-46.09L25.44-37.30L34.18-28.56"/>
+</svg>

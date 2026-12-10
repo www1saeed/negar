@@ -1,0 +1,18 @@
+{
+  "name": "Negar · نگار – Pinglish → فارسی",
+  "short_name": "Negar",
+  "description": "Offline Pinglish to Persian (Farsi) converter that learns your corrections.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a3b33",
+  "theme_color": "#16856e",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
