@@ -41,6 +41,16 @@ export interface Dict {
   help: string;
   install: string;
   installTitle: string;
+  /** Offline-/Update-Status der Web-Version. */
+  pwa: {
+    ready: string;
+    readyTitle: string;
+    offline: string;
+    offlineTitle: string;
+    offlineNotReady: string;
+    update: string;
+    updateTitle: string;
+  };
   developedBy: string;
   inputTitle: string;
   clear: string;
@@ -135,6 +145,15 @@ const en: Dict = {
   help: 'Guide',
   install: "Install app",
   installTitle: "Install Negar as an app – it then also works offline",
+  pwa: {
+    ready: "Ready offline",
+    readyTitle: "All files are stored on this device – Negar also works without internet.",
+    offline: "Offline",
+    offlineTitle: "No internet connection – Negar keeps working, everything runs on this device.",
+    offlineNotReady: "No internet connection. Open Negar once while online so it can be stored for offline use.",
+    update: "Update",
+    updateTitle: "A new version of Negar is ready – click to reload",
+  },
   developedBy: 'Developed by',
   inputTitle: 'Pinglish',
   clear: 'Clear',
@@ -270,7 +289,7 @@ const en: Dict = {
         "Chrome or Edge (Windows, macOS, Linux): click “Install app” in Negar’s toolbar or the install icon in the address bar. Negar then starts like a normal program from the Start menu, desktop or Dock, in its own window and offline.",
         "Android (Chrome): menu ⋮ → “Install app” or “Add to home screen”.",
         "iPhone / iPad (Safari): Share → “Add to Home Screen”. Mac (Safari): File → “Add to Dock”.",
-        "Updates are installed automatically the next time you open Negar while online.",
+        "Updates download in the background. When a new version is ready, “Update” appears in the toolbar; otherwise it is used the next time you open Negar. “Ready offline” means all files are stored on this device.",
         "Developers: `npm run build` creates one file, dist/index.html, that runs offline by double-click; `npm run shortcut` adds a Windows desktop shortcut. This file version keeps its own corrections – use export/import to move them.",
       ],
     },
@@ -288,6 +307,15 @@ const de: Dict = {
   help: 'Anleitung',
   install: "App installieren",
   installTitle: "Negar als App installieren – funktioniert dann auch offline",
+  pwa: {
+    ready: "Offline bereit",
+    readyTitle: "Alle Dateien sind auf diesem Gerät gespeichert – Negar funktioniert auch ohne Internet.",
+    offline: "Offline",
+    offlineTitle: "Keine Internetverbindung – Negar arbeitet weiter, alles läuft auf diesem Gerät.",
+    offlineNotReady: "Keine Internetverbindung. Öffne Negar einmal online, damit es für die Offline-Nutzung gespeichert wird.",
+    update: "Aktualisieren",
+    updateTitle: "Eine neue Version von Negar ist bereit – klicken zum Neuladen",
+  },
   developedBy: 'Entwickelt von',
   inputTitle: 'Pinglish',
   clear: 'Leeren',
@@ -423,7 +451,7 @@ const de: Dict = {
         "Chrome oder Edge (Windows, macOS, Linux): In Negars Werkzeugleiste auf „App installieren“ klicken oder auf das Installations-Symbol in der Adressleiste. Negar startet dann wie ein normales Programm aus Startmenü, Desktop oder Dock – im eigenen Fenster und offline.",
         "Android (Chrome): Menü ⋮ → „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
         "iPhone / iPad (Safari): Teilen → „Zum Home-Bildschirm“. Mac (Safari): Ablage → „Zum Dock hinzufügen“.",
-        "Updates werden automatisch geladen, sobald du Negar mit Internet öffnest.",
+        "Updates werden im Hintergrund geladen. Ist eine neue Version bereit, erscheint „Aktualisieren“ in der Werkzeugleiste; sonst wird sie beim nächsten Öffnen verwendet. „Offline bereit“ heißt: alle Dateien sind auf diesem Gerät gespeichert.",
         "Für Entwickler: `npm run build` erzeugt eine einzelne Datei, dist/index.html, die per Doppelklick offline läuft; `npm run shortcut` legt unter Windows eine Desktop-Verknüpfung an. Diese Datei-Version hat eigene Korrekturen – zum Übertragen Export/Import nutzen.",
       ],
     },
@@ -441,6 +469,15 @@ const fa: Dict = {
   help: 'راهنما',
   install: "نصب برنامه",
   installTitle: "نگار را به‌صورت برنامه نصب کنید تا بدون اینترنت هم کار کند",
+  pwa: {
+    ready: "آمادهٔ کار آفلاین",
+    readyTitle: "همهٔ فایل‌ها روی این دستگاه ذخیره شده‌اند – نگار بدون اینترنت هم کار می‌کند.",
+    offline: "آفلاین",
+    offlineTitle: "اینترنت وصل نیست – نگار به کارش ادامه می‌دهد؛ همه‌چیز روی همین دستگاه اجرا می‌شود.",
+    offlineNotReady: "اینترنت وصل نیست. نگار را یک بار با اینترنت باز کنید تا برای کار آفلاین ذخیره شود.",
+    update: "به‌روزرسانی",
+    updateTitle: "نسخهٔ تازهٔ نگار آماده است – برای بارگذاری دوباره کلیک کنید",
+  },
   developedBy: 'توسعه‌دهنده:',
   inputTitle: 'پینگلیش',
   clear: 'پاک کردن',
@@ -576,7 +613,7 @@ const fa: Dict = {
         "کروم یا اج (ویندوز، مک، لینوکس): در نوار ابزار نگار روی «نصب برنامه» یا روی نماد نصب در نوار نشانی کلیک کنید. نگار سپس مانند یک برنامهٔ معمولی از منوی Start، دسکتاپ یا Dock، در پنجرهٔ جداگانه و بدون اینترنت باز می‌شود.",
         "اندروید (کروم): منوی ⋮ ← «نصب برنامه» یا «افزودن به صفحهٔ اصلی».",
         "آیفون / آیپد (سافاری): اشتراک‌گذاری ← «Add to Home Screen». مک (سافاری): File ← «Add to Dock».",
-        "به‌روزرسانی‌ها هر بار که نگار را با اینترنت باز کنید، خودکار دریافت می‌شوند.",
+        "به‌روزرسانی‌ها در پس‌زمینه دریافت می‌شوند. وقتی نسخهٔ تازه آماده باشد، «به‌روزرسانی» در نوار ابزار ظاهر می‌شود؛ وگرنه دفعهٔ بعد که نگار را باز کنید به کار می‌رود. «آمادهٔ کار آفلاین» یعنی همهٔ فایل‌ها روی این دستگاه ذخیره شده‌اند.",
         "برای برنامه‌نویسان: `npm run build` یک فایل تکی، dist/index.html، می‌سازد که با دوبار کلیک بدون اینترنت اجرا می‌شود؛ `npm run shortcut` در ویندوز میان‌بر دسکتاپ می‌سازد. این نسخهٔ فایلی اصلاحیه‌های جداگانه دارد – برای انتقال از برون‌بری/درون‌ریزی استفاده کنید.",
       ],
     },
@@ -594,6 +631,15 @@ const fr: Dict = {
   help: 'Guide',
   install: "Installer l’app",
   installTitle: "Installer Negar comme application – elle fonctionne alors aussi hors ligne",
+  pwa: {
+    ready: "Prêt hors ligne",
+    readyTitle: "Tous les fichiers sont enregistrés sur cet appareil – Negar fonctionne aussi sans Internet.",
+    offline: "Hors ligne",
+    offlineTitle: "Pas de connexion Internet – Negar continue de fonctionner, tout s’exécute sur cet appareil.",
+    offlineNotReady: "Pas de connexion Internet. Ouvrez Negar une fois en ligne pour l’enregistrer en vue d’un usage hors ligne.",
+    update: "Mettre à jour",
+    updateTitle: "Une nouvelle version de Negar est prête – cliquez pour recharger",
+  },
   developedBy: 'Développé par',
   inputTitle: 'Pinglish',
   clear: 'Effacer',
@@ -729,7 +775,7 @@ const fr: Dict = {
         "Chrome ou Edge (Windows, macOS, Linux) : cliquez sur « Installer l’app » dans la barre d’outils de Negar ou sur l’icône d’installation dans la barre d’adresse. Negar se lance alors comme un programme normal depuis le menu Démarrer, le bureau ou le Dock, dans sa propre fenêtre et hors ligne.",
         "Android (Chrome) : menu ⋮ → « Installer l’application » ou « Ajouter à l’écran d’accueil ».",
         "iPhone / iPad (Safari) : Partager → « Sur l’écran d’accueil ». Mac (Safari) : Fichier → « Ajouter au Dock ».",
-        "Les mises à jour se font automatiquement la prochaine fois que vous ouvrez Negar avec Internet.",
+        "Les mises à jour se téléchargent en arrière-plan. Quand une nouvelle version est prête, « Mettre à jour » apparaît dans la barre d’outils ; sinon elle est utilisée à la prochaine ouverture. « Prêt hors ligne » signifie que tous les fichiers sont enregistrés sur cet appareil.",
         "Développeurs : `npm run build` crée un fichier unique, dist/index.html, qui fonctionne hors ligne par double-clic ; `npm run shortcut` ajoute un raccourci sur le bureau Windows. Cette version fichier garde ses propres corrections – utilisez l’export/import pour les transférer.",
       ],
     },
@@ -747,6 +793,15 @@ const es: Dict = {
   help: 'Guía',
   install: "Instalar app",
   installTitle: "Instala Negar como aplicación: así también funciona sin conexión",
+  pwa: {
+    ready: "Listo sin conexión",
+    readyTitle: "Todos los archivos están guardados en este dispositivo: Negar también funciona sin Internet.",
+    offline: "Sin conexión",
+    offlineTitle: "No hay conexión a Internet: Negar sigue funcionando, todo se ejecuta en este dispositivo.",
+    offlineNotReady: "No hay conexión a Internet. Abre Negar una vez con conexión para guardarlo y usarlo sin conexión.",
+    update: "Actualizar",
+    updateTitle: "Hay una nueva versión de Negar lista: haz clic para recargar",
+  },
   developedBy: 'Desarrollado por',
   inputTitle: 'Pinglish',
   clear: 'Borrar',
@@ -882,7 +937,7 @@ const es: Dict = {
         "Chrome o Edge (Windows, macOS, Linux): pulsa «Instalar app» en la barra de herramientas de Negar o el icono de instalación en la barra de direcciones. Negar se abrirá como un programa normal desde el menú Inicio, el escritorio o el Dock, en su propia ventana y sin conexión.",
         "Android (Chrome): menú ⋮ → «Instalar aplicación» o «Añadir a pantalla de inicio».",
         "iPhone / iPad (Safari): Compartir → «Añadir a pantalla de inicio». Mac (Safari): Archivo → «Añadir al Dock».",
-        "Las actualizaciones se instalan solas la próxima vez que abras Negar con Internet.",
+        "Las actualizaciones se descargan en segundo plano. Cuando hay una nueva versión lista, aparece «Actualizar» en la barra de herramientas; si no, se usa la próxima vez que abras Negar. «Listo sin conexión» significa que todos los archivos están guardados en este dispositivo.",
         "Para desarrolladores: `npm run build` crea un único archivo, dist/index.html, que funciona sin conexión con doble clic; `npm run shortcut` crea un acceso directo en el escritorio de Windows. Esta versión de archivo tiene sus propias correcciones: usa exportar/importar para trasladarlas.",
       ],
     },
@@ -900,6 +955,15 @@ const it: Dict = {
   help: 'Guida',
   install: "Installa app",
   installTitle: "Installa Negar come app: così funziona anche offline",
+  pwa: {
+    ready: "Pronto offline",
+    readyTitle: "Tutti i file sono salvati su questo dispositivo: Negar funziona anche senza Internet.",
+    offline: "Offline",
+    offlineTitle: "Nessuna connessione a Internet: Negar continua a funzionare, tutto gira su questo dispositivo.",
+    offlineNotReady: "Nessuna connessione a Internet. Apri Negar una volta online per salvarlo per l’uso offline.",
+    update: "Aggiorna",
+    updateTitle: "Una nuova versione di Negar è pronta: fai clic per ricaricare",
+  },
   developedBy: 'Sviluppato da',
   inputTitle: 'Pinglish',
   clear: 'Cancella',
@@ -1035,7 +1099,7 @@ const it: Dict = {
         "Chrome o Edge (Windows, macOS, Linux): fai clic su «Installa app» nella barra degli strumenti di Negar o sull’icona di installazione nella barra degli indirizzi. Negar si avvia poi come un normale programma dal menu Start, dal desktop o dal Dock, nella propria finestra e offline.",
         "Android (Chrome): menu ⋮ → «Installa app» o «Aggiungi a schermata Home».",
         "iPhone / iPad (Safari): Condividi → «Aggiungi alla schermata Home». Mac (Safari): File → «Aggiungi al Dock».",
-        "Gli aggiornamenti vengono installati automaticamente la prossima volta che apri Negar con Internet.",
+        "Gli aggiornamenti si scaricano in background. Quando una nuova versione è pronta, nella barra degli strumenti compare «Aggiorna»; altrimenti viene usata alla prossima apertura. «Pronto offline» significa che tutti i file sono salvati su questo dispositivo.",
         "Per sviluppatori: `npm run build` crea un unico file, dist/index.html, che funziona offline con un doppio clic; `npm run shortcut` aggiunge un collegamento sul desktop di Windows. Questa versione a file ha correzioni proprie: usa esporta/importa per trasferirle.",
       ],
     },

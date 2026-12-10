@@ -1,0 +1,259 @@
+/*
+ * Statische Web-Seiten: Landingpages (/fa/, /en/ …), Startseite (/) und 404.
+ * Nutzt die Farbvariablen der App (styles.css), Hell/Dunkel und logische CSS-Eigenschaften
+ * (inline-start/-end) – dadurch gilt dasselbe Layout für RTL (fa) und LTR.
+ */
+
+/* --- Grundgerüst ------------------------------------------------------------------- */
+body.site { height: auto; }
+.site #root { height: auto; }
+html[lang='fa'] body.site { font-family: var(--fa-font); }
+
+.wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: -60px;
+  z-index: 10;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip:focus { top: 12px; }
+
+.site a, .hub a { color: var(--accent); text-underline-offset: 0.18em; }
+.site :focus-visible, .hub :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.site code {
+  font: 0.92em ui-monospace, 'Cascadia Code', Consolas, monospace;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  unicode-bidi: isolate;
+}
+
+/* --- Kopf + Hero -------------------------------------------------------------------- */
+.site-head { padding-block: 10px 6px; }
+.site-head__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ink) !important;
+  text-decoration: none;
+}
+.site-brand img { border-radius: 7px; }
+.site-brand .fa { color: var(--accent); font-family: var(--fa-font); }
+
+.langs ul { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0; padding: 0; list-style: none; }
+.langs a {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--muted);
+}
+.langs a[lang='fa'] { font-family: var(--fa-font); }
+.langs a:hover { color: var(--ink); background: var(--accent-soft); }
+.langs a[aria-current='page'] { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+.hero { padding-block: 14px 10px; }
+.hero h1 { margin: 0; font-size: clamp(22px, 3.2vw, 34px); line-height: 1.25; letter-spacing: -0.01em; }
+.hero__alt { margin: 4px 0 0; color: var(--accent); font-size: clamp(15px, 1.8vw, 19px); font-weight: 600; text-align: match-parent; }
+.hero__alt[lang='fa'] { font-family: var(--fa-font); }
+.hero__lead { max-width: 74ch; margin: 10px 0 12px; font-size: 16px; line-height: 1.6; color: var(--ink); }
+html[lang='fa'] .hero__lead { font-size: 16.5px; line-height: 1.9; }
+.benefits { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none; }
+.benefits li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.benefits li::before { content: '✓'; color: var(--accent); font-weight: 700; }
+.hero__cta { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.cta {
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink) !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.cta:hover { border-color: var(--accent); }
+.cta--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink) !important; }
+
+/* --- Konverter ---------------------------------------------------------------------- */
+.tool { padding-block: 6px 4px; }
+.site #root { min-height: clamp(560px, calc(100svh - 24px), 860px); }
+.app--embedded {
+  height: clamp(560px, calc(100svh - 24px), 860px);
+  max-width: 1440px;
+  margin-inline: auto;
+}
+/* Der Hero trägt Name und <h1> bereits */
+.app--embedded .brand { display: none; }
+.app--embedded .topbar { justify-content: flex-end; }
+
+.boot {
+  margin: 0 auto;
+  width: min(1120px, 100% - 32px);
+  padding: 48px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  text-align: center;
+  color: var(--muted);
+}
+.boot--noscript { margin-top: 12px; border-style: solid; color: var(--ink); background: var(--panel); }
+.boot--root { text-align: start; line-height: 1.7; }
+.boot--root h1 { margin-top: 0; color: var(--ink); font-size: 24px; }
+
+@media (max-width: 760px) {
+  .site #root { min-height: 640px; }
+  .app--embedded { height: auto; min-height: 640px; padding-inline: 10px; }
+  .app--embedded .editor { min-height: 150px; }
+  .hero__lead { font-size: 15px; margin-block: 8px 10px; }
+  .hero__cta { display: none; } /* der Konverter folgt direkt darunter */
+  .benefits { gap: 4px 6px; }
+  .benefits li { padding: 1px 9px 1px 7px; font-size: 12px; }
+}
+
+/* --- Inhaltsblöcke ------------------------------------------------------------------ */
+.toc { margin-block: 18px 0; }
+.toc ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
+.toc a { display: inline-block; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; text-decoration: none; color: var(--ink); background: var(--panel); }
+.toc a:hover { border-color: var(--accent); }
+
+.block { padding-block: 34px 6px; line-height: 1.65; font-size: 15.5px; }
+html[lang='fa'] .block { line-height: 1.95; font-size: 16px; }
+.block > p { max-width: 80ch; }
+.block h2 { margin: 0 0 8px; font-size: clamp(20px, 2.4vw, 26px); line-height: 1.3; }
+.block h3 { margin: 22px 0 8px; font-size: 17px; }
+.block--accent {
+  margin-top: 34px;
+  padding: 28px clamp(16px, 3vw, 34px) 26px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--panel)), var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cards > li { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.cards h3, .cards h4 { margin: 0 0 4px; font-size: 15.5px; color: var(--accent); }
+.cards p { margin: 0; font-size: 14.5px; color: var(--ink); }
+html[lang='fa'] .cards p { font-size: 15px; }
+
+.steps { margin: 0; padding-inline-start: 22px; max-width: 80ch; }
+.steps li { margin: 4px 0; padding-inline-start: 4px; }
+.steps li::marker { color: var(--accent); font-weight: 700; }
+.note { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+.checks { margin: 8px 0 0; padding: 0; list-style: none; max-width: 80ch; }
+.checks li { position: relative; margin: 6px 0; padding-inline-start: 28px; }
+.checks li::before {
+  content: '✓';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.15em;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.examples { width: 100%; max-width: 720px; margin-top: 12px; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.examples th, .examples td { padding: 8px 14px; border-bottom: 1px solid var(--line); text-align: start; }
+.examples th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.examples td.fa { font-family: var(--fa-font); font-size: 19px; text-align: right; }
+.examples td[dir='ltr'] { text-align: left; }
+.examples tr:last-child td { border-bottom: 0; }
+
+.faq { display: grid; gap: 4px; max-width: 86ch; }
+.faq__item { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.faq__item h3 { margin: 0 0 4px; font-size: 16.5px; }
+.faq__item p { margin: 0; }
+
+.site-foot { margin-top: 40px; padding-block: 22px 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+.site-foot p { margin: 10px 0 0; }
+.langs--foot a { font-size: 13px; }
+
+/* --- Startseite (/) ----------------------------------------------------------------- */
+.hub { padding-block: 34px 36px; border-top: 1px solid var(--line); background: var(--bg); }
+.hub h2 { margin: 0; font-size: 22px; }
+.hub [lang='fa'] { font-family: var(--fa-font); }
+.cards--hub h3 { font-size: 17px; }
+.cards--hub h3 a { text-decoration: none; }
+.cards--hub h3 a:hover { text-decoration: underline; }
+.hub__foot { margin: 18px 0 0; color: var(--muted); font-size: 13px; }
+
+/* --- 404 ---------------------------------------------------------------------------- */
+.notfound { text-align: center; padding-top: 12vh; }
+.notfound__langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding: 0; list-style: none; }
+
+/* --- Offline-/Update-Status (Werkzeugleiste der App) -------------------------------- */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+.status__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status--ready { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.status--offline { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.status--update { color: var(--accent); border-color: var(--accent); cursor: pointer; font-weight: 600; }
+
+/* --- Installierte App (Standalone): nur der Konverter, keine Landingpage-Inhalte ---- */
+@media (display-mode: standalone), (display-mode: minimal-ui) {
+  .site-head, .toc, main > .block, .site-foot, .hub, .skip { display: none !important; }
+  .site #root { min-height: 0; }
+  .app--embedded { height: 100svh; max-width: none; }
+  .app--embedded .brand { display: inline-flex; }
+  .app--embedded .topbar { justify-content: space-between; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(body.site) { scroll-behavior: smooth; }
+}

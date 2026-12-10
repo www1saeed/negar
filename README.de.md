@@ -61,7 +61,9 @@ npm run dev          # http://localhost:5173
 ### Als Desktop-App nutzen
 
 `npm run build` erzeugt **eine einzige Datei**, `dist/index.html`, in die Code, Styles und
-Schrift eingebettet sind. Sie öffnet sich per Doppelklick, ein Server ist nicht nötig.
+Schrift eingebettet sind (dazu die Website in `dist-web/`, siehe unten). Sie öffnet sich per
+Doppelklick – ohne Server, ohne Internet, ohne Service Worker. `npm run build:desktop` baut nur
+diese Datei.
 
 Unter Windows legt dieser Befehl eine Desktop-Verknüpfung **Negar** an, die die App als eigenes
 Fenster öffnet:
@@ -79,8 +81,9 @@ npm run shortcut
 - **Android** (Chrome): Menü ⋮ → *App installieren* / *Zum Startbildschirm hinzufügen*.
 - **iPhone / iPad** (Safari): Teilen → *Zum Home-Bildschirm*. **Mac** (Safari): Ablage → *Zum Dock hinzufügen*.
 
-Updates kommen automatisch, sobald du Negar mit Internet öffnest. Korrekturen bleiben im jeweiligen
-Browser; mit *Korrekturen → Export JSON / Import JSON* sicherst oder überträgst du sie.
+Sind alle Dateien gespeichert, zeigt die Werkzeugleiste **Offline bereit**. Neue Versionen werden im
+Hintergrund geladen; **Aktualisieren** übernimmt sie sofort, sonst beim nächsten Öffnen. Korrekturen
+bleiben im jeweiligen Browser; mit *Korrekturen → Export JSON / Import JSON* sicherst oder überträgst du sie.
 
 ## Tastenkürzel
 
@@ -116,15 +119,41 @@ Details stehen im [englischen README](README.md#how-it-works).
 ## Entwicklung
 
 ```bash
-npm test             # Unit-Tests (Vitest)
+npm test             # Unit-Tests (Vitest), inkl. SEO-Seiten
 npm run typecheck
-npm run build        # Einzeldatei-Build in dist/
+npm run build        # Typprüfung + Desktop-Datei (dist/index.html) + Website (dist-web/)
+npm run build:desktop
+npm run build:web
+npm run preview      # dist-web/ auf http://localhost:4173 (mit Service Worker)
+npm run og-image     # public/og-image.png (Social-Media-Vorschau) neu erzeugen
 ```
 
 - **Lexikon erweitern:** Zeilen wie `ketab, ketaab = کتاب | alternative` in
   [`src/engine/lexiconData.ts`](src/engine/lexiconData.ts) ergänzen.
 - **Neue Sprache:** Eintrag in `LANGS` und ein Wörterbuch in [`src/ui/i18n.ts`](src/ui/i18n.ts)
   hinzufügen. TypeScript prüft, ob alle Texte übersetzt sind.
+
+## Website, SEO & Offline-Architektur
+
+Die Website wird beim Build als **statisches, indexierbares HTML** erzeugt – ohne
+Framework-Wechsel, über ein kleines Vite-Plugin ([`tools/site-plugin.ts`](tools/site-plugin.ts)):
+
+- `/` – sprachneutrale Startseite (x-default): App im Vollbild + Links zu allen Sprachen
+- `/fa/`, `/en/`, `/de/`, `/fr/`, `/es/`, `/it/` – Landingpage je Sprache: Hero, eingebetteter
+  Konverter, Beispiele, Funktionen, Offline- und Installationsanleitung, Datenschutz, FAQ;
+  auch ohne JavaScript lesbar. Keine automatische Weiterleitung.
+- `sitemap.xml`, `robots.txt`, `404.html`, `sw.js`, `manifest.webmanifest`
+
+Jede Seite hat eigenen Titel, Description, Canonical-URL, `hreflang` für alle Sprachen,
+Open-Graph-/Twitter-Metadaten und strukturierte Daten (`WebApplication`, `FAQPage`, `WebSite`,
+`Person`). Texte: `src/site/content/<sprache>.ts`. Der Service Worker
+(`src/pwa/sw.template.js`) lädt alle Dateien versioniert vorab, Updates erfolgen kontrolliert
+über **Aktualisieren**. Die Desktop-Datei nutzt nichts davon.
+
+Der Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) testet, baut beide
+Betriebsarten und veröffentlicht `dist-web/`. Details zu Caching, Browser-Unterstützung,
+Search Console, optionalem datenschutzfreundlichem Analytics und Testverfahren:
+**[docs/WEBSITE.md](docs/WEBSITE.md)** (Englisch).
 
 ## Grenzen
 
@@ -133,6 +162,10 @@ gemeint ist, lässt sich aus der lateinischen Schreibweise oft nicht ablesen. Un
 laufen über Buchstabenregeln und brauchen eventuell eine Korrektur, die Negar sich dann merkt.
 Fehlt ein Wort unter den Alternativen, tippst du die genaue Schreibweise auf der persischen
 Tastatur (`Alt+T`) ein.
+
+Für die Offline-Nutzung ist ein erster Online-Besuch nötig. Korrekturen werden je Browser
+(bzw. installierter App oder Desktop-Datei) gespeichert; Safari kann Daten von Websites löschen,
+die 7 Tage nicht genutzt wurden – außer Negar liegt auf dem Home-Bildschirm.
 
 ## Entwickler
 

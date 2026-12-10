@@ -1,0 +1,437 @@
+/**
+ * Statische, suchmaschinenfreundliche Seiten für die Web-Version.
+ *
+ * Läuft nur beim Build (vite.config.ts → tools/site-plugin.ts) bzw. im Dev-Server und in
+ * den Tests – nicht im Browser. Erzeugt vollständiges HTML (Inhalte, Metadaten, hreflang,
+ * strukturierte Daten), das auch ohne JavaScript les- und indexierbar ist. Die React-App
+ * wird in <div id="root"> eingehängt und übernimmt nur die interaktive Umwandlung.
+ */
+import { pinglishToPersian } from '../engine';
+import { APP_NAME, APP_NAME_FA, AUTHOR, LANGS, REPO_URL, type Lang } from '../ui/i18n';
+import { CONTENT, EXAMPLES, langPath, OG_IMAGE, SITE_LANGS, SITE_URL } from './config';
+import type { SiteContent } from './types';
+
+export interface PageAssets {
+  /** Script-/Style-Tags der gebauten App (bzw. im Dev-Server: /src/main.tsx). */
+  head: string;
+  /** Zusätzliche, optionale Tags (Search-Console-Verifizierung, Analytics …). */
+  extraHead?: string;
+  /** Pfad der persischen Schrift (Vazirmatn arabic 400, woff2) für <link rel=preload>. */
+  fontPreload?: string;
+}
+
+export interface Page {
+  /** Ausgabepfad relativ zum Web-Root, z. B. "de/index.html". */
+  file: string;
+  html: string;
+}
+
+// --- Helfer ------------------------------------------------------------------------
+
+export const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Leichtes Inline-Markup: `code` → <code>, **fett** → <strong>; alles andere escaped. */
+export function inline(s: string): string {
+  return esc(s)
+    .replace(/`([^`]+)`/g, '<code dir="ltr">$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
+/** Reiner Text (für Meta-Tags und JSON-LD). */
+export const plain = (s: string) => s.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
+
+const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
+const labelOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.label;
+const abs = (path: string) => SITE_URL + path;
+
+/** JSON für <script type="application/ld+json"> – "<" maskiert, damit nichts das Tag schließt. */
+const jsonLd = (data: unknown) =>
+  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+
+/** Beispieltabelle mit der echten Engine. */
+export function exampleRows(): { src: string; fa: string }[] {
+  return EXAMPLES.map((src) => ({ src, fa: pinglishToPersian(src) }));
+}
+
+// --- <head> --------------------------------------------------------------------------
+
+function alternates(): string {
+  return [
+    ...SITE_LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${abs(langPath(l))}">`),
+    `<link rel="alternate" hreflang="x-default" href="${abs('/')}">`,
+  ].join('\n    ');
+}
+
+interface HeadOpts {
+  title: string;
+  description: string;
+  canonical: string;
+  ogLocale: string;
+  ogLocaleAlt: string[];
+  ogImageAlt: string;
+  ld: unknown;
+  assets: PageAssets;
+  preloadFont: boolean;
+}
+
+function head(o: HeadOpts): string {
+  const img = abs(OG_IMAGE.path);
+  return `<meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${esc(o.title)}</title>
+    <meta name="description" content="${esc(o.description)}">
+    <link rel="canonical" href="${o.canonical}">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    ${alternates()}
+    <meta name="theme-color" content="#16856e">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="${APP_NAME}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="author" content="${esc(AUTHOR.name)}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="${APP_NAME} · ${APP_NAME_FA}">
+    <meta property="og:title" content="${esc(o.title)}">
+    <meta property="og:description" content="${esc(o.description)}">
+    <meta property="og:url" content="${o.canonical}">
+    <meta property="og:locale" content="${o.ogLocale}">
+    ${o.ogLocaleAlt.map((l) => `<meta property="og:locale:alternate" content="${l}">`).join('\n    ')}
+    <meta property="og:image" content="${img}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="${OG_IMAGE.width}">
+    <meta property="og:image:height" content="${OG_IMAGE.height}">
+    <meta property="og:image:alt" content="${esc(o.ogImageAlt)}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="${esc(o.title)}">
+    <meta name="twitter:description" content="${esc(o.description)}">
+    <meta name="twitter:image" content="${img}">
+    <meta name="twitter:image:alt" content="${esc(o.ogImageAlt)}">
+    ${o.preloadFont && o.assets.fontPreload ? `<link rel="preload" href="${o.assets.fontPreload}" as="font" type="font/woff2" crossorigin>` : ''}
+    ${o.assets.head}
+    ${o.assets.extraHead ?? ''}
+    ${jsonLd(o.ld)}`;
+}
+
+// --- Strukturierte Daten ---------------------------------------------------------------
+
+const PERSON = { '@type': 'Person', '@id': abs('/#author'), name: AUTHOR.name, url: AUTHOR.url };
+const WEBSITE = {
+  '@type': 'WebSite',
+  '@id': abs('/#website'),
+  url: abs('/'),
+  name: APP_NAME,
+  alternateName: APP_NAME_FA,
+  inLanguage: SITE_LANGS,
+  publisher: { '@id': PERSON['@id'] },
+};
+
+function appLd(url: string, c: SiteContent) {
+  return {
+    '@type': 'WebApplication',
+    '@id': `${url}#app`,
+    name: APP_NAME,
+    alternateName: APP_NAME_FA,
+    url,
+    description: c.description,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Windows, macOS, Linux, Android, iOS, iPadOS',
+    browserRequirements: 'Requires JavaScript. Works offline after the first visit.',
+    inLanguage: SITE_LANGS,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    featureList: c.features.items.map((f) => f.title),
+    image: abs(OG_IMAGE.path),
+    screenshot: abs('/screenshot.png'),
+    license: 'https://opensource.org/licenses/MIT',
+    sameAs: [REPO_URL],
+    author: { '@id': PERSON['@id'] },
+  };
+}
+
+function langLd(lang: Lang, c: SiteContent) {
+  const url = abs(langPath(lang));
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      WEBSITE,
+      PERSON,
+      {
+        '@type': 'WebPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: c.title,
+        description: c.description,
+        inLanguage: lang,
+        isPartOf: { '@id': WEBSITE['@id'] },
+        about: { '@id': `${url}#app` },
+        primaryImageOfPage: abs(OG_IMAGE.path),
+      },
+      appLd(url, c),
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        inLanguage: lang,
+        mainEntity: c.faq.items.map((f) => ({
+          '@type': 'Question',
+          name: plain(f.q),
+          acceptedAnswer: { '@type': 'Answer', text: plain(f.a) },
+        })),
+      },
+    ],
+  };
+}
+
+// --- Bausteine ------------------------------------------------------------------------
+
+function langNav(current: Lang | null, label: string, cls: string): string {
+  const links = SITE_LANGS.map((l) => {
+    const cur = l === current ? ' aria-current="page"' : '';
+    return `<li><a href="${langPath(l)}" hreflang="${l}" lang="${l}"${cur}>${esc(labelOf(l))}</a></li>`;
+  }).join('');
+  return `<nav class="${cls}" aria-label="${esc(label)}"><ul>${links}</ul></nav>`;
+}
+
+function brand(href: string): string {
+  return `<a class="site-brand" href="${href}"><img src="/logo.svg" width="28" height="28" alt=""><span>${APP_NAME}</span><span class="fa" lang="fa">${APP_NAME_FA}</span></a>`;
+}
+
+function examplesTable(c: SiteContent): string {
+  const rows = exampleRows()
+    .map((r) => `<tr><td dir="ltr" lang="fa-Latn"><code>${esc(r.src)}</code></td><td dir="rtl" lang="fa" class="fa">${esc(r.fa)}</td></tr>`)
+    .join('');
+  return `<table class="examples"><thead><tr><th scope="col">${esc(c.examples.colIn)}</th><th scope="col">${esc(c.examples.colOut)}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function footer(c: SiteContent, lang: Lang | null): string {
+  return `<footer class="site-foot">
+      <div class="wrap">
+        ${langNav(lang, c.languages, 'langs langs--foot')}
+        <p>
+          ${esc(c.footer.madeBy)} <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
+          <a href="${REPO_URL}">${esc(c.footer.source)}</a> · ${esc(c.footer.license)} ·
+          <a href="#tool">${esc(c.footer.top)}</a>
+        </p>
+      </div>
+    </footer>`;
+}
+
+// --- Seiten ---------------------------------------------------------------------------
+
+/** Landingpage einer Sprache: /fa/, /en/, … */
+export function renderLangPage(lang: Lang, assets: PageAssets): string {
+  const c = CONTENT[lang];
+  const dir = dirOf(lang);
+  const canonical = abs(langPath(lang));
+  const otherScript = dir === 'rtl' ? 'en' : 'fa';
+  const otherDir = dir === 'rtl' ? 'ltr' : 'rtl';
+  const h = head({
+    title: c.title,
+    description: c.description,
+    canonical,
+    ogLocale: c.ogLocale,
+    ogLocaleAlt: SITE_LANGS.filter((l) => l !== lang).map((l) => CONTENT[l].ogLocale),
+    ogImageAlt: plain(c.hero.h1),
+    ld: langLd(lang, c),
+    assets,
+    preloadFont: lang === 'fa',
+  });
+
+  return `<!doctype html>
+<html lang="${lang}" dir="${dir}" data-page="lang" data-page-lang="${lang}">
+  <head>
+    ${h}
+  </head>
+  <body class="site">
+    <a class="skip" href="#tool">${esc(c.skipToTool)}</a>
+    <header class="site-head">
+      <div class="wrap site-head__bar">
+        ${brand(langPath(lang))}
+        ${langNav(lang, c.languages, 'langs')}
+      </div>
+      <div class="wrap hero">
+        <h1>${inline(c.hero.h1)}</h1>
+        <p class="hero__alt" lang="${otherScript}" dir="${otherDir}">${inline(c.hero.alt)}</p>
+        <p class="hero__lead">${inline(c.hero.lead)}</p>
+        <ul class="benefits">${c.hero.benefits.map((b) => `<li>${inline(b)}</li>`).join('')}</ul>
+        <p class="hero__cta"><a class="cta cta--primary" href="#tool">${esc(c.hero.cta)}</a><a class="cta" href="#offline">${esc(c.hero.ctaOffline)}</a></p>
+      </div>
+    </header>
+    <main>
+      <section id="tool" class="tool" aria-labelledby="tool-h">
+        <h2 id="tool-h" class="sr-only">${esc(c.tool.heading)}</h2>
+        <div id="root"><p class="boot">${esc(c.tool.loading)}</p><noscript><p class="boot boot--noscript">${esc(c.tool.noscript)}</p></noscript></div>
+      </section>
+      <nav class="wrap toc" aria-label="${esc(c.nav.label)}">
+        <ul>
+          <li><a href="#tool">${esc(c.nav.tool)}</a></li>
+          <li><a href="#features">${esc(c.nav.features)}</a></li>
+          <li><a href="#offline">${esc(c.nav.offline)}</a></li>
+          <li><a href="#privacy">${esc(c.nav.privacy)}</a></li>
+          <li><a href="#faq">${esc(c.nav.faq)}</a></li>
+        </ul>
+      </nav>
+      <section id="examples" class="wrap block" aria-labelledby="examples-h">
+        <h2 id="examples-h">${inline(c.examples.h2)}</h2>
+        <p>${inline(c.examples.intro)}</p>
+        ${examplesTable(c)}
+      </section>
+      <section id="features" class="wrap block" aria-labelledby="features-h">
+        <h2 id="features-h">${inline(c.features.h2)}</h2>
+        <p>${inline(c.features.intro)}</p>
+        <ul class="cards">
+          ${c.features.items.map((f) => `<li><h3>${inline(f.title)}</h3><p>${inline(f.text)}</p></li>`).join('\n          ')}
+        </ul>
+      </section>
+      <section id="offline" class="wrap block block--accent" aria-labelledby="offline-h">
+        <h2 id="offline-h">${inline(c.offline.h2)}</h2>
+        <p>${inline(c.offline.intro)}</p>
+        <h3>${inline(c.offline.stepsHeading)}</h3>
+        <ol class="steps">${c.offline.steps.map((s) => `<li>${inline(s)}</li>`).join('')}</ol>
+        <h3>${inline(c.offline.platformsHeading)}</h3>
+        <ul class="cards cards--platforms">
+          ${c.offline.platforms.map((p) => `<li><h4>${inline(p.name)}</h4><p>${inline(p.text)}</p></li>`).join('\n          ')}
+        </ul>
+        <p class="note">${inline(c.offline.note)} <a href="${REPO_URL}">${esc(c.footer.source)}</a></p>
+      </section>
+      <section id="privacy" class="wrap block" aria-labelledby="privacy-h">
+        <h2 id="privacy-h">${inline(c.privacy.h2)}</h2>
+        <p>${inline(c.privacy.intro)}</p>
+        <ul class="checks">${c.privacy.items.map((s) => `<li>${inline(s)}</li>`).join('')}</ul>
+      </section>
+      <section id="faq" class="wrap block" aria-labelledby="faq-h">
+        <h2 id="faq-h">${inline(c.faq.h2)}</h2>
+        <div class="faq">
+          ${c.faq.items.map((f) => `<div class="faq__item"><h3>${inline(f.q)}</h3><p>${inline(f.a)}</p></div>`).join('\n          ')}
+        </div>
+      </section>
+    </main>
+    ${footer(c, lang)}
+  </body>
+</html>
+`;
+}
+
+/** Sprachneutrale Startseite (/): App im Vollbild + Wegweiser zu allen Sprachversionen (x-default). */
+export function renderRootPage(assets: PageAssets): string {
+  const en = CONTENT.en;
+  const fa = CONTENT.fa;
+  const title = `${APP_NAME} · ${APP_NAME_FA} – Finglish to Persian Converter (Offline)`;
+  const description = `Convert Finglish / Pinglish to Persian (Farsi) – free, private and offline. ${fa.hub.text}`;
+  const url = abs('/');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [WEBSITE, PERSON, appLd(url, { ...en, description })],
+  };
+  const h = head({
+    title,
+    description,
+    canonical: url,
+    ogLocale: en.ogLocale,
+    ogLocaleAlt: SITE_LANGS.filter((l) => l !== 'en').map((l) => CONTENT[l].ogLocale),
+    ogImageAlt: plain(en.hero.h1),
+    ld,
+    assets,
+    preloadFont: true,
+  });
+  const cards = SITE_LANGS.map((l) => {
+    const c = CONTENT[l];
+    return `<li lang="${l}" dir="${dirOf(l)}"><h3><a href="${langPath(l)}" hreflang="${l}">${esc(c.hub.name)}</a></h3><p>${inline(c.hub.text)}</p></li>`;
+  }).join('\n          ');
+
+  return `<!doctype html>
+<html lang="en" dir="ltr" data-page="root">
+  <head>
+    ${h}
+  </head>
+  <body class="root">
+    <div id="root">
+      <div class="boot boot--root">
+        <h1>${APP_NAME} · <span lang="fa">${APP_NAME_FA}</span> – Finglish → Persian</h1>
+        <p>${inline(en.hero.lead)}</p>
+        <p lang="fa" dir="rtl">${inline(fa.hero.lead)}</p>
+        <p>${esc(en.tool.loading)}</p>
+        <noscript><p>${esc(en.tool.noscript)}</p></noscript>
+      </div>
+    </div>
+    <section class="hub" aria-labelledby="hub-h">
+      <div class="wrap">
+        <h2 id="hub-h">Negar in your language · <span lang="fa" dir="rtl">نگار به زبان شما</span></h2>
+        <ul class="cards cards--hub">
+          ${cards}
+        </ul>
+        <p class="hub__foot">
+          Developed by <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
+          <a href="${REPO_URL}">Source code on GitHub</a> · Open source (MIT)
+        </p>
+      </div>
+    </section>
+  </body>
+</html>
+`;
+}
+
+/** 404-Seite (GitHub Pages liefert /404.html für unbekannte Pfade aus). Nicht indexieren. */
+export function render404(assets: Pick<PageAssets, 'head'>): string {
+  const links = SITE_LANGS.map((l) => `<li><a href="${langPath(l)}" hreflang="${l}" lang="${l}">${esc(CONTENT[l].hub.cta)}</a></li>`).join('');
+  return `<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page not found · ${APP_NAME}</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    ${assets.head}
+  </head>
+  <body class="site">
+    <main class="wrap block notfound">
+      ${brand('/')}
+      <h1>Page not found · <span lang="fa" dir="rtl">صفحه پیدا نشد</span></h1>
+      <p><a class="cta cta--primary" href="/">${APP_NAME} · ${APP_NAME_FA}</a></p>
+      <ul class="notfound__langs">${links}</ul>
+    </main>
+  </body>
+</html>
+`;
+}
+
+const stylesheetsOnly = (head: string) =>
+  (head.match(/<link rel="stylesheet"[^>]*>/g) ?? []).join('\n    ');
+
+export function renderPages(assets: PageAssets): Page[] {
+  return [
+    { file: 'index.html', html: renderRootPage(assets) },
+    ...SITE_LANGS.map((l) => ({ file: `${l}/index.html`, html: renderLangPage(l, assets) })),
+    // 404: nur Styles, keine App (dort gibt es kein #root)
+    { file: '404.html', html: render404({ head: stylesheetsOnly(assets.head) }) },
+  ];
+}
+
+// --- sitemap.xml / robots.txt ------------------------------------------------------------
+
+export function renderSitemap(lastmod: string): string {
+  const alt = [
+    ...SITE_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${abs(langPath(l))}"/>`),
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${abs('/')}"/>`,
+  ].join('\n');
+  const url = (path: string, priority: string) =>
+    `  <url>\n    <loc>${abs(path)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${priority}</priority>\n${alt}\n  </url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${[url('/', '1.0'), ...SITE_LANGS.map((l) => url(langPath(l), l === 'fa' || l === 'en' ? '0.9' : '0.8'))].join('\n')}
+</urlset>
+`;
+}
+
+export function renderRobots(): string {
+  return `# Negar – ${SITE_URL}
+User-agent: *
+Allow: /
+
+Sitemap: ${abs('/sitemap.xml')}
+`;
+}

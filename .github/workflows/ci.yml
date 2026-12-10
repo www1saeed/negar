@@ -19,8 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - run: npm run build   # Typprüfung + Desktop-Datei + Website
       - uses: actions/upload-artifact@v7
         with:
           name: negar-single-file
-          path: dist/
+          path: dist/index.html

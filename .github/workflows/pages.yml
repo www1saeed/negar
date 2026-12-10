@@ -29,10 +29,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Baut beide Betriebsarten: dist/index.html (Desktop-Datei) und dist-web/ (Website).
+      # Optionale Repository-Variablen (Settings → Secrets and variables → Actions → Variables):
+      #   NEGAR_GSC_VERIFICATION  Google-Search-Console-Token (nur nötig ohne DNS-Verifizierung)
+      #   NEGAR_ANALYTICS_SCRIPT  URL eines cookielosen Analytics-Skripts (z. B. Plausible)
+      #   NEGAR_ANALYTICS_DOMAIN  dessen data-domain (z. B. negar.1irani.com)
       - run: npm run build
+        env:
+          NEGAR_GSC_VERIFICATION: ${{ vars.NEGAR_GSC_VERIFICATION }}
+          NEGAR_ANALYTICS_SCRIPT: ${{ vars.NEGAR_ANALYTICS_SCRIPT }}
+          NEGAR_ANALYTICS_DOMAIN: ${{ vars.NEGAR_ANALYTICS_DOMAIN }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: dist-web
       - id: deployment
         uses: actions/deploy-pages@v5
