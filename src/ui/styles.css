@@ -267,42 +267,16 @@ kbd {
 .about img { border-radius: 9px; }
 .about strong { color: var(--ink); }
 
-/* --- Persische Bildschirmtastatur ------------------------------------------ */
+/* --- Wort-Eingabe mit Bildschirmtastatur (Tasten-Look: keyboard/keyboard.css) --- */
 .kb-toggle { padding: 3px 7px; }
 .kb-toggle.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 
 .kb {
-  --kb-case-1: #e9ece9;
-  --kb-case-2: #d5dad6;
-  --kb-key-1: #ffffff;
-  --kb-key-2: #f1f3f1;
-  --kb-key-edge: #b9c0bb;
-  --kb-key-ink: #1d2421;
-  --kb-key-hint: #8a948f;
-  --kb-fn-1: #dfe4e0;
-  --kb-fn-2: #cfd6d1;
-  --kb-shadow: rgb(20 30 25 / 0.28);
-  --kb-gap: 6px;
-  container-type: inline-size;
   flex: none;
   padding: 10px 12px 8px;
   border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 85%, var(--accent-soft));
   animation: kb-in 0.18s ease-out;
-}
-@media (prefers-color-scheme: dark) {
-  .kb {
-    --kb-case-1: #2a302d;
-    --kb-case-2: #1d2220;
-    --kb-key-1: #464e4a;
-    --kb-key-2: #3a413e;
-    --kb-key-edge: #171b19;
-    --kb-key-ink: #eef2ef;
-    --kb-key-hint: #9aa59f;
-    --kb-fn-1: #343b38;
-    --kb-fn-2: #2b3230;
-    --kb-shadow: rgb(0 0 0 / 0.55);
-  }
 }
 @keyframes kb-in {
   from { opacity: 0; transform: translateY(6px); }
@@ -354,119 +328,10 @@ kbd {
 }
 .kb__close:hover { background: var(--line); color: var(--ink); }
 
-/* Gehäuse */
-.kb__deck {
-  /* 13,5 Tastenbreiten + 12 Abstände + Innenrand passen in die Bereichsbreite */
-  --kb-unit: clamp(20px, calc((100cqw - 12 * var(--kb-gap) - 22px) / 13.5), 46px);
-  display: flex;
-  flex-direction: column;
-  gap: var(--kb-gap);
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 10px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--kb-case-1), var(--kb-case-2));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 -1px 0 rgb(0 0 0 / 0.08),
-    0 1px 2px rgb(0 0 0 / 0.08),
-    0 8px 22px -10px var(--kb-shadow);
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: manipulation;
-}
-.kb__row { display: flex; gap: var(--kb-gap); }
-.kb__row--2 { padding-inline-start: calc(var(--kb-unit) * 0.35); }
-.kb__row--4 { justify-content: center; }
-
-/* Taste */
-.key {
-  position: relative;
-  flex: none;
-  width: var(--kb-unit);
-  height: calc(var(--kb-unit) * 1.08);
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  color: var(--kb-key-ink);
-  background: linear-gradient(180deg, var(--kb-key-1) 0%, var(--kb-key-2) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    inset 0 -2px 0 rgb(0 0 0 / 0.04),
-    0 2px 0 var(--kb-key-edge),
-    0 3px 5px -1px var(--kb-shadow);
-  cursor: pointer;
-  transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.15s;
-  -webkit-tap-highlight-color: transparent;
-}
-@media (prefers-color-scheme: dark) {
-  .key { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 0 var(--kb-key-edge), 0 3px 6px -1px var(--kb-shadow); }
-}
-.key:hover { background: linear-gradient(180deg, var(--kb-key-1), color-mix(in srgb, var(--kb-key-2) 80%, var(--accent-soft))); }
-.key:active, .key--down {
-  transform: translateY(2px);
-  box-shadow:
-    inset 0 1px 2px rgb(0 0 0 / 0.12),
-    0 0 0 var(--kb-key-edge),
-    0 1px 2px -1px var(--kb-shadow);
-  background: linear-gradient(180deg, var(--kb-key-2), var(--kb-key-1));
-}
-.key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.key:disabled { opacity: 0.5; cursor: default; transform: none; }
-.key__cap {
-  display: block;
-  font: calc(var(--kb-unit) * 0.46) / 1 var(--fa-font);
-  pointer-events: none;
-}
-.key__cap--small { font-size: 12px; color: var(--muted); }
-.key--mark .key__cap { font-size: calc(var(--kb-unit) * 0.5); }
-.key__hint {
-  position: absolute;
-  top: 3px;
-  left: 5px;
-  font: 600 9px/1 var(--ui-font);
-  letter-spacing: 0.02em;
-  color: var(--kb-key-hint);
-  pointer-events: none;
-}
-
-/* Funktionstasten */
-.key--fn {
-  background: linear-gradient(180deg, var(--kb-fn-1), var(--kb-fn-2));
-  color: var(--muted);
-}
-.key--fn .key__cap { font-size: 13px; }
-.key--bksp { width: calc(var(--kb-unit) * 1.5); display: grid; place-items: center; }
-.key--enter {
-  width: calc(var(--kb-unit) * 1.85);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
-  color: var(--accent-ink);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 2px 0 color-mix(in srgb, var(--accent) 60%, #000),
-    0 3px 6px -1px var(--kb-shadow);
-}
-.key--enter .key__cap { font-size: 20px; }
-.key--enter:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); }
-.key--shift { width: calc(var(--kb-unit) * 1.6); }
-.key--shift.is-on {
-  color: var(--accent);
-  background: linear-gradient(180deg, var(--kb-key-1), color-mix(in srgb, var(--kb-key-2) 70%, var(--accent-soft)));
-  box-shadow: inset 0 0 0 1.5px var(--accent), 0 2px 0 var(--kb-key-edge), 0 3px 5px -1px var(--kb-shadow);
-}
-.key--space { width: calc(var(--kb-unit) * 5); }
-.key--zwnj { width: calc(var(--kb-unit) * 1.9); }
-.key--zwnj .key__cap { font: 12px var(--fa-font); }
-
 .kb__tip { margin: 8px 2px 0; font-size: 11.5px; color: var(--muted); text-align: center; }
 
-@container (max-width: 600px) {
-  .key__hint { display: none; }
-}
 @media (max-width: 520px) {
-  .kb { --kb-gap: 4px; padding-inline: 6px; }
-  .key__hint { display: none; }
+  .kb { padding-inline: 6px; }
   .kb__tip { display: none; }
 }
 
@@ -521,3 +386,4 @@ kbd {
   cursor: pointer;
 }
 .kb__stem input { accent-color: var(--accent); }
+

@@ -67,6 +67,7 @@ export interface Dict {
     zwnj: string;
     tip: string;
     stem: (src: string, examples: string) => string;
+    backspace: string;
   };
   sc: {
     copy: string;
@@ -147,6 +148,7 @@ const en: Dict = {
     zwnj: 'Insert ZWNJ',
     tip: 'Tip: your computer keyboard works too (standard Persian layout: Q→ض, H→ا, Shift+H→آ). Enter applies and learns the word, Esc closes.',
     stem: (src, examples) => `Also for words starting with “${src}” (${examples})`,
+    backspace: 'Delete',
   },
   sc: {
     copy: 'copy',
@@ -284,6 +286,7 @@ const de: Dict = {
     zwnj: 'نیم‌فاصله einfügen',
     tip: 'Tipp: Die Computertastatur funktioniert auch (Layout „Persisch Standard“: Q→ض, H→ا, Umschalt+H→آ). Enter übernimmt und merkt sich das Wort, Esc schließt.',
     stem: (src, examples) => `Auch für Wörter, die mit „${src}“ beginnen (${examples})`,
+    backspace: 'Löschen',
   },
   sc: {
     copy: 'kopieren',
@@ -421,6 +424,7 @@ const fa: Dict = {
     zwnj: 'درج نیم‌فاصله',
     tip: 'نکته: با صفحه‌کلید رایانه هم می‌توانید بنویسید (چینش استاندارد فارسی). کلید Enter واژه را جایگزین و ذخیره می‌کند و Esc می‌بندد.',
     stem: (src, examples) => `برای واژه‌هایی که با «${src}» آغاز می‌شوند هم (${examples})`,
+    backspace: 'پاک کردن',
   },
   sc: {
     copy: 'کپی',
@@ -558,6 +562,7 @@ const fr: Dict = {
     zwnj: 'Insérer un ZWNJ',
     tip: 'Astuce : le clavier de l’ordinateur fonctionne aussi (disposition persane standard : Q→ض, H→ا, Maj+H→آ). Entrée applique et mémorise le mot, Échap ferme.',
     stem: (src, examples) => `Aussi pour les mots commençant par « ${src} » (${examples})`,
+    backspace: 'Effacer',
   },
   sc: {
     copy: 'copier',
@@ -695,6 +700,7 @@ const es: Dict = {
     zwnj: 'Insertar ZWNJ',
     tip: 'Consejo: el teclado del ordenador también funciona (distribución persa estándar: Q→ض, H→ا, Mayús+H→آ). Intro aplica y recuerda la palabra, Esc cierra.',
     stem: (src, examples) => `También para palabras que empiezan por «${src}» (${examples})`,
+    backspace: 'Borrar',
   },
   sc: {
     copy: 'copiar',
@@ -832,6 +838,7 @@ const it: Dict = {
     zwnj: 'Inserisci ZWNJ',
     tip: 'Suggerimento: funziona anche la tastiera del computer (layout persiano standard: Q→ض, H→ا, Maiusc+H→آ). Invio applica e memorizza la parola, Esc chiude.',
     stem: (src, examples) => `Anche per le parole che iniziano con «${src}» (${examples})`,
+    backspace: 'Cancella',
   },
   sc: {
     copy: 'copia',

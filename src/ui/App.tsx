@@ -18,7 +18,7 @@ import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from 
 import { CandidateBar } from './CandidateBar';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
-import { PersianKeyboard } from './PersianKeyboard';
+import { WordComposer } from './WordComposer';
 import { BookIcon, InstallIcon } from './icons';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
@@ -503,7 +503,7 @@ export function App() {
             onToggleStem={toggleStem}
           />
           {kbOpen && activeSeg && activeValue !== null && (
-            <PersianKeyboard
+            <WordComposer
               t={t}
               src={activeSeg.src}
               initial={activeValue}
