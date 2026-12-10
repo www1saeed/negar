@@ -55,6 +55,17 @@ export interface Dict {
   source: { learned: string; lexicon: string; morph: string; rule: string; manual: string };
   latinTitle: string;
   resetTitle: string;
+  kb: {
+    open: string;
+    title: string;
+    placeholder: string;
+    apply: string;
+    close: string;
+    shift: string;
+    space: string;
+    zwnj: string;
+    tip: string;
+  };
   sc: {
     copy: string;
     clear: string;
@@ -64,6 +75,7 @@ export interface Dict {
     zwnjInsert: string;
     zwnjShow: string;
     corrections: string;
+    keyboard: string;
     help: string;
     backticks: string;
   };
@@ -119,6 +131,17 @@ const en: Dict = {
   source: { learned: 'learned', lexicon: 'lexicon', morph: 'morphology', rule: 'rule', manual: 'edited' },
   latinTitle: 'Keep this word in Latin letters and remember it (Alt+0)',
   resetTitle: 'Back to the automatic suggestion and forget the learned correction (Alt+R)',
+  kb: {
+    open: 'Persian keyboard: type the word yourself (Alt+T)',
+    title: 'Persian keyboard',
+    placeholder: 'Type the Persian word …',
+    apply: 'Apply',
+    close: 'Close',
+    shift: 'Digits, vowel marks & hamza forms',
+    space: 'space',
+    zwnj: 'Insert ZWNJ',
+    tip: 'Tip: your computer keyboard works too (standard Persian layout: Q→ض, H→ا, Shift+H→آ). Enter applies and learns the word, Esc closes.',
+  },
   sc: {
     copy: 'copy',
     clear: 'clear',
@@ -128,6 +151,7 @@ const en: Dict = {
     zwnjInsert: 'insert ZWNJ',
     zwnjShow: 'show ZWNJ',
     corrections: 'corrections',
+    keyboard: 'keyboard',
     help: 'guide',
     backticks: '`Text in backticks` stays unchanged',
   },
@@ -174,6 +198,7 @@ const en: Dict = {
       items: [
         "Click a word in the Persian field (right) and fix it like in any text editor: delete, insert or replace letters.",
         "Or put the cursor on the word and pick an alternative in the bar below the field – by click or Alt+1…9. ABC / Alt+0 keeps the word in Latin letters (e.g. WhatsApp).",
+        'Word not in the list (e.g. `tarahi` → طراحی)? Click ⌨ in the bar or press Alt+T: the Persian keyboard opens with the current word. Type the correct spelling and press Enter – Negar replaces the word and remembers it.',
         "Negar saves the correction about one second after you stop typing, or when you leave the field. It is stored under the Pinglish spelling, so `mirawam`, `mi rawam` and `mi-rawam` all get it.",
         "If the same word should be written differently depending on the previous word, Negar also remembers that context.",
         "The label next to the word shows its origin: learned, lexicon, morphology, rule or edited.",
@@ -238,6 +263,17 @@ const de: Dict = {
   source: { learned: 'gelernt', lexicon: 'Lexikon', morph: 'Morphologie', rule: 'Regel', manual: 'manuell' },
   latinTitle: 'Wort in lateinischen Buchstaben lassen und merken (Alt+0)',
   resetTitle: 'Auf Auto-Vorschlag zurücksetzen und gelernte Korrektur vergessen (Alt+R)',
+  kb: {
+    open: 'Persische Tastatur: Wort selbst eintippen (Alt+T)',
+    title: 'Persische Tastatur',
+    placeholder: 'Persisches Wort eintippen …',
+    apply: 'Übernehmen',
+    close: 'Schließen',
+    shift: 'Ziffern, Vokalzeichen & Hamza-Formen',
+    space: 'Leerzeichen',
+    zwnj: 'نیم‌فاصله einfügen',
+    tip: 'Tipp: Die Computertastatur funktioniert auch (Layout „Persisch Standard“: Q→ض, H→ا, Umschalt+H→آ). Enter übernimmt und merkt sich das Wort, Esc schließt.',
+  },
   sc: {
     copy: 'kopieren',
     clear: 'leeren',
@@ -247,6 +283,7 @@ const de: Dict = {
     zwnjInsert: 'نیم‌فاصله einfügen',
     zwnjShow: 'نیم‌فاصله anzeigen',
     corrections: 'Korrekturen',
+    keyboard: 'Tastatur',
     help: 'Anleitung',
     backticks: '`Text in Backticks` bleibt unverändert',
   },
@@ -293,6 +330,7 @@ const de: Dict = {
       items: [
         "Ein Wort im persischen Feld (rechts) anklicken und wie in jedem Texteditor korrigieren: Buchstaben löschen, einfügen oder ersetzen.",
         "Oder den Cursor auf das Wort setzen und in der Leiste unter dem Feld eine Alternative wählen – per Klick oder Alt+1…9. ABC / Alt+0 lässt das Wort lateinisch (z. B. WhatsApp).",
+        'Wort fehlt in der Liste (z. B. `tarahi` → طراحی)? ⌨ in der Leiste anklicken oder Alt+T drücken: Die persische Tastatur öffnet sich mit dem aktuellen Wort. Richtige Schreibweise eintippen und Enter drücken – Negar ersetzt das Wort und merkt es sich.',
         "Negar speichert die Korrektur etwa eine Sekunde nach dem letzten Tastendruck oder beim Verlassen des Felds. Gespeichert wird unter der Pinglish-Schreibweise, daher gilt sie auch für `mirawam`, `mi rawam` und `mi-rawam`.",
         "Soll ein Wort je nach vorherigem Wort anders geschrieben werden, merkt sich Negar auch diesen Zusammenhang.",
         "Das Etikett neben dem Wort zeigt die Herkunft: gelernt, Lexikon, Morphologie, Regel oder manuell.",
@@ -357,6 +395,17 @@ const fa: Dict = {
   source: { learned: 'آموخته', lexicon: 'واژه‌نامه', morph: 'ساخت‌واژه', rule: 'قاعده', manual: 'دستی' },
   latinTitle: 'این واژه با حروف لاتین بماند و به خاطر سپرده شود (Alt+0)',
   resetTitle: 'بازگشت به پیشنهاد خودکار و فراموش کردن اصلاحیه (Alt+R)',
+  kb: {
+    open: 'صفحه‌کلید فارسی: واژه را خودتان بنویسید (Alt+T)',
+    title: 'صفحه‌کلید فارسی',
+    placeholder: 'واژهٔ فارسی را بنویسید…',
+    apply: 'جایگزین کن',
+    close: 'بستن',
+    shift: 'اعداد، اعراب و شکل‌های همزه',
+    space: 'فاصله',
+    zwnj: 'درج نیم‌فاصله',
+    tip: 'نکته: با صفحه‌کلید رایانه هم می‌توانید بنویسید (چینش استاندارد فارسی). کلید Enter واژه را جایگزین و ذخیره می‌کند و Esc می‌بندد.',
+  },
   sc: {
     copy: 'کپی',
     clear: 'پاک کردن',
@@ -366,6 +415,7 @@ const fa: Dict = {
     zwnjInsert: 'درج نیم‌فاصله',
     zwnjShow: 'نمایش نیم‌فاصله',
     corrections: 'اصلاحیه‌ها',
+    keyboard: 'صفحه‌کلید',
     help: 'راهنما',
     backticks: 'متنِ میان `بک‌تیک` بدون تغییر می‌ماند',
   },
@@ -412,6 +462,7 @@ const fa: Dict = {
       items: [
         "روی یک واژه در بخش فارسی (سمت راست) کلیک کنید و مانند هر ویرایشگر متنی آن را درست کنید: حرف‌ها را پاک، اضافه یا جایگزین کنید.",
         "یا مکان‌نما را روی واژه بگذارید و از نوار زیر بخش فارسی گزینهٔ دیگری برگزینید – با کلیک یا Alt+1…9. با ABC / Alt+0 واژه لاتین می‌ماند (مثلاً WhatsApp).",
+        'واژه در فهرست نیست (مثلاً `tarahi` → طراحی)؟ روی ⌨ در نوار بزنید یا Alt+T را فشار دهید: صفحه‌کلید فارسی با واژهٔ کنونی باز می‌شود. املای درست را بنویسید و Enter بزنید – نگار واژه را جایگزین می‌کند و به خاطر می‌سپارد.',
         "نگار حدود یک ثانیه پس از پایان تایپ، یا هنگام بیرون رفتن از بخش فارسی، اصلاحیه را ذخیره می‌کند. ذخیره بر پایهٔ املای پینگلیش است؛ پس برای `mirawam`، `mi rawam` و `mi-rawam` هم به کار می‌رود.",
         "اگر واژه‌ای بسته به واژهٔ پیشین باید جور دیگری نوشته شود، نگار این بافت را هم به خاطر می‌سپارد.",
         "برچسب کنار واژه منبع آن را نشان می‌دهد: آموخته، واژه‌نامه، ساخت‌واژه، قاعده یا دستی.",
@@ -476,6 +527,17 @@ const fr: Dict = {
   source: { learned: 'appris', lexicon: 'lexique', morph: 'morphologie', rule: 'règle', manual: 'modifié' },
   latinTitle: 'Garder ce mot en lettres latines et le mémoriser (Alt+0)',
   resetTitle: 'Revenir à la suggestion automatique et oublier la correction (Alt+R)',
+  kb: {
+    open: 'Clavier persan : saisir le mot vous-même (Alt+T)',
+    title: 'Clavier persan',
+    placeholder: 'Saisissez le mot persan …',
+    apply: 'Appliquer',
+    close: 'Fermer',
+    shift: 'Chiffres, voyelles brèves et formes de hamza',
+    space: 'espace',
+    zwnj: 'Insérer un ZWNJ',
+    tip: 'Astuce : le clavier de l’ordinateur fonctionne aussi (disposition persane standard : Q→ض, H→ا, Maj+H→آ). Entrée applique et mémorise le mot, Échap ferme.',
+  },
   sc: {
     copy: 'copier',
     clear: 'effacer',
@@ -485,6 +547,7 @@ const fr: Dict = {
     zwnjInsert: 'insérer un ZWNJ',
     zwnjShow: 'afficher les ZWNJ',
     corrections: 'corrections',
+    keyboard: 'clavier',
     help: 'guide',
     backticks: 'Le `texte entre backticks` reste inchangé',
   },
@@ -531,6 +594,7 @@ const fr: Dict = {
       items: [
         "Cliquez sur un mot dans le champ persan (à droite) et corrigez-le comme dans tout éditeur de texte : supprimer, insérer ou remplacer des lettres.",
         "Ou placez le curseur sur le mot et choisissez une alternative dans la barre sous le champ – d’un clic ou avec Alt+1…9. ABC / Alt+0 garde le mot en lettres latines (p. ex. WhatsApp).",
+        'Mot absent de la liste (p. ex. `tarahi` → طراحی) ? Cliquez sur ⌨ dans la barre ou appuyez sur Alt+T : le clavier persan s’ouvre avec le mot actuel. Saisissez l’orthographe correcte et appuyez sur Entrée – Negar remplace le mot et le mémorise.',
         "Negar enregistre la correction environ une seconde après votre dernière frappe, ou quand vous quittez le champ. Elle est rangée sous l’orthographe pinglish : `mirawam`, `mi rawam` et `mi-rawam` en profitent tous.",
         "Si un mot doit s’écrire différemment selon le mot précédent, Negar retient aussi ce contexte.",
         "L’étiquette à côté du mot indique son origine : appris, lexique, morphologie, règle ou modifié.",
@@ -595,6 +659,17 @@ const es: Dict = {
   source: { learned: 'aprendido', lexicon: 'léxico', morph: 'morfología', rule: 'regla', manual: 'editado' },
   latinTitle: 'Mantener la palabra en letras latinas y recordarlo (Alt+0)',
   resetTitle: 'Volver a la sugerencia automática y olvidar la corrección (Alt+R)',
+  kb: {
+    open: 'Teclado persa: escribe tú mismo la palabra (Alt+T)',
+    title: 'Teclado persa',
+    placeholder: 'Escribe la palabra persa …',
+    apply: 'Aplicar',
+    close: 'Cerrar',
+    shift: 'Cifras, signos vocálicos y formas de hamza',
+    space: 'espacio',
+    zwnj: 'Insertar ZWNJ',
+    tip: 'Consejo: el teclado del ordenador también funciona (distribución persa estándar: Q→ض, H→ا, Mayús+H→آ). Intro aplica y recuerda la palabra, Esc cierra.',
+  },
   sc: {
     copy: 'copiar',
     clear: 'borrar',
@@ -604,6 +679,7 @@ const es: Dict = {
     zwnjInsert: 'insertar ZWNJ',
     zwnjShow: 'mostrar ZWNJ',
     corrections: 'correcciones',
+    keyboard: 'teclado',
     help: 'guía',
     backticks: 'El `texto entre backticks` no se modifica',
   },
@@ -650,6 +726,7 @@ const es: Dict = {
       items: [
         "Haz clic en una palabra del campo persa (derecha) y corrígela como en cualquier editor de texto: borra, inserta o sustituye letras.",
         "O coloca el cursor sobre la palabra y elige una alternativa en la barra bajo el campo, con un clic o Alt+1…9. ABC / Alt+0 mantiene la palabra en letras latinas (p. ej. WhatsApp).",
+        '¿La palabra no está en la lista (p. ej. `tarahi` → طراحی)? Haz clic en ⌨ en la barra o pulsa Alt+T: se abre el teclado persa con la palabra actual. Escribe la grafía correcta y pulsa Intro: Negar sustituye la palabra y la recuerda.',
         "Negar guarda la corrección aproximadamente un segundo después de que dejes de escribir, o al salir del campo. Se guarda bajo la ortografía pinglish, así que vale también para `mirawam`, `mi rawam` y `mi-rawam`.",
         "Si una palabra debe escribirse distinto según la palabra anterior, Negar también recuerda ese contexto.",
         "La etiqueta junto a la palabra indica su origen: aprendido, léxico, morfología, regla o editado.",
@@ -714,6 +791,17 @@ const it: Dict = {
   source: { learned: 'appreso', lexicon: 'lessico', morph: 'morfologia', rule: 'regola', manual: 'modificato' },
   latinTitle: 'Lascia la parola in lettere latine e ricordalo (Alt+0)',
   resetTitle: 'Torna al suggerimento automatico e dimentica la correzione (Alt+R)',
+  kb: {
+    open: 'Tastiera persiana: scrivi tu la parola (Alt+T)',
+    title: 'Tastiera persiana',
+    placeholder: 'Scrivi la parola persiana …',
+    apply: 'Applica',
+    close: 'Chiudi',
+    shift: 'Cifre, segni vocalici e forme di hamza',
+    space: 'spazio',
+    zwnj: 'Inserisci ZWNJ',
+    tip: 'Suggerimento: funziona anche la tastiera del computer (layout persiano standard: Q→ض, H→ا, Maiusc+H→آ). Invio applica e memorizza la parola, Esc chiude.',
+  },
   sc: {
     copy: 'copia',
     clear: 'cancella',
@@ -723,6 +811,7 @@ const it: Dict = {
     zwnjInsert: 'inserisci ZWNJ',
     zwnjShow: 'mostra ZWNJ',
     corrections: 'correzioni',
+    keyboard: 'tastiera',
     help: 'guida',
     backticks: 'Il `testo tra backtick` resta invariato',
   },
@@ -769,6 +858,7 @@ const it: Dict = {
       items: [
         "Fai clic su una parola nel campo persiano (a destra) e correggila come in qualsiasi editor di testo: elimina, inserisci o sostituisci lettere.",
         "Oppure metti il cursore sulla parola e scegli un’alternativa nella barra sotto il campo, con un clic o Alt+1…9. ABC / Alt+0 lascia la parola in lettere latine (es. WhatsApp).",
+        'La parola non è nell’elenco (ad es. `tarahi` → طراحی)? Fai clic su ⌨ nella barra o premi Alt+T: si apre la tastiera persiana con la parola attuale. Scrivi la grafia corretta e premi Invio: Negar sostituisce la parola e la ricorda.',
         "Negar salva la correzione circa un secondo dopo che hai smesso di scrivere, o quando esci dal campo. Viene salvata con la grafia pinglish, quindi vale anche per `mirawam`, `mi rawam` e `mi-rawam`.",
         "Se una parola va scritta diversamente a seconda della parola precedente, Negar ricorda anche questo contesto.",
         "L’etichetta accanto alla parola ne indica l’origine: appreso, lessico, morfologia, regola o modificato.",

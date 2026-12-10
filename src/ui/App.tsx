@@ -18,6 +18,7 @@ import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from 
 import { CandidateBar } from './CandidateBar';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
+import { PersianKeyboard } from './PersianKeyboard';
 import { BookIcon, InstallIcon } from './icons';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
@@ -55,6 +56,7 @@ export function App() {
   const [copied, setCopied] = useState<'idle' | 'ok' | 'err'>('idle');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [kbOpen, setKbOpen] = useState(false);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -238,6 +240,20 @@ export function App() {
     }
   }, [activeSeg, activeIndex, segments, overrides, active.field]);
 
+  /** Wort von der Bildschirmtastatur übernehmen, lernen und Fokus zurückgeben. */
+  const applyKeyboard = useCallback(
+    (value: string) => {
+      pickCandidate(value);
+      (active.field === 'out' ? outRef : inRef).current?.focus({ preventScroll: true });
+    },
+    [pickCandidate, active.field],
+  );
+
+  const closeKeyboard = useCallback(() => {
+    setKbOpen(false);
+    (active.field === 'out' ? outRef : inRef).current?.focus({ preventScroll: true });
+  }, [active.field]);
+
   // --- Aktionen -----------------------------------------------------------------
   const copy = useCallback(async () => {
     flushLearn();
@@ -299,6 +315,7 @@ export function App() {
         KeyN: () => setSettings((s) => ({ ...s, showZwnj: !s.showZwnj })),
         KeyK: () => setDialogOpen((o) => !o),
         KeyH: () => setGuideOpen((o) => !o),
+        KeyT: () => setKbOpen((o) => !o),
       };
       const fn = actions[e.code];
       if (fn) {
@@ -467,7 +484,19 @@ export function App() {
             options={activeOptions}
             onPick={pickCandidate}
             onReset={resetActive}
+            keyboardOpen={kbOpen}
+            onToggleKeyboard={() => setKbOpen((o) => !o)}
           />
+          {kbOpen && activeSeg && activeValue !== null && (
+            <PersianKeyboard
+              t={t}
+              src={activeSeg.src}
+              initial={activeValue}
+              resetKey={`${activeIndex}:${activeSeg.src}`}
+              onApply={applyKeyboard}
+              onClose={closeKeyboard}
+            />
+          )}
         </section>
       </main>
 
@@ -480,6 +509,7 @@ export function App() {
         <span>{kbd('Shift', 'Space')} {t.sc.zwnjInsert}</span>
         <span>{kbd('Alt', 'N')} {t.sc.zwnjShow}</span>
         <span>{kbd('Alt', 'K')} {t.sc.corrections}</span>
+        <span>{kbd('Alt', 'T')} {t.sc.keyboard}</span>
         <span>{kbd('F1')} {t.sc.help}</span>
         <span className="muted">{t.sc.backticks}</span>
         <span className="credit">

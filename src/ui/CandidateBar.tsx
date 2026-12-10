@@ -1,5 +1,6 @@
 import type { Segment } from '../engine';
 import type { Dict } from './i18n';
+import { KeyboardIcon } from './icons';
 
 interface Props {
   t: Dict;
@@ -9,9 +10,11 @@ interface Props {
   options: string[];
   onPick: (value: string) => void;
   onReset: () => void;
+  keyboardOpen: boolean;
+  onToggleKeyboard: () => void;
 }
 
-export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset }: Props) {
+export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard }: Props) {
   if (!segment) {
     return (
       <div className="candidates candidates--empty">
@@ -56,6 +59,16 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
           ABC: {segment.latin}
         </button>
       )}
+      <button
+        type="button"
+        className={`btn btn--ghost btn--small btn--icon kb-toggle${keyboardOpen ? ' is-on' : ''}`}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={onToggleKeyboard}
+        aria-pressed={keyboardOpen}
+        title={t.kb.open}
+      >
+        <KeyboardIcon />
+      </button>
       <button
         type="button"
         className="btn btn--ghost btn--small"
