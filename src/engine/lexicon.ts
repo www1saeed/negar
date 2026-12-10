@@ -9,6 +9,27 @@ export interface LexEntry {
 
 export type Lexicon = Map<string, LexEntry>;
 
+/**
+ * Was die Engine vom Lexikon braucht. `stems` sind vom Nutzer als Wortstamm
+ * markierte Korrekturen (kanonischer Schlüssel → persisch); sie gelten auch
+ * für längere Wörter mit gleichem Anfang (tarah → طراح ⇒ tarahi → طراحی).
+ */
+export interface LexLookup {
+  get(key: string): LexEntry | undefined;
+  stems?: ReadonlyMap<string, string>;
+}
+
+/** Legt gelernte Wortstämme über das Lexikon (Stämme haben Vorrang). */
+export function withStems(lex: LexLookup, stems: ReadonlyMap<string, string>): LexLookup {
+  return {
+    stems,
+    get: (key) => {
+      const fa = stems.get(key);
+      return fa !== undefined ? { fa, alts: [] } : lex.get(key);
+    },
+  };
+}
+
 /** Parst das Zeilenformat "a,b = fa | alt" in eine Map kanonischer Schlüssel. */
 export function parseLexicon(source: string): Lexicon {
   const lex: Lexicon = new Map();

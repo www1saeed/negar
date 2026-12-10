@@ -105,6 +105,7 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
                 <th>{t.dlg.colKey}</th>
                 <th>{t.dlg.colContext}</th>
                 <th>{t.dlg.colPersian}</th>
+                <th title={t.dlg.stemTitle}>{t.dlg.colStem}</th>
                 <th>{t.dlg.colChanged}</th>
                 <th />
               </tr>
@@ -120,6 +121,17 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
                   </td>
                   <td dir="rtl" className="fa">
                     {e.value}
+                  </td>
+                  <td>
+                    {!e.prev && (
+                      <input
+                        type="checkbox"
+                        checked={e.stem === true}
+                        onChange={(ev) => store.setStem(e.key, ev.target.checked)}
+                        title={t.dlg.stemTitle}
+                        aria-label={`${t.dlg.colStem}: ${e.key}`}
+                      />
+                    )}
                   </td>
                   <td className="muted">{new Date(e.updatedAt).toLocaleString(document.documentElement.lang || undefined)}</td>
                   <td>

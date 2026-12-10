@@ -196,3 +196,47 @@ describe('Orthografie', () => {
     expect(normalizePersian(`كتاب${Z}`)).toBe('کتاب');
   });
 });
+
+describe('Gelernte Wortstämme (optional)', () => {
+  const stems = new Map([['tarah', 'طراح']]);
+
+  it('ohne Stamm bleibt alles wie bisher', () => {
+    expect(p2f('tarahi')).not.toBe('طراحی');
+  });
+
+  it.each([
+    ['tarahi', 'طراحی'],
+    ['tarahha', `طراح${Z}ها`],
+    ['tarah-ha', `طراح${Z}ها`],
+    ['tarah ha', `طراح${Z}ها`],
+    ['tarahesh', 'طراحش'],
+    ['tarahiha', `طراحی${Z}ها`],
+    ['tarahan', 'طراحان'],
+    ['tarahane', 'طراحانه'],
+    ['tarahe', 'طراحه'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input, { stems })).toBe(expected);
+  });
+
+  it('markiert die Quelle und bietet die Form ohne Stamm als Alternative an', () => {
+    const [seg] = convertText('tarahi', { stems });
+    expect(seg.source).toBe('stem');
+    expect(seg.base).toBe('طراحی');
+    expect(seg.candidates).toContain(p2f('tarahi'));
+  });
+
+  it('exakte Korrekturen, Lexikon und Verben haben Vorrang', () => {
+    const dar = new Map([['dar', 'دار']]);
+    expect(p2f('daram', { stems: dar })).toBe('دارم');
+    expect(p2f('midaram', { stems: dar })).toBe(p2f('midaram'));
+    expect(p2f('dare', { stems: dar })).toBe(p2f('dare'));
+    const lookup = (k: string) => (k === 'tarahi' ? 'ترحی' : undefined);
+    expect(p2f('tarahi', { stems, lookup })).toBe('ترحی');
+  });
+
+  it('kurze Stämme gelten nur für Endungen, nicht als freier Wortanfang', () => {
+    const ab = new Map([['ab', 'آب']]);
+    expect(p2f('abi', { stems: ab })).toBe('آبی');
+    expect(p2f('abru', { stems: ab })).toBe(p2f('abru'));
+  });
+});

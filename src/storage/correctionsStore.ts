@@ -4,6 +4,9 @@
  *   kanonischer Pinglish-Schlüssel           → persisches Wort  (global)
  *   vorheriger Schlüssel ␟ Schlüssel         → persisches Wort  (Kontext, hat Vorrang)
  *
+ * Globale Einträge können optional als Wortstamm markiert werden (`stem`): sie gelten
+ * dann auch für längere Wörter mit gleichem Anfang (tarah → طراح ⇒ tarahi → طراحی).
+ *
  * Synchron (localStorage) → Lookup ist billig und kann direkt in der
  * Engine-Pipeline verwendet werden. Beobachtbar für React (subscribe/getVersion).
  */
@@ -16,6 +19,8 @@ export interface CorrectionEntry {
   value: string;
   updatedAt: number;
   hits: number;
+  /** Auch für Wörter mit gleichem Anfang anwenden (nur globale Einträge). */
+  stem?: boolean;
 }
 
 export interface CorrectionsExport {
@@ -34,6 +39,7 @@ export class CorrectionsStore {
   private entries = new Map<string, CorrectionEntry>();
   private listeners = new Set<() => void>();
   private version = 0;
+  private stemCache: ReadonlyMap<string, string> | null = null;
 
   constructor(
     private kv: KeyValueStore,
@@ -53,6 +59,20 @@ export class CorrectionsStore {
     return this.entries.get(key)?.value;
   };
 
+  /** Als Wortstamm markierte Korrekturen: kanonischer Schlüssel → persisch. */
+  stems = (): ReadonlyMap<string, string> => {
+    if (!this.stemCache) {
+      const m = new Map<string, string>();
+      for (const e of this.entries.values()) if (e.stem && !e.prev) m.set(e.key, e.value);
+      this.stemCache = m;
+    }
+    return this.stemCache;
+  };
+
+  isStem(key: string): boolean {
+    return this.entries.get(key)?.stem === true;
+  }
+
   list(): CorrectionEntry[] {
     return [...this.entries.values()].sort((a, b) => b.updatedAt - a.updatedAt);
   }
@@ -65,13 +85,16 @@ export class CorrectionsStore {
 
   /**
    * Lernt eine Korrektur. Entspricht der Wert dem Engine-Ergebnis (`base`),
-   * werden die Einträge für diesen Schlüssel/Kontext stattdessen entfernt.
+   * werden die Einträge für diesen Schlüssel/Kontext stattdessen entfernt –
+   * außer der Eintrag soll als Wortstamm gelten (dann wird er gebraucht).
+   * `stem`: true/false setzt die Stamm-Markierung, undefined lässt sie unverändert.
    */
-  learn(key: string, value: string, opts: { prev?: string; base?: string } = {}): void {
+  learn(key: string, value: string, opts: { prev?: string; base?: string; stem?: boolean } = {}): void {
     const v = normalizePersian(value).trim();
     if (!key || !v) return;
     const ids = [key, ...(opts.prev ? [entryId(key, opts.prev)] : [])];
-    if (opts.base !== undefined && v === normalizePersian(opts.base)) {
+    const keepStem = opts.stem ?? this.entries.get(key)?.stem === true;
+    if (opts.base !== undefined && v === normalizePersian(opts.base) && !keepStem) {
       let changed = false;
       for (const id of ids) changed = this.entries.delete(id) || changed;
       if (changed) this.commit();
@@ -80,17 +103,38 @@ export class CorrectionsStore {
     let changed = false;
     for (const id of ids) {
       const old = this.entries.get(id);
-      if (old?.value === v) continue;
+      const global = id === key;
+      const stem = global && keepStem;
+      if (old?.value === v && (old.stem === true) === stem) continue;
       this.entries.set(id, {
         key,
-        ...(id !== key ? { prev: opts.prev } : {}),
+        ...(global ? {} : { prev: opts.prev }),
         value: v,
         updatedAt: this.now(),
-        hits: (old?.hits ?? 0) + 1,
+        hits: (old?.hits ?? 0) + (old?.value === v ? 0 : 1),
+        ...(stem ? { stem: true } : {}),
       });
       changed = true;
     }
     if (changed) this.commit();
+  }
+
+  /**
+   * Schaltet die Stamm-Markierung eines globalen Eintrags um. Gibt es noch keinen
+   * Eintrag, wird er mit `value` angelegt (nur beim Einschalten).
+   */
+  setStem(key: string, on: boolean, value?: string): void {
+    const old = this.entries.get(key);
+    if (!old) {
+      if (on && value) this.learn(key, value, { stem: true });
+      return;
+    }
+    if ((old.stem === true) === on) return;
+    const next: CorrectionEntry = { ...old, updatedAt: this.now() };
+    if (on) next.stem = true;
+    else delete next.stem;
+    this.entries.set(key, next);
+    this.commit();
   }
 
   remove(id: string): void {
@@ -145,6 +189,7 @@ export class CorrectionsStore {
             value: normalizePersian(e.value).trim(),
             updatedAt: Number.isFinite(e.updatedAt) ? e.updatedAt : t,
             hits: Number.isFinite(e.hits) ? e.hits : 1,
+            ...(e.stem === true && !e.prev ? { stem: true } : {}),
           });
         }
       }
@@ -201,6 +246,7 @@ export class CorrectionsStore {
   }
 
   private commit(): void {
+    this.stemCache = null;
     this.kv.setItem(this.storageKey, JSON.stringify({ version: 1, entries: [...this.entries.values()] }));
     this.version++;
     for (const fn of this.listeners) fn();

@@ -104,4 +104,45 @@ describe('Integration Engine + Store', () => {
       expect(pinglishToPersian(input, { lookup: store.lookup })).toBe('میروم');
     }
   });
+
+  describe('Wortstämme', () => {
+    it('ist standardmäßig aus und lässt sich ein- und ausschalten', () => {
+      const { store } = make();
+      store.learn('tarah', 'طراح');
+      expect(store.isStem('tarah')).toBe(false);
+      expect(store.stems().size).toBe(0);
+      store.setStem('tarah', true);
+      expect(store.stems().get('tarah')).toBe('طراح');
+      expect(pinglishToPersian('tarahi', { lookup: store.lookup, stems: store.stems() })).toBe('طراحی');
+      store.setStem('tarah', false);
+      expect(store.stems().size).toBe(0);
+      expect(store.lookup('tarah')).toBe('طراح'); // Korrektur selbst bleibt
+    });
+
+    it('legt beim Einschalten einen fehlenden Eintrag an', () => {
+      const { store } = make();
+      store.setStem('tarah', true, 'طراح');
+      expect(store.lookup('tarah')).toBe('طراح');
+      expect(store.isStem('tarah')).toBe(true);
+    });
+
+    it('bleibt erhalten, wenn der Wert dem Engine-Ergebnis entspricht oder neu gelernt wird', () => {
+      const { store } = make();
+      store.learn('tarah', 'طراح', { base: 'طراح', stem: true });
+      expect(store.isStem('tarah')).toBe(true);
+      store.learn('tarah', 'طرّاح');
+      expect(store.stems().get('tarah')).toBe('طرّاح');
+    });
+
+    it('gilt nur für globale Einträge und übersteht Neustart und Export/Import', () => {
+      const { kv, store } = make();
+      store.learn('tarah', 'طراح', { prev: 'man', stem: true });
+      const ctx = store.list().find((e) => e.prev === 'man');
+      expect(ctx?.stem).toBeUndefined();
+      expect(new CorrectionsStore(kv).isStem('tarah')).toBe(true);
+      const other = make().store;
+      other.importJSON(store.exportJSON());
+      expect(other.stems().get('tarah')).toBe('طراح');
+    });
+  });
 });

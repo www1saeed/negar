@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ZWNJ } from '../engine';
+import { ltr, stemExamples } from './CandidateBar';
 import type { Dict } from './i18n';
 
 /**
@@ -72,14 +73,18 @@ interface Props {
   initial: string;
   /** wechselt, sobald ein anderes Wort aktiv wird → Feld neu vorbelegen */
   resetKey: string;
-  onApply: (value: string) => void;
+  /** Stamm-Option anbieten (einzelnes Wort) und ihr Anfangszustand */
+  stemAvailable: boolean;
+  stemInitial: boolean;
+  onApply: (value: string, stem: boolean) => void;
   onClose: () => void;
 }
 
-export function PersianKeyboard({ t, src, initial, resetKey, onApply, onClose }: Props) {
+export function PersianKeyboard({ t, src, initial, resetKey, stemAvailable, stemInitial, onApply, onClose }: Props) {
   const show = (v: string) => v.replaceAll(ZWNJ, ZWNJ_VISIBLE);
   const [value, setValue] = useState(() => show(initial));
   const [shift, setShift] = useState(false);
+  const [stem, setStem] = useState(stemInitial);
   const [flash, setFlash] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
@@ -92,8 +97,9 @@ export function PersianKeyboard({ t, src, initial, resetKey, onApply, onClose }:
     lastKey.current = resetKey;
     const v = show(initial);
     setValue(v);
+    setStem(stemInitial);
     caret.current = v.length;
-  }, [resetKey, initial]);
+  }, [resetKey, initial, stemInitial]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -137,7 +143,7 @@ export function PersianKeyboard({ t, src, initial, resetKey, onApply, onClose }:
 
   const apply = () => {
     const out = value.replaceAll(ZWNJ_VISIBLE, ZWNJ).trim();
-    if (out) onApply(out);
+    if (out) onApply(out, stemAvailable && stem);
   };
 
   const press = (key: KeyDef, id: string) => {
@@ -280,6 +286,12 @@ export function PersianKeyboard({ t, src, initial, resetKey, onApply, onClose }:
           {keyBtn({ ch: 'ؤ', hint: "'" })}
         </div>
       </div>
+      {stemAvailable && src && (
+        <label className="kb__stem">
+          <input type="checkbox" checked={stem} onChange={(e) => setStem(e.target.checked)} onMouseUp={() => inputRef.current?.focus({ preventScroll: true })} />
+          <span>{t.kb.stem(ltr(src), stemExamples(src))}</span>
+        </label>
+      )}
       <p className="kb__tip">{t.kb.tip}</p>
     </div>
   );

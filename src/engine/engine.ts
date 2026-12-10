@@ -11,7 +11,7 @@
  * Jedes Segment kennt seine Pinglish-Quelle (src) und seinen Lern-Schlüssel (key).
  */
 import { canonical, endsWithE } from './canonical';
-import { DEFAULT_LEXICON, type Lexicon } from './lexicon';
+import { DEFAULT_LEXICON, withStems, type LexLookup } from './lexicon';
 import {
   analyzeNoun,
   analyzeVerb,
@@ -25,7 +25,7 @@ import { tokenize, type RawToken } from './tokenizer';
 import { transliterate } from './translit';
 
 export type SegmentKind = 'word' | 'space' | 'punct' | 'number' | 'raw' | 'end';
-export type SegmentSource = 'learned' | 'lexicon' | 'morph' | 'rule' | 'raw';
+export type SegmentSource = 'learned' | 'stem' | 'lexicon' | 'morph' | 'rule' | 'raw';
 
 export interface Segment {
   kind: SegmentKind;
@@ -51,7 +51,9 @@ export interface ConvertOptions {
   lookup?: LearnedLookup;
   astMode?: AstMode;
   persianDigits?: boolean;
-  lexicon?: Lexicon;
+  lexicon?: LexLookup;
+  /** Als Wortstamm gelernte Korrekturen (kanonischer Schlüssel → persisch). */
+  stems?: ReadonlyMap<string, string>;
 }
 
 interface WordResult {
@@ -76,7 +78,33 @@ function uniq(values: string[], exclude?: string): string[] {
   return out;
 }
 
-export function convertWord(c: string, lex: Lexicon, astMode: AstMode, preferVerb = false): WordResult {
+/** Mindestlänge eines Stamms für die freie Präfix-Regel (nicht für Endungen der Morphologie). */
+const MIN_PREFIX_STEM = 3;
+
+/**
+ * Freie Präfix-Regel für gelernte Stämme: längster Stamm, mit dem das Wort beginnt,
+ * plus der Rest als eigene Silbe (tarahan → طراح + ان, tarahe → طراح + ه).
+ */
+function applyStemPrefix(c: string, stems: ReadonlyMap<string, string> | undefined): string | null {
+  if (!stems?.size) return null;
+  let best: string | null = null;
+  for (const key of stems.keys()) {
+    if (key.length < MIN_PREFIX_STEM || key.length >= c.length || !c.startsWith(key)) continue;
+    if (!best || key.length > best.length) best = key;
+  }
+  if (!best) return null;
+  const rest = c.slice(best.length);
+  return stems.get(best)! + (STEM_VOWEL_TAIL[rest] ?? transliterate(rest).text);
+}
+
+/** Einzelvokal hinter einem Stamm (allein transliteriert ergäbe er die Wortanfangsform اِ/ای/او). */
+const STEM_VOWEL_TAIL: Record<string, string> = { e: 'ه', i: 'ی', u: 'و', o: 'و' };
+
+/** Transliteration, die gelernte Wortstämme berücksichtigt (für Nomen-Stämme vor Suffixen). */
+const stemAwareTranslit = (lex: LexLookup) => (s: string) =>
+  lex.stems?.get(s) ?? applyStemPrefix(s, lex.stems) ?? transliterate(s).text;
+
+export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false): WordResult {
   if (!c) return { fa: '', alts: [], source: 'rule' };
   const t = transliterate(c);
   const extra = [t.text, ...t.candidates.slice(0, 4)];
@@ -87,8 +115,11 @@ export function convertWord(c: string, lex: Lexicon, astMode: AstMode, preferVer
   if (entry) return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
   if (verb) return { fa: verb, alts: extra, source: 'morph' };
 
-  const noun = analyzeNoun(c, lex, (s) => transliterate(s).text);
+  const noun = analyzeNoun(c, lex, stemAwareTranslit(lex));
   if (noun) return { fa: noun, alts: extra, source: 'morph' };
+
+  const stem = applyStemPrefix(c, lex.stems);
+  if (stem) return { fa: stem, alts: extra, source: 'morph' };
 
   const mi = splitUnknownMiVerb(c);
   if (mi) return { fa: mi.prefixFa + transliterate(mi.rest).text, alts: extra, source: 'morph' };
@@ -143,7 +174,7 @@ function group(tokens: RawToken[]): (RawToken | Group)[] {
   return out;
 }
 
-function convertGroup(words: string[], lex: Lexicon, astMode: AstMode): WordResult {
+function convertGroup(words: string[], lex: LexLookup, astMode: AstMode): WordResult {
   const cs = words.map(canonical);
   if (cs.length === 1) {
     if (cs[0] === 'mi' || cs[0] === 'nemi') return { fa: cs[0] === 'mi' ? 'می' : 'نمی', alts: [], source: 'morph' };
@@ -199,6 +230,7 @@ const toKind = (t: RawToken['type']): SegmentKind =>
 
 export function convertText(input: string, opts: ConvertOptions = {}): Segment[] {
   const lex = opts.lexicon ?? DEFAULT_LEXICON;
+  const stemLex = opts.stems?.size ? withStems(lex, opts.stems) : null;
   const astMode = opts.astMode ?? 'zwnj';
   const digits = opts.persianDigits ?? true;
   const segments: Segment[] = [];
@@ -207,7 +239,12 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   for (const item of group(tokenize(input))) {
     if ('words' in item) {
       const key = item.words.map(canonical).join('');
-      const r = convertGroup(item.words, lex, astMode);
+      const plain = convertGroup(item.words, lex, astMode);
+      // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;
+      // die Form ohne Stamm bleibt als Alternative wählbar.
+      const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode) : null;
+      const stemUsed = viaStem !== null && cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa);
+      const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
       const base = cleanZwnj(r.fa);
       const learned = opts.lookup?.(key, prevKey);
       const auto = learned ?? base;
@@ -219,7 +256,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         key,
         prevKey,
         candidates: uniq([base, ...r.alts.map(cleanZwnj)], undefined).slice(0, MAX_CANDIDATES),
-        source: learned !== undefined ? 'learned' : r.source,
+        source: learned !== undefined ? 'learned' : stemUsed ? 'stem' : r.source,
         latin: item.src,
       });
       prevKey = key;

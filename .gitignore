@@ -3,3 +3,4 @@ dist
 *.log
 scripts/*.ico
 .claude/
+.idea

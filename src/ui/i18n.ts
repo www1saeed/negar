@@ -52,7 +52,8 @@ export interface Dict {
   copyError: string;
   candidatesEmpty: string;
   sourceTitle: string;
-  source: { learned: string; lexicon: string; morph: string; rule: string; manual: string };
+  source: { learned: string; stem: string; lexicon: string; morph: string; rule: string; manual: string };
+  stem: { label: string; title: (src: string, examples: string) => string };
   latinTitle: string;
   resetTitle: string;
   kb: {
@@ -65,6 +66,7 @@ export interface Dict {
     space: string;
     zwnj: string;
     tip: string;
+    stem: (src: string, examples: string) => string;
   };
   sc: {
     copy: string;
@@ -95,6 +97,8 @@ export interface Dict {
     colContext: string;
     colPersian: string;
     colChanged: string;
+    colStem: string;
+    stemTitle: string;
     global: string;
     del: string;
     close: string;
@@ -128,7 +132,8 @@ const en: Dict = {
   copyError: 'Error',
   candidatesEmpty: 'Put the cursor on a word to see alternatives.',
   sourceTitle: 'Pinglish source',
-  source: { learned: 'learned', lexicon: 'lexicon', morph: 'morphology', rule: 'rule', manual: 'edited' },
+  source: { learned: 'learned', stem: 'learned (stem)', lexicon: 'lexicon', morph: 'morphology', rule: 'rule', manual: 'edited' },
+  stem: { label: 'Word start', title: (src, examples) => `Also use “${src}” for longer words starting with it (${examples}). Optional – better not for short words like “dar”.` },
   latinTitle: 'Keep this word in Latin letters and remember it (Alt+0)',
   resetTitle: 'Back to the automatic suggestion and forget the learned correction (Alt+R)',
   kb: {
@@ -141,6 +146,7 @@ const en: Dict = {
     space: 'space',
     zwnj: 'Insert ZWNJ',
     tip: 'Tip: your computer keyboard works too (standard Persian layout: Q→ض, H→ا, Shift+H→آ). Enter applies and learns the word, Esc closes.',
+    stem: (src, examples) => `Also for words starting with “${src}” (${examples})`,
   },
   sc: {
     copy: 'copy',
@@ -171,6 +177,8 @@ const en: Dict = {
     colContext: 'Context (previous word)',
     colPersian: 'Persian',
     colChanged: 'Changed',
+    colStem: 'Word start',
+    stemTitle: 'Also apply to longer words starting with this key',
     global: 'global',
     del: 'Delete',
     close: 'Close',
@@ -199,6 +207,7 @@ const en: Dict = {
         "Click a word in the Persian field (right) and fix it like in any text editor: delete, insert or replace letters.",
         "Or put the cursor on the word and pick an alternative in the bar below the field – by click or Alt+1…9. ABC / Alt+0 keeps the word in Latin letters (e.g. WhatsApp).",
         'Word not in the list (e.g. `tarahi` → طراحی)? Click ⌨ in the bar or press Alt+T: the Persian keyboard opens with the current word. Type the correct spelling and press Enter – Negar replaces the word and remembers it.',
+        'Optional: “Word start” in the bar (or the checkbox on the keyboard) also applies a correction to longer words starting with it – `tarah` → طراح then also gives `tarahi` → طراحی, `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Exact corrections, lexicon words and verb forms still take precedence. Leave it off for short words like `dar`. You can switch it in “Corrections” too.',
         "Negar saves the correction about one second after you stop typing, or when you leave the field. It is stored under the Pinglish spelling, so `mirawam`, `mi rawam` and `mi-rawam` all get it.",
         "If the same word should be written differently depending on the previous word, Negar also remembers that context.",
         "The label next to the word shows its origin: learned, lexicon, morphology, rule or edited.",
@@ -260,7 +269,8 @@ const de: Dict = {
   copyError: 'Fehler',
   candidatesEmpty: 'Cursor auf ein Wort setzen, um Alternativen zu sehen.',
   sourceTitle: 'Pinglish-Quelle',
-  source: { learned: 'gelernt', lexicon: 'Lexikon', morph: 'Morphologie', rule: 'Regel', manual: 'manuell' },
+  source: { learned: 'gelernt', stem: 'gelernt (Stamm)', lexicon: 'Lexikon', morph: 'Morphologie', rule: 'Regel', manual: 'manuell' },
+  stem: { label: 'Wortanfang', title: (src, examples) => `„${src}“ auch in längeren Wörtern verwenden, die so beginnen (${examples}). Optional – besser nicht bei kurzen Wörtern wie „dar“.` },
   latinTitle: 'Wort in lateinischen Buchstaben lassen und merken (Alt+0)',
   resetTitle: 'Auf Auto-Vorschlag zurücksetzen und gelernte Korrektur vergessen (Alt+R)',
   kb: {
@@ -273,6 +283,7 @@ const de: Dict = {
     space: 'Leerzeichen',
     zwnj: 'نیم‌فاصله einfügen',
     tip: 'Tipp: Die Computertastatur funktioniert auch (Layout „Persisch Standard“: Q→ض, H→ا, Umschalt+H→آ). Enter übernimmt und merkt sich das Wort, Esc schließt.',
+    stem: (src, examples) => `Auch für Wörter, die mit „${src}“ beginnen (${examples})`,
   },
   sc: {
     copy: 'kopieren',
@@ -303,6 +314,8 @@ const de: Dict = {
     colContext: 'Kontext (Vorwort)',
     colPersian: 'Persisch',
     colChanged: 'Geändert',
+    colStem: 'Wortanfang',
+    stemTitle: 'Auch auf längere Wörter mit diesem Anfang anwenden',
     global: 'global',
     del: 'Löschen',
     close: 'Schließen',
@@ -331,6 +344,7 @@ const de: Dict = {
         "Ein Wort im persischen Feld (rechts) anklicken und wie in jedem Texteditor korrigieren: Buchstaben löschen, einfügen oder ersetzen.",
         "Oder den Cursor auf das Wort setzen und in der Leiste unter dem Feld eine Alternative wählen – per Klick oder Alt+1…9. ABC / Alt+0 lässt das Wort lateinisch (z. B. WhatsApp).",
         'Wort fehlt in der Liste (z. B. `tarahi` → طراحی)? ⌨ in der Leiste anklicken oder Alt+T drücken: Die persische Tastatur öffnet sich mit dem aktuellen Wort. Richtige Schreibweise eintippen und Enter drücken – Negar ersetzt das Wort und merkt es sich.',
+        'Optional: „Wortanfang“ in der Leiste (oder das Häkchen in der Tastatur) überträgt eine Korrektur auch auf längere Wörter mit gleichem Anfang – `tarah` → طراح ergibt dann auch `tarahi` → طراحی, `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Exakte Korrekturen, Lexikonwörter und Verbformen haben weiter Vorrang. Bei kurzen Wörtern wie `dar` besser ausgeschaltet lassen. Umschalten geht auch unter „Korrekturen“.',
         "Negar speichert die Korrektur etwa eine Sekunde nach dem letzten Tastendruck oder beim Verlassen des Felds. Gespeichert wird unter der Pinglish-Schreibweise, daher gilt sie auch für `mirawam`, `mi rawam` und `mi-rawam`.",
         "Soll ein Wort je nach vorherigem Wort anders geschrieben werden, merkt sich Negar auch diesen Zusammenhang.",
         "Das Etikett neben dem Wort zeigt die Herkunft: gelernt, Lexikon, Morphologie, Regel oder manuell.",
@@ -392,7 +406,8 @@ const fa: Dict = {
   copyError: 'خطا',
   candidatesEmpty: 'برای دیدن گزینه‌های دیگر، مکان‌نما را روی یک واژه بگذارید.',
   sourceTitle: 'متن پینگلیش',
-  source: { learned: 'آموخته', lexicon: 'واژه‌نامه', morph: 'ساخت‌واژه', rule: 'قاعده', manual: 'دستی' },
+  source: { learned: 'آموخته', stem: 'آموخته (ریشه)', lexicon: 'واژه‌نامه', morph: 'ساخت‌واژه', rule: 'قاعده', manual: 'دستی' },
+  stem: { label: 'آغاز واژه', title: (src, examples) => `«${src}» در واژه‌های بلندتری که با آن آغاز می‌شوند هم به کار رود (${examples}). اختیاری است – برای واژه‌های کوتاه مانند «dar» بهتر است خاموش بماند.` },
   latinTitle: 'این واژه با حروف لاتین بماند و به خاطر سپرده شود (Alt+0)',
   resetTitle: 'بازگشت به پیشنهاد خودکار و فراموش کردن اصلاحیه (Alt+R)',
   kb: {
@@ -405,6 +420,7 @@ const fa: Dict = {
     space: 'فاصله',
     zwnj: 'درج نیم‌فاصله',
     tip: 'نکته: با صفحه‌کلید رایانه هم می‌توانید بنویسید (چینش استاندارد فارسی). کلید Enter واژه را جایگزین و ذخیره می‌کند و Esc می‌بندد.',
+    stem: (src, examples) => `برای واژه‌هایی که با «${src}» آغاز می‌شوند هم (${examples})`,
   },
   sc: {
     copy: 'کپی',
@@ -435,6 +451,8 @@ const fa: Dict = {
     colContext: 'بافت (واژهٔ پیشین)',
     colPersian: 'فارسی',
     colChanged: 'تاریخ تغییر',
+    colStem: 'آغاز واژه',
+    stemTitle: 'برای واژه‌های بلندتر با همین آغاز هم به کار رود',
     global: 'همه‌جا',
     del: 'حذف',
     close: 'بستن',
@@ -463,6 +481,7 @@ const fa: Dict = {
         "روی یک واژه در بخش فارسی (سمت راست) کلیک کنید و مانند هر ویرایشگر متنی آن را درست کنید: حرف‌ها را پاک، اضافه یا جایگزین کنید.",
         "یا مکان‌نما را روی واژه بگذارید و از نوار زیر بخش فارسی گزینهٔ دیگری برگزینید – با کلیک یا Alt+1…9. با ABC / Alt+0 واژه لاتین می‌ماند (مثلاً WhatsApp).",
         'واژه در فهرست نیست (مثلاً `tarahi` → طراحی)؟ روی ⌨ در نوار بزنید یا Alt+T را فشار دهید: صفحه‌کلید فارسی با واژهٔ کنونی باز می‌شود. املای درست را بنویسید و Enter بزنید – نگار واژه را جایگزین می‌کند و به خاطر می‌سپارد.',
+        'اختیاری: «آغاز واژه» در نوار (یا گزینهٔ تیک‌دار در صفحه‌کلید) اصلاحیه را به واژه‌های بلندتری که با همان آغاز می‌شوند هم می‌دهد – با `tarah` → طراح، `tarahi` → طراحی، `tarahha` / `tarah-ha` → طراح‌ها و `tarahan` → طراحان می‌شود. اصلاحیه‌های دقیق، واژه‌های واژه‌نامه و فعل‌ها همچنان مقدم‌اند. برای واژه‌های کوتاه مانند `dar` بهتر است خاموش بماند. در «اصلاحیه‌ها» هم می‌توانید آن را روشن یا خاموش کنید.',
         "نگار حدود یک ثانیه پس از پایان تایپ، یا هنگام بیرون رفتن از بخش فارسی، اصلاحیه را ذخیره می‌کند. ذخیره بر پایهٔ املای پینگلیش است؛ پس برای `mirawam`، `mi rawam` و `mi-rawam` هم به کار می‌رود.",
         "اگر واژه‌ای بسته به واژهٔ پیشین باید جور دیگری نوشته شود، نگار این بافت را هم به خاطر می‌سپارد.",
         "برچسب کنار واژه منبع آن را نشان می‌دهد: آموخته، واژه‌نامه، ساخت‌واژه، قاعده یا دستی.",
@@ -524,7 +543,8 @@ const fr: Dict = {
   copyError: 'Erreur',
   candidatesEmpty: 'Placez le curseur sur un mot pour voir les alternatives.',
   sourceTitle: 'Source pinglish',
-  source: { learned: 'appris', lexicon: 'lexique', morph: 'morphologie', rule: 'règle', manual: 'modifié' },
+  source: { learned: 'appris', stem: 'appris (radical)', lexicon: 'lexique', morph: 'morphologie', rule: 'règle', manual: 'modifié' },
+  stem: { label: 'Début de mot', title: (src, examples) => `Utiliser aussi « ${src} » dans les mots plus longs qui commencent ainsi (${examples}). Facultatif – à éviter pour les mots courts comme « dar ».` },
   latinTitle: 'Garder ce mot en lettres latines et le mémoriser (Alt+0)',
   resetTitle: 'Revenir à la suggestion automatique et oublier la correction (Alt+R)',
   kb: {
@@ -537,6 +557,7 @@ const fr: Dict = {
     space: 'espace',
     zwnj: 'Insérer un ZWNJ',
     tip: 'Astuce : le clavier de l’ordinateur fonctionne aussi (disposition persane standard : Q→ض, H→ا, Maj+H→آ). Entrée applique et mémorise le mot, Échap ferme.',
+    stem: (src, examples) => `Aussi pour les mots commençant par « ${src} » (${examples})`,
   },
   sc: {
     copy: 'copier',
@@ -567,6 +588,8 @@ const fr: Dict = {
     colContext: 'Contexte (mot précédent)',
     colPersian: 'Persan',
     colChanged: 'Modifié',
+    colStem: 'Début de mot',
+    stemTitle: 'Appliquer aussi aux mots plus longs commençant ainsi',
     global: 'global',
     del: 'Supprimer',
     close: 'Fermer',
@@ -595,6 +618,7 @@ const fr: Dict = {
         "Cliquez sur un mot dans le champ persan (à droite) et corrigez-le comme dans tout éditeur de texte : supprimer, insérer ou remplacer des lettres.",
         "Ou placez le curseur sur le mot et choisissez une alternative dans la barre sous le champ – d’un clic ou avec Alt+1…9. ABC / Alt+0 garde le mot en lettres latines (p. ex. WhatsApp).",
         'Mot absent de la liste (p. ex. `tarahi` → طراحی) ? Cliquez sur ⌨ dans la barre ou appuyez sur Alt+T : le clavier persan s’ouvre avec le mot actuel. Saisissez l’orthographe correcte et appuyez sur Entrée – Negar remplace le mot et le mémorise.',
+        'Facultatif : « Début de mot » dans la barre (ou la case du clavier) applique une correction aussi aux mots plus longs qui commencent de la même façon – `tarah` → طراح donne alors aussi `tarahi` → طراحی, `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Les corrections exactes, les mots du lexique et les verbes restent prioritaires. À laisser désactivé pour les mots courts comme `dar`. Modifiable aussi dans « Corrections ».',
         "Negar enregistre la correction environ une seconde après votre dernière frappe, ou quand vous quittez le champ. Elle est rangée sous l’orthographe pinglish : `mirawam`, `mi rawam` et `mi-rawam` en profitent tous.",
         "Si un mot doit s’écrire différemment selon le mot précédent, Negar retient aussi ce contexte.",
         "L’étiquette à côté du mot indique son origine : appris, lexique, morphologie, règle ou modifié.",
@@ -656,7 +680,8 @@ const es: Dict = {
   copyError: 'Error',
   candidatesEmpty: 'Coloca el cursor sobre una palabra para ver alternativas.',
   sourceTitle: 'Fuente en pinglish',
-  source: { learned: 'aprendido', lexicon: 'léxico', morph: 'morfología', rule: 'regla', manual: 'editado' },
+  source: { learned: 'aprendido', stem: 'aprendido (raíz)', lexicon: 'léxico', morph: 'morfología', rule: 'regla', manual: 'editado' },
+  stem: { label: 'Inicio de palabra', title: (src, examples) => `Usar «${src}» también en palabras más largas que empiezan así (${examples}). Opcional: mejor no en palabras cortas como «dar».` },
   latinTitle: 'Mantener la palabra en letras latinas y recordarlo (Alt+0)',
   resetTitle: 'Volver a la sugerencia automática y olvidar la corrección (Alt+R)',
   kb: {
@@ -669,6 +694,7 @@ const es: Dict = {
     space: 'espacio',
     zwnj: 'Insertar ZWNJ',
     tip: 'Consejo: el teclado del ordenador también funciona (distribución persa estándar: Q→ض, H→ا, Mayús+H→آ). Intro aplica y recuerda la palabra, Esc cierra.',
+    stem: (src, examples) => `También para palabras que empiezan por «${src}» (${examples})`,
   },
   sc: {
     copy: 'copiar',
@@ -699,6 +725,8 @@ const es: Dict = {
     colContext: 'Contexto (palabra anterior)',
     colPersian: 'Persa',
     colChanged: 'Modificado',
+    colStem: 'Inicio de palabra',
+    stemTitle: 'Aplicar también a palabras más largas con este inicio',
     global: 'global',
     del: 'Eliminar',
     close: 'Cerrar',
@@ -727,6 +755,7 @@ const es: Dict = {
         "Haz clic en una palabra del campo persa (derecha) y corrígela como en cualquier editor de texto: borra, inserta o sustituye letras.",
         "O coloca el cursor sobre la palabra y elige una alternativa en la barra bajo el campo, con un clic o Alt+1…9. ABC / Alt+0 mantiene la palabra en letras latinas (p. ej. WhatsApp).",
         '¿La palabra no está en la lista (p. ej. `tarahi` → طراحی)? Haz clic en ⌨ en la barra o pulsa Alt+T: se abre el teclado persa con la palabra actual. Escribe la grafía correcta y pulsa Intro: Negar sustituye la palabra y la recuerda.',
+        'Opcional: «Inicio de palabra» en la barra (o la casilla del teclado) aplica una corrección también a palabras más largas con el mismo inicio: con `tarah` → طراح, `tarahi` → طراحی, `tarahha` / `tarah-ha` → طراح‌ها y `tarahan` → طراحان. Las correcciones exactas, las palabras del léxico y los verbos siguen teniendo prioridad. Mejor desactivado en palabras cortas como `dar`. También se cambia en «Correcciones».',
         "Negar guarda la corrección aproximadamente un segundo después de que dejes de escribir, o al salir del campo. Se guarda bajo la ortografía pinglish, así que vale también para `mirawam`, `mi rawam` y `mi-rawam`.",
         "Si una palabra debe escribirse distinto según la palabra anterior, Negar también recuerda ese contexto.",
         "La etiqueta junto a la palabra indica su origen: aprendido, léxico, morfología, regla o editado.",
@@ -788,7 +817,8 @@ const it: Dict = {
   copyError: 'Errore',
   candidatesEmpty: 'Metti il cursore su una parola per vedere le alternative.',
   sourceTitle: 'Sorgente pinglish',
-  source: { learned: 'appreso', lexicon: 'lessico', morph: 'morfologia', rule: 'regola', manual: 'modificato' },
+  source: { learned: 'appreso', stem: 'appreso (radice)', lexicon: 'lessico', morph: 'morfologia', rule: 'regola', manual: 'modificato' },
+  stem: { label: 'Inizio parola', title: (src, examples) => `Usa «${src}» anche nelle parole più lunghe che iniziano così (${examples}). Facoltativo: meglio di no per parole brevi come «dar».` },
   latinTitle: 'Lascia la parola in lettere latine e ricordalo (Alt+0)',
   resetTitle: 'Torna al suggerimento automatico e dimentica la correzione (Alt+R)',
   kb: {
@@ -801,6 +831,7 @@ const it: Dict = {
     space: 'spazio',
     zwnj: 'Inserisci ZWNJ',
     tip: 'Suggerimento: funziona anche la tastiera del computer (layout persiano standard: Q→ض, H→ا, Maiusc+H→آ). Invio applica e memorizza la parola, Esc chiude.',
+    stem: (src, examples) => `Anche per le parole che iniziano con «${src}» (${examples})`,
   },
   sc: {
     copy: 'copia',
@@ -831,6 +862,8 @@ const it: Dict = {
     colContext: 'Contesto (parola precedente)',
     colPersian: 'Persiano',
     colChanged: 'Modificato',
+    colStem: 'Inizio parola',
+    stemTitle: 'Applica anche alle parole più lunghe con questo inizio',
     global: 'globale',
     del: 'Elimina',
     close: 'Chiudi',
@@ -859,6 +892,7 @@ const it: Dict = {
         "Fai clic su una parola nel campo persiano (a destra) e correggila come in qualsiasi editor di testo: elimina, inserisci o sostituisci lettere.",
         "Oppure metti il cursore sulla parola e scegli un’alternativa nella barra sotto il campo, con un clic o Alt+1…9. ABC / Alt+0 lascia la parola in lettere latine (es. WhatsApp).",
         'La parola non è nell’elenco (ad es. `tarahi` → طراحی)? Fai clic su ⌨ nella barra o premi Alt+T: si apre la tastiera persiana con la parola attuale. Scrivi la grafia corretta e premi Invio: Negar sostituisce la parola e la ricorda.',
+        'Facoltativo: «Inizio parola» nella barra (o la casella sulla tastiera) applica una correzione anche alle parole più lunghe con lo stesso inizio: con `tarah` → طراح anche `tarahi` → طراحی, `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Correzioni esatte, parole del lessico e verbi hanno comunque la precedenza. Meglio disattivato per parole brevi come `dar`. Si può cambiare anche in «Correzioni».',
         "Negar salva la correzione circa un secondo dopo che hai smesso di scrivere, o quando esci dal campo. Viene salvata con la grafia pinglish, quindi vale anche per `mirawam`, `mi rawam` e `mi-rawam`.",
         "Se una parola va scritta diversamente a seconda della parola precedente, Negar ricorda anche questo contesto.",
         "L’etichetta accanto alla parola ne indica l’origine: appreso, lessico, morfologia, regola o modificato.",

@@ -4,7 +4,7 @@
  * Arbeitet auf kanonischen Pinglish-Schlüsseln.
  */
 import { ZWNJ } from './orthography';
-import type { Lexicon } from './lexicon';
+import type { LexLookup } from './lexicon';
 
 export type AstMode = 'zwnj' | 'space';
 
@@ -196,7 +196,7 @@ export const DETACHED_SUFFIXES: Record<string, string> = {
   ha: 'ها', haa: 'ها', haye: 'های', hay: 'های', hayi: 'هایی', tar: 'تر', tarin: 'ترین',
 };
 
-export function analyzeNoun(c: string, lex: Lexicon, translit: (c: string) => string): string | null {
+export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => string): string | null {
   for (const suf of NOUN_SUFFIXES) {
     if (!c.endsWith(suf.key)) continue;
     const stem = c.slice(0, -suf.key.length);

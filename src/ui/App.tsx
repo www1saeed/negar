@@ -107,6 +107,7 @@ export function App() {
     () =>
       convertText(input, {
         lookup: store.lookup,
+        stems: store.stems(),
         astMode: settings.astMode,
         persianDigits: settings.persianDigits,
       }),
@@ -240,13 +241,24 @@ export function App() {
     }
   }, [activeSeg, activeIndex, segments, overrides, active.field]);
 
+  // --- Wortstamm: Korrektur auch für längere Wörter mit gleichem Anfang (optional) ---
+  const stemAvailable = !!activeSeg?.key && !/[\s\-_]/.test(activeSeg.src.trim());
+  const stemOn = stemAvailable && store.isStem(activeSeg!.key!);
+
+  const toggleStem = useCallback(() => {
+    if (!activeSeg?.key || activeValue === null) return;
+    flushLearn(); // eben getippte Korrektur zuerst speichern
+    store.setStem(activeSeg.key, !store.isStem(activeSeg.key), activeValue);
+  }, [activeSeg, activeValue, flushLearn]);
+
   /** Wort von der Bildschirmtastatur übernehmen, lernen und Fokus zurückgeben. */
   const applyKeyboard = useCallback(
-    (value: string) => {
+    (value: string, stem: boolean) => {
       pickCandidate(value);
+      if (activeSeg?.key && (stem || store.isStem(activeSeg.key))) store.setStem(activeSeg.key, stem, value);
       (active.field === 'out' ? outRef : inRef).current?.focus({ preventScroll: true });
     },
-    [pickCandidate, active.field],
+    [pickCandidate, active.field, activeSeg],
   );
 
   const closeKeyboard = useCallback(() => {
@@ -486,6 +498,9 @@ export function App() {
             onReset={resetActive}
             keyboardOpen={kbOpen}
             onToggleKeyboard={() => setKbOpen((o) => !o)}
+            stemAvailable={stemAvailable}
+            stemOn={stemOn}
+            onToggleStem={toggleStem}
           />
           {kbOpen && activeSeg && activeValue !== null && (
             <PersianKeyboard
@@ -493,6 +508,8 @@ export function App() {
               src={activeSeg.src}
               initial={activeValue}
               resetKey={`${activeIndex}:${activeSeg.src}`}
+              stemAvailable={stemAvailable}
+              stemInitial={stemOn}
               onApply={applyKeyboard}
               onClose={closeKeyboard}
             />

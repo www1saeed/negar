@@ -12,9 +12,19 @@ interface Props {
   onReset: () => void;
   keyboardOpen: boolean;
   onToggleKeyboard: () => void;
+  /** Wort kann als Wortstamm gelten (einzelnes Wort, kein Verbund). */
+  stemAvailable: boolean;
+  stemOn: boolean;
+  onToggleStem: () => void;
 }
 
-export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard }: Props) {
+/** Lateinischen Text in persischen Sätzen isolieren (LRI … PDI), damit die Reihenfolge stimmt. */
+export const ltr = (s: string) => `\u2066${s}\u2069`;
+
+/** Beispiele für die Stamm-Option: tarah → "tarahi, tarah-ha …" */
+export const stemExamples = (src: string) => ltr(`${src}i, ${src}-ha …`);
+
+export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard, stemAvailable, stemOn, onToggleStem }: Props) {
   if (!segment) {
     return (
       <div className="candidates candidates--empty">
@@ -57,6 +67,22 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
         >
           <span className="chip__num">0</span>
           ABC: {segment.latin}
+        </button>
+      )}
+      {stemAvailable && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={stemOn}
+          className={`stem-toggle${stemOn ? ' is-on' : ''}`}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onToggleStem}
+          title={t.stem.title(ltr(segment.src), stemExamples(segment.src))}
+        >
+          <span className="stem-toggle__track" aria-hidden="true">
+            <span className="stem-toggle__thumb" />
+          </span>
+          {t.stem.label}
         </button>
       )}
       <button
