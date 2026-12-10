@@ -240,3 +240,19 @@ describe('Gelernte Wortstämme (optional)', () => {
     expect(p2f('abru', { stems: ab })).toBe(p2f('abru'));
   });
 });
+
+describe('Persisch direkt eingegeben (Tastaturmodus)', () => {
+  it('bleibt unverändert – keine Umwandlung, keine Korrektur', () => {
+    const fa = `من طراحی می${Z}کنم، ولی کتاب${Z}ها را نخوانده${Z}ام؟ «۱۲۳»`;
+    expect(p2f(fa)).toBe(fa);
+    expect(convertText('طراحی').filter((s) => s.kind === 'word')).toHaveLength(0);
+  });
+
+  it('lässt sich mit Pinglish im selben Text mischen', () => {
+    expect(p2f('man طراحی mikonam')).toBe(`من طراحی می${Z}کنم`);
+  });
+
+  it('vereinheitlicht nur arabische Zeichenvarianten', () => {
+    expect(p2f('علي كتاب')).toBe('علی کتاب');
+  });
+});

@@ -69,6 +69,18 @@ export interface Dict {
     stem: (src: string, examples: string) => string;
     backspace: string;
   };
+  mode: {
+    label: string;
+    pinglish: string;
+    keyboard: string;
+    title: string;
+    placeholder: string;
+    newline: string;
+    tip: string;
+    takeover: string;
+    takeoverTitle: string;
+    confirmTakeover: string;
+  };
   sc: {
     copy: string;
     clear: string;
@@ -79,6 +91,7 @@ export interface Dict {
     zwnjShow: string;
     corrections: string;
     keyboard: string;
+    mode: string;
     help: string;
     backticks: string;
   };
@@ -150,6 +163,19 @@ const en: Dict = {
     stem: (src, examples) => `Also for words starting with “${src}” (${examples})`,
     backspace: 'Delete',
   },
+  mode: {
+    label: 'Input method',
+    pinglish: 'Pinglish',
+    keyboard: 'Keyboard',
+    title: 'Switch between Pinglish and the Persian keyboard (Alt+M)',
+    placeholder: 'Type Persian directly …',
+    newline: 'New line (Enter)',
+    tip: 'What you type here stays exactly as it is – no conversion, no correction. Your computer keyboard types Persian too; Shift+Space = ZWNJ.',
+    takeover: 'From Pinglish',
+    takeoverTitle: 'Replace this text with the converted Pinglish text',
+    confirmTakeover: 'Replace your edited text with the converted Pinglish text?',
+  },
+
   sc: {
     copy: 'copy',
     clear: 'clear',
@@ -160,6 +186,7 @@ const en: Dict = {
     zwnjShow: 'show ZWNJ',
     corrections: 'corrections',
     keyboard: 'keyboard',
+    mode: 'Pinglish / keyboard',
     help: 'guide',
     backticks: '`Text in backticks` stays unchanged',
   },
@@ -191,6 +218,7 @@ const en: Dict = {
       title: 'Quick start',
       items: [
         'Type Pinglish (Persian in Latin letters) in the left field. The Persian text appears live on the right.',
+        'Prefer to type Persian directly? Switch to “Keyboard” (Alt+M): the Pinglish fields are hidden and you get one Persian editor with the on-screen keyboard; your computer keyboard types Persian too (standard Persian layout). This text stays exactly as typed – no conversion, no correction. When you switch, the already converted Persian text is taken over so you can continue typing or editing. Both modes keep their own text: your Pinglish text stays unchanged, and “From Pinglish” takes it over again later.',
         `Spaces, hyphens or writing words together all work: ${examples()}.`,
         'Press Copy (Ctrl+Enter) and paste into WhatsApp, e-mail or any other program.',
       ],
@@ -288,6 +316,19 @@ const de: Dict = {
     stem: (src, examples) => `Auch für Wörter, die mit „${src}“ beginnen (${examples})`,
     backspace: 'Löschen',
   },
+  mode: {
+    label: 'Eingabeart',
+    pinglish: 'Pinglish',
+    keyboard: 'Tastatur',
+    title: 'Zwischen Pinglish und persischer Tastatur wechseln (Alt+M)',
+    placeholder: 'Direkt persisch schreiben …',
+    newline: 'Neue Zeile (Enter)',
+    tip: 'Was du hier schreibst, bleibt genau so – keine Umwandlung, keine Korrektur. Auch die Computertastatur schreibt persisch; Umschalt+Leertaste = نیم‌فاصله.',
+    takeover: 'Aus Pinglish',
+    takeoverTitle: 'Diesen Text durch den umgewandelten Pinglish-Text ersetzen',
+    confirmTakeover: 'Deinen bearbeiteten Text durch den umgewandelten Pinglish-Text ersetzen?',
+  },
+
   sc: {
     copy: 'kopieren',
     clear: 'leeren',
@@ -298,6 +339,7 @@ const de: Dict = {
     zwnjShow: 'نیم‌فاصله anzeigen',
     corrections: 'Korrekturen',
     keyboard: 'Tastatur',
+    mode: 'Pinglish / Tastatur',
     help: 'Anleitung',
     backticks: '`Text in Backticks` bleibt unverändert',
   },
@@ -329,6 +371,7 @@ const de: Dict = {
       title: 'Schnellstart',
       items: [
         'Links Pinglish tippen (Persisch in lateinischen Buchstaben) – rechts erscheint sofort der persische Text.',
+        'Lieber direkt persisch tippen? Auf „Tastatur“ umschalten (Alt+M): Die Pinglish-Felder werden ausgeblendet, und es gibt einen persischen Editor mit Bildschirmtastatur; auch die Computertastatur schreibt persisch (Layout „Persisch Standard“). Dieser Text bleibt genau so, wie getippt – ohne Umwandlung oder Korrektur. Beim Umschalten wird der bereits umgewandelte persische Text übernommen; darauf kann man weiterschreiben oder ihn bearbeiten. Beide Modi behalten ihren eigenen Text: Der Pinglish-Text bleibt unverändert, und „Aus Pinglish“ übernimmt ihn später erneut.',
         `Leerzeichen, Bindestrich oder zusammengeschrieben – alles klappt: ${examples()}.`,
         'Auf „Kopieren“ (Strg+Enter) drücken und in WhatsApp, E-Mail oder ein anderes Programm einfügen.',
       ],
@@ -426,6 +469,19 @@ const fa: Dict = {
     stem: (src, examples) => `برای واژه‌هایی که با «${src}» آغاز می‌شوند هم (${examples})`,
     backspace: 'پاک کردن',
   },
+  mode: {
+    label: 'روش نوشتن',
+    pinglish: 'پینگلیش',
+    keyboard: 'صفحه‌کلید',
+    title: 'جابه‌جایی میان پینگلیش و صفحه‌کلید فارسی (Alt+M)',
+    placeholder: 'مستقیم فارسی بنویسید…',
+    newline: 'خط تازه (Enter)',
+    tip: 'آنچه اینجا می‌نویسید همان‌گونه می‌ماند – بی‌تبدیل و بی‌اصلاح. صفحه‌کلید رایانه هم فارسی می‌نویسد؛ Shift+فاصله = نیم‌فاصله.',
+    takeover: 'از پینگلیش',
+    takeoverTitle: 'این متن با متن تبدیل‌شدهٔ پینگلیش جایگزین شود',
+    confirmTakeover: 'متن ویرایش‌شدهٔ شما با متن تبدیل‌شدهٔ پینگلیش جایگزین شود؟',
+  },
+
   sc: {
     copy: 'کپی',
     clear: 'پاک کردن',
@@ -436,6 +492,7 @@ const fa: Dict = {
     zwnjShow: 'نمایش نیم‌فاصله',
     corrections: 'اصلاحیه‌ها',
     keyboard: 'صفحه‌کلید',
+    mode: 'پینگلیش / صفحه‌کلید',
     help: 'راهنما',
     backticks: 'متنِ میان `بک‌تیک` بدون تغییر می‌ماند',
   },
@@ -467,6 +524,7 @@ const fa: Dict = {
       title: 'شروع سریع',
       items: [
         'در بخش چپ پینگلیش (فارسی با حروف لاتین) بنویسید؛ متن فارسی همزمان در سمت راست نمایش داده می‌شود.',
+        'ترجیح می‌دهید مستقیم فارسی بنویسید؟ به «صفحه‌کلید» بروید (Alt+M): بخش‌های پینگلیش پنهان می‌شوند و یک ویرایشگر فارسی با صفحه‌کلید روی صفحه دارید؛ صفحه‌کلید رایانه هم فارسی می‌نویسد (چینش استاندارد فارسی). این متن همان‌گونه که نوشته‌اید می‌ماند – بی‌تبدیل و بی‌اصلاح. هنگام جابه‌جایی، متن فارسیِ تبدیل‌شده برداشته می‌شود تا بتوانید ادامه دهید یا ویرایشش کنید. هر حالت متن خودش را نگه می‌دارد: متن پینگلیش دست‌نخورده می‌ماند و «از پینگلیش» بعداً دوباره آن را برمی‌دارد.',
         `با فاصله، خط تیره یا سرهم – همه درست کار می‌کند: ${examples('←')}.`,
         'دکمهٔ «کپی» (Ctrl+Enter) را بزنید و متن را در واتس‌اپ، ایمیل یا هر برنامهٔ دیگری بچسبانید.',
       ],
@@ -564,6 +622,19 @@ const fr: Dict = {
     stem: (src, examples) => `Aussi pour les mots commençant par « ${src} » (${examples})`,
     backspace: 'Effacer',
   },
+  mode: {
+    label: 'Mode de saisie',
+    pinglish: 'Pinglish',
+    keyboard: 'Clavier',
+    title: 'Basculer entre Pinglish et clavier persan (Alt+M)',
+    placeholder: 'Écrivez directement en persan …',
+    newline: 'Nouvelle ligne (Entrée)',
+    tip: 'Ce que vous tapez ici reste tel quel – ni conversion, ni correction. Le clavier de l’ordinateur écrit aussi en persan ; Maj+Espace = ZWNJ.',
+    takeover: 'Depuis le Pinglish',
+    takeoverTitle: 'Remplacer ce texte par le texte Pinglish converti',
+    confirmTakeover: 'Remplacer votre texte modifié par le texte Pinglish converti ?',
+  },
+
   sc: {
     copy: 'copier',
     clear: 'effacer',
@@ -574,6 +645,7 @@ const fr: Dict = {
     zwnjShow: 'afficher les ZWNJ',
     corrections: 'corrections',
     keyboard: 'clavier',
+    mode: 'Pinglish / clavier',
     help: 'guide',
     backticks: 'Le `texte entre backticks` reste inchangé',
   },
@@ -605,6 +677,7 @@ const fr: Dict = {
       title: 'Démarrage rapide',
       items: [
         'Tapez du pinglish (persan en lettres latines) à gauche : le texte persan apparaît en direct à droite.',
+        'Vous préférez écrire directement en persan ? Passez à « Clavier » (Alt+M) : les champs Pinglish sont masqués et vous disposez d’un éditeur persan avec clavier à l’écran ; le clavier de l’ordinateur écrit aussi en persan (disposition persane standard). Ce texte reste tel que vous le tapez – ni conversion, ni correction. Au changement de mode, le texte persan déjà converti est repris pour continuer à écrire ou le modifier. Chaque mode garde son propre texte : le texte Pinglish reste inchangé, et « Depuis le Pinglish » le reprend plus tard.',
         `Espaces, traits d’union ou mots attachés, tout fonctionne : ${examples()}.`,
         'Cliquez sur « Copier » (Ctrl+Entrée) et collez dans WhatsApp, un e-mail ou tout autre programme.',
       ],
@@ -702,6 +775,19 @@ const es: Dict = {
     stem: (src, examples) => `También para palabras que empiezan por «${src}» (${examples})`,
     backspace: 'Borrar',
   },
+  mode: {
+    label: 'Método de entrada',
+    pinglish: 'Pinglish',
+    keyboard: 'Teclado',
+    title: 'Cambiar entre Pinglish y el teclado persa (Alt+M)',
+    placeholder: 'Escribe directamente en persa …',
+    newline: 'Nueva línea (Intro)',
+    tip: 'Lo que escribes aquí se queda tal cual: sin conversión ni corrección. El teclado del ordenador también escribe en persa; Mayús+Espacio = ZWNJ.',
+    takeover: 'Desde Pinglish',
+    takeoverTitle: 'Sustituir este texto por el texto Pinglish convertido',
+    confirmTakeover: '¿Sustituir tu texto editado por el texto Pinglish convertido?',
+  },
+
   sc: {
     copy: 'copiar',
     clear: 'borrar',
@@ -712,6 +798,7 @@ const es: Dict = {
     zwnjShow: 'mostrar ZWNJ',
     corrections: 'correcciones',
     keyboard: 'teclado',
+    mode: 'Pinglish / teclado',
     help: 'guía',
     backticks: 'El `texto entre backticks` no se modifica',
   },
@@ -743,6 +830,7 @@ const es: Dict = {
       title: 'Inicio rápido',
       items: [
         'Escribe pinglish (persa con letras latinas) a la izquierda: el texto persa aparece al instante a la derecha.',
+        '¿Prefieres escribir directamente en persa? Cambia a «Teclado» (Alt+M): los campos Pinglish se ocultan y tienes un editor persa con teclado en pantalla; el teclado del ordenador también escribe en persa (distribución persa estándar). Ese texto se queda tal cual: sin conversión ni corrección. Al cambiar, se toma el texto persa ya convertido para seguir escribiendo o editarlo. Cada modo conserva su propio texto: el texto Pinglish no cambia y «Desde Pinglish» lo vuelve a tomar más tarde.',
         `Con espacios, guiones o todo junto, todo funciona: ${examples()}.`,
         'Pulsa «Copiar» (Ctrl+Intro) y pega en WhatsApp, un correo o cualquier otro programa.',
       ],
@@ -840,6 +928,19 @@ const it: Dict = {
     stem: (src, examples) => `Anche per le parole che iniziano con «${src}» (${examples})`,
     backspace: 'Cancella',
   },
+  mode: {
+    label: 'Metodo di input',
+    pinglish: 'Pinglish',
+    keyboard: 'Tastiera',
+    title: 'Passa tra Pinglish e tastiera persiana (Alt+M)',
+    placeholder: 'Scrivi direttamente in persiano …',
+    newline: 'Nuova riga (Invio)',
+    tip: 'Ciò che scrivi qui resta esattamente così – nessuna conversione, nessuna correzione. Anche la tastiera del computer scrive in persiano; Maiusc+Spazio = ZWNJ.',
+    takeover: 'Da Pinglish',
+    takeoverTitle: 'Sostituisci questo testo con il testo Pinglish convertito',
+    confirmTakeover: 'Sostituire il testo modificato con il testo Pinglish convertito?',
+  },
+
   sc: {
     copy: 'copia',
     clear: 'cancella',
@@ -850,6 +951,7 @@ const it: Dict = {
     zwnjShow: 'mostra ZWNJ',
     corrections: 'correzioni',
     keyboard: 'tastiera',
+    mode: 'Pinglish / tastiera',
     help: 'guida',
     backticks: 'Il `testo tra backtick` resta invariato',
   },
@@ -881,6 +983,7 @@ const it: Dict = {
       title: 'Avvio rapido',
       items: [
         'Scrivi in pinglish (persiano in lettere latine) a sinistra: il testo persiano appare subito a destra.',
+        'Preferisci scrivere direttamente in persiano? Passa a «Tastiera» (Alt+M): i campi Pinglish vengono nascosti e hai un editor persiano con tastiera sullo schermo; anche la tastiera del computer scrive in persiano (layout persiano standard). Quel testo resta esattamente come lo scrivi – nessuna conversione né correzione. Al cambio di modalità viene ripreso il testo persiano già convertito, così puoi continuare a scrivere o modificarlo. Ogni modalità mantiene il proprio testo: il testo Pinglish resta invariato e «Da Pinglish» lo riprende più tardi.',
         `Con spazi, trattini o tutto attaccato, funziona sempre: ${examples()}.`,
         'Premi «Copia» (Ctrl+Invio) e incolla in WhatsApp, in un’e-mail o in qualsiasi altro programma.',
       ],

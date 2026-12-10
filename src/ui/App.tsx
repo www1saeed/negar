@@ -18,8 +18,9 @@ import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from 
 import { CandidateBar } from './CandidateBar';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
+import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
 import { WordComposer } from './WordComposer';
-import { BookIcon, InstallIcon } from './icons';
+import { BookIcon, InstallIcon, KeyboardIcon } from './icons';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
 
@@ -51,6 +52,8 @@ export function App() {
     return lang ? { ...s, lang } : s;
   });
   const [input, setInput] = useState(() => hashParams.get('text') ?? loadDraft(kv));
+  /** Text des Tastaturmodus – eigenständig, unabhängig vom Pinglish-Text. */
+  const [faText, setFaText] = useState(() => loadDraft(kv, 'persian'));
   const [ovState, setOvState] = useState<OvState>({ segs: [], ov: [] });
   const [active, setActive] = useState<{ field: 'in' | 'out'; pos: number }>({ field: 'in', pos: 0 });
   const [copied, setCopied] = useState<'idle' | 'ok' | 'err'>('idle');
@@ -91,6 +94,7 @@ export function App() {
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
   const outRef = useRef<HTMLTextAreaElement>(null);
   const inRef = useRef<HTMLTextAreaElement>(null);
+  const faRef = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<number | null>(null);
   const pendingLearn = useRef(new Map<string, LearnEvent>());
   const learnTimer = useRef<number | undefined>(undefined);
@@ -101,6 +105,10 @@ export function App() {
     const t = window.setTimeout(() => saveDraft(kv, input), 300);
     return () => window.clearTimeout(t);
   }, [input]);
+  useEffect(() => {
+    const t = window.setTimeout(() => saveDraft(kv, faText, 'persian'), 300);
+    return () => window.clearTimeout(t);
+  }, [faText]);
 
   // --- Pipeline ---------------------------------------------------------------
   const segments = useMemo(
@@ -267,9 +275,11 @@ export function App() {
   }, [active.field]);
 
   // --- Aktionen -----------------------------------------------------------------
+  const kbMode = settings.inputMode === 'keyboard';
+
   const copy = useCallback(async () => {
     flushLearn();
-    const text = normalizePersian(outputText); // echter Unicode-Text mit ‌
+    const text = normalizePersian(kbMode ? faText : outputText); // echter Unicode-Text mit ‌
     try {
       await navigator.clipboard.writeText(text);
       setCopied('ok');
@@ -284,17 +294,79 @@ export function App() {
       setCopied(ok ? 'ok' : 'err');
     }
     window.setTimeout(() => setCopied('idle'), 1600);
-  }, [outputText, flushLearn]);
+  }, [outputText, faText, kbMode, flushLearn]);
 
   const clearAll = useCallback(() => {
+    if (kbMode) {
+      setFaText('');
+      faRef.current?.focus();
+      return;
+    }
     flushLearn();
     setInput('');
     setOvState({ segs: [], ov: [] });
     setActive({ field: 'in', pos: 0 });
     inRef.current?.focus();
-  }, [flushLearn]);
+  }, [flushLearn, kbMode]);
 
   const update = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
+
+  // --- Tastaturmodus: eigener persischer Editor --------------------------------------
+  // Getrennter Text: Pinglish-Text und -Ausgabe bleiben unberührt. Beim Umschalten wird
+  // der umgewandelte persische Text übernommen – aber nie über eigene Änderungen hinweg.
+  const takenOver = useRef<string | null>(null);
+  const convertedFa = useMemo(() => normalizePersian(outputText).trim(), [outputText]);
+
+  const takeOver = useCallback(() => {
+    setFaText(convertedFa);
+    takenOver.current = convertedFa;
+    requestAnimationFrame(() => {
+      const el = faRef.current;
+      el?.focus({ preventScroll: true });
+      el?.setSelectionRange(convertedFa.length, convertedFa.length);
+    });
+  }, [convertedFa]);
+
+  const setInputMode = useCallback(
+    (mode: Settings['inputMode']) => {
+      if (mode === settings.inputMode) return;
+      flushLearn();
+      setKbOpen(false);
+      setSettings((s) => ({ ...s, inputMode: mode }));
+      if (mode === 'keyboard') {
+        // leer oder seit der letzten Übernahme unverändert → aktuellen Text übernehmen
+        const untouched = !faText.trim() || faText === takenOver.current;
+        if (convertedFa && untouched && faText !== convertedFa) takeOver();
+        else requestAnimationFrame(() => faRef.current?.focus({ preventScroll: true }));
+      } else {
+        requestAnimationFrame(() => inRef.current?.focus({ preventScroll: true }));
+      }
+    },
+    [settings.inputMode, faText, convertedFa, takeOver, flushLearn],
+  );
+  const toggleInputMode = useCallback(
+    () => setInputMode(kbMode ? 'pinglish' : 'keyboard'),
+    [kbMode, setInputMode],
+  );
+
+  /** Schaltfläche „Aus Pinglish übernehmen“: ersetzt den Text (mit Rückfrage bei eigenen Änderungen). */
+  const canTakeOver = kbMode && !!convertedFa && convertedFa !== faText;
+  const confirmTakeOver = () => {
+    const edited = faText.trim() && faText !== takenOver.current;
+    if (!edited || window.confirm(t.mode.confirmTakeover)) takeOver();
+  };
+
+  // Anzeige mit sichtbarem نیم‌فاصله (1:1, Schreibmarken bleiben gültig)
+  const faDisplay = settings.showZwnj ? faText.replaceAll(ZWNJ, ZWNJ_VISIBLE) : faText;
+  const fromDisplay = useCallback(
+    (v: string) => (settings.showZwnj ? v.replaceAll(ZWNJ_VISIBLE, ZWNJ) : v),
+    [settings.showZwnj],
+  );
+  const faKeys = useKeyFlash();
+  const onFaEdit = useCallback((next: string) => setFaText(fromDisplay(next)), [fromDisplay]);
+  const zwnjShown = useCallback((ch: string) => (settings.showZwnj && ch === ZWNJ ? ZWNJ_VISIBLE : ch), [settings.showZwnj]);
+  const faTyping = useTextInsertion(faRef, faDisplay, onFaEdit, zwnjShown);
+  const faWords = faText.split(/[\s\u200C]+/u).filter((w) => /[\u0600-\u06FF]/.test(w)).length;
 
   // --- Tastenkürzel ---------------------------------------------------------------
   useEffect(() => {
@@ -311,7 +383,7 @@ export function App() {
       }
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
       const digit = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
-      if (digit) {
+      if (digit && !kbMode) {
         const n = Number(digit[1]);
         const opt = n === 0 ? activeSeg?.latin : activeOptions[n - 1];
         if (opt) {
@@ -323,11 +395,11 @@ export function App() {
       const actions: Record<string, () => void> = {
         KeyC: () => void copy(),
         KeyL: clearAll,
-        KeyR: resetActive,
+        ...(kbMode ? {} : { KeyR: resetActive, KeyT: () => setKbOpen((o) => !o) }),
         KeyN: () => setSettings((s) => ({ ...s, showZwnj: !s.showZwnj })),
-        KeyK: () => setDialogOpen((o) => !o),
+        ...(kbMode ? {} : { KeyK: () => setDialogOpen((o) => !o) }),
         KeyH: () => setGuideOpen((o) => !o),
-        KeyT: () => setKbOpen((o) => !o),
+        KeyM: toggleInputMode,
       };
       const fn = actions[e.code];
       if (fn) {
@@ -337,7 +409,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [copy, clearAll, resetActive, pickCandidate, activeOptions, activeSeg]);
+  }, [copy, clearAll, resetActive, pickCandidate, activeOptions, activeSeg, toggleInputMode, kbMode]);
 
   const onOutputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Shift+Leertaste → نیم‌فاصله (wie im persischen Standard-Tastaturlayout)
@@ -355,8 +427,48 @@ export function App() {
   const trackIn = (e: React.SyntheticEvent<HTMLTextAreaElement>) =>
     setActive({ field: 'in', pos: e.currentTarget.selectionStart });
 
-  const wordCount = segments.filter((s) => s.kind === 'word').length;
+  // direkt persisch getippte Wörter sind Rohsegmente – mitzählen
+  const wordCount = segments.filter((s) => s.kind === 'word' || (s.kind === 'raw' && /[\u0600-\u06FF]/.test(s.src))).length;
   const manualCount = overrides.filter((v) => v !== undefined).length;
+
+  const modeSwitch = (
+    <div className="modeswitch" role="radiogroup" aria-label={t.mode.label} title={t.mode.title}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={!kbMode}
+        className={`modeswitch__opt${!kbMode ? ' is-on' : ''}`}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setInputMode('pinglish')}
+      >
+        <span className="modeswitch__abc" aria-hidden="true">Aa</span>
+        {t.mode.pinglish}
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={kbMode}
+        className={`modeswitch__opt${kbMode ? ' is-on' : ''}`}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setInputMode('keyboard')}
+      >
+        <KeyboardIcon size={15} />
+        {t.mode.keyboard}
+      </button>
+    </div>
+  );
+
+  const copyButton = (disabled: boolean) => (
+    <button
+      type="button"
+      className={`btn btn--primary copy copy--${copied}`}
+      onClick={() => void copy()}
+      disabled={disabled}
+      title="Ctrl+Enter / Alt+C"
+    >
+      {copied === 'ok' ? t.copied : copied === 'err' ? t.copyError : t.copy}
+    </button>
+  );
 
   const kbd = (...keys: string[]) =>
     keys.map((k, i) => (
@@ -380,21 +492,25 @@ export function App() {
             <input type="checkbox" checked={settings.showZwnj} onChange={(e) => update('showZwnj', e.target.checked)} />
             {t.showZwnj}
           </label>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={settings.persianDigits}
-              onChange={(e) => update('persianDigits', e.target.checked)}
-            />
-            {t.persianDigits}
-          </label>
-          <label className="select">
-            {t.astLabel}
-            <select value={settings.astMode} onChange={(e) => update('astMode', e.target.value as Settings['astMode'])}>
-              <option value="zwnj">رفته‌است</option>
-              <option value="space">رفته است</option>
-            </select>
-          </label>
+          {!kbMode && (
+            <>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={settings.persianDigits}
+                  onChange={(e) => update('persianDigits', e.target.checked)}
+                />
+                {t.persianDigits}
+              </label>
+              <label className="select">
+                {t.astLabel}
+                <select value={settings.astMode} onChange={(e) => update('astMode', e.target.value as Settings['astMode'])}>
+                  <option value="zwnj">رفته‌است</option>
+                  <option value="space">رفته است</option>
+                </select>
+              </label>
+            </>
+          )}
           <span className="sizer" role="group" aria-label={t.fontSize} title={t.fontSize}>
             <button type="button" className="btn btn--ghost btn--small" onClick={() => update('fontSize', Math.max(14, settings.fontSize - 2))}>
               A−
@@ -413,9 +529,11 @@ export function App() {
               ))}
             </select>
           </label>
-          <button type="button" className="btn" onClick={() => setDialogOpen(true)} title="Alt+K">
-            {t.corrections(store.size)}
-          </button>
+          {!kbMode && (
+            <button type="button" className="btn" onClick={() => setDialogOpen(true)} title="Alt+K">
+              {t.corrections(store.size)}
+            </button>
+          )}
           {installEvt && (
             <button type="button" className="btn btn--icon btn--primary" onClick={() => void install()} title={t.installTitle}>
               <InstallIcon />
@@ -429,10 +547,55 @@ export function App() {
         </div>
       </header>
 
+      {kbMode ? (
+        <main className="panes panes--single" dir="ltr">
+          <section className="pane" dir={langDir}>
+            <div className="pane__head">
+              {modeSwitch}
+              <span className="muted small">{t.words(faWords)}</span>
+              {canTakeOver && (
+                <button type="button" className="btn btn--ghost btn--small" onClick={confirmTakeOver} title={t.mode.takeoverTitle}>
+                  ↻ {t.mode.takeover}
+                </button>
+              )}
+              <button type="button" className="btn btn--ghost btn--small" onClick={clearAll} title="Alt+L">
+                {t.clear}
+              </button>
+              {copyButton(!faText.trim())}
+            </div>
+            <textarea
+              ref={faRef}
+              className={`editor editor--out editor--fa${settings.showZwnj ? ' editor--zwnj' : ''}`}
+              dir="rtl"
+              lang="fa"
+              inputMode="none"
+              spellCheck={false}
+              autoFocus
+              placeholder={t.mode.placeholder}
+              value={faDisplay}
+              onChange={(e) => setFaText(fromDisplay(e.target.value))}
+              onKeyDown={(e) => handlePhysicalKey(e, { insert: faTyping.insert, pulse: faKeys.pulse })}
+            />
+            <div className="inkb">
+              <VirtualKeyboard
+                onInput={faTyping.insert}
+                onBackspace={faTyping.backspace}
+                onEnter={() => faTyping.insert('\n')}
+                enter={{ variant: 'newline', title: t.mode.newline }}
+                labels={t.kb}
+                flash={faKeys.flash}
+                onPulse={faKeys.pulse}
+                ariaLabel={t.kb.title}
+              />
+              <p className="kb__tip">{t.mode.tip}</p>
+            </div>
+          </section>
+        </main>
+      ) : (
       <main className="panes" dir="ltr">
         <section className="pane" dir={langDir}>
           <div className="pane__head">
-            <h2>{t.inputTitle}</h2>
+            {modeSwitch}
             <button type="button" className="btn btn--ghost btn--small" onClick={clearAll} title="Alt+L">
               {t.clear}
             </button>
@@ -463,15 +626,7 @@ export function App() {
               {t.words(wordCount)}
               {manualCount ? ` · ${t.manual(manualCount)}` : ''}
             </span>
-            <button
-              type="button"
-              className={`btn btn--primary copy copy--${copied}`}
-              onClick={() => void copy()}
-              disabled={!outputText}
-              title="Ctrl+Enter / Alt+C"
-            >
-              {copied === 'ok' ? t.copied : copied === 'err' ? t.copyError : t.copy}
-            </button>
+            {copyButton(!outputText)}
           </div>
           <textarea
             ref={outRef}
@@ -516,19 +671,29 @@ export function App() {
           )}
         </section>
       </main>
+      )}
 
       <footer className="help">
         <span>{kbd('Ctrl', 'Enter')} / {kbd('Alt', 'C')} {t.sc.copy}</span>
         <span>{kbd('Alt', 'L')} {t.sc.clear}</span>
-        <span>{kbd('Alt', '1…9')} {t.sc.pick}</span>
-        <span>{kbd('Alt', '0')} {t.sc.latin}</span>
-        <span>{kbd('Alt', 'R')} {t.sc.reset}</span>
+        {!kbMode && (
+          <>
+            <span>{kbd('Alt', '1…9')} {t.sc.pick}</span>
+            <span>{kbd('Alt', '0')} {t.sc.latin}</span>
+            <span>{kbd('Alt', 'R')} {t.sc.reset}</span>
+          </>
+        )}
         <span>{kbd('Shift', 'Space')} {t.sc.zwnjInsert}</span>
         <span>{kbd('Alt', 'N')} {t.sc.zwnjShow}</span>
-        <span>{kbd('Alt', 'K')} {t.sc.corrections}</span>
-        <span>{kbd('Alt', 'T')} {t.sc.keyboard}</span>
+        {!kbMode && (
+          <>
+            <span>{kbd('Alt', 'K')} {t.sc.corrections}</span>
+            <span>{kbd('Alt', 'T')} {t.sc.keyboard}</span>
+          </>
+        )}
+        <span>{kbd('Alt', 'M')} {t.sc.mode}</span>
         <span>{kbd('F1')} {t.sc.help}</span>
-        <span className="muted">{t.sc.backticks}</span>
+        {!kbMode && <span className="muted">{t.sc.backticks}</span>}
         <span className="credit">
           {t.developedBy}{' '}
           <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer">
