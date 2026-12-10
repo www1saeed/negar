@@ -67,8 +67,17 @@ On Windows, this creates a desktop shortcut **Negar** that opens the app in its 
 npm run shortcut
 ```
 
-You can also open the web version at **https://negar.1irani.com** in Chrome or Edge
-and choose *Install app*.
+### Install & use offline (no build needed)
+
+Open **https://negar.1irani.com** once while online. From then on it also works without internet.
+
+- **Chrome / Edge** (Windows, macOS, Linux): click **Install app** in Negar's toolbar (or the
+  install icon in the address bar). Negar then starts from the Start menu, desktop or Dock in its own window.
+- **Android** (Chrome): menu ⋮ → *Install app* / *Add to home screen*.
+- **iPhone / iPad** (Safari): Share → *Add to Home Screen*. **Mac** (Safari): File → *Add to Dock*.
+
+Updates are picked up automatically the next time you open Negar online. Your corrections stay in
+that browser; use *Corrections → Export JSON / Import JSON* to back them up or move them.
 
 ## Keyboard shortcuts
 

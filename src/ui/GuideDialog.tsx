@@ -15,7 +15,7 @@ interface Props {
  * Wortgruppe als isolierter Bidi-Block – so bleiben gemischte Zeilen wie
  * "kh → خ · gh/q → ق" in LTR- und RTL-Absätzen korrekt geordnet.
  */
-const TOKEN = /(`[^`]+`|[\u0600-\u06FF\u200C][\u0600-\u06FF\u200C/]*|[A-Za-z0-9'][A-Za-z0-9'+\-/…]*)/g;
+const TOKEN = /(`[^`]+`|[\u0600-\u06FF\u200C][\u0600-\u06FF\u200C/]*|[A-Za-z0-9'](?:[A-Za-z0-9'+\-/…:.]*[A-Za-z0-9'+\-/…])?)/g;
 
 function rich(text: string) {
   return text.split(TOKEN).map((part, i) => {

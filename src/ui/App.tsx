@@ -18,7 +18,7 @@ import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from 
 import { CandidateBar } from './CandidateBar';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
-import { BookIcon } from './icons';
+import { BookIcon, InstallIcon } from './icons';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
 
@@ -31,6 +31,12 @@ const store = new CorrectionsStore(kv);
 
 /** Optionale Vorbelegung per Link: #lang=en&text=salam (Hash wird nie an einen Server gesendet). */
 const hashParams = new URLSearchParams(typeof location !== 'undefined' ? location.hash.slice(1) : '');
+
+/** Chromium-Ereignis für "App installieren" (nicht in lib.dom enthalten). */
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 interface OvState {
   segs: Segment[];
@@ -49,6 +55,28 @@ export function App() {
   const [copied, setCopied] = useState<'idle' | 'ok' | 'err'>('idle');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvt(e as InstallPromptEvent);
+    };
+    const onInstalled = () => setInstallEvt(null);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const install = async () => {
+    if (!installEvt) return;
+    await installEvt.prompt();
+    await installEvt.userChoice.catch(() => undefined);
+    setInstallEvt(null);
+  };
 
   const lang: Lang = LANGS.some((l) => l.code === settings.lang) ? (settings.lang as Lang) : detectLang();
   const langDir = LANGS.find((l) => l.code === lang)!.dir;
@@ -359,6 +387,12 @@ export function App() {
           <button type="button" className="btn" onClick={() => setDialogOpen(true)} title="Alt+K">
             {t.corrections(store.size)}
           </button>
+          {installEvt && (
+            <button type="button" className="btn btn--icon btn--primary" onClick={() => void install()} title={t.installTitle}>
+              <InstallIcon />
+              {t.install}
+            </button>
+          )}
           <button type="button" className="btn btn--icon" onClick={() => setGuideOpen(true)} title="F1 / Alt+H">
             <BookIcon />
             {t.help}

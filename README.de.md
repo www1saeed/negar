@@ -61,8 +61,17 @@ Fenster öffnet:
 npm run shortcut
 ```
 
-Alternativ die Web-Version unter **https://negar.1irani.com** in Chrome oder Edge
-öffnen und *App installieren* wählen.
+### Installieren & offline nutzen (ohne Build)
+
+**https://negar.1irani.com** einmal mit Internet öffnen. Danach funktioniert Negar auch offline.
+
+- **Chrome / Edge** (Windows, macOS, Linux): In Negars Werkzeugleiste **App installieren** klicken
+  (oder das Installations-Symbol in der Adressleiste). Negar startet dann aus Startmenü, Desktop oder Dock im eigenen Fenster.
+- **Android** (Chrome): Menü ⋮ → *App installieren* / *Zum Startbildschirm hinzufügen*.
+- **iPhone / iPad** (Safari): Teilen → *Zum Home-Bildschirm*. **Mac** (Safari): Ablage → *Zum Dock hinzufügen*.
+
+Updates kommen automatisch, sobald du Negar mit Internet öffnest. Korrekturen bleiben im jeweiligen
+Browser; mit *Korrekturen → Export JSON / Import JSON* sicherst oder überträgst du sie.
 
 ## Tastenkürzel
 
