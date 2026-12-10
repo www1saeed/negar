@@ -67,7 +67,7 @@ On Windows, this creates a desktop shortcut **Negar** that opens the app in its 
 npm run shortcut
 ```
 
-You can also open the web version at **https://www1saeed.github.io/negar/** in Chrome or Edge
+You can also open the web version at **https://negar.1irani.com** in Chrome or Edge
 and choose *Install app*.
 
 ## Keyboard shortcuts

@@ -61,7 +61,7 @@ Fenster öffnet:
 npm run shortcut
 ```
 
-Alternativ die Web-Version unter **https://www1saeed.github.io/negar/** in Chrome oder Edge
+Alternativ die Web-Version unter **https://negar.1irani.com** in Chrome oder Edge
 öffnen und *App installieren* wählen.
 
 ## Tastenkürzel

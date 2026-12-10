@@ -5,7 +5,7 @@
   "description": "Negar (نگار) – offline Pinglish to Persian (Farsi) converter with editable output and learned corrections",
   "license": "MIT",
   "author": "Saeed Hatami (https://1saeed.com)",
-  "homepage": "https://github.com/www1saeed/negar#readme",
+  "homepage": "https://negar.1irani.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/www1saeed/negar.git"
