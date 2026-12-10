@@ -19,7 +19,7 @@
 
 ---
 
-**Negar** (نگار – Persian for *writing, painting*) converts **Pinglish / Finglish** into proper
+**Negar** (نگار – Persian for *writing, painting*) converts **Finglish / Pinglish** into proper
 Persian script with right-to-left layout, correct half-spaces (نیم‌فاصله / ZWNJ) and Persian
 punctuation. The Persian output is directly editable, and every correction you make is
 **learned permanently**.
@@ -53,6 +53,8 @@ punctuation. The Persian output is directly editable, and every correction you m
 - **One-click copy** of clean Unicode text for WhatsApp, e-mail, Word …
 - **UI and built-in guide** in فارسی · English · Deutsch · Français · Español · Italiano
 - **Private and offline**: no server and no tracking. All data stays in your browser profile.
+  After the first visit the website works fully offline (installable PWA); the desktop build is
+  a single HTML file that needs no server at all.
 
 ## Quick start
 
@@ -68,7 +70,8 @@ npm run dev          # http://localhost:5173
 ### Use it like a desktop app
 
 `npm run build` produces **one self-contained file**, `dist/index.html`, with code, styles and
-font embedded. Open it by double-click; no server is needed.
+font embedded (plus the website in `dist-web/`, see below). Open it by double-click; no server,
+no internet and no service worker are needed. `npm run build:desktop` builds only this file.
 
 On Windows, this creates a desktop shortcut **Negar** that opens the app in its own window:
 
@@ -85,8 +88,10 @@ Open **https://negar.1irani.com** once while online. From then on it also works 
 - **Android** (Chrome): menu ⋮ → *Install app* / *Add to home screen*.
 - **iPhone / iPad** (Safari): Share → *Add to Home Screen*. **Mac** (Safari): File → *Add to Dock*.
 
-Updates are picked up automatically the next time you open Negar online. Your corrections stay in
-that browser; use *Corrections → Export JSON / Import JSON* to back them up or move them.
+Once everything is stored, the toolbar shows **Ready offline**. New versions download in the
+background; **Update** in the toolbar applies one immediately, otherwise it is used the next time
+you open Negar. Your corrections stay in that browser; use *Corrections → Export JSON / Import JSON*
+to back them up or move them.
 
 ## Keyboard shortcuts
 
@@ -135,9 +140,13 @@ under the canonical key, so `mirawam`, `mi rawam` and `mi-rawam` share one corre
 ## Development
 
 ```bash
-npm test             # Vitest unit tests (engine, sync, storage)
+npm test             # Vitest unit tests (engine, sync, storage, keyboard, SEO pages)
 npm run typecheck
-npm run build        # single-file build in dist/
+npm run build        # typecheck + desktop file (dist/index.html) + website (dist-web/)
+npm run build:desktop
+npm run build:web
+npm run preview      # serve dist-web/ on http://localhost:4173 (with service worker)
+npm run og-image     # regenerate public/og-image.png (social preview)
 ```
 
 **Extending the lexicon:** add lines like `ketab, ketaab = کتاب | alternative` to
@@ -146,10 +155,42 @@ npm run build        # single-file build in dist/
 **Adding a UI language:** add an entry to `LANGS` and a dictionary in
 [`src/ui/i18n.ts`](src/ui/i18n.ts). TypeScript checks that every string is translated.
 
+## Website, SEO & offline architecture
+
+The website is generated at build time as **static, indexable HTML** – no framework change, just
+a small Vite plugin ([`tools/site-plugin.ts`](tools/site-plugin.ts)):
+
+```
+/            language-neutral start page: full-screen app + links to all languages (x-default)
+/fa/ /en/ /de/ /fr/ /es/ /it/
+             landing page per language: hero, embedded converter, examples, features,
+             offline & install guide, privacy, FAQ – readable without JavaScript
+/sitemap.xml /robots.txt /404.html /sw.js /manifest.webmanifest
+```
+
+```
+src/site/
+├─ content/<lang>.ts       landing-page text per language (typed, all six complete)
+├─ render.ts               HTML, meta tags, hreflang, Open Graph, JSON-LD, sitemap, robots
+├─ config.ts               site URL, languages, example sentences (converted by the engine at build)
+└─ site.css                landing-page styles (RTL/LTR, light/dark)
+src/pwa/sw.template.js     service worker (versioned precache, network-first pages, controlled updates)
+src/ui/pwa.ts, OfflineStatus.tsx   registration + “Ready offline / Offline / Update” status
+tools/                     Vite plugins: site pages (web) and single-file inlining (desktop)
+```
+
+Each page has its own title, description, canonical URL, `hreflang` links for all languages,
+Open Graph/Twitter metadata and structured data (`WebApplication`, `FAQPage`, `WebSite`,
+`Person`). Details – caching strategies, browser support, Search Console setup, optional
+privacy-friendly analytics and the test procedure – are in **[docs/WEBSITE.md](docs/WEBSITE.md)**.
+
 ### GitHub Pages
 
-The workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `dist/` on every
-push to `main`. Enable it once under **Settings → Pages → Source: GitHub Actions**.
+The workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs the tests, builds
+both modes and publishes `dist-web/` on every push to `main`. Enable it once under
+**Settings → Pages → Source: GitHub Actions** (custom domain: negar.1irani.com). Optional
+repository variables for Search Console verification and cookieless analytics are described in
+[docs/WEBSITE.md](docs/WEBSITE.md#6-deployment-github-pages).
 
 ## Limitations
 
@@ -157,6 +198,10 @@ Pinglish is ambiguous. Whether a short *a* is written with ا, and which of س/�
 often cannot be decided from the Latin spelling alone. Unknown words go through the rule-based
 fallback and may need one correction, which Negar then remembers. For words missing from the
 alternatives, the Persian keyboard (`Alt+T`) lets you type the exact spelling.
+
+Offline use needs one online visit first. Corrections are stored per browser (and per installed
+app or desktop file); Safari may clear data of websites unused for 7 days unless Negar is added to
+the home screen. Browser-specific install options are listed in [docs/WEBSITE.md](docs/WEBSITE.md#browser-support).
 
 ## Author
 

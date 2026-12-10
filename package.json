@@ -2,7 +2,7 @@
   "name": "negar",
   "private": true,
   "version": "1.0.0",
-  "description": "Negar (نگار) – offline Pinglish to Persian (Farsi) converter with editable output and learned corrections",
+  "description": "Negar (نگار) – offline Finglish / Pinglish to Persian (Farsi) converter with editable output and learned corrections",
   "license": "MIT",
   "author": "Saeed Hatami (https://1saeed.com)",
   "homepage": "https://negar.1irani.com",
@@ -14,25 +14,30 @@
     "url": "https://github.com/www1saeed/negar/issues"
   },
   "keywords": [
+    "finglish",
     "pinglish",
     "persian",
     "farsi",
-    "finglish",
     "transliteration",
+    "persian-typing",
     "zwnj",
     "rtl",
-    "offline"
+    "offline",
+    "pwa"
   ],
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --port 4173",
-    "app": "npm run build && vite preview --port 4173 --open",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "shortcut": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1"
+    "dev": "vite --configLoader bundle",
+    "build": "npm run typecheck && vite build --configLoader bundle && vite build --mode web --configLoader bundle",
+    "build:desktop": "tsc --noEmit && vite build --configLoader bundle",
+    "build:web": "tsc --noEmit && vite build --mode web --configLoader bundle",
+    "preview": "vite preview --mode web --configLoader bundle --port 4173",
+    "app": "npm run build:web && vite preview --mode web --configLoader bundle --port 4173 --open",
+    "test": "vitest run --configLoader bundle",
+    "test:watch": "vitest --configLoader bundle",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "shortcut": "npm run build:desktop && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1",
+    "og-image": "node scripts/og-image.mjs"
   },
   "dependencies": {
     "@fontsource/vazirmatn": "^5.3.1",
@@ -40,6 +45,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

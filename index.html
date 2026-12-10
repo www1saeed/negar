@@ -1,16 +1,17 @@
 <!doctype html>
+<!--
+  App-Hülle für die eigenständige Desktop-Datei (npm run build → dist/index.html, file://).
+  Die Web-Version (dist-web/) ersetzt diese Datei beim Build durch statische Seiten mit
+  vollständigen SEO-Inhalten (src/site/render.ts); Vite nutzt sie dort nur als Einstiegspunkt.
+-->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#16856e" />
-    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="Negar" />
-    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>Negar · نگار – Pinglish → فارسی</title>
-    <meta name="description" content="Negar (نگار): offline Pinglish to Persian (Farsi) converter that learns your corrections." />
+    <meta name="description" content="Negar (نگار): offline Finglish / Pinglish to Persian (Farsi) converter that learns your corrections." />
   </head>
   <body>
     <div id="root"></div>

@@ -21,6 +21,7 @@ import { GuideDialog } from './GuideDialog';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
 import { WordComposer } from './WordComposer';
 import { BookIcon, InstallIcon, KeyboardIcon } from './icons';
+import { OfflineStatus } from './OfflineStatus';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
 
@@ -45,7 +46,18 @@ interface OvState {
   ov: Overrides;
 }
 
-export function App() {
+/**
+ * Statische Web-Seiten (Startseite und Landingpages) bringen Titel, Sprache und Metadaten
+ * selbst mit – die App überschreibt sie dort nicht (wichtig für Suchmaschinen).
+ */
+const staticHead = typeof document !== 'undefined' && !!document.documentElement.dataset.page;
+
+export interface AppProps {
+  /** Eingebettet in eine Landingpage (/fa/, /en/ …): feste Seitensprache. */
+  page?: { lang: Lang };
+}
+
+export function App({ page }: AppProps = {}) {
   const [settings, setSettings] = useState<Settings>(() => {
     const s = loadSettings(kv);
     const lang = hashParams.get('lang');
@@ -83,10 +95,15 @@ export function App() {
     setInstallEvt(null);
   };
 
-  const lang: Lang = LANGS.some((l) => l.code === settings.lang) ? (settings.lang as Lang) : detectLang();
+  const lang: Lang = page
+    ? page.lang
+    : LANGS.some((l) => l.code === settings.lang)
+      ? (settings.lang as Lang)
+      : detectLang();
   const langDir = LANGS.find((l) => l.code === lang)!.dir;
   const t = DICT[lang];
   useEffect(() => {
+    if (staticHead) return;
     document.documentElement.lang = lang;
     document.title = `${APP_NAME} · ${APP_NAME_FA} – ${t.tagline}`;
   }, [lang, t]);
@@ -311,6 +328,16 @@ export function App() {
 
   const update = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
+  /** Sprache wechseln – auf Landingpages durch Wechsel zur Seite der anderen Sprache. */
+  const changeLang = (code: string) => {
+    if (!page) return update('lang', code);
+    flushLearn();
+    saveSettings(kv, { ...settings, lang: code });
+    saveDraft(kv, input);
+    saveDraft(kv, faText, 'persian');
+    location.assign(`/${code}/${location.hash}`);
+  };
+
   // --- Tastaturmodus: eigener persischer Editor --------------------------------------
   // Getrennter Text: Pinglish-Text und -Ausgabe bleiben unberührt. Beim Umschalten wird
   // der umgewandelte persische Text übernommen – aber nie über eigene Änderungen hinweg.
@@ -470,6 +497,8 @@ export function App() {
     </button>
   );
 
+  const Brand = page ? 'div' : 'h1';
+
   const kbd = (...keys: string[]) =>
     keys.map((k, i) => (
       <span key={k + i}>
@@ -479,15 +508,22 @@ export function App() {
     ));
 
   return (
-    <div className="app" lang={lang} dir={langDir} style={{ ['--fa-size' as string]: `${settings.fontSize}px` }}>
+    <div
+      className={`app${page ? ' app--embedded' : ''}`}
+      lang={lang}
+      dir={langDir}
+      style={{ ['--fa-size' as string]: `${settings.fontSize}px` }}
+    >
       <header className="topbar">
-        <h1 className="brand">
+        {/* Auf Landingpages trägt der statische Hero-Bereich die <h1>. */}
+        <Brand className="brand">
           <img src={logoUrl} alt="" width={30} height={30} />
           <span>{APP_NAME}</span>
           <span className="brand__fa fa">{APP_NAME_FA}</span>
           <span className="brand__tag">{t.tagline}</span>
-        </h1>
+        </Brand>
         <div className="toolbar">
+          <OfflineStatus t={t} />
           <label className="toggle" title="Alt+N">
             <input type="checkbox" checked={settings.showZwnj} onChange={(e) => update('showZwnj', e.target.checked)} />
             {t.showZwnj}
@@ -521,7 +557,7 @@ export function App() {
           </span>
           <label className="select" title={t.language}>
             <span aria-hidden="true">🌐</span>
-            <select aria-label={t.language} value={lang} onChange={(e) => update('lang', e.target.value)}>
+            <select aria-label={t.language} value={lang} onChange={(e) => changeLang(e.target.value)}>
               {LANGS.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.label}
