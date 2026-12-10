@@ -23,7 +23,8 @@ service worker (the code is tree-shaken out) and loads nothing from the network.
 - **No automatic redirect.** Every language version is reachable directly. GitHub Pages
   redirects `/de` → `/de/` (301); all internal links use the trailing slash.
 - **Language switch:** on a landing page, the app's language menu navigates to the other
-  language page (draft and corrections are kept – they live in `localStorage`). On `/` and in
+  language page (draft and corrections are kept – they live in `localStorage`; prefill
+  parameters `#lang=…&text=…` are dropped so they cannot overwrite the edited draft). On `/` and in
   the desktop file it switches in place, as before.
 - Every page links to all six language versions (header and footer) with `hreflang` and `lang`.
 
@@ -84,7 +85,7 @@ and the template) and `PRECACHE` (complete file list) and checks the syntax of t
 | Request | Strategy |
 |---|---|
 | Install | Precache **all** pages, JS, CSS, WOFF2 fonts, icons, manifest atomically, bypassing the HTTP cache (`cache: 'reload'`). If one file fails, the new version is discarded and the old one stays. |
-| Navigation | Network first (with navigation preload), cached copy after 3.5 s or when offline; unknown URLs fall back to `/` offline. |
+| Navigation | Network first (with navigation preload), cached copy after 3.5 s or when offline; unknown URLs fall back to `/` offline. Online responses are **not** written to the cache: cached pages always belong to the assets of the same version, so a newer page can never point to scripts missing from the cache. |
 | `/assets/*` (content-hashed) | Cache first |
 | Icons, manifest, other static files | Stale-while-revalidate |
 | Other origins (e.g. optional analytics) | Not intercepted |

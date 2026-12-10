@@ -21,6 +21,7 @@ import { GuideDialog } from './GuideDialog';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
 import { WordComposer } from './WordComposer';
 import { BookIcon, InstallIcon, KeyboardIcon } from './icons';
+import { langSwitchUrl } from './langUrl';
 import { OfflineStatus } from './OfflineStatus';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
@@ -335,7 +336,7 @@ export function App({ page }: AppProps = {}) {
     saveSettings(kv, { ...settings, lang: code });
     saveDraft(kv, input);
     saveDraft(kv, faText, 'persian');
-    location.assign(`/${code}/${location.hash}`);
+    location.assign(langSwitchUrl(code, location.hash));
   };
 
   // --- Tastaturmodus: eigener persischer Editor --------------------------------------

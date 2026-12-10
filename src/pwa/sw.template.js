@@ -9,6 +9,7 @@
 //   (cache: 'reload' umgeht den HTTP-Cache → keine Mischung alter und neuer Dateien).
 //   Schlägt eine Datei fehl, wird die neue Version verworfen und die alte bleibt aktiv.
 // - Seiten (Navigation): Netzwerk zuerst (immer aktuell), nach 3,5 s oder offline aus dem Cache.
+//   Online geladene Seiten werden nicht gecacht – der Cache bleibt in sich stimmig (Seiten + Assets einer Version).
 // - /assets/* (Dateinamen mit Inhalts-Hash, unveränderlich): Cache zuerst.
 // - Übrige Dateien (Icons, Manifest): aus dem Cache, im Hintergrund aktualisiert.
 // - Updates: die neue Version wartet, bis die Seite „Aktualisieren“ anfordert (SKIP_WAITING)
@@ -72,14 +73,12 @@ async function fromCache(key) {
 async function handleNavigation(event) {
   const url = new URL(event.request.url);
   const key = pageKey(url);
-  const network = (async () => {
-    const res = (await event.preloadResponse) || (await fetch(event.request));
-    if (key && res.ok && res.type === 'basic' && !res.redirected) {
-      const copy = res.clone();
-      event.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)));
-    }
-    return res;
-  })();
+  // Die Antwort wird bewusst NICHT in den Cache geschrieben: Die vorab gespeicherten Seiten
+  // gehören zu den Assets DIESER Version. Eine online geladene Seite einer neueren Version
+  // verweist auf JS/CSS mit anderen Hash-Namen; im Cache abgelegt, würde sie offline einen
+  // Konverter ohne passende Skripte liefern. Neue Seiten kommen mit dem Precache der neuen
+  // Version und werden erst mit deren Aktivierung genutzt.
+  const network = (async () => (await event.preloadResponse) || (await fetch(event.request)))();
   network.catch(() => {}); // Fehler wird unten behandelt
 
   const cached = await (key ? fromCache(key) : null);
