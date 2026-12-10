@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { APP_NAME, APP_NAME_FA, type Dict } from './i18n';
+import { APP_NAME, APP_NAME_FA, AUTHOR, REPO_URL, type Dict } from './i18n';
+import { BookIcon } from './icons';
 import logoUrl from './logo.svg';
 
 interface Props {
@@ -54,7 +55,7 @@ export function GuideDialog({ t, dir, open, onClose }: Props) {
     <dialog ref={ref} dir={dir} className="dialog dialog--guide" onClose={onClose} onCancel={onClose}>
       <header className="dialog__head">
         <h2 className="brand">
-          <img src={logoUrl} alt="" width={28} height={28} />
+          <BookIcon size={20} />
           {t.guideTitle}
         </h2>
         <button type="button" className="btn btn--ghost" onClick={onClose} aria-label={t.dlg.close}>
@@ -72,9 +73,25 @@ export function GuideDialog({ t, dir, open, onClose }: Props) {
             </ul>
           </section>
         ))}
-        <p className="muted small">
-          {APP_NAME} · {APP_NAME_FA} — MIT License
-        </p>
+        <footer className="about">
+          <img src={logoUrl} alt="" width={40} height={40} />
+          <div>
+            <strong>
+              {APP_NAME} · {APP_NAME_FA}
+            </strong>
+            <div>
+              {t.developedBy}{' '}
+              <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer">
+                {AUTHOR.name}
+              </a>{' '}
+              ·{' '}
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>{' '}
+              · MIT License
+            </div>
+          </div>
+        </footer>
       </div>
     </dialog>
   );

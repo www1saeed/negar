@@ -18,7 +18,8 @@ import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from 
 import { CandidateBar } from './CandidateBar';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
-import { APP_NAME, APP_NAME_FA, DICT, detectLang, LANGS, type Lang } from './i18n';
+import { BookIcon } from './icons';
+import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
 
 /** Sichtbarer Platzhalter für نیم‌فاصله (1:1 → Cursor-Offsets bleiben gleich). */
@@ -358,8 +359,9 @@ export function App() {
           <button type="button" className="btn" onClick={() => setDialogOpen(true)} title="Alt+K">
             {t.corrections(store.size)}
           </button>
-          <button type="button" className="btn" onClick={() => setGuideOpen(true)} title="F1 / Alt+H">
-            ? {t.help}
+          <button type="button" className="btn btn--icon" onClick={() => setGuideOpen(true)} title="F1 / Alt+H">
+            <BookIcon />
+            {t.help}
           </button>
         </div>
       </header>
@@ -446,6 +448,12 @@ export function App() {
         <span>{kbd('Alt', 'K')} {t.sc.corrections}</span>
         <span>{kbd('F1')} {t.sc.help}</span>
         <span className="muted">{t.sc.backticks}</span>
+        <span className="credit">
+          {t.developedBy}{' '}
+          <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer">
+            {AUTHOR.name}
+          </a>
+        </span>
       </footer>
 
       <CorrectionsDialog t={t} dir={langDir} open={dialogOpen} store={store} version={version} onClose={() => setDialogOpen(false)} />

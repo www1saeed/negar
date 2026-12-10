@@ -8,6 +8,10 @@
 </p>
 
 <p align="center">
+  <b>English</b> · <a href="README.de.md">Deutsch</a> · <a href="README.fa.md">فارسی</a>
+</p>
+
+<p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-16856e"></a>
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-16856e">
   <img alt="UI languages" src="https://img.shields.io/badge/UI-fa%20·%20en%20·%20de%20·%20fr%20·%20es%20·%20it-16856e">
@@ -46,7 +50,7 @@ punctuation. The Persian output is directly editable, and every correction you m
 Requirements: [Node.js](https://nodejs.org) 20.19+ or 22+.
 
 ```bash
-git clone https://github.com/<your-user>/negar.git
+git clone https://github.com/www1saeed/negar.git
 cd negar
 npm install
 npm run dev          # http://localhost:5173
@@ -63,8 +67,8 @@ On Windows, this creates a desktop shortcut **Negar** that opens the app in its 
 npm run shortcut
 ```
 
-You can also open the hosted version (GitHub Pages, see below) in Chrome or Edge and choose
-*Install app*.
+You can also open the web version at **https://www1saeed.github.io/negar/** in Chrome or Edge
+and choose *Install app*.
 
 ## Keyboard shortcuts
 
@@ -130,6 +134,10 @@ push to `main`. Enable it once under **Settings → Pages → Source: GitHub Act
 Pinglish is ambiguous. Whether a short *a* is written with ا, and which of س/ص/ث is meant,
 often cannot be decided from the Latin spelling alone. Unknown words go through the rule-based
 fallback and may need one correction, which Negar then remembers.
+
+## Author
+
+Developed by **[Saeed Hatami](https://1saeed.com)**. Issues and pull requests are welcome.
 
 ## License
 

@@ -243,3 +243,24 @@ kbd {
   background: var(--accent-soft);
   unicode-bidi: isolate;
 }
+
+/* --- Icons & Credits ------------------------------------------------------- */
+.btn--icon { display: inline-flex; align-items: center; gap: 6px; }
+.icon { flex: none; }
+.dialog__head .brand { color: var(--accent); }
+.dialog__head .brand h2, .dialog__head h2.brand { color: var(--ink); }
+.credit { margin-inline-start: auto; }
+.credit a, .about a { color: var(--accent); text-decoration: none; }
+.credit a:hover, .about a:hover { text-decoration: underline; }
+.about {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.about img { border-radius: 9px; }
+.about strong { color: var(--ink); }

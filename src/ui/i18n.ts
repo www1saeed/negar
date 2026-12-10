@@ -2,6 +2,8 @@
 
 export const APP_NAME = 'Negar';
 export const APP_NAME_FA = 'نگار';
+export const AUTHOR = { name: 'Saeed Hatami', url: 'https://1saeed.com' };
+export const REPO_URL = 'https://github.com/www1saeed/negar';
 
 export type Lang = 'fa' | 'en' | 'de' | 'fr' | 'es' | 'it';
 
@@ -37,6 +39,7 @@ export interface Dict {
   fontSize: string;
   corrections: (n: number) => string;
   help: string;
+  developedBy: string;
   inputTitle: string;
   clear: string;
   inputPlaceholder: string;
@@ -98,6 +101,7 @@ const en: Dict = {
   fontSize: 'Font size',
   corrections: (n) => `Corrections (${n})`,
   help: 'Guide',
+  developedBy: 'Developed by',
   inputTitle: 'Pinglish',
   clear: 'Clear',
   inputPlaceholder: 'e.g. salam, mirawam khune. ketabha ro rafte ast …',
@@ -196,6 +200,7 @@ const de: Dict = {
   fontSize: 'Schriftgröße',
   corrections: (n) => `Korrekturen (${n})`,
   help: 'Anleitung',
+  developedBy: 'Entwickelt von',
   inputTitle: 'Pinglish',
   clear: 'Leeren',
   inputPlaceholder: 'z. B. salam, mirawam khune. ketabha ro rafte ast …',
@@ -294,6 +299,7 @@ const fa: Dict = {
   fontSize: 'اندازهٔ قلم',
   corrections: (n) => `اصلاحیه‌ها (${n.toLocaleString('fa-IR')})`,
   help: 'راهنما',
+  developedBy: 'توسعه‌دهنده:',
   inputTitle: 'پینگلیش',
   clear: 'پاک کردن',
   inputPlaceholder: 'مثلاً: salam, mirawam khune. ketabha ro rafte ast …',
@@ -392,6 +398,7 @@ const fr: Dict = {
   fontSize: 'Taille du texte',
   corrections: (n) => `Corrections (${n})`,
   help: 'Guide',
+  developedBy: 'Développé par',
   inputTitle: 'Pinglish',
   clear: 'Effacer',
   inputPlaceholder: 'p. ex. salam, mirawam khune. ketabha ro rafte ast …',
@@ -490,6 +497,7 @@ const es: Dict = {
   fontSize: 'Tamaño de letra',
   corrections: (n) => `Correcciones (${n})`,
   help: 'Guía',
+  developedBy: 'Desarrollado por',
   inputTitle: 'Pinglish',
   clear: 'Borrar',
   inputPlaceholder: 'p. ej. salam, mirawam khune. ketabha ro rafte ast …',
@@ -588,6 +596,7 @@ const it: Dict = {
   fontSize: 'Dimensione testo',
   corrections: (n) => `Correzioni (${n})`,
   help: 'Guida',
+  developedBy: 'Sviluppato da',
   inputTitle: 'Pinglish',
   clear: 'Cancella',
   inputPlaceholder: 'es. salam, mirawam khune. ketabha ro rafte ast …',
