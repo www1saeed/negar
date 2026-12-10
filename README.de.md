@@ -34,6 +34,15 @@ Korrektur wird **dauerhaft gelernt**.
 - **Lernt deine Korrekturen** dauerhaft, auch abhängig vom vorherigen Wort. Du kannst sie
   suchen, löschen sowie als JSON exportieren und importieren.
 - **Englische Wörter lateinisch lassen** mit einem Klick (`Alt+0`), z. B. *WhatsApp*
+- **Wort selbst schreiben** auf der persischen Bildschirmtastatur (`Alt+T`), wenn die richtige
+  Schreibweise nicht unter den Alternativen ist, z. B. `tarahi` → طراحی. Negar ersetzt das Wort und merkt es sich.
+- **Korrekturen für Wortanfänge (optional)**: Eine Korrektur als Wortanfang markieren, dann gilt sie
+  auch für längere Wörter, die so beginnen. `tarah` → طراح ergibt dann auch `tarahi` → طراحی,
+  `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Standardmäßig aus, damit kurze Wörter wie `dar` unberührt bleiben.
+- **Tastaturmodus** (`Alt+M`): Persisch direkt in einem eigenen Editor mit realistischer
+  Bildschirmtastatur schreiben. Auch die Computertastatur schreibt persisch (Layout „Persisch Standard“).
+  Der Text bleibt genau so, wie getippt, ohne Umwandlung oder Korrektur. Beim Umschalten wird der
+  bereits umgewandelte Text übernommen. Beide Modi behalten ihren eigenen Text.
 - **Kopieren mit einem Klick**: sauberer Unicode-Text für WhatsApp, E-Mail, Word …
 - **Oberfläche und Anleitung** auf فارسی · English · Deutsch · Français · Español · Italiano
 - **Privat und offline**: kein Server, kein Tracking. Alle Daten bleiben in deinem Browserprofil.
@@ -85,6 +94,8 @@ Browser; mit *Korrekturen → Export JSON / Import JSON* sicherst oder überträ
 | `Alt+N` | نیم‌فاصله als `·` anzeigen |
 | `Alt+L` | Leeren |
 | `Alt+K` | Korrekturen verwalten |
+| `Alt+T` | Persische Tastatur: Wort am Cursor selbst schreiben |
+| `Alt+M` | Zwischen Pinglish und Tastaturmodus wechseln |
 | `F1` / `Alt+H` | Anleitung |
 
 `` `Text in Backticks` `` wird unverändert übernommen. Ein Link wie `#lang=fa&text=salam`
@@ -97,6 +108,8 @@ belegt Sprache und Text vor. Der Teil nach `#` wird nie an einen Server gesendet
   Synchronisation der Ausgabe)
 - `src/storage/`: Speicherung über eine kleine Key-Value-Schnittstelle (standardmäßig localStorage)
 - `src/ui/`: React-Oberfläche, Übersetzungen, Anleitung, Korrektur-Verwaltung
+- `src/ui/keyboard/`: wiederverwendbare persische Bildschirmtastatur (Layout und Belegung der
+  echten Tasten, Darstellungskomponente, Hooks für das Einfügen an der Schreibmarke, anpassbares CSS)
 
 Details stehen im [englischen README](README.md#how-it-works).
 
@@ -118,6 +131,8 @@ npm run build        # Einzeldatei-Build in dist/
 Pinglish ist mehrdeutig. Ob ein kurzes *a* mit ا geschrieben wird oder welches s (س/ص/ث)
 gemeint ist, lässt sich aus der lateinischen Schreibweise oft nicht ablesen. Unbekannte Wörter
 laufen über Buchstabenregeln und brauchen eventuell eine Korrektur, die Negar sich dann merkt.
+Fehlt ein Wort unter den Alternativen, tippst du die genaue Schreibweise auf der persischen
+Tastatur (`Alt+T`) ein.
 
 ## Entwickler
 

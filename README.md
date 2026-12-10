@@ -41,6 +41,15 @@ punctuation. The Persian output is directly editable, and every correction you m
 - **Learns your corrections** permanently, also context-sensitively (by previous word), and
   you can search, delete, export or import them as JSON
 - **Keep English words** in Latin letters with one click (`Alt+0`), e.g. *WhatsApp*
+- **Write a word yourself** on the Persian on-screen keyboard (`Alt+T`) when the right spelling
+  is not among the alternatives, e.g. `tarahi` → طراحی. Negar replaces the word and learns it.
+- **Word-start corrections (optional)**: mark a correction as a word start and it also applies to
+  longer words beginning with it. `tarah` → طراح then also gives `tarahi` → طراحی,
+  `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Off by default, so short words like `dar` stay safe.
+- **Keyboard mode** (`Alt+M`): type Persian directly in a single editor with a realistic on-screen
+  keyboard. Your computer keyboard types Persian too (standard Persian layout). The text is kept
+  exactly as typed, with no conversion or correction. When you switch, the already converted text
+  is taken over. Both modes keep their own text.
 - **One-click copy** of clean Unicode text for WhatsApp, e-mail, Word …
 - **UI and built-in guide** in فارسی · English · Deutsch · Français · Español · Italiano
 - **Private and offline**: no server and no tracking. All data stays in your browser profile.
@@ -91,6 +100,8 @@ that browser; use *Corrections → Export JSON / Import JSON* to back them up or
 | `Alt+N` | Show ZWNJ as `·` |
 | `Alt+L` | Clear |
 | `Alt+K` | Manage corrections |
+| `Alt+T` | Persian keyboard: write the word at the cursor yourself |
+| `Alt+M` | Switch between Pinglish and keyboard mode |
 | `F1` / `Alt+H` | Guide |
 
 `` `Text in backticks` `` is passed through unchanged. You can prefill a link with
@@ -111,6 +122,8 @@ src/
 │  └─ sync.ts              maps edits in the output back to segments (overrides + learn events)
 ├─ storage/                persistence behind a small key-value interface (localStorage by default)
 └─ ui/                     React UI, i18n (6 languages), guide, corrections manager
+   └─ keyboard/            reusable Persian on-screen keyboard: layout + physical key mapping,
+                           presentational component, caret-aware text hooks, themable CSS
 ```
 
 The engine returns **segments** `{src, key, auto, base, candidates}`. The output text is
@@ -142,7 +155,8 @@ push to `main`. Enable it once under **Settings → Pages → Source: GitHub Act
 
 Pinglish is ambiguous. Whether a short *a* is written with ا, and which of س/ص/ث is meant,
 often cannot be decided from the Latin spelling alone. Unknown words go through the rule-based
-fallback and may need one correction, which Negar then remembers.
+fallback and may need one correction, which Negar then remembers. For words missing from the
+alternatives, the Persian keyboard (`Alt+T`) lets you type the exact spelling.
 
 ## Author
 
