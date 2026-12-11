@@ -172,8 +172,9 @@
 .vkb--compact .key--zwnj .key__cap { font-size: 11px; }
 .vkb--compact .key--enter { flex-grow: 1.5; }
 .vkb--compact .key--enter .key__cap { font-size: 20px; }
-.vkb--compact .key:hover { background: linear-gradient(180deg, var(--kb-key-1) 0%, var(--kb-key-2) 100%); }
-.vkb--compact .key--fn:hover { background: linear-gradient(180deg, var(--kb-fn-1), var(--kb-fn-2)); }
+/* Kein Hover-Wechsel auf Touch-Geräten; Akzent- und Umschaltzustände bleiben erhalten */
+.vkb--compact .key:not(.key--enter-apply, .is-on):hover { background: linear-gradient(180deg, var(--kb-key-1) 0%, var(--kb-key-2) 100%); }
+.vkb--compact .key--fn:not(.key--enter-apply, .is-on):hover { background: linear-gradient(180deg, var(--kb-fn-1), var(--kb-fn-2)); }
 
 /* Tastenvorschau beim Antippen (nur Zeichentasten) */
 .vkb--compact .key[data-cap]:active::before {
