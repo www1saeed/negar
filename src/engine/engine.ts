@@ -11,6 +11,7 @@
  * Jedes Segment kennt seine Pinglish-Quelle (src) und seinen Lern-Schlüssel (key).
  */
 import { canonical, endsWithE } from './canonical';
+import { ADJECTIVES } from './adjectives';
 import { getDictionary, getVerbStems, pinglishSkeleton, type Dictionary } from './dictionary';
 import { DEFAULT_LEXICON, withDictionary, withStems, type LexLookup } from './lexicon';
 import {
@@ -135,13 +136,15 @@ const dictStemLex = (lex: LexLookup): LexLookup => ({
 
 /** Aufschlag für die Lesart Stamm + Ezafe: Sie muss klar besser passen als das ganze Wort. */
 const EZAFE_PENALTY = 0.25;
+/** Vor einem Adjektiv ist ein Ezafe sehr wahrscheinlich: Bei gleich guter Passung gewinnt der Stamm. */
+const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
 
 /**
  * Angehängtes Ezafe (morede → مورد, esme → اسم): Nach einem Konsonanten wird es nicht
  * geschrieben. Liefert die Schreibung des Stamms und ob diese Lesart klar besser passt als das
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
-function ezafeStem(c: string, lex: LexLookup, wholeScore: number): { fa: string; wins: boolean } | null {
+function ezafeStem(c: string, lex: LexLookup, wholeScore: number, penalty: number): { fa: string; wins: boolean } | null {
   // nur Konsonant + e; -ye nach Vokal ist das geschriebene Ezafe (khaneye → خانه‌ی)
   // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
   if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;
@@ -153,7 +156,7 @@ function ezafeStem(c: string, lex: LexLookup, wholeScore: number): { fa: string;
   const entry = lex.get(stem);
   const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
   if (!hit || hit.cost > DICT_CONFIDENT) return null;
-  return { fa: hit.fa, wins: hit.score + EZAFE_PENALTY < wholeScore };
+  return { fa: hit.fa, wins: hit.score + penalty < wholeScore };
 }
 
 export interface WordContext {
@@ -161,6 +164,8 @@ export interface WordContext {
   ezafeNext?: boolean;
   /** Ein Verb folgt: kein Ezafe (pare shod → پاره شد), der Stamm bleibt aber als Kandidat. */
   ezafeCandidateOnly?: boolean;
+  /** Das Folgewort ist ein Adjektiv (gole sorkh → گل سرخ). */
+  beforeAdjective?: boolean;
 }
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
@@ -182,7 +187,10 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   // angehängtes Ezafe: morede in → مورد این. Die jeweils andere Lesart bleibt wählbar.
-  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0]?.score ?? Infinity) : null;
+  // Ist das ganze Wort selbst ein Adjektiv (zende bad → زنده بد), gilt der normale Aufschlag.
+  const penalty =
+    ctx.beforeAdjective && !(hits[0] && ADJECTIVES.has(hits[0].fa)) ? EZAFE_PENALTY_BEFORE_ADJECTIVE : EZAFE_PENALTY;
+  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0]?.score ?? Infinity, penalty) : null;
   if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: extra, source: 'morph' };
   if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa);
 
@@ -333,17 +341,21 @@ const PERSIAN_WORD = /^[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC]/;
 const VERB_WORDS = new Set(['kon', 'sho', 'bash', 'ast', 'hast', 'nist', 'hastam', 'hasti', 'hastim', 'hastid', 'hastand']);
 const PERSIAN_VERB = /^(?:ن?می\u200C|(?:است|هست|نیست|شد|شده|شود|کرد|کرده|کن|کند|کنید|بود|باشد)$)/;
 
-type Following = 'none' | 'word' | 'verb';
+type Following = 'none' | 'word' | 'adjective' | 'verb';
 
 /** Was folgt auf dieses Element (über Leerzeichen hinweg, nicht über Zeilenumbrüche)? */
-function following(items: (RawToken | Group)[], idx: number, astMode: AstMode): Following {
+function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): Following {
   for (let j = idx + 1; j < items.length; j++) {
     const next = items[j];
     if ('words' in next) {
       const key = next.words.map(canonical).join('');
-      return VERB_WORDS.has(key) || analyzeVerb(key, astMode) ? 'verb' : 'word';
+      if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
+      const fa = next.words.length === 1 ? (lex.get(key)?.fa ?? dictBest(lex.dict, key)) : undefined;
+      return fa && ADJECTIVES.has(fa) ? 'adjective' : 'word';
     }
-    if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) return PERSIAN_VERB.test(next.text) ? 'verb' : 'word';
+    if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) {
+      return PERSIAN_VERB.test(next.text) ? 'verb' : ADJECTIVES.has(next.text) ? 'adjective' : 'word';
+    }
     if (next.type !== 'space') return 'none';
   }
   return 'none';
@@ -364,8 +376,12 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   items.forEach((item, idx) => {
     if ('words' in item) {
       const key = item.words.map(canonical).join('');
-      const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, astMode);
-      const ctx: WordContext = { ezafeNext: next === 'word', ezafeCandidateOnly: next === 'verb' };
+      const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, lex, astMode);
+      const ctx: WordContext = {
+        ezafeNext: next === 'word' || next === 'adjective',
+        ezafeCandidateOnly: next === 'verb',
+        beforeAdjective: next === 'adjective',
+      };
       const plain = convertGroup(item.words, lex, astMode, ctx);
       // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;
       // die Form ohne Stamm bleibt als Alternative wählbar.
