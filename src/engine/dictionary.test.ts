@@ -156,6 +156,17 @@ describe('Glued Ezafe (#10)', () => {
   ])('keeps whole words that fit clearly better or are adjectives themselves: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
+  it('never picks a blocked stem, even before an adjective', () => {
+    expect(p2f('kase bozorg ra shostam')).toBe('کاسه بزرگ را شستم');
+    expect(word('kase bozorg').candidates).toContain('کس');
+  });
+  it('recognizes a Persian adjective followed by punctuation', () => {
+    expect(p2f('gole سرخ،')).toBe('گل سرخ،');
+    expect(p2f('pare شد.')).toBe('پاره شد.');
+  });
+  it('recognizes an adjective that carries its own Ezafe', () => {
+    expect(p2f('gole sorkh e man')).toBe('گل سرخ من');
+  });
   it('keeps the whole word as a candidate before an adjective', () => {
     expect(word('gole sorkh').candidates).toContain('گله');
   });
@@ -205,7 +216,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {

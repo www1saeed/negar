@@ -136,6 +136,12 @@ const dictStemLex = (lex: LexLookup): LexLookup => ({
 
 /** Aufschlag für die Lesart Stamm + Ezafe: Sie muss klar besser passen als das ganze Wort. */
 const EZAFE_PENALTY = 0.25;
+/**
+ * Stämme, die eine Ezafe-Trennung nie automatisch wählt (vulgär bzw. bei knapper
+ * Entscheidung irreführend: kase bozorg → کاسه بزرگ, nicht کس بزرگ). Sie bleiben Kandidaten.
+ */
+const EZAFE_STEM_BLOCKLIST: ReadonlySet<string> = new Set(['کس', 'کیر', 'کون']);
+
 /** Vor einem Adjektiv ist ein Ezafe sehr wahrscheinlich: Bei gleich guter Passung gewinnt der Stamm. */
 const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
 
@@ -156,7 +162,7 @@ function ezafeStem(c: string, lex: LexLookup, wholeScore: number, penalty: numbe
   const entry = lex.get(stem);
   const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
   if (!hit || hit.cost > DICT_CONFIDENT) return null;
-  return { fa: hit.fa, wins: hit.score + penalty < wholeScore };
+  return { fa: hit.fa, wins: !EZAFE_STEM_BLOCKLIST.has(hit.fa) && hit.score + penalty < wholeScore };
 }
 
 export interface WordContext {
@@ -350,11 +356,16 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
     if ('words' in next) {
       const key = next.words.map(canonical).join('');
       if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
-      const fa = next.words.length === 1 ? (lex.get(key)?.fa ?? dictBest(lex.dict, key)) : undefined;
+      // Adjektiv mit eigenem Ezafe (sorkh e man) zählt ebenfalls: nur das erste Wort prüfen
+      const parts = next.words.map(canonical);
+      const head = parts.length === 1 || (parts.length === 2 && (parts[1] === 'e' || parts[1] === 'ye')) ? parts[0] : null;
+      const fa = head ? (lex.get(head)?.fa ?? dictBest(lex.dict, head)) : undefined;
       return fa && ADJECTIVES.has(fa) ? 'adjective' : 'word';
     }
     if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) {
-      return PERSIAN_VERB.test(next.text) ? 'verb' : ADJECTIVES.has(next.text) ? 'adjective' : 'word';
+      // persische Satzzeichen hängen im selben Token: سرخ، → سرخ
+      const word = next.text.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
+      return PERSIAN_VERB.test(word) ? 'verb' : ADJECTIVES.has(word) ? 'adjective' : 'word';
     }
     if (next.type !== 'space') return 'none';
   }
