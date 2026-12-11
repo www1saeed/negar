@@ -258,15 +258,52 @@ function vowelEzafeStem(
   return { fa: hit.fa + 'ی', wins: hit.score + p < (whole?.score ?? Infinity), alts };
 }
 
+/** Bis zu dieser Kosten gilt das ganze Wort auf -ie/-iye als eigenes Wort (hediye → هدیه, nazariye → نظریه). */
+const I_EZAFE_WHOLE_KEEP = 1.0;
+
+/**
+ * Ezafe nach einem Stamm auf -i: abie / abiye → آبی (das Ezafe nach ی wird nicht geschrieben).
+ * Der Stamm ist ein Lexikon-Wort auf ی (farsi → فارسی), ein Adjektiv aus dem Wörterbuch,
+ * oder ein Wort + ی (iran → ایرانی, tarikh → تاریخی), denn solche Ableitungen fehlen im Wörterbuch.
+ */
+function iEzafeStem(
+  c: string,
+  lex: LexLookup,
+  whole: { fa: string; score: number; cost?: number } | undefined,
+): { fa: string; wins: boolean; alts?: string[] } | null {
+  const stem = c.replace(/y?e$/, '');
+  if (stem.length < 3) return null;
+  const learned = lex.stems?.get(stem);
+  if (learned) return /ی$/.test(learned) ? { fa: learned, wins: true } : null;
+  // ein gut passendes ganzes Wort bleibt: hediye → هدیه, ghaziye → قضیه
+  const wins = !whole || (whole.cost ?? 0) > I_EZAFE_WHOLE_KEEP;
+  const lexStem = lex.get(stem)?.fa;
+  if (lexStem && /ی$/.test(lexStem)) return { fa: lexStem, wins };
+  const dict = lex.dict;
+  if (!dict) return null;
+  const hit = dict.lookup(stem, 1)[0];
+  if (hit && hit.cost <= DICT_CONFIDENT && /ی$/.test(hit.fa) && ADJECTIVES.has(hit.fa)) return { fa: hit.fa, wins };
+  // Wort + ی: der Grundteil muss ein sicheres Wort sein, das nicht auf einen Vokalbuchstaben endet
+  const baseKey = stem.slice(0, -1);
+  if (baseKey.length < 2) return null;
+  const baseLex = lex.get(baseKey)?.fa;
+  const baseHit = baseLex ? undefined : dict.lookup(baseKey, 1)[0];
+  const base = baseLex ?? (baseHit && baseHit.cost <= DICT_CONFIDENT ? baseHit.fa : undefined);
+  if (!base || /[اوهی]$/.test(base)) return null;
+  return { fa: base + 'ی', wins };
+}
+
 function ezafeStem(
   c: string,
   lex: LexLookup,
-  whole: { fa: string; score: number } | undefined,
+  whole: { fa: string; score: number; cost?: number } | undefined,
   penalty: number,
   ctx: WordContext = {},
 ): { fa: string; wins: boolean; alts?: string[] } | null {
   // geschriebenes Ezafe nach a/o/u: havaye bad → هوای بد, paye man → پای من
   if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty, ctx);
+  // nach -i: abie, abiye → آبی; farsie → فارسی
+  if (/[^aeiou']i(?:ye|e)$/.test(c)) return iEzafeStem(c, lex, whole);
   // sonst nur Konsonant + e; -eye ist das geschriebene Ezafe nach ه (khaneye → خانه‌ی)
   // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
   if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;
@@ -280,6 +317,11 @@ function ezafeStem(
   const hit = entry
     ? (dict.lookup(stem).find((m) => m.fa === reading) ?? dict.lookup(stem).find((m) => m.fa === entry.fa))
     : dict.lookup(stem, 1)[0];
+  // Lexikon-Wort, das nicht im Wörterbuch steht (kuchik → کوچیک): gilt, wenn das ganze
+  // Wort kein sicherer Treffer ist (kuchike man → کوچیک من)
+  if (!hit && entry && !EZAFE_STEM_BLOCKLIST.has(entry.fa)) {
+    return { fa: entry.fa, wins: !whole || (whole.cost ?? 0) > DICT_CONFIDENT };
+  }
   if (!hit || hit.cost > DICT_CONFIDENT) return null;
   // vor einem Zeitwort ist بعد/قبل mit Ezafe eindeutig (bade nahar → بعد ناهار)
   if (TEMPORAL_READINGS.includes(hit.fa) && temporalContext(ctx)) return { fa: hit.fa, wins: true };
@@ -568,6 +610,11 @@ function isAdjectiveKey(key: string, lex: LexLookup, typedEh = false): boolean {
   const fa = resolve(key, lex);
   if (fa && ADJECTIVES.has(fa)) return true;
   if (key.length < 3) return false;
+  // Ezafe nach -i: farsie, iranie → فارسی, ایرانی (Wort + ی ist ein Adjektiv: tarikhie → تاریخی)
+  if (/[^aeiou']i(?:ye|e)$/.test(key)) {
+    const r = iEzafeStem(key, lex, undefined);
+    if (r) return ADJECTIVES.has(r.fa) || !lex.get(key.replace(/y?e$/, ''));
+  }
   // geschriebenes Ezafe nach Vokal: tazeye, zibaye → تازه, زیبا
   if (/[aeiou]ye$/.test(key)) {
     const baseFa = resolve(key.slice(0, -2), lex);
