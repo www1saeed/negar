@@ -266,6 +266,12 @@ describe('Written Ezafe after a vowel (#18)', () => {
     ['aghaye ahmadi', 'آقای احمدی'],
     ['ahuye vahshi', 'آهوی وحشی'],
     ['âvâye boland', 'آوای بلند'],
+    ['paye man dard mikonad', 'پای من درد می‌کند'],
+    ['paye to dard gerefte', 'پای تو درد گرفته'],
+    ['paye man shekast', 'پای من شکست'],
+    ['ruyaye man', 'رؤیای من'],
+    ['chaye dagh', 'چای داغ'],
+    ['chaye shirin', 'چای شیرین'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
@@ -278,8 +284,17 @@ describe('Written Ezafe after a vowel (#18)', () => {
     ['baraye man', 'برای من'],
     ['paye miz shekast', 'پایه میز شکست'],
     ['paye bozorg-e miz shekast', 'پایه بزرگ میز شکست'],
+    ['paye man az felz ast', 'پایه من از فلز است'],
+    ['paye un miz shekast', 'پایه اون میز شکست'],
   ])('keeps: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
+  });
+  it('keeps the other reading as a candidate, and roya as رؤیا', () => {
+    expect(word('paye man dard mikonad').candidates).toContain('پایه');
+    expect(word('paye man').candidates).toContain('پای');
+    expect(p2f('roya')).toBe('رؤیا');
+    expect(p2f('paye')).toBe('پایه');
+    expect(p2f('chaye')).toBe('چه');
   });
   it('leaves the word alone when nothing follows, and keeps it as a candidate', () => {
     expect(p2f('havaye')).toBe('حاوی');
@@ -319,7 +334,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {

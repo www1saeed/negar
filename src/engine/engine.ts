@@ -165,6 +165,11 @@ const TIME_WORDS: ReadonlySet<string> = new Set(
  * بعد/قبل nur vor Zeitwörtern oder از; ohne Nomen davor eher ein Nomen als ein Adjektiv
  * (bade saba → باد صبا, aber gole sorkhe man → سرخ).
  */
+/** Wörter nach „Körperteil + Pronomen“: dard, shekast, zakhm … (paye man dard mikonad → پای من). */
+const BODY_CONTEXT: ReadonlySet<string> = new Set(
+  `درد دردم دردش شکست شکسته زخم زخمی ورم پیچ پیچید خواب سرد گرم لرزید لرزه خسته خون`.split(/\s+/),
+);
+
 /** Pronomen: bade man → بعد من, aber kare bade man → کار بد من (Attribut eines Nomens). */
 const PRONOUNS: ReadonlySet<string> = new Set(['من', 'تو', 'او', 'اون', 'ما', 'شما', 'ایشان', 'اونا']);
 
@@ -210,11 +215,17 @@ function vowelEzafeStem(
   lex: LexLookup,
   whole: { fa: string; score: number } | undefined,
   penalty: number,
+  ctx: WordContext,
 ): { fa: string; wins: boolean } | null {
   const stem = c.slice(0, -2);
   if (stem.length < 2) return null;
   const learned = lex.stems?.get(stem);
   if (learned) return /[او]$/.test(learned) ? { fa: learned + 'ی', wins: true } : null;
+  // Lexikon-Stamm (kuratiert): ruya → رویا → رویای, chay → چای (chaye dagh → چای داغ)
+  const lexStem = lex.get(stem)?.fa;
+  if (lexStem && /[او]$/.test(lexStem)) return { fa: lexStem + 'ی', wins: true };
+  const lexWithY = lex.get(c.slice(0, -1))?.fa;
+  if (lexWithY && /[او]ی$/.test(lexWithY)) return { fa: lexWithY, wins: true };
   const dict = lex.dict;
   if (!dict) return null;
   const entry = lex.get(stem);
@@ -229,7 +240,11 @@ function vowelEzafeStem(
   // Das -ye ist ausgeschrieben: vor einem Adjektiv gilt kein kleinerer Aufschlag
   // (paye bozorg-e miz → پایه بزرگ میز); nur ein Adjektiv-Stamm trägt das Ezafe selbst.
   const adjectiveStem = ADJECTIVES.has(hit.fa) && !(whole && ADJECTIVES.has(whole.fa));
-  const p = adjectiveStem ? EZAFE_PENALTY_BEFORE_ADJECTIVE : Math.max(penalty, EZAFE_PENALTY);
+  // Pronomen + ein Wort, das zu einem Körperteil passt: paye man dard mikonad → پای من.
+  // Ein Pronomen allein reicht nicht (paye man az felz ast → پایه من).
+  const bodyContext =
+    ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa) && ctx.afterNextFa !== undefined && BODY_CONTEXT.has(ctx.afterNextFa);
+  const p = adjectiveStem || bodyContext ? EZAFE_PENALTY_BEFORE_ADJECTIVE : Math.max(penalty, EZAFE_PENALTY);
   return { fa: hit.fa + 'ی', wins: hit.score + p < (whole?.score ?? Infinity) };
 }
 
@@ -241,7 +256,7 @@ function ezafeStem(
   ctx: WordContext = {},
 ): { fa: string; wins: boolean } | null {
   // geschriebenes Ezafe nach a/o/u: havaye bad → هوای بد, paye man → پای من
-  if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty);
+  if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty, ctx);
   // sonst nur Konsonant + e; -eye ist das geschriebene Ezafe nach ه (khaneye → خانه‌ی)
   // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
   if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;
@@ -275,6 +290,8 @@ export interface WordContext {
   /** Schlüssel und persische Form des Folgeworts (für bade nahar → بعد ناهار, bade az → بعد از). */
   nextKey?: string;
   nextFa?: string;
+  /** Persische Form des Wortes nach dem Folgewort (paye man dard → درد). */
+  afterNextFa?: string;
   /** Davor steht ein Nomen mit Ezafe (gole sorkhe → das Wort ist dessen Attribut). */
   afterNoun?: boolean;
   /** Die Eingabe endet auf -eh (badeh): das ه gehört zum Wort, kein Ezafe. */
@@ -479,8 +496,12 @@ function neighbourContext(
   idx: number,
   lex: LexLookup,
   astMode: AstMode,
-): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNoun' | 'typedEh'> {
+): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNextFa' | 'afterNoun' | 'typedEh'> {
   const next = adjacent(items, idx, 1);
+  const afterNext = next ? adjacent(items, items.indexOf(next), 1) : null;
+  const faOf = (it: Group | RawToken | null) =>
+    !it ? undefined : 'words' in it ? resolve(canonical(it.words[0]), lex) : stripPersianPunct(it.text);
+  const afterNextFa = faOf(afterNext);
   const prev = adjacent(items, idx, -1);
   let nextKey: string | undefined;
   let nextFa: string | undefined;
@@ -504,7 +525,7 @@ function neighbourContext(
   }
   const own = items[idx];
   const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
-  return { nextKey, nextFa, afterNoun, typedEh };
+  return { nextKey, nextFa, afterNextFa, afterNoun, typedEh };
 }
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);

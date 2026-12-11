@@ -208,6 +208,7 @@ ab, aab = آب
 nan, naan = نان | نون
 ghaza = غذا
 chai, chay, chaay = چای
+roya, ruya, royaa = رؤیا | رویا
 ghahve = قهوه
 shir = شیر | سیر
 mive = میوه
