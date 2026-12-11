@@ -117,7 +117,11 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
                     <code>{e.key}</code>
                   </td>
                   <td dir="ltr" className="muted">
-                    {e.prev ? (
+                    {e.prev && e.next ? (
+                      <>
+                        <code>{e.prev}</code> … <code>{e.next}</code>
+                      </>
+                    ) : e.prev ? (
                       <>
                         <code>{e.prev}</code> …
                       </>

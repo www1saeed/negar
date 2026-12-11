@@ -587,11 +587,15 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
 const toKind = (t: RawToken['type']): SegmentKind =>
   t === 'space' || t === 'newline' ? 'space' : t === 'number' ? 'number' : t === 'raw' || t === 'literal' ? 'raw' : 'punct';
 
+/** Lern-Schlüssel eines persisch geschriebenen Nachbarn (paye من → من). */
+const rawKey = (text: string) => stripPersianPunct(normalizeChars(text));
+
 /** Schlüssel des nächsten Worts bis zum Zeilenende (wie prevKey über Satzzeichen hinweg). */
 function nextWordKey(items: (RawToken | Group)[], idx: number): string | undefined {
   for (let j = idx + 1; j < items.length; j++) {
     const it = items[j];
     if ('words' in it) return it.words.map(canonical).join('');
+    if (it.type === 'raw' && PERSIAN_WORD.test(it.text)) return rawKey(it.text);
     if (it.type === 'newline') return undefined;
   }
   return undefined;
@@ -659,6 +663,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         out = item.text;
     }
     if (item.type === 'newline') prevKey = undefined;
+    else if (item.type === 'raw' && PERSIAN_WORD.test(item.text)) prevKey = rawKey(item.text);
     segments.push({ kind: toKind(item.type), src: item.text, auto: out, base: out, candidates: [] });
   });
 

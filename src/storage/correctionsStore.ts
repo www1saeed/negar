@@ -4,8 +4,9 @@
  *   kanonischer Pinglish-Schlüssel           → persisches Wort  (global)
  *   vorheriger Schlüssel ␟ Schlüssel         → persisches Wort  (Kontext: Wort davor)
  *   Schlüssel ␞ folgender Schlüssel          → persisches Wort  (Kontext: Wort danach)
+ *   vorheriger ␟ Schlüssel ␞ folgender       → persisches Wort  (beide Nachbarn)
  *
- * Lookup: Wort davor, dann Wort danach, dann global. Eine Korrektur im Satz wird nur
+ * Lookup: beide Nachbarn, Wort davor, Wort danach, dann global. Eine Korrektur im Satz wird nur
  * im Kontext gespeichert; global erst, wenn sie gefahrlos ist: ohne Kontext gelernt,
  * als Wortstamm, oder derselbe Wert in einem zweiten, anderen Kontext (bade saba → باد
  * soll nicht bade nahar → بعد überschreiben).
@@ -22,7 +23,7 @@ import type { KeyValueStore } from './kv';
 export interface CorrectionEntry {
   key: string;
   prev?: string;
-  /** Kontext: folgendes Wort (nie zusammen mit `prev`). */
+  /** Kontext: folgendes Wort (allein oder zusammen mit `prev`). */
   next?: string;
   value: string;
   updatedAt: number;
@@ -44,7 +45,7 @@ export const CORRECTIONS_STORAGE_KEY = 'pinglish.corrections.v1';
 
 /** Speicher-Id eines Eintrags: global, mit Wort davor oder mit Wort danach. */
 export const entryId = (key: string, prev?: string, next?: string) =>
-  prev ? `${prev}${SEP}${key}` : next ? `${key}${NEXT_SEP}${next}` : key;
+  `${prev ? prev + SEP : ''}${key}${next ? NEXT_SEP + next : ''}`;
 
 export interface LearnOptions {
   prev?: string;
@@ -70,6 +71,10 @@ export class CorrectionsStore {
   // --- Lesen -------------------------------------------------------------
 
   lookup = (key: string, prev?: string, next?: string): string | undefined => {
+    if (prev && next) {
+      const both = this.entries.get(entryId(key, prev, next));
+      if (both) return both.value;
+    }
     if (prev) {
       const ctx = this.entries.get(entryId(key, prev));
       if (ctx) return ctx.value;
@@ -115,14 +120,20 @@ export class CorrectionsStore {
     const v = normalizePersian(value).trim();
     if (!key || !v) return;
     const contexts: Pick<CorrectionEntry, 'prev' | 'next'>[] = [
+      ...(opts.prev && opts.next ? [{ prev: opts.prev, next: opts.next }] : []),
       ...(opts.prev ? [{ prev: opts.prev }] : []),
       ...(opts.next ? [{ next: opts.next }] : []),
     ];
     const ctxIds = contexts.map((c) => entryId(key, c.prev, c.next));
+    // nur eine ausdrückliche Stamm-Korrektur gibt den globalen Eintrag frei; eine
+    // vorhandene Markierung bleibt beim Aktualisieren erhalten (tarah → طراح)
+    const explicitStem = opts.stem === true;
     const keepStem = opts.stem ?? this.entries.get(key)?.stem === true;
-    if (opts.base !== undefined && v === normalizePersian(opts.base) && !keepStem) {
+    if (opts.base !== undefined && v === normalizePersian(opts.base) && !explicitStem) {
       let changed = false;
-      for (const id of [key, ...ctxIds]) changed = this.entries.delete(id) || changed;
+      // ein vorhandener Wortstamm bleibt, eine Kontext-Rücknahme betrifft ihn nicht
+      const ids = keepStem ? ctxIds : [key, ...ctxIds];
+      for (const id of ids) changed = this.entries.delete(id) || changed;
       if (changed) this.commit();
       return;
     }
@@ -130,7 +141,7 @@ export class CorrectionsStore {
       id: ctxIds[i],
       ctx,
     }));
-    if (this.globalIsSafe(key, v, ctxIds, keepStem)) writes.push({ id: key, ctx: {} });
+    if (this.globalIsSafe(key, v, opts, explicitStem)) writes.push({ id: key, ctx: {} });
     let changed = false;
     for (const { id, ctx } of writes) {
       const old = this.entries.get(id);
@@ -150,14 +161,25 @@ export class CorrectionsStore {
   }
 
   /**
-   * Darf die Korrektur auch global gelten? Ohne Kontext, als Wortstamm, oder wenn derselbe
-   * Wert schon in einem anderen Kontext steht. Ein globaler Eintrag mit anderem Wert bleibt
-   * sonst unverändert: die Kontext-Einträge haben ohnehin Vorrang.
+   * Darf die Korrektur auch global gelten? Ohne Kontext, als ausdrücklicher Wortstamm, oder
+   * wenn derselbe Wert schon bei einem anderen Vorkommen gelernt wurde. Ein Vorkommen gilt
+   * nur als anders, wenn sein rechter Nachbar anders ist; dasselbe Wortpaar (in paye man,
+   * hamin paye man) zählt einmal. Ein Eintrag nur mit Wort davor zählt, wenn zu ihm kein
+   * Eintrag mit beiden Nachbarn und dem aktuellen rechten Nachbarn existiert.
+   * Ein globaler Eintrag mit anderem Wert bleibt sonst unverändert: Kontexte haben Vorrang.
    */
-  private globalIsSafe(key: string, v: string, ctxIds: string[], stem: boolean): boolean {
-    if (!ctxIds.length || stem) return true;
-    for (const [id, e] of this.entries) {
-      if (e.key === key && e.value === v && id !== key && !ctxIds.includes(id)) return true;
+  private globalIsSafe(key: string, v: string, opts: LearnOptions, explicitStem: boolean): boolean {
+    if ((!opts.prev && !opts.next) || explicitStem) return true;
+    for (const e of this.entries.values()) {
+      if (e.key !== key || e.value !== v || (!e.prev && !e.next)) continue;
+      if (e.next) {
+        if (e.next !== opts.next) return true;
+        continue;
+      }
+      // nur Wort davor
+      if (e.prev === opts.prev) continue;
+      if (opts.next && this.entries.has(entryId(key, e.prev, opts.next))) continue;
+      return true;
     }
     return false;
   }
@@ -229,7 +251,7 @@ export class CorrectionsStore {
           incoming.push({
             key: e.key,
             ...(typeof e.prev === 'string' && e.prev ? { prev: e.prev } : {}),
-            ...(typeof e.next === 'string' && e.next && !e.prev ? { next: e.next } : {}),
+            ...(typeof e.next === 'string' && e.next ? { next: e.next } : {}),
             value: normalizePersian(e.value).trim(),
             updatedAt: Number.isFinite(e.updatedAt) ? e.updatedAt : t,
             hits: Number.isFinite(e.hits) ? e.hits : 1,

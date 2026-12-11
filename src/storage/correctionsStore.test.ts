@@ -83,6 +83,35 @@ describe('CorrectionsStore', () => {
       expect(other.size).toBe(0);
     });
 
+    it('eine Kontextkorrektur ändert einen globalen Wortstamm nicht (Review)', () => {
+      const { store } = make();
+      store.learn('tarah', 'طراح', { stem: true });
+      store.learn('tarah', 'طرح', { next: 'jadid', base: 'طراح' });
+      expect(store.lookup('tarah')).toBe('طراح');
+      expect(store.stems().get('tarah')).toBe('طراح');
+      expect(store.lookup('tarah', undefined, 'jadid')).toBe('طرح');
+    });
+
+    it('dasselbe Wortpaar mit anderem Wort davor wird nicht global (Review)', () => {
+      const { store } = make();
+      store.learn('paye', 'پای', { prev: 'in', next: 'man' });
+      store.learn('paye', 'پای', { prev: 'hamin', next: 'man' });
+      expect(store.lookup('paye')).toBeUndefined();
+      expect(store.lookup('paye', undefined, 'miz')).toBeUndefined();
+      // ein wirklich anderes Vorkommen (anderer rechter Nachbar) macht ihn global
+      store.learn('paye', 'پای', { next: 'to' });
+      expect(store.lookup('paye')).toBe('پای');
+    });
+
+    it('beide Nachbarn haben Vorrang vor einseitigen Einträgen (Review)', () => {
+      const { store } = make();
+      store.learn('paye', 'پای', { prev: 'yek', next: 'man' });
+      store.learn('paye', 'پایه', { prev: 'yek', next: 'miz' });
+      expect(store.lookup('paye', 'yek', 'man')).toBe('پای');
+      expect(store.lookup('paye', 'yek', 'miz')).toBe('پایه');
+      expect(store.list().find((e) => e.prev === 'yek' && e.next === 'man')).toBeTruthy();
+    });
+
     it('alte Einträge ohne next funktionieren weiter', () => {
       const kv = memoryKV({
         [CORRECTIONS_STORAGE_KEY]: JSON.stringify({
@@ -171,6 +200,17 @@ describe('Integration Engine + Store', () => {
     expect(pinglishToPersian('bade saba', { lookup: store.lookup })).toBe('باد صبا');
     expect(pinglishToPersian('dar bade saba', { lookup: store.lookup })).toBe('در باد صبا');
     expect(pinglishToPersian('bade nahar', { lookup: store.lookup })).toBe('بعد ناهار');
+  });
+
+  it('persisch geschriebene Nachbarn sind Lernkontext (Review)', () => {
+    const { store } = make();
+    const seg = convertText('paye من').find((s) => s.kind === 'word')!;
+    expect(seg.nextKey).toBe('من');
+    store.learn(seg.key!, 'پای', { prev: seg.prevKey, next: seg.nextKey, base: seg.base });
+    expect(store.lookup('paye')).toBeUndefined();
+    expect(pinglishToPersian('paye من', { lookup: store.lookup })).toBe('پای من');
+    expect(pinglishToPersian('paye miz shekast', { lookup: store.lookup })).toBe('پایه میز شکست');
+    expect(convertText('من paye').find((s) => s.kind === 'word')!.prevKey).toBe('من');
   });
 
   it('Kontext danach: paye man → پای من gelernt, paye miz bleibt پایه (#21)', () => {
