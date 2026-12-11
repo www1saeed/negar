@@ -263,14 +263,15 @@ const I_EZAFE_WHOLE_KEEP = 1.0;
 
 /**
  * Ezafe nach einem Stamm auf -i: abie / abiye → آبی (das Ezafe nach ی wird nicht geschrieben).
- * Der Stamm ist ein Lexikon-Wort auf ی (farsi → فارسی), ein Adjektiv aus dem Wörterbuch,
- * oder ein Wort + ی (iran → ایرانی, tarikh → تاریخی), denn solche Ableitungen fehlen im Wörterbuch.
+ * Der Stamm ist ein Lexikon-Wort auf ی (farsi → فارسی), ein sicheres Wörterbuch-Wort auf ی
+ * (kashi → کاشی), oder ein Wort + ی (iran → ایرانی, tarikh → تاریخی), denn solche Ableitungen
+ * fehlen im Wörterbuch. `derived` markiert den letzten Fall.
  */
 function iEzafeStem(
   c: string,
   lex: LexLookup,
   whole: { fa: string; score: number; cost?: number } | undefined,
-): { fa: string; wins: boolean; alts?: string[] } | null {
+): { fa: string; wins: boolean; alts?: string[]; derived?: boolean } | null {
   const stem = c.replace(/y?e$/, '');
   if (stem.length < 3) return null;
   const learned = lex.stems?.get(stem);
@@ -282,7 +283,8 @@ function iEzafeStem(
   const dict = lex.dict;
   if (!dict) return null;
   const hit = dict.lookup(stem, 1)[0];
-  if (hit && hit.cost <= DICT_CONFIDENT && /ی$/.test(hit.fa) && ADJECTIVES.has(hit.fa)) return { fa: hit.fa, wins };
+  // ein belegtes Wort auf ی geht einer gebauten Ableitung vor: kashie divar → کاشی, nicht کش + ی
+  if (hit && hit.cost <= DICT_CONFIDENT && /ی$/.test(hit.fa)) return { fa: hit.fa, wins };
   // Wort + ی: der Grundteil muss ein sicheres Wort sein, das nicht auf einen Vokalbuchstaben endet
   const baseKey = stem.slice(0, -1);
   if (baseKey.length < 2) return null;
@@ -290,7 +292,7 @@ function iEzafeStem(
   const baseHit = baseLex ? undefined : dict.lookup(baseKey, 1)[0];
   const base = baseLex ?? (baseHit && baseHit.cost <= DICT_CONFIDENT ? baseHit.fa : undefined);
   if (!base || /[اوهی]$/.test(base)) return null;
-  return { fa: base + 'ی', wins };
+  return { fa: base + 'ی', wins, derived: true };
 }
 
 function ezafeStem(
@@ -611,9 +613,10 @@ function isAdjectiveKey(key: string, lex: LexLookup, typedEh = false): boolean {
   if (fa && ADJECTIVES.has(fa)) return true;
   if (key.length < 3) return false;
   // Ezafe nach -i: farsie, iranie → فارسی, ایرانی (Wort + ی ist ein Adjektiv: tarikhie → تاریخی)
+  // nur, wenn die Lesart auch bei der Umwandlung gewinnt: marziye → مرضیه bleibt ein Name
   if (/[^aeiou']i(?:ye|e)$/.test(key)) {
-    const r = iEzafeStem(key, lex, undefined);
-    if (r) return ADJECTIVES.has(r.fa) || !lex.get(key.replace(/y?e$/, ''));
+    const r = iEzafeStem(key, lex, lex.dict?.lookup(key, 1)[0]);
+    return !!r && r.wins && (ADJECTIVES.has(r.fa) || !!r.derived);
   }
   // geschriebenes Ezafe nach Vokal: tazeye, zibaye → تازه, زیبا
   if (/[aeiou]ye$/.test(key)) {

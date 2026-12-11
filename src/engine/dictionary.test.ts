@@ -405,6 +405,8 @@ describe('Ezafe after -i and after lexicon words (#26)', () => {
     ['ghaziye chie', 'قضیه چیه'],
     ['zendegie man', 'زندگی من'],
     ['sandalie chubi', 'صندلی چوبی'],
+    ['kashie divar shekast', 'کاشی دیوار شکست'],
+    ['name marziye be dastam resid', 'نامه مرضیه به دستم رسید'],
   ])('unchanged: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
