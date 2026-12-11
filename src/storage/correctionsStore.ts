@@ -2,7 +2,13 @@
  * Dauerhafte Speicherung gelernter Korrekturen.
  *
  *   kanonischer Pinglish-Schlüssel           → persisches Wort  (global)
- *   vorheriger Schlüssel ␟ Schlüssel         → persisches Wort  (Kontext, hat Vorrang)
+ *   vorheriger Schlüssel ␟ Schlüssel         → persisches Wort  (Kontext: Wort davor)
+ *   Schlüssel ␞ folgender Schlüssel          → persisches Wort  (Kontext: Wort danach)
+ *
+ * Lookup: Wort davor, dann Wort danach, dann global. Eine Korrektur im Satz wird nur
+ * im Kontext gespeichert; global erst, wenn sie gefahrlos ist: ohne Kontext gelernt,
+ * als Wortstamm, oder derselbe Wert in einem zweiten, anderen Kontext (bade saba → باد
+ * soll nicht bade nahar → بعد überschreiben).
  *
  * Globale Einträge können optional als Wortstamm markiert werden (`stem`): sie gelten
  * dann auch für längere Wörter mit gleichem Anfang (tarah → طراح ⇒ tarahi → طراحی).
@@ -16,6 +22,8 @@ import type { KeyValueStore } from './kv';
 export interface CorrectionEntry {
   key: string;
   prev?: string;
+  /** Kontext: folgendes Wort (nie zusammen mit `prev`). */
+  next?: string;
   value: string;
   updatedAt: number;
   hits: number;
@@ -31,9 +39,19 @@ export interface CorrectionsExport {
 }
 
 const SEP = '␟';
+const NEXT_SEP = '␞';
 export const CORRECTIONS_STORAGE_KEY = 'pinglish.corrections.v1';
 
-export const entryId = (key: string, prev?: string) => (prev ? `${prev}${SEP}${key}` : key);
+/** Speicher-Id eines Eintrags: global, mit Wort davor oder mit Wort danach. */
+export const entryId = (key: string, prev?: string, next?: string) =>
+  prev ? `${prev}${SEP}${key}` : next ? `${key}${NEXT_SEP}${next}` : key;
+
+export interface LearnOptions {
+  prev?: string;
+  next?: string;
+  base?: string;
+  stem?: boolean;
+}
 
 export class CorrectionsStore {
   private entries = new Map<string, CorrectionEntry>();
@@ -51,9 +69,13 @@ export class CorrectionsStore {
 
   // --- Lesen -------------------------------------------------------------
 
-  lookup = (key: string, prev?: string): string | undefined => {
+  lookup = (key: string, prev?: string, next?: string): string | undefined => {
     if (prev) {
       const ctx = this.entries.get(entryId(key, prev));
+      if (ctx) return ctx.value;
+    }
+    if (next) {
+      const ctx = this.entries.get(entryId(key, undefined, next));
       if (ctx) return ctx.value;
     }
     return this.entries.get(key)?.value;
@@ -63,7 +85,7 @@ export class CorrectionsStore {
   stems = (): ReadonlyMap<string, string> => {
     if (!this.stemCache) {
       const m = new Map<string, string>();
-      for (const e of this.entries.values()) if (e.stem && !e.prev) m.set(e.key, e.value);
+      for (const e of this.entries.values()) if (e.stem && !e.prev && !e.next) m.set(e.key, e.value);
       this.stemCache = m;
     }
     return this.stemCache;
@@ -89,26 +111,34 @@ export class CorrectionsStore {
    * außer der Eintrag soll als Wortstamm gelten (dann wird er gebraucht).
    * `stem`: true/false setzt die Stamm-Markierung, undefined lässt sie unverändert.
    */
-  learn(key: string, value: string, opts: { prev?: string; base?: string; stem?: boolean } = {}): void {
+  learn(key: string, value: string, opts: LearnOptions = {}): void {
     const v = normalizePersian(value).trim();
     if (!key || !v) return;
-    const ids = [key, ...(opts.prev ? [entryId(key, opts.prev)] : [])];
+    const contexts: Pick<CorrectionEntry, 'prev' | 'next'>[] = [
+      ...(opts.prev ? [{ prev: opts.prev }] : []),
+      ...(opts.next ? [{ next: opts.next }] : []),
+    ];
+    const ctxIds = contexts.map((c) => entryId(key, c.prev, c.next));
     const keepStem = opts.stem ?? this.entries.get(key)?.stem === true;
     if (opts.base !== undefined && v === normalizePersian(opts.base) && !keepStem) {
       let changed = false;
-      for (const id of ids) changed = this.entries.delete(id) || changed;
+      for (const id of [key, ...ctxIds]) changed = this.entries.delete(id) || changed;
       if (changed) this.commit();
       return;
     }
+    const writes: { id: string; ctx: Pick<CorrectionEntry, 'prev' | 'next'> }[] = contexts.map((ctx, i) => ({
+      id: ctxIds[i],
+      ctx,
+    }));
+    if (this.globalIsSafe(key, v, ctxIds, keepStem)) writes.push({ id: key, ctx: {} });
     let changed = false;
-    for (const id of ids) {
+    for (const { id, ctx } of writes) {
       const old = this.entries.get(id);
-      const global = id === key;
-      const stem = global && keepStem;
+      const stem = id === key && keepStem;
       if (old?.value === v && (old.stem === true) === stem) continue;
       this.entries.set(id, {
         key,
-        ...(global ? {} : { prev: opts.prev }),
+        ...ctx,
         value: v,
         updatedAt: this.now(),
         hits: (old?.hits ?? 0) + (old?.value === v ? 0 : 1),
@@ -117,6 +147,19 @@ export class CorrectionsStore {
       changed = true;
     }
     if (changed) this.commit();
+  }
+
+  /**
+   * Darf die Korrektur auch global gelten? Ohne Kontext, als Wortstamm, oder wenn derselbe
+   * Wert schon in einem anderen Kontext steht. Ein globaler Eintrag mit anderem Wert bleibt
+   * sonst unverändert: die Kontext-Einträge haben ohnehin Vorrang.
+   */
+  private globalIsSafe(key: string, v: string, ctxIds: string[], stem: boolean): boolean {
+    if (!ctxIds.length || stem) return true;
+    for (const [id, e] of this.entries) {
+      if (e.key === key && e.value === v && id !== key && !ctxIds.includes(id)) return true;
+    }
+    return false;
   }
 
   /**
@@ -186,10 +229,11 @@ export class CorrectionsStore {
           incoming.push({
             key: e.key,
             ...(typeof e.prev === 'string' && e.prev ? { prev: e.prev } : {}),
+            ...(typeof e.next === 'string' && e.next && !e.prev ? { next: e.next } : {}),
             value: normalizePersian(e.value).trim(),
             updatedAt: Number.isFinite(e.updatedAt) ? e.updatedAt : t,
             hits: Number.isFinite(e.hits) ? e.hits : 1,
-            ...(e.stem === true && !e.prev ? { stem: true } : {}),
+            ...(e.stem === true && !e.prev && !e.next ? { stem: true } : {}),
           });
         }
       }
@@ -206,7 +250,7 @@ export class CorrectionsStore {
     if (mode === 'replace') this.entries.clear();
     let count = 0;
     for (const e of incoming) {
-      const id = entryId(e.key, e.prev);
+      const id = entryId(e.key, e.prev, e.next);
       const old = this.entries.get(id);
       if (!old || old.updatedAt <= e.updatedAt) {
         this.entries.set(id, e);
@@ -235,7 +279,7 @@ export class CorrectionsStore {
       const data = JSON.parse(raw) as { entries?: CorrectionEntry[] };
       for (const e of data.entries ?? []) {
         if (e && typeof e.key === 'string' && typeof e.value === 'string') {
-          this.entries.set(entryId(e.key, e.prev), e);
+          this.entries.set(entryId(e.key, e.prev, e.next), e);
         }
       }
     } catch {

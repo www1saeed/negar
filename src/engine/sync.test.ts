@@ -22,7 +22,7 @@ describe('applyOutputEdit', () => {
     expect(text).toBe('سرت من');
     const next = 'صورت من';
     const res = edit(segs, ov, text, next, 4);
-    expect(res.learn).toEqual([{ key: 'sorat', prevKey: undefined, value: 'صورت', base: 'سرت' }]);
+    expect(res.learn).toEqual([{ key: 'sorat', prevKey: undefined, nextKey: 'man', value: 'صورت', base: 'سرت' }]);
     expect(res.overrides[0]).toBe('صورت');
   });
 

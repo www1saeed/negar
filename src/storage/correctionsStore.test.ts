@@ -26,11 +26,77 @@ describe('CorrectionsStore', () => {
 
   it('Kontext hat Vorrang vor globalem Eintrag', () => {
     const { store } = make();
+    store.learn('dar', 'در');
     store.learn('dar', 'دار', { prev: 'man' });
-    store.learn('dar', 'در', { prev: 'khane' });
     expect(store.lookup('dar', 'man')).toBe('دار');
-    expect(store.lookup('dar', 'khane')).toBe('در');
-    expect(store.lookup('dar', 'unbekannt')).toBe('در'); // zuletzt global gelernt
+    expect(store.lookup('dar', 'unbekannt')).toBe('در'); // global bleibt
+  });
+
+  describe('Kontext: Wort danach (#21)', () => {
+    it('lernt nach dem folgenden Wort; Reihenfolge Wort davor → Wort danach → global', () => {
+      const { store } = make();
+      store.learn('bade', 'باد', { next: 'saba' });
+      expect(store.lookup('bade', undefined, 'saba')).toBe('باد');
+      expect(store.lookup('bade', undefined, 'nahar')).toBeUndefined();
+      store.learn('bade', 'بد', { prev: 'kare' });
+      expect(store.lookup('bade', 'kare', 'saba')).toBe('بد');
+    });
+
+    it('eine Korrektur im Satz gilt nicht global (bade saba → باد, bade nahar bleibt)', () => {
+      const { store } = make();
+      store.learn('bade', 'باد', { prev: 'dar', next: 'saba' });
+      expect(store.lookup('bade')).toBeUndefined();
+      expect(store.lookup('bade', 'dar')).toBe('باد');
+      expect(store.lookup('bade', undefined, 'saba')).toBe('باد');
+    });
+
+    it('derselbe Wert in einem zweiten Kontext wird global', () => {
+      const { store } = make();
+      store.learn('sara', 'سارا', { next: 'amad' });
+      store.learn('sara', 'سارا', { prev: 'ba' });
+      expect(store.lookup('sara')).toBe('سارا');
+    });
+
+    it('überschreibt einen globalen Eintrag mit anderem Wert nicht', () => {
+      const { store } = make();
+      store.learn('dar', 'در');
+      store.learn('dar', 'دار', { next: 'miad' });
+      expect(store.lookup('dar')).toBe('در');
+      expect(store.lookup('dar', undefined, 'miad')).toBe('دار');
+    });
+
+    it('Wert gleich Engine-Ergebnis entfernt auch den Kontext danach', () => {
+      const { store } = make();
+      store.learn('bade', 'باد', { next: 'nahar' });
+      store.learn('bade', 'بعد', { next: 'nahar', base: 'بعد' });
+      expect(store.size).toBe(0);
+    });
+
+    it('übersteht Neustart, remove und Export/Import', () => {
+      const { kv, store } = make();
+      store.learn('bade', 'باد', { next: 'saba' });
+      expect(new CorrectionsStore(kv).lookup('bade', undefined, 'saba')).toBe('باد');
+      const other = make().store;
+      expect(other.importJSON(store.exportJSON())).toBe(1);
+      expect(other.list()[0]).toMatchObject({ key: 'bade', next: 'saba', value: 'باد' });
+      other.remove(entryId('bade', undefined, 'saba'));
+      expect(other.size).toBe(0);
+    });
+
+    it('alte Einträge ohne next funktionieren weiter', () => {
+      const kv = memoryKV({
+        [CORRECTIONS_STORAGE_KEY]: JSON.stringify({
+          version: 1,
+          entries: [
+            { key: 'dar', value: 'در', updatedAt: 1, hits: 1 },
+            { key: 'dar', prev: 'man', value: 'دار', updatedAt: 1, hits: 1 },
+          ],
+        }),
+      });
+      const store = new CorrectionsStore(kv);
+      expect(store.lookup('dar', 'man')).toBe('دار');
+      expect(store.lookup('dar', 'to', 'miad')).toBe('در');
+    });
   });
 
   it('Wert gleich Engine-Ergebnis entfernt die Korrektur', () => {
@@ -49,6 +115,7 @@ describe('CorrectionsStore', () => {
 
   it('remove / removeKey / clear', () => {
     const { store } = make();
+    store.learn('a', 'آ');
     store.learn('a', 'آ', { prev: 'p' });
     store.learn('b', 'ب');
     store.remove(entryId('a', 'p'));
@@ -66,7 +133,7 @@ describe('CorrectionsStore', () => {
     const json = store.exportJSON();
 
     const other = make().store;
-    expect(other.importJSON(json)).toBe(3);
+    expect(other.importJSON(json)).toBe(2); // Kontext-Korrektur ohne globalen Eintrag
     expect(other.lookup('dar', 'man')).toBe('دار');
 
     expect(other.importJSON(JSON.stringify({ salam: 'سلامم' }))).toBe(1);
@@ -96,6 +163,24 @@ describe('CorrectionsStore', () => {
 });
 
 describe('Integration Engine + Store', () => {
+  it('Kontext danach: bade saba → باد gelernt, bade nahar bleibt بعد (#21)', () => {
+    const { store } = make();
+    const seg = convertText('bade saba').find((s) => s.kind === 'word')!;
+    expect(seg.nextKey).toBe('saba');
+    store.learn(seg.key!, 'باد', { prev: seg.prevKey, next: seg.nextKey, base: 'بد' });
+    expect(pinglishToPersian('bade saba', { lookup: store.lookup })).toBe('باد صبا');
+    expect(pinglishToPersian('dar bade saba', { lookup: store.lookup })).toBe('در باد صبا');
+    expect(pinglishToPersian('bade nahar', { lookup: store.lookup })).toBe('بعد ناهار');
+  });
+
+  it('Kontext danach: paye man → پای من gelernt, paye miz bleibt پایه (#21)', () => {
+    const { store } = make();
+    const seg = convertText('paye man').find((s) => s.kind === 'word')!;
+    store.learn(seg.key!, 'پای', { prev: seg.prevKey, next: seg.nextKey, base: seg.base });
+    expect(pinglishToPersian('paye man', { lookup: store.lookup })).toBe('پای من');
+    expect(pinglishToPersian('paye miz shekast', { lookup: store.lookup })).toBe('پایه میز شکست');
+  });
+
   it('Korrektur wird bei äquivalenter Eingabe wieder angewendet', () => {
     const { store } = make();
     const seg = convertText('mirawam').find((s) => s.kind === 'word')!;

@@ -42,13 +42,15 @@ export interface Segment {
   key?: string;
   /** Schlüssel des vorherigen Worts (Kontext). */
   prevKey?: string;
+  /** Schlüssel des folgenden Worts (Kontext, z. B. bade ‹saba›). */
+  nextKey?: string;
   candidates: string[];
   source?: SegmentSource;
   /** Originalschreibung in lateinischen Buchstaben ("englisch lassen", nur Wörter). */
   latin?: string;
 }
 
-export type LearnedLookup = (key: string, prevKey?: string) => string | undefined;
+export type LearnedLookup = (key: string, prevKey?: string, nextKey?: string) => string | undefined;
 
 export interface ConvertOptions {
   lookup?: LearnedLookup;
@@ -585,6 +587,16 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
 const toKind = (t: RawToken['type']): SegmentKind =>
   t === 'space' || t === 'newline' ? 'space' : t === 'number' ? 'number' : t === 'raw' || t === 'literal' ? 'raw' : 'punct';
 
+/** Schlüssel des nächsten Worts bis zum Zeilenende (wie prevKey über Satzzeichen hinweg). */
+function nextWordKey(items: (RawToken | Group)[], idx: number): string | undefined {
+  for (let j = idx + 1; j < items.length; j++) {
+    const it = items[j];
+    if ('words' in it) return it.words.map(canonical).join('');
+    if (it.type === 'newline') return undefined;
+  }
+  return undefined;
+}
+
 export function convertText(input: string, opts: ConvertOptions = {}): Segment[] {
   const lex = withDictionary(opts.lexicon ?? DEFAULT_LEXICON, opts.dictionary === undefined ? getDictionary() : opts.dictionary);
   const stemLex = opts.stems?.size ? withStems(lex, opts.stems) : null;
@@ -611,7 +623,8 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const stemUsed = viaStem !== null && cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa);
       const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
       const base = cleanZwnj(r.fa);
-      const learned = opts.lookup?.(key, prevKey);
+      const nextKey = nextWordKey(items, idx);
+      const learned = opts.lookup?.(key, prevKey, nextKey);
       const auto = learned ?? base;
       segments.push({
         kind: 'word',
@@ -620,6 +633,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         base,
         key,
         prevKey,
+        nextKey,
         candidates: uniq([base, ...r.alts.map(cleanZwnj)], undefined).slice(0, MAX_CANDIDATES),
         source: learned !== undefined ? 'learned' : stemUsed ? 'stem' : r.source,
         latin: item.src,

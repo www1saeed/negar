@@ -27,7 +27,7 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
   const entries = useMemo(() => store.list(), [store, version]);
   const shown = entries.filter((e) => {
     const f = filter.trim().toLowerCase();
-    return !f || e.key.includes(f) || e.value.includes(filter.trim()) || (e.prev ?? '').includes(f);
+    return !f || e.key.includes(f) || e.value.includes(filter.trim()) || (e.prev ?? '').includes(f) || (e.next ?? '').includes(f);
   });
 
   const doExport = () => {
@@ -112,18 +112,28 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
             </thead>
             <tbody>
               {shown.map((e) => (
-                <tr key={entryId(e.key, e.prev)}>
+                <tr key={entryId(e.key, e.prev, e.next)}>
                   <td dir="ltr">
                     <code>{e.key}</code>
                   </td>
                   <td dir="ltr" className="muted">
-                    {e.prev ? <code>{e.prev}</code> : t.dlg.global}
+                    {e.prev ? (
+                      <>
+                        <code>{e.prev}</code> …
+                      </>
+                    ) : e.next ? (
+                      <>
+                        … <code>{e.next}</code>
+                      </>
+                    ) : (
+                      t.dlg.global
+                    )}
                   </td>
                   <td dir="rtl" className="fa">
                     {e.value}
                   </td>
                   <td>
-                    {!e.prev && (
+                    {!e.prev && !e.next && (
                       <input
                         type="checkbox"
                         checked={e.stem === true}
@@ -138,7 +148,7 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
                     <button
                       type="button"
                       className="btn btn--ghost btn--small"
-                      onClick={() => store.remove(entryId(e.key, e.prev))}
+                      onClick={() => store.remove(entryId(e.key, e.prev, e.next))}
                       title={t.dlg.del}
                     >
                       {t.dlg.del}
