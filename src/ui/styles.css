@@ -335,6 +335,7 @@ kbd {
 
 @media (max-width: 520px) {
   .kb { padding-inline: 6px; }
+  .kb > .vkb { margin-inline: -6px; }
   .kb__tip { display: none; }
 }
 
@@ -431,5 +432,5 @@ kbd {
   animation: kb-in 0.18s ease-out;
 }
 @media (max-width: 520px) {
-  .inkb { padding-inline: 6px; }
+  .inkb { padding-inline: 0; padding-bottom: 0; }
 }
