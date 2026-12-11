@@ -37,7 +37,8 @@ punctuation. The Persian output is directly editable, and every correction you m
   - Possessive and indefinite suffixes, ezafe, verb clitics (`mibinamet` → می‌بینمت)
 - **Editable output**: fix letters or words directly in the Persian text. Your edits survive
   while you keep typing in the Pinglish field.
-- **Alternatives for ambiguous letters** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) via click or `Alt+1…9`
+- **Built-in dictionary of ~27,000 Persian words**: words are matched by their consonants, so `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه work without correction
+- **Alternatives for ambiguous letters** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) via click or `Alt+1…9`, ordered by likelihood, with dictionary words that share the same consonants first
 - **Learns your corrections** permanently, also context-sensitively (by previous word), and
   you can search, delete, export or import them as JSON
 - **Keep English words** in Latin letters with one click (`Alt+0`), e.g. *WhatsApp*
@@ -121,7 +122,9 @@ src/
 │  ├─ canonical.ts         spelling normalization → canonical key (w/v, oo/u, q/gh, x/kh, eh/e …)
 │  ├─ lexiconData.ts       ~370 common words (formal + colloquial) with alternatives
 │  ├─ morphology.ts        verbs (prefix + stem + ending + clitic, perfect), noun suffixes
-│  ├─ translit.ts          position-aware rule fallback + candidates for ambiguous letters
+│  ├─ dictionary.ts        consonant-skeleton index over the word list, vowel-aware ranking
+│  ├─ dictionaryData.ts    ~27,000 words by frequency + verb stems (generated, from hazm)
+│  ├─ translit.ts          position-aware rule fallback + n-best candidates for ambiguous letters
 │  ├─ orthography.ts       Persian character normalization, ZWNJ cleanup, digits, punctuation
 │  ├─ engine.ts            pipeline: tokens → groups → learned › lexicon › morphology › rules
 │  └─ sync.ts              maps edits in the output back to segments (overrides + learn events)
@@ -195,7 +198,9 @@ repository variables for Search Console verification and cookieless analytics ar
 ## Limitations
 
 Pinglish is ambiguous. Whether a short *a* is written with ا, and which of س/ص/ث is meant,
-often cannot be decided from the Latin spelling alone. Unknown words go through the rule-based
+often cannot be decided from the Latin spelling alone. The dictionary picks the most frequent
+matching word, which is not always the one you mean (`makan`: ماکان or مکان). Words that are not in
+the dictionary go through the rule-based
 fallback and may need one correction, which Negar then remembers. For words missing from the
 alternatives, the Persian keyboard (`Alt+T`) lets you type the exact spelling.
 
@@ -211,3 +216,5 @@ Developed by **[Saeed Hatami](https://1saeed.com)**. Issues and pull requests ar
 
 [MIT](LICENSE). The bundled font and the logo glyphs are based on
 [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font License 1.1).
+The word list and verb stems come from [hazm](https://github.com/roshan-research/hazm) (MIT). Regenerate them with
+`node scripts/build-dictionary.mjs <words.dat> <verbs.dat>`.

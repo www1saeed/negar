@@ -1,0 +1,259 @@
+/**
+ * Large Persian dictionary with consonant-skeleton lookup.
+ *
+ * Every Persian word is indexed by its *skeleton*: the sequence of consonant sound classes,
+ * with letters that share a sound collapsed into one class (س/ص/ث → s, ت/ط → t,
+ * ز/ذ/ض/ظ → z, ه/ح → h, ق/غ → q) and letters that mostly stand for vowels or are often
+ * not heard dropped (ا آ و ی ع ء ئ). A Pinglish key gets the same skeleton (vowels,
+ * glides v/y and ' dropped), so `fatemeh`, `fateme` and `faateme` all find فاطمه.
+ *
+ * Within a skeleton bucket the candidates are ranked by an alignment cost that compares
+ * the typed vowels with the written ones (long a/i/u ↔ ا/ی/و, final e ↔ ه, initial
+ * a/e/o ↔ ا/ع, …) plus a small penalty for rare words.
+ */
+import { DICTIONARY_VERBS, DICTIONARY_WORDS } from './dictionaryData';
+import { parseUnits } from './translit';
+
+const ZWNJ = '‌';
+
+/** Persian letter → consonant class. Letters not listed are vowel carriers or silent. */
+const FA_CLASS: Record<string, string> = {
+  'ب': 'b', 'پ': 'p', 'ت': 't', 'ط': 't', 'ث': 's', 'س': 's', 'ص': 's', 'ج': 'j',
+  'چ': 'C', 'ح': 'h', 'ه': 'h', 'خ': 'X', 'د': 'd', 'ذ': 'z', 'ز': 'z', 'ض': 'z',
+  'ظ': 'z', 'ر': 'r', 'ژ': 'Z', 'ش': 'S', 'غ': 'q', 'ق': 'q', 'ف': 'f', 'ک': 'k',
+  'گ': 'g', 'ل': 'l', 'م': 'm', 'ن': 'n',
+};
+
+/** Pinglish unit → consonant class (v, y and ' are dropped like و/ی/ع). */
+const PG_CLASS: Record<string, string> = {
+  b: 'b', p: 'p', t: 't', s: 's', j: 'j', ch: 'C', h: 'h', kh: 'X', d: 'd', z: 'z',
+  r: 'r', zh: 'Z', sh: 'S', gh: 'q', f: 'f', k: 'k', g: 'g', l: 'l', m: 'm', n: 'n',
+};
+
+const PG_VOWELS = new Set(['a', 'aa', 'e', 'i', 'o', 'u']);
+
+function collapse(classes: string[]): string {
+  let s = '';
+  for (const c of classes) if (s[s.length - 1] !== c) s += c;
+  return s;
+}
+
+/** Skeleton keys of a Persian word (two keys when it ends in ه: with and without h). */
+export function persianSkeletons(fa: string): string[] {
+  const classes: string[] = [];
+  for (const ch of fa) if (FA_CLASS[ch]) classes.push(FA_CLASS[ch]);
+  const full = collapse(classes);
+  if (fa.endsWith('ه') && classes.length) return [full, collapse(classes.slice(0, -1))];
+  return [full];
+}
+
+/** Skeleton key of a canonical Pinglish key. */
+export function pinglishSkeleton(c: string): string {
+  return collapse(parseUnits(c).flatMap((u) => (PG_CLASS[u] ? [PG_CLASS[u]] : [])));
+}
+
+// ---------------------------------------------------------------------------
+// Alignment cost: how well the written vowels match the typed ones
+// ---------------------------------------------------------------------------
+
+const INF = 1e9;
+const isFaConsonant = (f: string) => FA_CLASS[f] !== undefined;
+
+/** Cost of matching Pinglish unit p (at index i of n) with Persian letter f (at index j of m). */
+function matchCost(p: string, f: string, i: number, n: number, j: number, m: number): number {
+  const pc = PG_CLASS[p];
+  if (pc) return FA_CLASS[f] === pc ? 0 : INF;
+  const first = j === 0;
+  const last = j === m - 1 && i === n - 1;
+  switch (p) {
+    case 'v': return f === 'و' ? 0 : INF;
+    case 'y': return f === 'ی' ? 0 : f === 'ئ' ? 0.3 : INF;
+    case "'": return f === 'ع' ? 0 : f === 'ء' || f === 'ئ' || f === 'أ' || f === 'ؤ' ? 0.1 : INF;
+    case 'a':
+      if (f === 'ا') return first ? 0 : 0.3;
+      if (f === 'آ') return first ? 0 : 0.3;
+      if (f === 'ع') return first ? 0.1 : 0.3;
+      if (f === 'ه' && last) return 0.8;
+      return INF;
+    case 'aa':
+      return f === 'ا' || f === 'آ' ? 0 : f === 'ع' ? 0.5 : INF;
+    case 'e':
+      if (f === 'ه' && j === m - 1) return 0;
+      if (f === 'ا' && first) return 0;
+      if (f === 'ع') return first ? 0.1 : 0.3;
+      if (f === 'ئ' || f === 'ء') return 0.3;
+      if (f === 'ی') return 0.9;
+      return INF;
+    case 'i':
+      return f === 'ی' ? 0 : f === 'ئ' ? 0.4 : f === 'ع' ? 0.6 : INF;
+    case 'o':
+      if (f === 'و') return 0.3;
+      if (f === 'ا' && first) return 0;
+      if (f === 'ع') return first ? 0.1 : 0.3;
+      if (f === 'ؤ') return 0.3;
+      return INF;
+    case 'u':
+      return f === 'و' ? 0 : f === 'ع' ? 0.8 : INF;
+    default:
+      return INF;
+  }
+}
+
+/** Cost of a Pinglish unit that has no written letter (short vowel, tashdid, …). */
+function skipPinglishCost(p: string, i: number, units: string[]): number {
+  const last = i === units.length - 1;
+  // a short vowel directly before another vowel (hiatus) is usually written: soal → سؤال
+  const hiatus = PG_VOWELS.has(units[i + 1]);
+  switch (p) {
+    case 'a': return last ? 1.5 : hiatus ? 1.0 : 0.3;
+    case 'e': return last ? 1.0 : hiatus ? 1.0 : 0.3;
+    case 'o': return last ? 1.0 : hiatus ? 1.0 : 0.3;
+    case 'aa': case 'i': case 'u': return 2.0;
+    case "'": return 0.2;
+    case 'y': return PG_VOWELS.has(units[i - 1]) || PG_VOWELS.has(units[i + 1]) ? 0.3 : 1.5;
+    case 'v': return 1.5;
+    default:
+      // doubled consonant (tashdid) is written once
+      return i > 0 && units[i - 1] === p ? 0 : 4;
+  }
+}
+
+/** Cost of a Persian letter that has no typed counterpart. */
+function skipPersianCost(f: string, j: number, letters: string[], typedStartsWithVowel: boolean): number {
+  if (j === 0 && (f === 'ا' || f === 'آ') && typedStartsWithVowel) return 0; // carrier: ای / او
+  if (f === 'ع') return 0.5;
+  if (f === 'ء' || f === 'ئ' || f === 'أ' || f === 'ؤ') return 0.5;
+  if (f === 'و' && letters[j - 1] === 'خ' && letters[j + 1] === 'ا') return 0.1; // خوا (khahar → خواهر)
+  if (f === 'ا' || f === 'آ' || f === 'و' || f === 'ی') return 2.0;
+  if (f === 'ه') return 1.5;
+  if (isFaConsonant(f) && j > 0 && FA_CLASS[letters[j - 1]] === FA_CLASS[f]) return 0.3;
+  return 4;
+}
+
+/** Minimum alignment cost between Pinglish units and a Persian word (lower = better match). */
+export function alignmentCost(units: string[], fa: string): number {
+  const letters = [...fa].filter((ch) => ch !== ZWNJ);
+  const n = units.length;
+  const m = letters.length;
+  const startsWithVowel = PG_VOWELS.has(units[0]);
+  let prev = new Array<number>(m + 1).fill(INF);
+  prev[0] = 0;
+  for (let j = 1; j <= m; j++) prev[j] = prev[j - 1] + skipPersianCost(letters[j - 1], j - 1, letters, startsWithVowel);
+  for (let i = 1; i <= n; i++) {
+    const cur = new Array<number>(m + 1).fill(INF);
+    cur[0] = prev[0] + skipPinglishCost(units[i - 1], i - 1, units);
+    for (let j = 1; j <= m; j++) {
+      cur[j] = Math.min(
+        prev[j - 1] + matchCost(units[i - 1], letters[j - 1], i - 1, n, j - 1, m),
+        prev[j] + skipPinglishCost(units[i - 1], i - 1, units),
+        cur[j - 1] + skipPersianCost(letters[j - 1], j - 1, letters, startsWithVowel),
+      );
+    }
+    prev = cur;
+  }
+  return prev[m];
+}
+
+// ---------------------------------------------------------------------------
+// Dictionary
+// ---------------------------------------------------------------------------
+
+export interface DictMatch {
+  fa: string;
+  /** Alignment cost alone (how well the spelling fits what was typed). */
+  cost: number;
+  /** Ranking score: alignment cost plus a penalty for rare words. */
+  score: number;
+}
+
+/** Ranking penalty per frequency rank: log10(rank + 1) × this factor. */
+const RARITY_WEIGHT = 0.3;
+/** Above this alignment cost a dictionary word is not offered at all. */
+const MAX_COST = 3;
+/** Matches kept per lookup. */
+const MAX_RESULTS = 8;
+const CACHE_SIZE = 5000;
+
+export class Dictionary {
+  private readonly index = new Map<string, number[]>();
+  private readonly rank = new Map<string, number>();
+  /** Lookup results per key (the whole text is converted again on every keystroke). */
+  private readonly cache = new Map<string, DictMatch[]>();
+
+  constructor(readonly words: readonly string[]) {
+    words.forEach((w, r) => {
+      if (this.rank.has(w)) return;
+      this.rank.set(w, r);
+      for (const key of new Set(persianSkeletons(w))) {
+        if (!key) continue;
+        let bucket = this.index.get(key);
+        if (!bucket) this.index.set(key, (bucket = []));
+        bucket.push(r);
+      }
+    });
+  }
+
+  has(fa: string): boolean {
+    return this.rank.has(fa);
+  }
+
+  /** Frequency rank (0 = most frequent), undefined for unknown words. */
+  rankOf(fa: string): number | undefined {
+    return this.rank.get(fa);
+  }
+
+  /** Words that share the skeleton of the canonical Pinglish key, best first. */
+  lookup(c: string, limit = 6): DictMatch[] {
+    let all = this.cache.get(c);
+    if (!all) {
+      if (this.cache.size >= CACHE_SIZE) this.cache.clear();
+      this.cache.set(c, (all = this.search(c)));
+    }
+    return all.slice(0, limit);
+  }
+
+  private search(c: string): DictMatch[] {
+    const skeleton = pinglishSkeleton(c);
+    if (!skeleton) return [];
+    const bucket = this.index.get(skeleton);
+    if (!bucket) return [];
+    const units = parseUnits(c);
+    const out: DictMatch[] = [];
+    for (const r of bucket) {
+      const fa = this.words[r];
+      const cost = alignmentCost(units, fa);
+      if (cost > MAX_COST) continue;
+      out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(r + 1) });
+    }
+    out.sort((a, b) => a.score - b.score);
+    return out.slice(0, MAX_RESULTS);
+  }
+}
+
+const parseList = (src: string) => src.split('\n').map((s) => s.trim()).filter(Boolean);
+
+let defaultDictionary: Dictionary | null = null;
+
+/** The built-in dictionary (built on first use). */
+export function getDictionary(): Dictionary {
+  return (defaultDictionary ??= new Dictionary(parseList(DICTIONARY_WORDS)));
+}
+
+export interface VerbStems {
+  present: Dictionary;
+  past: Dictionary;
+}
+
+let verbStems: VerbStems | null = null;
+
+/** Present and past verb stems from the built-in verb list. */
+export function getVerbStems(): VerbStems {
+  if (!verbStems) {
+    const pairs = parseList(DICTIONARY_VERBS).map((l) => l.split('#'));
+    verbStems = {
+      past: new Dictionary(pairs.map(([past]) => past)),
+      present: new Dictionary(pairs.map(([, present]) => present)),
+    };
+  }
+  return verbStems;
+}

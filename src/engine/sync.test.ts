@@ -3,8 +3,9 @@ import { convertText, segmentsToText, type Segment } from './engine';
 import { applyOutputEdit, realignOverrides, segmentAt, type Overrides } from './sync';
 import { ZWNJ } from './orthography';
 
+/** Ohne Wörterbuch: die Tests brauchen Wörter, die die Regel-Engine falsch schreibt (sorat → سرت). */
 function setup(input: string, lookup?: (k: string, p?: string) => string | undefined) {
-  const segs = convertText(input, { lookup });
+  const segs = convertText(input, { lookup, dictionary: null });
   return { segs, ov: [] as Overrides, text: segmentsToText(segs) };
 }
 

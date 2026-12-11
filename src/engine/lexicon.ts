@@ -1,4 +1,5 @@
 import { canonical } from './canonical';
+import type { Dictionary } from './dictionary';
 import { LEXICON_SOURCE } from './lexiconData';
 import { ZWNJ } from './orthography';
 
@@ -17,12 +18,15 @@ export type Lexicon = Map<string, LexEntry>;
 export interface LexLookup {
   get(key: string): LexEntry | undefined;
   stems?: ReadonlyMap<string, string>;
+  /** Großes Wörterbuch für die Konsonanten-Skelett-Suche (optional). */
+  dict?: Dictionary | null;
 }
 
 /** Legt gelernte Wortstämme über das Lexikon (Stämme haben Vorrang). */
 export function withStems(lex: LexLookup, stems: ReadonlyMap<string, string>): LexLookup {
   return {
     stems,
+    dict: lex.dict,
     get: (key) => {
       const fa = stems.get(key);
       return fa !== undefined ? { fa, alts: [] } : lex.get(key);
@@ -60,3 +64,8 @@ export function parseLexicon(source: string): Lexicon {
 }
 
 export const DEFAULT_LEXICON: Lexicon = parseLexicon(LEXICON_SOURCE);
+
+/** Lexikon mit angehängtem Wörterbuch (das Lexikon selbst bleibt unverändert). */
+export function withDictionary(lex: LexLookup, dict: Dictionary | null): LexLookup {
+  return { get: (key) => lex.get(key), stems: lex.stems, dict };
+}

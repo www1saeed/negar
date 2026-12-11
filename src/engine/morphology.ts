@@ -4,6 +4,7 @@
  * Arbeitet auf kanonischen Pinglish-Schlüsseln.
  */
 import { ZWNJ } from './orthography';
+import { pinglishSkeleton, type Dictionary, type VerbStems } from './dictionary';
 import type { LexLookup } from './lexicon';
 
 export type AstMode = 'zwnj' | 'space';
@@ -146,6 +147,64 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
       if (perfect) return head + perfect;
       const m = matchEnding(tail, PAST_ENDINGS);
       if (m) return head + m.fa;
+    }
+  }
+  return null;
+}
+
+/** Maximale Abweichung (Alignment-Kosten), mit der ein Stamm aus der Verbliste gilt. */
+const MAX_STEM_COST = 0.6;
+
+/** Für einen Pinglish-Stamm den besten Verbstamm aus der Liste (mind. zwei Konsonanten). */
+function lookupStem(dict: Dictionary, part: string): string | null {
+  if (pinglishSkeleton(part).length < 2) return null;
+  const best = dict.lookup(part, 1)[0];
+  return best && best.cost <= MAX_STEM_COST ? best.fa : null;
+}
+
+/**
+ * Verben, deren Stamm nicht in der handgeschriebenen Liste steht, über die große
+ * Verbliste (Präsens-/Präteritumstämme): mipazam → می‌پزم, nemifahmidam → نمی‌فهمیدم.
+ * `strict`: nur Formen mit می‌/نمی‌ (sicher als Verb erkennbar).
+ * `pastOnly`: nur Präteritum/Perfekt mit Personalendung (bastam → بستم, nabastand → نبستند),
+ * eindeutig genug, um Vorrang vor einem ähnlich geschriebenen Wörterbuchwort zu haben.
+ */
+export function analyzeVerbWithStems(
+  c: string,
+  stems: VerbStems,
+  astMode: AstMode = 'zwnj',
+  strict = true,
+  pastOnly = false,
+): string | null {
+  for (const prefix of PREFIXES) {
+    if (!c.startsWith(prefix)) continue;
+    const withMi = prefix === 'mi' || prefix === 'nemi';
+    if (strict !== withMi) continue;
+    if (pastOnly && prefix !== '' && prefix !== 'na' && prefix !== 'ne') continue;
+    const rest = c.slice(prefix.length);
+    for (let k = rest.length; k >= 2; k--) {
+      const part = rest.slice(0, k);
+      const tail = rest.slice(k);
+      // Präsens (braucht ein Präfix)
+      if (prefix !== '' && !pastOnly) {
+        const m = matchEnding(tail, PRESENT_ENDINGS);
+        if (m && !(m.ending === '' && withMi)) {
+          const fa = lookupStem(stems.present, part);
+          if (fa) {
+            const glide = m.fa !== '' && (/[aiou]$/.test(part) || (part.endsWith('y') && !fa.endsWith('ی'))) ? 'ی' : '';
+            return attachPrefix(prefix, fa) + glide + m.fa;
+          }
+        }
+      }
+      // Präteritum / Perfekt (ohne Präfix nur mit Personalendung)
+      if (prefix === 'be' || prefix === 'bi' || prefix === 'bo') continue;
+      const perfect = perfectEnding(tail, astMode);
+      const m = perfect ? null : matchEnding(tail, PAST_ENDINGS);
+      if (!perfect && !m) continue;
+      const noPerson = !perfect && (m!.ending === '' || m!.ending === 'e' || m!.ending === 'eh');
+      if ((prefix === '' || pastOnly) && noPerson) continue;
+      const fa = lookupStem(stems.past, part);
+      if (fa) return attachPrefix(prefix, fa) + (perfect ?? m!.fa);
     }
   }
   return null;

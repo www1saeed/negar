@@ -30,7 +30,8 @@ Korrektur wird **dauerhaft gelernt**.
   - Possessiv- und Indefinit-Endungen, Ezafe, Objekt-Endungen an Verben (`mibinamet` → می‌بینمت)
 - **Bearbeitbare Ausgabe**: Buchstaben oder Wörter direkt im persischen Text ändern. Die
   Änderungen bleiben erhalten, auch wenn du links weitertippst.
-- **Alternativen bei mehrdeutigen Buchstaben** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) per Klick oder `Alt+1…9`
+- **Eingebautes Wörterbuch mit ~27.000 persischen Wörtern**: Wörter werden über ihre Konsonanten gefunden, `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه klappen ohne Korrektur
+- **Alternativen bei mehrdeutigen Buchstaben** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) per Klick oder `Alt+1…9`, nach Wahrscheinlichkeit sortiert, Wörterbuch-Wörter mit denselben Konsonanten zuerst
 - **Lernt deine Korrekturen** dauerhaft, auch abhängig vom vorherigen Wort. Du kannst sie
   suchen, löschen sowie als JSON exportieren und importieren.
 - **Englische Wörter lateinisch lassen** mit einem Klick (`Alt+0`), z. B. *WhatsApp*
@@ -175,3 +176,4 @@ Entwickelt von **[Saeed Hatami](https://1saeed.com)**. Issues und Pull Requests 
 
 [MIT](LICENSE). Die eingebettete Schrift und die Buchstaben im Logo basieren auf
 [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font License 1.1).
+Wortliste und Verbstämme stammen aus [hazm](https://github.com/roshan-research/hazm) (MIT).
