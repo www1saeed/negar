@@ -16,11 +16,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # Getrennte Jobs (wie GitHubs Vorlage): Das Artefakt ist vollständig hochgeladen, bevor
+  # deploy startet, und "Re-run failed jobs" wiederholt nur deploy, ohne ein zweites
+  # github-pages-Artefakt hochzuladen (deploy-pages bricht sonst mit "Multiple artifacts" ab).
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -43,5 +43,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist-web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
