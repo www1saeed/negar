@@ -37,6 +37,8 @@ export interface Dict {
   persianDigits: string;
   astLabel: string;
   fontSize: string;
+  /** Einstellungsmenü (Mobilansicht) */
+  settings: string;
   corrections: (n: number) => string;
   help: string;
   install: string;
@@ -141,6 +143,7 @@ const en: Dict = {
   persianDigits: 'Persian digits',
   astLabel: 'است:',
   fontSize: 'Font size',
+  settings: 'Settings',
   corrections: (n) => `Corrections (${n})`,
   help: 'Guide',
   install: "Install app",
@@ -303,6 +306,7 @@ const de: Dict = {
   persianDigits: 'Persische Ziffern',
   astLabel: 'است:',
   fontSize: 'Schriftgröße',
+  settings: 'Einstellungen',
   corrections: (n) => `Korrekturen (${n})`,
   help: 'Anleitung',
   install: "App installieren",
@@ -465,6 +469,7 @@ const fa: Dict = {
   persianDigits: 'اعداد فارسی',
   astLabel: 'است:',
   fontSize: 'اندازهٔ قلم',
+  settings: 'تنظیمات',
   corrections: (n) => `اصلاحیه‌ها (${n.toLocaleString('fa-IR')})`,
   help: 'راهنما',
   install: "نصب برنامه",
@@ -627,6 +632,7 @@ const fr: Dict = {
   persianDigits: 'Chiffres persans',
   astLabel: 'است :',
   fontSize: 'Taille du texte',
+  settings: 'Réglages',
   corrections: (n) => `Corrections (${n})`,
   help: 'Guide',
   install: "Installer l’app",
@@ -789,6 +795,7 @@ const es: Dict = {
   persianDigits: 'Cifras persas',
   astLabel: 'است:',
   fontSize: 'Tamaño de letra',
+  settings: 'Ajustes',
   corrections: (n) => `Correcciones (${n})`,
   help: 'Guía',
   install: "Instalar app",
@@ -951,6 +958,7 @@ const it: Dict = {
   persianDigits: 'Cifre persiane',
   astLabel: 'است:',
   fontSize: 'Dimensione testo',
+  settings: 'Impostazioni',
   corrections: (n) => `Correzioni (${n})`,
   help: 'Guida',
   install: "Installa app",
