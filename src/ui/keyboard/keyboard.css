@@ -142,3 +142,53 @@
 @media (max-width: 520px) {
   .vkb { --kb-gap: 4px; }
 }
+
+/* Mobil (wie Gboard): volle Breite, flexible Tasten, große Touch-Ziele */
+.vkb--compact { --kb-gap: 3px; }
+.vkb--compact .vkb__deck {
+  width: 100%;
+  padding: 6px 3px;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 8px;
+}
+.vkb--compact .vkb__row { gap: var(--kb-gap); }
+.vkb--compact .key {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 46px;
+  border-radius: 6px;
+}
+.vkb--compact .key__cap { font-size: 19px; }
+.vkb--compact .key--mark .key__cap { font-size: 22px; }
+.vkb--compact .key__cap--small { font-size: 12px; }
+.vkb--compact .key__hint { display: none; }
+.vkb--compact .key--bksp { flex-grow: 1.5; }
+.vkb--compact .key--shift { flex-grow: 1.5; }
+.vkb--compact .key--shift .key__cap { font-size: 14px; }
+.vkb--compact .key--space { flex-grow: 3.6; }
+.vkb--compact .key--zwnj { flex-grow: 1.7; }
+.vkb--compact .key--zwnj .key__cap { font-size: 11px; }
+.vkb--compact .key--enter { flex-grow: 1.5; }
+.vkb--compact .key--enter .key__cap { font-size: 20px; }
+.vkb--compact .key:hover { background: linear-gradient(180deg, var(--kb-key-1) 0%, var(--kb-key-2) 100%); }
+.vkb--compact .key--fn:hover { background: linear-gradient(180deg, var(--kb-fn-1), var(--kb-fn-2)); }
+
+/* Tastenvorschau beim Antippen (nur Zeichentasten) */
+.vkb--compact .key[data-cap]:active::before {
+  content: attr(data-cap);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 2;
+  min-width: 44px;
+  padding: 6px 8px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  font: 28px / 1.2 var(--fa-font);
+  color: var(--kb-key-ink);
+  background: var(--kb-key-1);
+  box-shadow: 0 4px 14px -2px var(--kb-shadow), 0 0 0 1px var(--kb-key-edge);
+  pointer-events: none;
+}
