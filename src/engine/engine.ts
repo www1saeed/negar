@@ -153,11 +153,11 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
 /** Lesarten wie بعد/قبل, die nur vor Zeitwörtern oder vor از passen (bade nahar → بعد ناهار). */
 const TEMPORAL_READINGS = ['بعد', 'قبل'];
 
-/** Zeitwörter, Ereignisse und Pronomen, vor denen بعد/قبل mit Ezafe steht (bade to → بعد تو). */
+/** Zeitwörter und Ereignisse, vor denen بعد/قبل mit Ezafe steht (bade nahar → بعد ناهار). */
 const TIME_WORDS: ReadonlySet<string> = new Set(
   `ناهار شام صبحانه صبح ظهر عصر شب روز امروز دیروز فردا جنگ مدرسه کار درس کلاس امتحان دانشگاه
    مهمانی مهمونی تعطیلات تعطیلی عید سال ماه هفته ساعت دقیقه غذا ازدواج انقلاب مرگ فوت تولد سفر
-   جلسه نماز بازی فیلم کنسرت عمل ظهور اینکه آن این من تو او اون ما شما ایشان اونا`.split(/\s+/).filter(Boolean),
+   جلسه نماز بازی فیلم کنسرت عمل ظهور اینکه آن این`.split(/\s+/).filter(Boolean),
 );
 
 /**
@@ -165,8 +165,21 @@ const TIME_WORDS: ReadonlySet<string> = new Set(
  * بعد/قبل nur vor Zeitwörtern oder از; ohne Nomen davor eher ein Nomen als ein Adjektiv
  * (bade saba → باد صبا, aber gole sorkhe man → سرخ).
  */
+/** Pronomen: bade man → بعد من, aber kare bade man → کار بد من (Attribut eines Nomens). */
+const PRONOUNS: ReadonlySet<string> = new Set(['من', 'تو', 'او', 'اون', 'ما', 'شما', 'ایشان', 'اونا']);
+
+/**
+ * Passt بعد/قبل hier? Vor Zeitwörtern immer; vor Pronomen und vor از nur, wenn kein Nomen mit
+ * Ezafe davor steht (in kare bad az nazare man → بد: bad gehört zu kare).
+ */
+function temporalContext(ctx: WordContext): boolean {
+  if (ctx.nextFa && TIME_WORDS.has(ctx.nextFa)) return true;
+  if (ctx.afterNoun) return false;
+  return ctx.nextKey === 'az' || (ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa));
+}
+
 function chooseReading(readings: string[], ctx: WordContext): string {
-  if ((ctx.nextFa && TIME_WORDS.has(ctx.nextFa)) || ctx.nextKey === 'az') {
+  if (temporalContext(ctx)) {
     const temporal = readings.find((r) => TEMPORAL_READINGS.includes(r));
     if (temporal) return temporal;
   }
@@ -177,8 +190,9 @@ function chooseReading(readings: string[], ctx: WordContext): string {
 }
 
 /** بعد/قبل für bade az, bad az, baad az: vor از kein Ezafe, aber umgangssprachlich „nach“. */
-function temporalBeforeAz(c: string, lex: LexLookup): string | null {
-  const keys = [c, ...(/[^aeiou']e$/.test(c) ? [c.slice(0, -1)] : [])];
+function temporalBeforeAz(c: string, lex: LexLookup, typedEh = false): string | null {
+  // badeh az angur → باده: ein getipptes -eh ist das ه, kein Ezafe
+  const keys = [c, ...(!typedEh && /[^aeiou']e$/.test(c) ? [c.slice(0, -1)] : [])];
   for (const key of keys) {
     const entry = lex.get(key);
     const r = entry && [entry.fa, ...entry.alts].find((x) => TEMPORAL_READINGS.includes(x));
@@ -209,7 +223,7 @@ function ezafeStem(
     : dict.lookup(stem, 1)[0];
   if (!hit || hit.cost > DICT_CONFIDENT) return null;
   // vor einem Zeitwort ist بعد/قبل mit Ezafe eindeutig (bade nahar → بعد ناهار)
-  if (TEMPORAL_READINGS.includes(hit.fa) && ctx.nextFa && TIME_WORDS.has(ctx.nextFa)) return { fa: hit.fa, wins: true };
+  if (TEMPORAL_READINGS.includes(hit.fa) && temporalContext(ctx)) return { fa: hit.fa, wins: true };
   // Ein Adjektiv trägt das Ezafe selbst (sorkhe man → سرخ من): wie vor einem Adjektiv,
   // außer das ganze Wort ist selbst ein Adjektiv (taze → تازه).
   const adjectiveStem = ADJECTIVES.has(hit.fa) && !(whole && ADJECTIVES.has(whole.fa));
@@ -229,6 +243,8 @@ export interface WordContext {
   nextFa?: string;
   /** Davor steht ein Nomen mit Ezafe (gole sorkhe → das Wort ist dessen Attribut). */
   afterNoun?: boolean;
+  /** Die Eingabe endet auf -eh (badeh): das ه gehört zum Wort, kein Ezafe. */
+  typedEh?: boolean;
 }
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
@@ -242,8 +258,8 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const verb = analyzeVerb(c, astMode);
 
   if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
-  if (ctx.nextKey === 'az') {
-    const temporal = temporalBeforeAz(c, lex);
+  if (ctx.nextKey === 'az' && !ctx.afterNoun) {
+    const temporal = temporalBeforeAz(c, lex, ctx.typedEh);
     if (temporal) return { fa: temporal, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
   }
   if (entry) return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
@@ -429,7 +445,7 @@ function neighbourContext(
   idx: number,
   lex: LexLookup,
   astMode: AstMode,
-): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNoun'> {
+): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNoun' | 'typedEh'> {
   const next = adjacent(items, idx, 1);
   const prev = adjacent(items, idx, -1);
   let nextKey: string | undefined;
@@ -437,7 +453,10 @@ function neighbourContext(
   if (next && 'words' in next) {
     nextKey = canonical(next.words[0]);
     nextFa = resolve(nextKey, lex);
-  } else if (next) nextFa = stripPersianPunct(next.text);
+  } else if (next) {
+    nextFa = stripPersianPunct(next.text);
+    if (nextFa === 'از') nextKey = 'az'; // bade از ناهار wie bade az nahar
+  }
   let afterNoun = false;
   if (prev && 'words' in prev) {
     const key = prev.words.map(canonical).join('');
@@ -446,9 +465,12 @@ function neighbourContext(
     afterNoun = ezafe && !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key) && !analyzeVerb(key, astMode);
   } else if (prev) {
     const fa = stripPersianPunct(prev.text);
-    afterNoun = !NO_EZAFE_BEFORE_FA.has(fa) && !PERSIAN_VERB.test(fa);
+    // ناهار، bade saba: das Satzzeichen trennt die Wortgruppen
+    afterNoun = fa === prev.text && !NO_EZAFE_BEFORE_FA.has(fa) && !PERSIAN_VERB.test(fa);
   }
-  return { nextKey, nextFa, afterNoun };
+  const own = items[idx];
+  const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
+  return { nextKey, nextFa, afterNoun, typedEh };
 }
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);

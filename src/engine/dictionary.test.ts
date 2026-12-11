@@ -243,6 +243,15 @@ describe('Choosing among lexicon readings with Ezafe (#16)', () => {
   ])('keeps بد where it is meant: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
+  it.each([
+    ['in kare bad az nazare man eshtebah ast', 'این کار بد از نظر من اشتباه است'],
+    ['badeh az angur dorost mishavad', 'باده از انگور درست می‌شود'],
+    ['kare bade man', 'کار بد من'],
+    ['bade از ناهار', 'بعد از ناهار'],
+    ['ناهار، bade saba', 'ناهار، باد صبا'],
+  ])('review cases: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
   it('keeps the other readings as candidates', () => {
     expect(word('bade saba').candidates).toEqual(expect.arrayContaining(['بد', 'بعد']));
   });
