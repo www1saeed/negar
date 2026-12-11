@@ -150,11 +150,49 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
  * geschrieben. Liefert die Schreibung des Stamms und ob diese Lesart klar besser passt als das
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
+/** Lesarten wie بعد/قبل, die nur vor Zeitwörtern oder vor از passen (bade nahar → بعد ناهار). */
+const TEMPORAL_READINGS = ['بعد', 'قبل'];
+
+/** Zeitwörter, Ereignisse und Pronomen, vor denen بعد/قبل mit Ezafe steht (bade to → بعد تو). */
+const TIME_WORDS: ReadonlySet<string> = new Set(
+  `ناهار شام صبحانه صبح ظهر عصر شب روز امروز دیروز فردا جنگ مدرسه کار درس کلاس امتحان دانشگاه
+   مهمانی مهمونی تعطیلات تعطیلی عید سال ماه هفته ساعت دقیقه غذا ازدواج انقلاب مرگ فوت تولد سفر
+   جلسه نماز بازی فیلم کنسرت عمل ظهور اینکه آن این من تو او اون ما شما ایشان اونا`.split(/\s+/).filter(Boolean),
+);
+
+/**
+ * Wählt unter den Lexikon-Lesarten eines Stamms (bad → بد | بعد | باد) die zum Kontext passende:
+ * بعد/قبل nur vor Zeitwörtern oder از; ohne Nomen davor eher ein Nomen als ein Adjektiv
+ * (bade saba → باد صبا, aber gole sorkhe man → سرخ).
+ */
+function chooseReading(readings: string[], ctx: WordContext): string {
+  if ((ctx.nextFa && TIME_WORDS.has(ctx.nextFa)) || ctx.nextKey === 'az') {
+    const temporal = readings.find((r) => TEMPORAL_READINGS.includes(r));
+    if (temporal) return temporal;
+  }
+  const pool = readings.filter((r) => !TEMPORAL_READINGS.includes(r));
+  const list = pool.length ? pool : readings;
+  if (!ctx.afterNoun) return list.find((r) => !ADJECTIVES.has(r)) ?? list[0];
+  return list[0];
+}
+
+/** بعد/قبل für bade az, bad az, baad az: vor از kein Ezafe, aber umgangssprachlich „nach“. */
+function temporalBeforeAz(c: string, lex: LexLookup): string | null {
+  const keys = [c, ...(/[^aeiou']e$/.test(c) ? [c.slice(0, -1)] : [])];
+  for (const key of keys) {
+    const entry = lex.get(key);
+    const r = entry && [entry.fa, ...entry.alts].find((x) => TEMPORAL_READINGS.includes(x));
+    if (r) return r;
+  }
+  return null;
+}
+
 function ezafeStem(
   c: string,
   lex: LexLookup,
   whole: { fa: string; score: number } | undefined,
   penalty: number,
+  ctx: WordContext = {},
 ): { fa: string; wins: boolean } | null {
   // nur Konsonant + e; -ye nach Vokal ist das geschriebene Ezafe (khaneye → خانه‌ی)
   // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
@@ -165,8 +203,13 @@ function ezafeStem(
   const dict = lex.dict;
   if (!dict) return null;
   const entry = lex.get(stem);
-  const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
+  const reading = entry ? chooseReading([entry.fa, ...entry.alts], ctx) : undefined;
+  const hit = entry
+    ? (dict.lookup(stem).find((m) => m.fa === reading) ?? dict.lookup(stem).find((m) => m.fa === entry.fa))
+    : dict.lookup(stem, 1)[0];
   if (!hit || hit.cost > DICT_CONFIDENT) return null;
+  // vor einem Zeitwort ist بعد/قبل mit Ezafe eindeutig (bade nahar → بعد ناهار)
+  if (TEMPORAL_READINGS.includes(hit.fa) && ctx.nextFa && TIME_WORDS.has(ctx.nextFa)) return { fa: hit.fa, wins: true };
   // Ein Adjektiv trägt das Ezafe selbst (sorkhe man → سرخ من): wie vor einem Adjektiv,
   // außer das ganze Wort ist selbst ein Adjektiv (taze → تازه).
   const adjectiveStem = ADJECTIVES.has(hit.fa) && !(whole && ADJECTIVES.has(whole.fa));
@@ -181,6 +224,11 @@ export interface WordContext {
   ezafeCandidateOnly?: boolean;
   /** Das Folgewort ist ein Adjektiv (gole sorkh → گل سرخ). */
   beforeAdjective?: boolean;
+  /** Schlüssel und persische Form des Folgeworts (für bade nahar → بعد ناهار, bade az → بعد از). */
+  nextKey?: string;
+  nextFa?: string;
+  /** Davor steht ein Nomen mit Ezafe (gole sorkhe → das Wort ist dessen Attribut). */
+  afterNoun?: boolean;
 }
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
@@ -194,6 +242,10 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const verb = analyzeVerb(c, astMode);
 
   if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
+  if (ctx.nextKey === 'az') {
+    const temporal = temporalBeforeAz(c, lex);
+    if (temporal) return { fa: temporal, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
+  }
   if (entry) return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
   if (verb) return { fa: verb, alts: extra, source: 'morph' };
 
@@ -205,7 +257,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   // Ist das ganze Wort selbst ein Adjektiv (zende bad → زنده بد), gilt der normale Aufschlag.
   const penalty =
     ctx.beforeAdjective && !(hits[0] && ADJECTIVES.has(hits[0].fa)) ? EZAFE_PENALTY_BEFORE_ADJECTIVE : EZAFE_PENALTY;
-  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty) : null;
+  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty, ctx) : null;
   if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: extra, source: 'morph' };
   if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa);
 
@@ -358,6 +410,47 @@ const PERSIAN_VERB = /^(?:ن?می\u200C|(?:است|هست|نیست|شد|شده|ش
 
 type Following = 'none' | 'word' | 'adjective' | 'verb';
 
+/** Nächstes Wort-Element in Richtung `dir` (über Leerzeichen hinweg). */
+function adjacent(items: (RawToken | Group)[], idx: number, dir: 1 | -1): Group | RawToken | null {
+  for (let j = idx + dir; j >= 0 && j < items.length; j += dir) {
+    const it = items[j];
+    if ('words' in it) return it;
+    if (it.type === 'raw' && PERSIAN_WORD.test(it.text)) return it;
+    if (it.type !== 'space') return null;
+  }
+  return null;
+}
+
+const stripPersianPunct = (t: string) => t.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
+
+/** Folgewort (Schlüssel/Persisch) und ob davor ein Nomen mit Ezafe steht. */
+function neighbourContext(
+  items: (RawToken | Group)[],
+  idx: number,
+  lex: LexLookup,
+  astMode: AstMode,
+): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNoun'> {
+  const next = adjacent(items, idx, 1);
+  const prev = adjacent(items, idx, -1);
+  let nextKey: string | undefined;
+  let nextFa: string | undefined;
+  if (next && 'words' in next) {
+    nextKey = canonical(next.words[0]);
+    nextFa = resolve(nextKey, lex);
+  } else if (next) nextFa = stripPersianPunct(next.text);
+  let afterNoun = false;
+  if (prev && 'words' in prev) {
+    const key = prev.words.map(canonical).join('');
+    // nur ein Wort mit Ezafe (gole, khaneye, gol e) nimmt ein Attribut: nahar bade saba → باد
+    const ezafe = /[^aeiou']e$|ye$/.test(key) && !/eh$/i.test(prev.words[prev.words.length - 1]);
+    afterNoun = ezafe && !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key) && !analyzeVerb(key, astMode);
+  } else if (prev) {
+    const fa = stripPersianPunct(prev.text);
+    afterNoun = !NO_EZAFE_BEFORE_FA.has(fa) && !PERSIAN_VERB.test(fa);
+  }
+  return { nextKey, nextFa, afterNoun };
+}
+
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
 
 /**
@@ -432,6 +525,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         ezafeNext: next === 'word' || next === 'adjective',
         ezafeCandidateOnly: next === 'verb',
         beforeAdjective: next === 'adjective',
+        ...neighbourContext(items, idx, lex, astMode),
       };
       const plain = convertGroup(item.words, lex, astMode, ctx);
       // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;

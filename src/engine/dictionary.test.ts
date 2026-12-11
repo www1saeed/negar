@@ -212,6 +212,42 @@ describe('Glued Ezafe (#10)', () => {
   });
 });
 
+describe('Choosing among lexicon readings with Ezafe (#16)', () => {
+  it.each([
+    ['bade saba', 'باد صبا'],
+    ['baade saba', 'باد صبا'],
+    ['bade shadid', 'باد شدید'],
+    ['dar bade saba', 'در باد صبا'],
+    ['bade az nahar bade saba amad', 'بعد از ناهار باد صبا آمد'],
+    ['bade nahar', 'بعد ناهار'],
+    ['baade nahar', 'بعد ناهار'],
+    ['bade jang', 'بعد جنگ'],
+    ['bade to', 'بعد تو'],
+    ['ghable shoma', 'قبل شما'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['bade az nahar', 'بعد از ناهار'],
+    ['bad az nahar', 'بعد از ناهار'],
+    ['baad az nahar', 'بعد از ناهار'],
+  ])('بعد before از: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['ruze bad', 'روز بد'],
+    ['bad shod', 'بد شد'],
+    ['hale bad', 'حال بد'],
+    ['in kare bad ast', 'این کار بد است'],
+    ['bad', 'بد'],
+  ])('keeps بد where it is meant: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('keeps the other readings as candidates', () => {
+    expect(word('bade saba').candidates).toEqual(expect.arrayContaining(['بد', 'بعد']));
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
@@ -244,7 +280,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {
