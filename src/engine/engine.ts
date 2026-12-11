@@ -143,7 +143,8 @@ const EZAFE_PENALTY = 0.25;
  */
 function ezafeStem(c: string, lex: LexLookup, wholeScore: number): { fa: string; wins: boolean } | null {
   // nur Konsonant + e; -ye nach Vokal ist das geschriebene Ezafe (khaneye → خانه‌ی)
-  if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 4) return null;
+  // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
+  if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;
   const stem = c.slice(0, -1);
   const learned = lex.stems?.get(stem);
   if (learned) return { fa: learned, wins: true };
@@ -156,8 +157,10 @@ function ezafeStem(c: string, lex: LexLookup, wholeScore: number): { fa: string;
 }
 
 export interface WordContext {
-  /** Ein Wort folgt und die Eingabe endet nicht auf -eh: ein angehängtes Ezafe ist möglich. */
+  /** Ein Wort (kein Verb) folgt und die Eingabe endet nicht auf -eh: ein angehängtes Ezafe ist möglich. */
   ezafeNext?: boolean;
+  /** Ein Verb folgt: kein Ezafe (pare shod → پاره شد), der Stamm bleibt aber als Kandidat. */
+  ezafeCandidateOnly?: boolean;
 }
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
@@ -179,8 +182,8 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   // angehängtes Ezafe: morede in → مورد این. Die jeweils andere Lesart bleibt wählbar.
-  const ezafe = ctx.ezafeNext ? ezafeStem(c, lex, hits[0]?.score ?? Infinity) : null;
-  if (ezafe?.wins) return { fa: ezafe.fa, alts: extra, source: 'morph' };
+  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0]?.score ?? Infinity) : null;
+  if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: extra, source: 'morph' };
   if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa);
 
   // Nomen mit Suffix auf einem Lexikon-Stamm (ketabam → کتابم)
@@ -323,14 +326,27 @@ function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: Wo
   return { fa, alts: [astFlip, ...variants, glued, ...alts], source };
 }
 
-/** Folgt auf dieses Element (über Leerzeichen hinweg, nicht über Zeilenumbrüche) ein Wort? */
-function followedByWord(items: (RawToken | Group)[], idx: number): boolean {
+/** Persisch geschriebenes Wort (nicht nur Satzzeichen oder Ziffern wie ، ؟ ۱۲). */
+const PERSIAN_WORD = /^[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC]/;
+
+/** Kurze Verbformen, die analyzeVerb allein nicht als Verb erkennt (Imperativ, Kopula). */
+const VERB_WORDS = new Set(['kon', 'sho', 'bash', 'ast', 'hast', 'nist', 'hastam', 'hasti', 'hastim', 'hastid', 'hastand']);
+const PERSIAN_VERB = /^(?:ن?می\u200C|(?:است|هست|نیست|شد|شده|شود|کرد|کرده|کن|کند|کنید|بود|باشد)$)/;
+
+type Following = 'none' | 'word' | 'verb';
+
+/** Was folgt auf dieses Element (über Leerzeichen hinweg, nicht über Zeilenumbrüche)? */
+function following(items: (RawToken | Group)[], idx: number, astMode: AstMode): Following {
   for (let j = idx + 1; j < items.length; j++) {
     const next = items[j];
-    if ('words' in next) return true;
-    if (next.type !== 'space') return false;
+    if ('words' in next) {
+      const key = next.words.map(canonical).join('');
+      return VERB_WORDS.has(key) || analyzeVerb(key, astMode) ? 'verb' : 'word';
+    }
+    if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) return PERSIAN_VERB.test(next.text) ? 'verb' : 'word';
+    if (next.type !== 'space') return 'none';
   }
-  return false;
+  return 'none';
 }
 
 const toKind = (t: RawToken['type']): SegmentKind =>
@@ -348,7 +364,8 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   items.forEach((item, idx) => {
     if ('words' in item) {
       const key = item.words.map(canonical).join('');
-      const ctx: WordContext = { ezafeNext: followedByWord(items, idx) && !/eh$/i.test(item.words[item.words.length - 1]) };
+      const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, astMode);
+      const ctx: WordContext = { ezafeNext: next === 'word', ezafeCandidateOnly: next === 'verb' };
       const plain = convertGroup(item.words, lex, astMode, ctx);
       // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;
       // die Form ohne Stamm bleibt als Alternative wählbar.
