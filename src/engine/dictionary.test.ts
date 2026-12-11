@@ -167,6 +167,21 @@ describe('Glued Ezafe (#10)', () => {
   it('recognizes an adjective that carries its own Ezafe', () => {
     expect(p2f('gole sorkh e man')).toBe('گل سرخ من');
   });
+  it.each([
+    ['gole sorkhe man', 'گل سرخ من'],
+    ['mashine sefide pedaram', 'ماشین سفید پدرم'],
+    ['shire garme man', 'شیر گرم من'],
+    ['kare khube to', 'کار خوب تو'],
+    ['ketabe jadide man', 'کتاب جدید من'],
+    ['khaneye bozorge ma', `خانه${Z}ی بزرگ ما`],
+  ])('an adjective carries its own glued Ezafe (#14): %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('keeps adjectives that end in ه and sentence-final forms', () => {
+    expect(p2f('mive taze ra kharidam')).toBe('میوه تازه را خریدم');
+    expect(p2f('sorkhe')).toBe('سرخه');
+    expect(word('sorkhe man').candidates).toContain('سرخه');
+  });
   it('keeps the whole word as a candidate before an adjective', () => {
     expect(word('gole sorkh').candidates).toContain('گله');
   });
@@ -216,7 +231,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {

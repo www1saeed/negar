@@ -150,7 +150,12 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
  * geschrieben. Liefert die Schreibung des Stamms und ob diese Lesart klar besser passt als das
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
-function ezafeStem(c: string, lex: LexLookup, wholeScore: number, penalty: number): { fa: string; wins: boolean } | null {
+function ezafeStem(
+  c: string,
+  lex: LexLookup,
+  whole: { fa: string; score: number } | undefined,
+  penalty: number,
+): { fa: string; wins: boolean } | null {
   // nur Konsonant + e; -ye nach Vokal ist das geschriebene Ezafe (khaneye → خانه‌ی)
   // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
   if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;
@@ -162,7 +167,11 @@ function ezafeStem(c: string, lex: LexLookup, wholeScore: number, penalty: numbe
   const entry = lex.get(stem);
   const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
   if (!hit || hit.cost > DICT_CONFIDENT) return null;
-  return { fa: hit.fa, wins: !EZAFE_STEM_BLOCKLIST.has(hit.fa) && hit.score + penalty < wholeScore };
+  // Ein Adjektiv trägt das Ezafe selbst (sorkhe man → سرخ من): wie vor einem Adjektiv,
+  // außer das ganze Wort ist selbst ein Adjektiv (taze → تازه).
+  const adjectiveStem = ADJECTIVES.has(hit.fa) && !(whole && ADJECTIVES.has(whole.fa));
+  const p = adjectiveStem ? Math.min(penalty, EZAFE_PENALTY_BEFORE_ADJECTIVE) : penalty;
+  return { fa: hit.fa, wins: !EZAFE_STEM_BLOCKLIST.has(hit.fa) && hit.score + p < (whole?.score ?? Infinity) };
 }
 
 export interface WordContext {
@@ -196,7 +205,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   // Ist das ganze Wort selbst ein Adjektiv (zende bad → زنده بد), gilt der normale Aufschlag.
   const penalty =
     ctx.beforeAdjective && !(hits[0] && ADJECTIVES.has(hits[0].fa)) ? EZAFE_PENALTY_BEFORE_ADJECTIVE : EZAFE_PENALTY;
-  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0]?.score ?? Infinity, penalty) : null;
+  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty) : null;
   if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: extra, source: 'morph' };
   if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa);
 
@@ -349,6 +358,17 @@ const PERSIAN_VERB = /^(?:ن?می\u200C|(?:است|هست|نیست|شد|شده|ش
 
 type Following = 'none' | 'word' | 'adjective' | 'verb';
 
+const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
+
+/** Ist das Wort ein Adjektiv – auch mit angehängtem Ezafe (sorkhe → سرخ)? */
+function isAdjectiveKey(key: string, lex: LexLookup): boolean {
+  const fa = resolve(key, lex);
+  if (fa && ADJECTIVES.has(fa)) return true;
+  if (!/[^aeiou']e$/.test(key) || /[aeiou]ye$/.test(key) || key.length < 3) return false;
+  const stemFa = resolve(key.slice(0, -1), lex);
+  return stemFa !== undefined && ADJECTIVES.has(stemFa);
+}
+
 /** Was folgt auf dieses Element (über Leerzeichen hinweg, nicht über Zeilenumbrüche)? */
 function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): Following {
   for (let j = idx + 1; j < items.length; j++) {
@@ -359,8 +379,7 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
       // Adjektiv mit eigenem Ezafe (sorkh e man) zählt ebenfalls: nur das erste Wort prüfen
       const parts = next.words.map(canonical);
       const head = parts.length === 1 || (parts.length === 2 && (parts[1] === 'e' || parts[1] === 'ye')) ? parts[0] : null;
-      const fa = head ? (lex.get(head)?.fa ?? dictBest(lex.dict, head)) : undefined;
-      return fa && ADJECTIVES.has(fa) ? 'adjective' : 'word';
+      return head && isAdjectiveKey(head, lex) ? 'adjective' : 'word';
     }
     if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) {
       // persische Satzzeichen hängen im selben Token: سرخ، → سرخ
