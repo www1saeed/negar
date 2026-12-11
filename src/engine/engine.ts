@@ -152,6 +152,9 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
  * geschrieben. Liefert die Schreibung des Stamms und ob diese Lesart klar besser passt als das
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
+/** Lexikon-Einträge, die als umgangssprachliche Verlaufsform dienen (dare → داره). */
+const PROGRESSIVE_AUX: ReadonlySet<string> = new Set(['dare']);
+
 /** Lesarten wie بعد/قبل, die nur vor Zeitwörtern oder vor از passen (bade nahar → بعد ناهار). */
 const TEMPORAL_READINGS = ['بعد', 'قبل'];
 
@@ -303,6 +306,11 @@ export interface WordContext {
   afterNoun?: boolean;
   /** Die Eingabe endet auf -eh (badeh): das ه gehört zum Wort, kein Ezafe. */
   typedEh?: boolean;
+  /**
+   * Für dare: Lesart als Verb داره behalten – ein Präsens mit mi- folgt (dare dars mikhune)
+   * oder ein Subjekt steht davor und kein anderes Verb folgt (in ketab dare aks).
+   */
+  keepProgressive?: boolean;
 }
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
@@ -324,6 +332,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (ctx.nextKey === 'az' && !ctx.afterNoun) {
     const temporal = temporalBeforeAz(c, lex, ctx.typedEh);
     if (temporal) return { fa: temporal, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
+  }
+  // umgangssprachliche Verlaufsform داره nur mit einem mi-Verb im Satz (dare dars mikhune);
+  // sonst ist dare + Wort das Ezafe: dare khane → در خانه
+  if (entry && PROGRESSIVE_AUX.has(c) && ctx.ezafeNext && !ctx.keepProgressive) {
+    const stem = lex.get(c.slice(0, -1));
+    if (stem) return { fa: stem.fa, alts: [entry.fa, ...stem.alts, ...entry.alts, ...extra], source: 'morph' };
   }
   if (entry) return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
   if (verb) return { fa: verb, alts: extra, source: 'morph' };
@@ -601,6 +615,80 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
 const toKind = (t: RawToken['type']): SegmentKind =>
   t === 'space' || t === 'newline' ? 'space' : t === 'number' ? 'number' : t === 'raw' || t === 'literal' ? 'raw' : 'punct';
 
+function keepProgressive(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): boolean {
+  const info = clauseInfo(items, idx, lex, astMode);
+  return info.miVerb || (info.subjectBefore && !info.anyVerb);
+}
+
+const CLAUSE_LOOKAHEAD = 12;
+
+/** Satzzeichen, die einen Satzteil beenden (auch persische, die am raw-Wort hängen). */
+const CLAUSE_END = /[.!?؟،,;؛]/;
+/** Persisch geschriebenes Präsens: می‌/نمی‌ mit Halbleerzeichen oder umgangssprachlich میاد, میام … */
+const PERSIAN_PRESENT = /^(?:ن?می\u200C|ن?میا(?:د|م|ی|ین|یم|ن)$)/;
+
+/**
+ * Satzteil um `dare`: folgt ein Präsens mit mi-/nemi- (dare dars mikhune), irgendein Verb
+ * (man dare khane budam) und steht davor ein Subjekt (in ketab dare aks)?
+ */
+function clauseInfo(
+  items: (RawToken | Group)[],
+  idx: number,
+  lex: LexLookup,
+  astMode: AstMode,
+): { miVerb: boolean; anyVerb: boolean; subjectBefore: boolean } {
+  const stems = lex.dict ? getVerbStems() : null;
+  let miVerb = false;
+  let anyVerb = false;
+  // höchstens CLAUSE_LOOKAHEAD Wörter: das Verb der Verlaufsform steht nah, und so bleibt
+  // die Arbeit auch bei langen Texten ohne Satzzeichen linear
+  let seen = 0;
+  for (let j = idx + 1; j < items.length && !miVerb && seen < CLAUSE_LOOKAHEAD; j++) {
+    const it = items[j];
+    if ('words' in it || it.type === 'raw') seen++;
+    if ('words' in it) {
+      const key = it.words.map(canonical).join('');
+      const fa =
+        lex.get(key)?.fa ??
+        analyzeVerb(key, astMode) ??
+        (stems ? analyzeVerbWithStems(key, stems, astMode, true) : null) ??
+        '';
+      if (/^ن?می/.test(fa) && /^n?e?mi/.test(key)) miVerb = true;
+      else if (
+        VERB_WORDS.has(key) ||
+        analyzeVerb(key, astMode) ||
+        (stems && analyzeVerbWithStems(key, stems, astMode, false, true))
+      )
+        anyVerb = true;
+      continue;
+    }
+    if (it.type === 'raw') {
+      const word = stripPersianPunct(it.text);
+      if (PERSIAN_PRESENT.test(word)) miVerb = true;
+      else if (PERSIAN_VERB.test(word)) anyVerb = true;
+      if (CLAUSE_END.test(it.text)) break;
+      continue;
+    }
+    if (it.type === 'newline' || (it.type === 'punct' && CLAUSE_END.test(it.text))) break;
+  }
+  let subjectBefore = false;
+  for (let j = idx - 1; j >= 0; j--) {
+    const it = items[j];
+    if ('words' in it) {
+      const key = it.words.map(canonical).join('');
+      subjectBefore = !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key);
+      break;
+    }
+    if (it.type === 'raw') {
+      if (CLAUSE_END.test(it.text)) break;
+      subjectBefore = !NO_EZAFE_BEFORE_FA.has(stripPersianPunct(it.text));
+      break;
+    }
+    if (it.type !== 'space') break;
+  }
+  return { miVerb, anyVerb, subjectBefore };
+}
+
 /** Lern-Schlüssel eines persisch geschriebenen Nachbarn (paye من → من). */
 const rawKey = (text: string) => stripPersianPunct(normalizeChars(text));
 
@@ -633,6 +721,8 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         ezafeCandidateOnly: next === 'verb',
         beforeAdjective: next === 'adjective',
         ...neighbourContext(items, idx, lex, astMode),
+        // nur für dare: die Vorausschau läuft sonst für jedes Wort über den Rest des Satzes
+        keepProgressive: PROGRESSIVE_AUX.has(key) ? keepProgressive(items, idx, lex, astMode) : undefined,
       };
       const plain = convertGroup(item.words, lex, astMode, ctx);
       // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;
