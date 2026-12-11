@@ -74,6 +74,15 @@ describe('Dictionary words in the conversion', () => {
     expect(p2f('nemifahmidam')).toBe(`نمی${Z}فهمیدم`);
     expect(p2f('mijangim')).toBe(`می${Z}جنگیم`);
   });
+  it.each(['miposhim', 'mi poshim', 'mi-poshim'])('verb list also for separated mi: %s → می‌پوشیم', (input) => {
+    expect(p2f(input)).toBe(`می${Z}پوشیم`);
+  });
+  it('prefers a plausible past-tense verb over a similar name', () => {
+    expect(p2f('bastam')).toBe('بستم');
+    expect(p2f('dar ra bastam')).toBe('در را بستم');
+    expect(p2f('nabastand')).toBe('نبستند');
+    expect(word('bastam').candidates).toContain('بسطام');
+  });
   it('lexicon and learned corrections keep precedence', () => {
     expect(p2f('dar')).toBe('در');
     const lookup = (k: string) => (k === 'nazar' ? 'نذر' : undefined);

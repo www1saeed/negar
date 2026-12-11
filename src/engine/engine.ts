@@ -162,6 +162,10 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   // ganzes Wort im Wörterbuch (nazar → نظر, fatemeh → فاطمه)
   const best = hits[0];
   if (best && best.cost <= DICT_CONFIDENT) {
+    // eine plausible Vergangenheitsform geht einem ähnlich geschriebenen Wort vor:
+    // bastam → بستم (nicht der Name بسطام, der als Alternative bleibt)
+    const pastVerb = analyzeVerbWithStems(c, stems!, astMode, false, true);
+    if (pastVerb && pastVerb !== best.fa) return { fa: pastVerb, alts: extra, source: 'morph' };
     return { fa: best.fa, alts: [...hitFa.slice(1), t.text, ...t.candidates.slice(0, 4)], source: 'dictionary' };
   }
 
@@ -259,7 +263,11 @@ function convertGroup(words: string[], lex: LexLookup, astMode: AstMode): WordRe
       return;
     }
     if (pending) {
-      fa = analyzeVerb(pending + c, astMode) ?? PREFIX_FA[pending] + convertWord(c, lex, astMode).fa;
+      const joined = pending + c;
+      fa =
+        analyzeVerb(joined, astMode) ??
+        (lex.dict ? analyzeVerbWithStems(joined, getVerbStems(), astMode, true) : null) ??
+        PREFIX_FA[pending] + convertWord(c, lex, astMode).fa;
       pending = null;
       return;
     }
