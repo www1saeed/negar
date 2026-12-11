@@ -11,10 +11,12 @@
  * Jedes Segment kennt seine Pinglish-Quelle (src) und seinen Lern-Schlüssel (key).
  */
 import { canonical, endsWithE } from './canonical';
-import { DEFAULT_LEXICON, withStems, type LexLookup } from './lexicon';
+import { getDictionary, getVerbStems, pinglishSkeleton, type Dictionary } from './dictionary';
+import { DEFAULT_LEXICON, withDictionary, withStems, type LexLookup } from './lexicon';
 import {
   analyzeNoun,
   analyzeVerb,
+  analyzeVerbWithStems,
   AUX_FA,
   DETACHED_SUFFIXES,
   splitUnknownMiVerb,
@@ -25,7 +27,7 @@ import { tokenize, type RawToken } from './tokenizer';
 import { transliterate } from './translit';
 
 export type SegmentKind = 'word' | 'space' | 'punct' | 'number' | 'raw' | 'end';
-export type SegmentSource = 'learned' | 'stem' | 'lexicon' | 'morph' | 'rule' | 'raw';
+export type SegmentSource = 'learned' | 'stem' | 'lexicon' | 'dictionary' | 'morph' | 'rule' | 'raw';
 
 export interface Segment {
   kind: SegmentKind;
@@ -54,6 +56,8 @@ export interface ConvertOptions {
   lexicon?: LexLookup;
   /** Als Wortstamm gelernte Korrekturen (kanonischer Schlüssel → persisch). */
   stems?: ReadonlyMap<string, string>;
+  /** Großes Wörterbuch (Standard: eingebautes Wörterbuch; null schaltet es ab). */
+  dictionary?: Dictionary | null;
 }
 
 interface WordResult {
@@ -100,14 +104,42 @@ function applyStemPrefix(c: string, stems: ReadonlyMap<string, string> | undefin
 /** Einzelvokal hinter einem Stamm (allein transliteriert ergäbe er die Wortanfangsform اِ/ای/او). */
 const STEM_VOWEL_TAIL: Record<string, string> = { e: 'ه', i: 'ی', u: 'و', o: 'و' };
 
-/** Transliteration, die gelernte Wortstämme berücksichtigt (für Nomen-Stämme vor Suffixen). */
+/**
+ * Bis zu diesen Alignment-Kosten gilt ein Wörterbuch-Treffer als sicher und wird
+ * automatisch eingesetzt; darüber erscheint er nur in der Auswahlleiste.
+ */
+const DICT_CONFIDENT = 0.8;
+/** Letzte Stufe vor der reinen Regel: ein echtes Wort mit etwas höheren Kosten ist besser als ein Nicht-Wort. */
+const DICT_FALLBACK = 1.6;
+
+/** Bester sicherer Wörterbuch-Treffer für einen Pinglish-Schlüssel. */
+function dictBest(dict: Dictionary | null | undefined, c: string): string | undefined {
+  const best = dict?.lookup(c, 1)[0];
+  return best && best.cost <= DICT_CONFIDENT ? best.fa : undefined;
+}
+
+/** Transliteration, die gelernte Wortstämme und das Wörterbuch berücksichtigt (für Nomen-Stämme vor Suffixen). */
 const stemAwareTranslit = (lex: LexLookup) => (s: string) =>
-  lex.stems?.get(s) ?? applyStemPrefix(s, lex.stems) ?? transliterate(s).text;
+  lex.stems?.get(s) ?? applyStemPrefix(s, lex.stems) ?? dictBest(lex.dict, s) ?? transliterate(s).text;
+
+/** Lexikon, das unbekannte Stämme im Wörterbuch nachschlägt (nazaram → نظر + م). */
+const dictStemLex = (lex: LexLookup): LexLookup => ({
+  ...lex,
+  get: (key) => {
+    const entry = lex.get(key);
+    if (entry) return entry;
+    const fa = pinglishSkeleton(key).length >= 2 ? dictBest(lex.dict, key) : undefined;
+    return fa ? { fa, alts: [] } : undefined;
+  },
+});
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false): WordResult {
   if (!c) return { fa: '', alts: [], source: 'rule' };
   const t = transliterate(c);
-  const extra = [t.text, ...t.candidates.slice(0, 4)];
+  const dict = lex.dict;
+  const hits = dict ? dict.lookup(c) : [];
+  const hitFa = hits.map((h) => h.fa);
+  const extra = [...hitFa, t.text, ...t.candidates.slice(0, 4)];
   const entry = lex.get(c);
   const verb = analyzeVerb(c, astMode);
 
@@ -115,16 +147,42 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (entry) return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
   if (verb) return { fa: verb, alts: extra, source: 'morph' };
 
-  const noun = analyzeNoun(c, lex, stemAwareTranslit(lex));
+  const stems = dict ? getVerbStems() : null;
+  const miVerb = stems && analyzeVerbWithStems(c, stems, astMode, true);
+  if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
+
+  // Nomen mit Suffix auf einem Lexikon-Stamm (ketabam → کتابم)
+  const translit = stemAwareTranslit(lex);
+  const noun = analyzeNoun(c, lex, translit);
   if (noun) return { fa: noun, alts: extra, source: 'morph' };
 
   const stem = applyStemPrefix(c, lex.stems);
   if (stem) return { fa: stem, alts: extra, source: 'morph' };
 
-  const mi = splitUnknownMiVerb(c);
-  if (mi) return { fa: mi.prefixFa + transliterate(mi.rest).text, alts: extra, source: 'morph' };
+  // ganzes Wort im Wörterbuch (nazar → نظر, fatemeh → فاطمه)
+  const best = hits[0];
+  if (best && best.cost <= DICT_CONFIDENT) {
+    return { fa: best.fa, alts: [...hitFa.slice(1), t.text, ...t.candidates.slice(0, 4)], source: 'dictionary' };
+  }
 
-  return { fa: t.text, alts: t.candidates, source: 'rule' };
+  if (dict) {
+    // Nomen mit Suffix auf einem Wörterbuch-Stamm (nazaram → نظرم), Verben ohne می‌
+    const dictNoun = analyzeNoun(c, dictStemLex(lex), translit);
+    if (dictNoun) return { fa: dictNoun, alts: extra, source: 'morph' };
+    const otherVerb = analyzeVerbWithStems(c, stems!, astMode, false);
+    if (otherVerb) return { fa: otherVerb, alts: extra, source: 'morph' };
+  }
+
+  const mi = splitUnknownMiVerb(c);
+  if (mi) return { fa: mi.prefixFa + translit(mi.rest), alts: extra, source: 'morph' };
+
+  // Regel: eine Variante, die ein echtes Wort ist, hat Vorrang
+  const known = dict ? [t.text, ...t.candidates].find((v) => dict.has(v)) : undefined;
+  if (known) return { fa: known, alts: [...hitFa, t.text, ...t.candidates], source: 'dictionary' };
+  if (best && best.cost <= DICT_FALLBACK) {
+    return { fa: best.fa, alts: [...hitFa.slice(1), t.text, ...t.candidates], source: 'dictionary' };
+  }
+  return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };
 }
 
 interface Group {
@@ -229,7 +287,7 @@ const toKind = (t: RawToken['type']): SegmentKind =>
   t === 'space' || t === 'newline' ? 'space' : t === 'number' ? 'number' : t === 'raw' || t === 'literal' ? 'raw' : 'punct';
 
 export function convertText(input: string, opts: ConvertOptions = {}): Segment[] {
-  const lex = opts.lexicon ?? DEFAULT_LEXICON;
+  const lex = withDictionary(opts.lexicon ?? DEFAULT_LEXICON, opts.dictionary === undefined ? getDictionary() : opts.dictionary);
   const stemLex = opts.stems?.size ? withStems(lex, opts.stems) : null;
   const astMode = opts.astMode ?? 'zwnj';
   const digits = opts.persianDigits ?? true;

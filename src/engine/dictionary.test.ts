@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { canonical } from './canonical';
+import { alignmentCost, Dictionary, getDictionary, persianSkeletons, pinglishSkeleton } from './dictionary';
+import { convertText, pinglishToPersian as p2f } from './engine';
+import { ZWNJ } from './orthography';
+import { parseUnits, transliterate } from './translit';
+
+const Z = ZWNJ;
+const word = (input: string) => convertText(input).find((s) => s.kind === 'word')!;
+
+describe('Consonant skeleton', () => {
+  it('collapses letters with the same sound', () => {
+    expect(persianSkeletons('صبر')[0]).toBe(persianSkeletons('سبر')[0]);
+    expect(persianSkeletons('طرف')[0]).toBe(persianSkeletons('ترف')[0]);
+    expect(new Set(['ذهن', 'زهن', 'ضهن', 'ظهن'].map((w) => persianSkeletons(w)[0])).size).toBe(1);
+    expect(persianSkeletons('حسین')[0]).toBe(persianSkeletons('هسین')[0]);
+    expect(persianSkeletons('غزل')[0]).toBe(persianSkeletons('قزل')[0]);
+  });
+  it('drops vowel letters and ع, and indexes final ه both ways', () => {
+    expect(persianSkeletons('علی')).toEqual(['l']);
+    expect(persianSkeletons('مدرسه')).toEqual(['mdrsh', 'mdrs']);
+  });
+  it('gives the same key for Pinglish spellings', () => {
+    expect(pinglishSkeleton(canonical('fatemeh'))).toBe(persianSkeletons('فاطمه')[1]);
+    expect(pinglishSkeleton(canonical('faateme'))).toBe(pinglishSkeleton(canonical('fatemeh')));
+    expect(pinglishSkeleton(canonical('tavallod'))).toBe(persianSkeletons('تولد')[0]);
+  });
+});
+
+describe('Alignment cost', () => {
+  it('prefers spellings whose vowels fit what was typed', () => {
+    const u = parseUnits('dust');
+    expect(alignmentCost(u, 'دوست')).toBeLessThan(alignmentCost(u, 'دست'));
+    const k = parseUnits('ketab');
+    expect(alignmentCost(k, 'کتاب')).toBeLessThan(alignmentCost(k, 'کاتب'));
+  });
+  it('ranks by frequency when the fit is equal', () => {
+    const d = new Dictionary(['نظر', 'نذر']);
+    expect(d.lookup('nazar').map((m) => m.fa)).toEqual(['نظر', 'نذر']);
+  });
+});
+
+describe('Dictionary words in the conversion', () => {
+  it.each([
+    ['nazar', 'نظر'],
+    ['taraf', 'طرف'],
+    ['ghazal', 'غزل'],
+    ['fatemeh', 'فاطمه'],
+    ['mohammad', 'محمد'],
+    ['hossein', 'حسین'],
+    ['ahmad', 'احمد'],
+    ['sorat', 'صورت'],
+    ['tamiz', 'تمیز'],
+    ['zohr', 'ظهر'],
+    ['tabiat', 'طبیعت'],
+    ['mosafer', 'مسافر'],
+    ['tasmim', 'تصمیم'],
+    ['hezb', 'حزب'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('marks the source and offers other words with the same skeleton', () => {
+    const seg = word('nazar');
+    expect(seg.source).toBe('dictionary');
+    expect(seg.candidates).toEqual(expect.arrayContaining(['ناظر', 'نذر']));
+  });
+  it('uses dictionary stems for suffixes', () => {
+    expect(p2f('nazaram')).toBe('نظرم');
+    expect(p2f('tarafha')).toBe(`طرف${Z}ها`);
+    expect(p2f('taraf ha')).toBe(`طرف${Z}ها`);
+  });
+  it('uses the verb list for verbs without a hand-written stem', () => {
+    expect(p2f('mipazam')).toBe(`می${Z}پزم`);
+    expect(p2f('nemifahmidam')).toBe(`نمی${Z}فهمیدم`);
+    expect(p2f('mijangim')).toBe(`می${Z}جنگیم`);
+  });
+  it('lexicon and learned corrections keep precedence', () => {
+    expect(p2f('dar')).toBe('در');
+    const lookup = (k: string) => (k === 'nazar' ? 'نذر' : undefined);
+    expect(p2f('nazar', { lookup })).toBe('نذر');
+  });
+  it('can be switched off', () => {
+    expect(p2f('nazar', { dictionary: null })).not.toBe('نظر');
+  });
+});
+
+describe('N-best candidates', () => {
+  it('include variants that change several letters', () => {
+    const t = transliterate('fateme', 40);
+    expect([t.text, ...t.candidates]).toContain('فاطمه');
+  });
+  it('are ordered by cost: the plain spelling comes first', () => {
+    const t = transliterate('sabr');
+    expect(t.text).toBe('سبر');
+    expect(t.candidates.indexOf('صبر')).toBeLessThan(t.candidates.indexOf('ثبر'));
+  });
+});
+
+/**
+ * Regression corpus: frequent words and short phrases with the expected output.
+ * Keep adding words that used to need manual correction.
+ */
+const CORPUS: [string, string][] = [
+  ['salam', 'سلام'], ['ketab', 'کتاب'], ['madrese', 'مدرسه'], ['daneshgah', 'دانشگاه'],
+  ['nazar', 'نظر'], ['taraf', 'طرف'], ['sobh', 'صبح'], ['zohr', 'ظهر'], ['asr', 'عصر'],
+  ['shab', 'شب'], ['ruz', 'روز'], ['sal', 'سال'], ['mah', 'ماه'], ['hafte', 'هفته'],
+  ['saat', 'ساعت'], ['daghighe', 'دقیقه'], ['vaght', 'وقت'], ['sabr', 'صبر'],
+  ['soal', 'سؤال'], ['javab', 'جواب'], ['moshkel', 'مشکل'], ['mohem', 'مهم'],
+  ['shahr', 'شهر'], ['keshvar', 'کشور'], ['dolat', 'دولت'], ['mardom', 'مردم'],
+  ['tarikh', 'تاریخ'], ['tabiat', 'طبیعت'], ['hayat', 'حیات'], ['zendegi', 'زندگی'],
+  ['eshgh', 'عشق'], ['ghalb', 'قلب'], ['fekr', 'فکر'], ['harf', 'حرف'], ['sohbat', 'صحبت'],
+  ['hagh', 'حق'], ['ghanun', 'قانون'], ['sanat', 'صنعت'], ['zaman', 'زمان'],
+  ['ghaza', 'غذا'], ['hava', 'هوا'], ['ab', 'آب'], ['nan', 'نان'], ['khahar', 'خواهر'],
+  ['baradar', 'برادر'], ['pedar', 'پدر'], ['madar', 'مادر'], ['dust', 'دوست'], ['ostad', 'استاد'],
+  ['mosafer', 'مسافر'], ['safar', 'سفر'], ['tasmim', 'تصمیم'], ['ehsas', 'احساس'], ['ettefagh', 'اتفاق'],
+  ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
+  ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
+  ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
+  ['mikonam', `می${Z}کنم`], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+];
+
+describe('Regression corpus', () => {
+  const results = CORPUS.map(([input, expected]) => ({ input, expected, got: p2f(input) }));
+  const wrong = results.filter((r) => r.got !== r.expected);
+  it(`converts the corpus (${CORPUS.length - wrong.length}/${CORPUS.length} correct)`, () => {
+    expect(wrong.map((r) => `${r.input}: ${r.got} ≠ ${r.expected}`)).toEqual([]);
+  });
+});
+
+describe('Built-in dictionary', () => {
+  it('loads tens of thousands of words', () => {
+    const d = getDictionary();
+    expect(d.words.length).toBeGreaterThan(20000);
+    expect(d.has('دانشگاه')).toBe(true);
+  });
+});

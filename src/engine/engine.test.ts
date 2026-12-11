@@ -144,8 +144,8 @@ describe('Kandidaten', () => {
   it('bietet Alternativen für mehrdeutige Buchstaben', () => {
     const seg = convertText('sabr').find((s) => s.kind === 'word')!;
     expect(seg.auto).toBe('صبر');
-    const seg2 = convertText('sorat').find((s) => s.kind === 'word')!;
-    expect(seg2.candidates).toEqual(expect.arrayContaining(['صرت', 'ثرت', 'سرط']));
+    const seg2 = convertText('sorat', { dictionary: null }).find((s) => s.kind === 'word')!;
+    expect(seg2.candidates).toEqual(expect.arrayContaining(['صرت', 'سرط', 'سرات']));
   });
   it('liefert die lateinische Originalform ("englisch lassen")', () => {
     const words = convertText('salam WhatsApp mi-rawam').filter((s) => s.kind === 'word');
@@ -165,7 +165,7 @@ describe('Gelernte Korrekturen im Engine-Lookup', () => {
   it('überschreiben den Auto-Wert und berücksichtigen Kontext', () => {
     const lookup = (key: string, prev?: string) =>
       prev === 'man' && key === 'dar' ? 'دار' : key === 'sorat' ? 'صورت' : undefined;
-    const segs = convertText('sorat man dar', { lookup });
+    const segs = convertText('sorat man dar', { lookup, dictionary: null });
     const words = segs.filter((s) => s.kind === 'word');
     expect(words[0].auto).toBe('صورت');
     expect(words[0].source).toBe('learned');

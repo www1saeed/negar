@@ -91,18 +91,32 @@ export function transliterate(c: string, maxCandidates = 8): TranslitResult {
     return CONSONANTS[u] ?? [u];
   });
 
-  const text = options.map((o) => o[0]).join('');
-  const seen = new Set([text]);
-  const candidates: string[] = [];
-  for (let i = 0; i < options.length && candidates.length < maxCandidates; i++) {
-    for (const alt of options[i].slice(1)) {
-      const variant = options.map((o, j) => (j === i ? alt : o[0])).join('');
-      if (!seen.has(variant)) {
-        seen.add(variant);
-        candidates.push(variant);
-        if (candidates.length >= maxCandidates) break;
-      }
-    }
-  }
+  const ranked = nBest(options, BEAM_WIDTH).map((v) => v.text);
+  const text = ranked[0];
+  const candidates = [...new Set(ranked.slice(1))].filter((v) => v !== text).slice(0, maxCandidates);
   return { text, candidates };
+}
+
+/** Number of partial spellings kept per step of the n-best search. */
+const BEAM_WIDTH = 48;
+
+interface Variant {
+  text: string;
+  cost: number;
+}
+
+/**
+ * N-best search over all ambiguous units: every option costs its position in the unit's
+ * option list, so variants with several changes (fatemeh → فاطمه needs ا and ط) are
+ * produced too, ordered by total cost. The first result is the all-first-options spelling.
+ */
+export function nBest(options: string[][], width = BEAM_WIDTH): Variant[] {
+  let beam: Variant[] = [{ text: '', cost: 0 }];
+  for (const opts of options) {
+    const next: Variant[] = [];
+    for (const v of beam) opts.forEach((o, k) => next.push({ text: v.text + o, cost: v.cost + k }));
+    next.sort((a, b) => a.cost - b.cost);
+    beam = next.slice(0, width);
+  }
+  return beam;
 }

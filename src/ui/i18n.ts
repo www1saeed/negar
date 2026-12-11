@@ -64,7 +64,7 @@ export interface Dict {
   copyError: string;
   candidatesEmpty: string;
   sourceTitle: string;
-  source: { learned: string; stem: string; lexicon: string; morph: string; rule: string; manual: string };
+  source: { learned: string; stem: string; lexicon: string; dictionary: string; morph: string; rule: string; manual: string };
   stem: { label: string; title: (src: string, examples: string) => string };
   latinTitle: string;
   resetTitle: string;
@@ -168,7 +168,7 @@ const en: Dict = {
   copyError: 'Error',
   candidatesEmpty: 'Put the cursor on a word to see alternatives.',
   sourceTitle: 'Pinglish source',
-  source: { learned: 'learned', stem: 'learned (stem)', lexicon: 'lexicon', morph: 'morphology', rule: 'rule', manual: 'edited' },
+  source: { learned: 'learned', stem: 'learned (stem)', lexicon: 'lexicon', dictionary: 'dictionary', morph: 'morphology', rule: 'rule', manual: 'edited' },
   stem: { label: 'Word start', title: (src, examples) => `Also use “${src}” for longer words starting with it (${examples}). Optional – better not for short words like “dar”.` },
   latinTitle: 'Keep this word in Latin letters and remember it (Alt+0)',
   resetTitle: 'Back to the automatic suggestion and forget the learned correction (Alt+R)',
@@ -331,7 +331,7 @@ const de: Dict = {
   copyError: 'Fehler',
   candidatesEmpty: 'Cursor auf ein Wort setzen, um Alternativen zu sehen.',
   sourceTitle: 'Pinglish-Quelle',
-  source: { learned: 'gelernt', stem: 'gelernt (Stamm)', lexicon: 'Lexikon', morph: 'Morphologie', rule: 'Regel', manual: 'manuell' },
+  source: { learned: 'gelernt', stem: 'gelernt (Stamm)', lexicon: 'Lexikon', dictionary: 'Wörterbuch', morph: 'Morphologie', rule: 'Regel', manual: 'manuell' },
   stem: { label: 'Wortanfang', title: (src, examples) => `„${src}“ auch in längeren Wörtern verwenden, die so beginnen (${examples}). Optional – besser nicht bei kurzen Wörtern wie „dar“.` },
   latinTitle: 'Wort in lateinischen Buchstaben lassen und merken (Alt+0)',
   resetTitle: 'Auf Auto-Vorschlag zurücksetzen und gelernte Korrektur vergessen (Alt+R)',
@@ -494,7 +494,7 @@ const fa: Dict = {
   copyError: 'خطا',
   candidatesEmpty: 'برای دیدن گزینه‌های دیگر، مکان‌نما را روی یک واژه بگذارید.',
   sourceTitle: 'متن پینگلیش',
-  source: { learned: 'آموخته', stem: 'آموخته (ریشه)', lexicon: 'واژه‌نامه', morph: 'ساخت‌واژه', rule: 'قاعده', manual: 'دستی' },
+  source: { learned: 'آموخته', stem: 'آموخته (ریشه)', lexicon: 'واژه‌نامه', dictionary: 'فرهنگ واژگان', morph: 'ساخت‌واژه', rule: 'قاعده', manual: 'دستی' },
   stem: { label: 'آغاز واژه', title: (src, examples) => `«${src}» در واژه‌های بلندتری که با آن آغاز می‌شوند هم به کار رود (${examples}). اختیاری است – برای واژه‌های کوتاه مانند «dar» بهتر است خاموش بماند.` },
   latinTitle: 'این واژه با حروف لاتین بماند و به خاطر سپرده شود (Alt+0)',
   resetTitle: 'بازگشت به پیشنهاد خودکار و فراموش کردن اصلاحیه (Alt+R)',
@@ -657,7 +657,7 @@ const fr: Dict = {
   copyError: 'Erreur',
   candidatesEmpty: 'Placez le curseur sur un mot pour voir les alternatives.',
   sourceTitle: 'Source pinglish',
-  source: { learned: 'appris', stem: 'appris (radical)', lexicon: 'lexique', morph: 'morphologie', rule: 'règle', manual: 'modifié' },
+  source: { learned: 'appris', stem: 'appris (radical)', lexicon: 'lexique', dictionary: 'dictionnaire', morph: 'morphologie', rule: 'règle', manual: 'modifié' },
   stem: { label: 'Début de mot', title: (src, examples) => `Utiliser aussi « ${src} » dans les mots plus longs qui commencent ainsi (${examples}). Facultatif – à éviter pour les mots courts comme « dar ».` },
   latinTitle: 'Garder ce mot en lettres latines et le mémoriser (Alt+0)',
   resetTitle: 'Revenir à la suggestion automatique et oublier la correction (Alt+R)',
@@ -820,7 +820,7 @@ const es: Dict = {
   copyError: 'Error',
   candidatesEmpty: 'Coloca el cursor sobre una palabra para ver alternativas.',
   sourceTitle: 'Fuente en pinglish',
-  source: { learned: 'aprendido', stem: 'aprendido (raíz)', lexicon: 'léxico', morph: 'morfología', rule: 'regla', manual: 'editado' },
+  source: { learned: 'aprendido', stem: 'aprendido (raíz)', lexicon: 'léxico', dictionary: 'diccionario', morph: 'morfología', rule: 'regla', manual: 'editado' },
   stem: { label: 'Inicio de palabra', title: (src, examples) => `Usar «${src}» también en palabras más largas que empiezan así (${examples}). Opcional: mejor no en palabras cortas como «dar».` },
   latinTitle: 'Mantener la palabra en letras latinas y recordarlo (Alt+0)',
   resetTitle: 'Volver a la sugerencia automática y olvidar la corrección (Alt+R)',
@@ -983,7 +983,7 @@ const it: Dict = {
   copyError: 'Errore',
   candidatesEmpty: 'Metti il cursore su una parola per vedere le alternative.',
   sourceTitle: 'Sorgente pinglish',
-  source: { learned: 'appreso', stem: 'appreso (radice)', lexicon: 'lessico', morph: 'morfologia', rule: 'regola', manual: 'modificato' },
+  source: { learned: 'appreso', stem: 'appreso (radice)', lexicon: 'lessico', dictionary: 'dizionario', morph: 'morfologia', rule: 'regola', manual: 'modificato' },
   stem: { label: 'Inizio parola', title: (src, examples) => `Usa «${src}» anche nelle parole più lunghe che iniziano così (${examples}). Facoltativo: meglio di no per parole brevi come «dar».` },
   latinTitle: 'Lascia la parola in lettere latine e ricordalo (Alt+0)',
   resetTitle: 'Torna al suggerimento automatico e dimentica la correzione (Alt+R)',
