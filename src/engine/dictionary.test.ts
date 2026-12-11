@@ -34,6 +34,46 @@ describe('Alignment cost', () => {
     const k = parseUnits('ketab');
     expect(alignmentCost(k, 'کتاب')).toBeLessThan(alignmentCost(k, 'کاتب'));
   });
+  it('a typed vowel at the start needs a letter (#23)', () => {
+    const u = parseUnits('abru');
+    expect(alignmentCost(u, 'ابرو')).toBeLessThan(alignmentCost(u, 'برو'));
+    const a = parseUnits('abr');
+    expect(alignmentCost(a, 'ابر')).toBeLessThan(alignmentCost(a, 'بر'));
+  });
+  it.each([
+    ['abr', 'ابر'],
+    ['anar', 'انار'],
+    ['ettela', 'اطلاع'],
+    ['abru', 'آبرو'],
+    ['abruye man', 'آبروی من'],
+    ['abruha', 'آبروها'],
+  ])('initial vowel (#23): %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['man onlain hastam', 'من آنلاین هستم'],
+    ['enghadr khoshhalam', 'آن‌قدر خوشحالم'],
+    ['onja', 'آنجا'],
+    ['on', 'آن'],
+    ['enja', 'اینجا'],
+    ['ozr', 'عذر'],
+  ])('initial e/o can stand for آ (review): %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('offers the other stems with their Ezafe (review)', () => {
+    expect(word('abruye man').candidates).toContain('ابروی');
+    expect(word('abru ye man').candidates).toContain('ابروی');
+  });
+  it('keeps the reading without the initial vowel as a candidate (review)', () => {
+    expect(word('abad').candidates).toContain('بعد');
+    expect(word('abru').candidates).toContain('برو');
+  });
+  it('keeps ابرو as a candidate, and words without an initial vowel', () => {
+    expect(word('abru').candidates).toContain('ابرو');
+    expect(p2f('boro')).toBe('برو');
+    expect(p2f('bar')).toBe('بر');
+    expect(p2f('baad')).toBe('بعد');
+  });
   it('ranks by frequency when the fit is equal', () => {
     const d = new Dictionary(['نظر', 'نذر']);
     expect(d.lookup('nazar').map((m) => m.fa)).toEqual(['نظر', 'نذر']);
@@ -334,7 +374,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['abr', 'ابر'], ['anar', 'انار'], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {

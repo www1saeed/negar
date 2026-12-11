@@ -80,6 +80,7 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
     case 'e':
       if (f === 'ه' && j === m - 1) return 0;
       if (f === 'ا' && first) return 0;
+      if (f === 'آ' && first) return 1.0; // enghadr → آن‌قدر, aber enja → اینجا
       if (f === 'ع') return first ? 0.1 : 0.3;
       if (f === 'ئ' || f === 'ء') return 0.3;
       if (f === 'ی') return 0.9;
@@ -89,6 +90,7 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
     case 'o':
       if (f === 'و') return 0.3;
       if (f === 'ا' && first) return 0;
+      if (f === 'آ' && first) return 0.5; // onlain → آنلاین, aber ozr → عذر
       if (f === 'ع') return first ? 0.1 : 0.3;
       if (f === 'ؤ') return 0.3;
       return INF;
@@ -102,6 +104,8 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
 /** Cost of a Pinglish unit that has no written letter (short vowel, tashdid, …). */
 function skipPinglishCost(p: string, i: number, units: string[]): number {
   const last = i === units.length - 1;
+  // am Wortanfang hat jeder Vokal einen Buchstaben (ا آ ع): abru → ابرو, nicht برو
+  if (i === 0 && PG_VOWELS.has(p)) return 2.0;
   // a short vowel directly before another vowel (hiatus) is usually written: soal → سؤال
   const hiatus = PG_VOWELS.has(units[i + 1]);
   switch (p) {

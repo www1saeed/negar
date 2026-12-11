@@ -218,7 +218,7 @@ function vowelEzafeStem(
   whole: { fa: string; score: number } | undefined,
   penalty: number,
   ctx: WordContext,
-): { fa: string; wins: boolean } | null {
+): { fa: string; wins: boolean; alts?: string[] } | null {
   const stem = c.slice(0, -2);
   if (stem.length < 2) return null;
   const learned = lex.stems?.get(stem);
@@ -247,7 +247,12 @@ function vowelEzafeStem(
   const bodyContext =
     ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa) && ctx.afterNextFa !== undefined && BODY_CONTEXT.has(ctx.afterNextFa);
   const p = adjectiveStem || bodyContext ? EZAFE_PENALTY_BEFORE_ADJECTIVE : Math.max(penalty, EZAFE_PENALTY);
-  return { fa: hit.fa + 'ی', wins: hit.score + p < (whole?.score ?? Infinity) };
+  // andere Stämme mit ihrem Ezafe als Kandidaten: abruye → آبروی | ابروی
+  const alts = dict
+    .lookup(stem)
+    .filter((m) => m.fa !== hit.fa && /[او]$/.test(m.fa) && m.cost <= DICT_FALLBACK)
+    .map((m) => m.fa + 'ی');
+  return { fa: hit.fa + 'ی', wins: hit.score + p < (whole?.score ?? Infinity), alts };
 }
 
 function ezafeStem(
@@ -256,7 +261,7 @@ function ezafeStem(
   whole: { fa: string; score: number } | undefined,
   penalty: number,
   ctx: WordContext = {},
-): { fa: string; wins: boolean } | null {
+): { fa: string; wins: boolean; alts?: string[] } | null {
   // geschriebenes Ezafe nach a/o/u: havaye bad → هوای بد, paye man → پای من
   if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty, ctx);
   // sonst nur Konsonant + e; -eye ist das geschriebene Ezafe nach ه (khaneye → خانه‌ی)
@@ -306,6 +311,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const dict = lex.dict;
   const hits = dict ? dict.lookup(c) : [];
   const hitFa = hits.map((h) => h.fa);
+  // getippter Vokal am Anfang: die Lesart ohne ihn bleibt wählbar (abad → ابد | بعد)
+  if (dict && /^[aeo][^aeiou']/.test(c)) {
+    const dropped = dict.lookup(c.slice(1), 2).map((h) => h.fa).filter((f) => !hitFa.includes(f));
+    hitFa.splice(Math.min(3, hitFa.length), 0, ...dropped);
+  }
   const extra = [...hitFa, t.text, ...t.candidates.slice(0, 4)];
   const entry = lex.get(c);
   const verb = analyzeVerb(c, astMode);
@@ -327,8 +337,8 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const penalty =
     ctx.beforeAdjective && !(hits[0] && ADJECTIVES.has(hits[0].fa)) ? EZAFE_PENALTY_BEFORE_ADJECTIVE : EZAFE_PENALTY;
   const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty, ctx) : null;
-  if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: extra, source: 'morph' };
-  if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa);
+  if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: [...(ezafe.alts ?? []), ...extra], source: 'morph' };
+  if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa, ...(ezafe.alts ?? []));
 
   // Nomen mit Suffix auf einem Lexikon-Stamm (ketabam → کتابم)
   const translit = stemAwareTranslit(lex);
@@ -458,6 +468,10 @@ function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: Wo
     else fa += ZWNJ + convertWord(c, lex, astMode).fa;
   });
   if (pending) fa = pending === 'mi' ? 'می' : 'نمی';
+  // getrenntes Ezafe (abru ye man): auch die Alternativen des Wortes mit ی anbieten
+  if (cs.length === 2 && cs[1] === 'ye') {
+    alts = alts.flatMap((a) => (a.endsWith('ه') ? [a + ZWNJ + 'ی'] : /[او]$/.test(a) ? [a + 'ی'] : []));
+  }
 
   // Alternativen: getrennt / zusammengeschrieben / als ein Wort analysiert
   const variants = fa.includes(ZWNJ) ? [fa.split(ZWNJ).join(' '), fa.split(ZWNJ).join('')] : [];
