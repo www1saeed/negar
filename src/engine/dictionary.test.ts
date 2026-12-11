@@ -93,6 +93,64 @@ describe('Dictionary words in the conversion', () => {
   });
 });
 
+describe('Glued Ezafe (#10)', () => {
+  it.each([
+    ['dar morede in', 'در مورد این'],
+    ['esme man', 'اسم من'],
+    ['nazare shoma', 'نظر شما'],
+    ['shahre tehran', 'شهر تهران'],
+    ['ketabe man', 'کتاب من'],
+    ['tarze fekr', 'طرز فکر'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['in khane bozorg ast', 'این خانه بزرگ است'],
+    ['madrese ma', 'مدرسه ما'],
+    ['hafte ayande', 'هفته آینده'],
+    ['name ra neveshtam', 'نامه را نوشتم'],
+    ['zende bad', 'زنده بد'],
+    ['rafte bud', 'رفته بود'],
+    ['dar khaneye ma', `در خانه${Z}ی ما`],
+    ['daneshjuye khub', 'دانشجوی خوب'],
+  ])('keeps real -e words and the written Ezafe: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('only splits when a word follows', () => {
+    expect(p2f('morede')).not.toBe('مورد');
+    expect(p2f('morede.')).not.toBe('مورد.');
+  });
+  it('no Ezafe before a verb, but the stem stays a candidate', () => {
+    expect(p2f('pirahanam pare shod')).toBe('پیراهنم پاره شد');
+    expect(p2f('kaghaz ra pare kard')).toBe('کاغذ را پاره کرد');
+    expect(p2f('kaghaz ra pare kon')).toBe('کاغذ را پاره کن');
+    expect(p2f('pare mishavad')).toBe(`پاره می${Z}شود`);
+    expect(word('pare shod').candidates).toContain('پر');
+  });
+  it('a following word written in Persian counts as context', () => {
+    expect(p2f('dar morede این')).toBe('در مورد این');
+    expect(p2f('pare شد')).toBe('پاره شد');
+    expect(p2f('dar morede ، in')).toBe('در مرده ، این');
+    expect(p2f('morede 12')).toBe('مرده ۱۲');
+  });
+  it('allows short stems that pass the same comparison', () => {
+    expect(p2f('abe sard')).toBe('آب سرد');
+    expect(p2f('ab e sard')).toBe('آب سرد');
+  });
+  it('treats a typed -eh as the final ه, never as Ezafe', () => {
+    expect(p2f('bandeh khoda')).toBe('بنده خدا');
+    expect(p2f('moredeh in')).not.toBe('مورد این');
+  });
+  it('offers the other reading as a candidate', () => {
+    const split = convertText('morede in').find((s) => s.kind === 'word')!;
+    expect(split.auto).toBe('مورد');
+    expect(split.candidates).toContain('مرده');
+    const whole = convertText('name ra').find((s) => s.kind === 'word')!;
+    expect(whole.auto).toBe('نامه');
+    expect(whole.candidates).toContain('نام');
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
@@ -125,7 +183,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {

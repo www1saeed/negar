@@ -133,7 +133,37 @@ const dictStemLex = (lex: LexLookup): LexLookup => ({
   },
 });
 
-export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false): WordResult {
+/** Aufschlag für die Lesart Stamm + Ezafe: Sie muss klar besser passen als das ganze Wort. */
+const EZAFE_PENALTY = 0.25;
+
+/**
+ * Angehängtes Ezafe (morede → مورد, esme → اسم): Nach einem Konsonanten wird es nicht
+ * geschrieben. Liefert die Schreibung des Stamms und ob diese Lesart klar besser passt als das
+ * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
+ */
+function ezafeStem(c: string, lex: LexLookup, wholeScore: number): { fa: string; wins: boolean } | null {
+  // nur Konsonant + e; -ye nach Vokal ist das geschriebene Ezafe (khaneye → خانه‌ی)
+  // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
+  if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;
+  const stem = c.slice(0, -1);
+  const learned = lex.stems?.get(stem);
+  if (learned) return { fa: learned, wins: true };
+  const dict = lex.dict;
+  if (!dict) return null;
+  const entry = lex.get(stem);
+  const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
+  if (!hit || hit.cost > DICT_CONFIDENT) return null;
+  return { fa: hit.fa, wins: hit.score + EZAFE_PENALTY < wholeScore };
+}
+
+export interface WordContext {
+  /** Ein Wort (kein Verb) folgt und die Eingabe endet nicht auf -eh: ein angehängtes Ezafe ist möglich. */
+  ezafeNext?: boolean;
+  /** Ein Verb folgt: kein Ezafe (pare shod → پاره شد), der Stamm bleibt aber als Kandidat. */
+  ezafeCandidateOnly?: boolean;
+}
+
+export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
   if (!c) return { fa: '', alts: [], source: 'rule' };
   const t = transliterate(c);
   const dict = lex.dict;
@@ -150,6 +180,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const stems = dict ? getVerbStems() : null;
   const miVerb = stems && analyzeVerbWithStems(c, stems, astMode, true);
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
+
+  // angehängtes Ezafe: morede in → مورد این. Die jeweils andere Lesart bleibt wählbar.
+  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0]?.score ?? Infinity) : null;
+  if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: extra, source: 'morph' };
+  if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa);
 
   // Nomen mit Suffix auf einem Lexikon-Stamm (ketabam → کتابم)
   const translit = stemAwareTranslit(lex);
@@ -236,11 +271,11 @@ function group(tokens: RawToken[]): (RawToken | Group)[] {
   return out;
 }
 
-function convertGroup(words: string[], lex: LexLookup, astMode: AstMode): WordResult {
+function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: WordContext = {}): WordResult {
   const cs = words.map(canonical);
   if (cs.length === 1) {
     if (cs[0] === 'mi' || cs[0] === 'nemi') return { fa: cs[0] === 'mi' ? 'می' : 'نمی', alts: [], source: 'morph' };
-    return convertWord(cs[0], lex, astMode);
+    return convertWord(cs[0], lex, astMode, false, ctx);
   }
 
   let fa = '';
@@ -291,6 +326,29 @@ function convertGroup(words: string[], lex: LexLookup, astMode: AstMode): WordRe
   return { fa, alts: [astFlip, ...variants, glued, ...alts], source };
 }
 
+/** Persisch geschriebenes Wort (nicht nur Satzzeichen oder Ziffern wie ، ؟ ۱۲). */
+const PERSIAN_WORD = /^[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC]/;
+
+/** Kurze Verbformen, die analyzeVerb allein nicht als Verb erkennt (Imperativ, Kopula). */
+const VERB_WORDS = new Set(['kon', 'sho', 'bash', 'ast', 'hast', 'nist', 'hastam', 'hasti', 'hastim', 'hastid', 'hastand']);
+const PERSIAN_VERB = /^(?:ن?می\u200C|(?:است|هست|نیست|شد|شده|شود|کرد|کرده|کن|کند|کنید|بود|باشد)$)/;
+
+type Following = 'none' | 'word' | 'verb';
+
+/** Was folgt auf dieses Element (über Leerzeichen hinweg, nicht über Zeilenumbrüche)? */
+function following(items: (RawToken | Group)[], idx: number, astMode: AstMode): Following {
+  for (let j = idx + 1; j < items.length; j++) {
+    const next = items[j];
+    if ('words' in next) {
+      const key = next.words.map(canonical).join('');
+      return VERB_WORDS.has(key) || analyzeVerb(key, astMode) ? 'verb' : 'word';
+    }
+    if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) return PERSIAN_VERB.test(next.text) ? 'verb' : 'word';
+    if (next.type !== 'space') return 'none';
+  }
+  return 'none';
+}
+
 const toKind = (t: RawToken['type']): SegmentKind =>
   t === 'space' || t === 'newline' ? 'space' : t === 'number' ? 'number' : t === 'raw' || t === 'literal' ? 'raw' : 'punct';
 
@@ -302,13 +360,16 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   const segments: Segment[] = [];
   let prevKey: string | undefined;
 
-  for (const item of group(tokenize(input))) {
+  const items = group(tokenize(input));
+  items.forEach((item, idx) => {
     if ('words' in item) {
       const key = item.words.map(canonical).join('');
-      const plain = convertGroup(item.words, lex, astMode);
+      const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, astMode);
+      const ctx: WordContext = { ezafeNext: next === 'word', ezafeCandidateOnly: next === 'verb' };
+      const plain = convertGroup(item.words, lex, astMode, ctx);
       // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;
       // die Form ohne Stamm bleibt als Alternative wählbar.
-      const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode) : null;
+      const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode, ctx) : null;
       const stemUsed = viaStem !== null && cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa);
       const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
       const base = cleanZwnj(r.fa);
@@ -326,7 +387,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         latin: item.src,
       });
       prevKey = key;
-      continue;
+      return;
     }
     let out: string;
     switch (item.type) {
@@ -347,7 +408,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
     }
     if (item.type === 'newline') prevKey = undefined;
     segments.push({ kind: toKind(item.type), src: item.text, auto: out, base: out, candidates: [] });
-  }
+  });
 
   // Sentinel: nimmt Text auf, der im Ausgabefeld hinter allen Segmenten eingefügt wird.
   segments.push({ kind: 'end', src: '', auto: '', base: '', candidates: [] });
