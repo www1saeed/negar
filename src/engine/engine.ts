@@ -360,14 +360,33 @@ type Following = 'none' | 'word' | 'adjective' | 'verb';
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
 
-/** Ist das Wort ein Adjektiv – auch mit angehängtem Ezafe (sorkhe → سرخ)? */
-function isAdjectiveKey(key: string, lex: LexLookup): boolean {
+/**
+ * Ist das Wort ein Adjektiv – auch mit angehängtem Ezafe (sorkhe → سرخ, tazeye → تازه)?
+ * `typedEh`: Das Wort wurde mit -eh getippt (zardeh): Das ist das ه am Wortende, kein Ezafe.
+ */
+function isAdjectiveKey(key: string, lex: LexLookup, typedEh = false): boolean {
   const fa = resolve(key, lex);
   if (fa && ADJECTIVES.has(fa)) return true;
-  if (!/[^aeiou']e$/.test(key) || /[aeiou]ye$/.test(key) || key.length < 3) return false;
+  if (key.length < 3) return false;
+  // geschriebenes Ezafe nach Vokal: tazeye, zibaye → تازه, زیبا
+  if (/[aeiou]ye$/.test(key)) {
+    const baseFa = resolve(key.slice(0, -2), lex);
+    return baseFa !== undefined && ADJECTIVES.has(baseFa);
+  }
+  if (typedEh || !/[^aeiou']e$/.test(key)) return false;
   const stemFa = resolve(key.slice(0, -1), lex);
   return stemFa !== undefined && ADJECTIVES.has(stemFa);
 }
+
+/**
+ * Wörter, vor denen nie ein Ezafe steht: را, Konjunktionen, Präpositionen
+ * (zarde ra joda kardam → زرده را, nicht زرد را).
+ */
+const NO_EZAFE_BEFORE = new Set([
+  'ra', 'ro', 'va', 'o', 'ke', 'ya', 'ta', 'az', 'ba', 'be', 'bar', 'dar', 'baraye', 'bara',
+  'agar', 'age', 'amma', 'vali', 'chon', 'pas', 'ham', 'hata', 'balke', 'magar',
+]);
+const NO_EZAFE_BEFORE_FA = new Set(['را', 'و', 'که', 'یا', 'تا', 'از', 'با', 'به', 'بر', 'در', 'برای', 'اگر', 'اما', 'ولی', 'چون', 'پس', 'هم', 'حتی', 'بلکه', 'مگر']);
 
 /** Was folgt auf dieses Element (über Leerzeichen hinweg, nicht über Zeilenumbrüche)? */
 function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): Following {
@@ -375,15 +394,17 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
     const next = items[j];
     if ('words' in next) {
       const key = next.words.map(canonical).join('');
+      if (NO_EZAFE_BEFORE.has(key)) return 'none';
       if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
       // Adjektiv mit eigenem Ezafe (sorkh e man) zählt ebenfalls: nur das erste Wort prüfen
       const parts = next.words.map(canonical);
       const head = parts.length === 1 || (parts.length === 2 && (parts[1] === 'e' || parts[1] === 'ye')) ? parts[0] : null;
-      return head && isAdjectiveKey(head, lex) ? 'adjective' : 'word';
+      return head && isAdjectiveKey(head, lex, /eh$/i.test(next.words[0])) ? 'adjective' : 'word';
     }
     if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) {
       // persische Satzzeichen hängen im selben Token: سرخ، → سرخ
       const word = next.text.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
+      if (NO_EZAFE_BEFORE_FA.has(word)) return 'none';
       return PERSIAN_VERB.test(word) ? 'verb' : ADJECTIVES.has(word) ? 'adjective' : 'word';
     }
     if (next.type !== 'space') return 'none';
