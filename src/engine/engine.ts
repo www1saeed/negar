@@ -152,6 +152,9 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
  * geschrieben. Liefert die Schreibung des Stamms und ob diese Lesart klar besser passt als das
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
+/** Lexikon-Einträge, die als umgangssprachliche Verlaufsform dienen (dare → داره). */
+const PROGRESSIVE_AUX: ReadonlySet<string> = new Set(['dare']);
+
 /** Lesarten wie بعد/قبل, die nur vor Zeitwörtern oder vor از passen (bade nahar → بعد ناهار). */
 const TEMPORAL_READINGS = ['بعد', 'قبل'];
 
@@ -303,6 +306,8 @@ export interface WordContext {
   afterNoun?: boolean;
   /** Die Eingabe endet auf -eh (badeh): das ه gehört zum Wort, kein Ezafe. */
   typedEh?: boolean;
+  /** Später im Satz steht ein Präsens mit mi-/nemi- (dare dars mikhune → داره …). */
+  presentVerbLater?: boolean;
 }
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
@@ -324,6 +329,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (ctx.nextKey === 'az' && !ctx.afterNoun) {
     const temporal = temporalBeforeAz(c, lex, ctx.typedEh);
     if (temporal) return { fa: temporal, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
+  }
+  // umgangssprachliche Verlaufsform داره nur mit einem mi-Verb im Satz (dare dars mikhune);
+  // sonst ist dare + Wort das Ezafe: dare khane → در خانه
+  if (entry && PROGRESSIVE_AUX.has(c) && ctx.ezafeNext && !ctx.presentVerbLater) {
+    const stem = lex.get(c.slice(0, -1));
+    if (stem) return { fa: stem.fa, alts: [entry.fa, ...stem.alts, ...entry.alts, ...extra], source: 'morph' };
   }
   if (entry) return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
   if (verb) return { fa: verb, alts: extra, source: 'morph' };
@@ -601,6 +612,23 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
 const toKind = (t: RawToken['type']): SegmentKind =>
   t === 'space' || t === 'newline' ? 'space' : t === 'number' ? 'number' : t === 'raw' || t === 'literal' ? 'raw' : 'punct';
 
+/** Steht später im selben Satz ein Präsens mit mi-/nemi- (miad, mikhune, می‌خوره)? */
+function presentVerbLater(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): boolean {
+  for (let j = idx + 1; j < items.length; j++) {
+    const it = items[j];
+    if ('words' in it) {
+      const key = it.words.map(canonical).join('');
+      if (!/^n?e?mi/.test(key)) continue;
+      const fa = lex.get(key)?.fa ?? analyzeVerb(key, astMode) ?? '';
+      if (/^ن?می/.test(fa)) return true;
+      continue;
+    }
+    if (it.type === 'raw' && /^ن?می/.test(it.text)) return true;
+    if (it.type === 'newline' || (it.type === 'punct' && /[.!?؟،,;؛]/.test(it.text))) return false;
+  }
+  return false;
+}
+
 /** Lern-Schlüssel eines persisch geschriebenen Nachbarn (paye من → من). */
 const rawKey = (text: string) => stripPersianPunct(normalizeChars(text));
 
@@ -633,6 +661,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         ezafeCandidateOnly: next === 'verb',
         beforeAdjective: next === 'adjective',
         ...neighbourContext(items, idx, lex, astMode),
+        presentVerbLater: presentVerbLater(items, idx, lex, astMode),
       };
       const plain = convertGroup(item.words, lex, astMode, ctx);
       // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;

@@ -342,6 +342,33 @@ describe('Written Ezafe after a vowel (#18)', () => {
   });
 });
 
+describe('dare: Ezafe or colloquial progressive (#12)', () => {
+  it.each([
+    ['dare khane', 'در خانه'],
+    ['dare khaneye ma', `در خانه${Z}ی ما`],
+    ['dare otagh baz ast', 'در اتاق باز است'],
+    ['dare khane ra baz kard', 'در خانه را باز کرد'],
+    ['dare bozorg', 'در بزرگ'],
+  ])('Ezafe without a mi-verb: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['dare dars mikhune', `داره درس می${Z}خونه`],
+    ['dare ghaza mikhore', `داره غذا می${Z}خوره`],
+    ['dare baran miad', 'داره باران میاد'],
+    ['ali dare dars mikhune', `علی داره درس می${Z}خونه`],
+    ['dare miad', 'داره میاد'],
+    ['dare', 'داره'],
+    ['un dare', 'اون داره'],
+  ])('keeps the progressive: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('a sentence end stops the search for the verb, and داره stays a candidate', () => {
+    expect(p2f('dare khane. miad')).toBe('در خانه. میاد');
+    expect(word('dare khane').candidates).toContain('داره');
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
@@ -374,7 +401,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['abr', 'ابر'], ['anar', 'انار'], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['abr', 'ابر'], ['anar', 'انار'], ['dare khane', 'در خانه'], ['dare dars mikhune', `داره درس می${Z}خونه`], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {
