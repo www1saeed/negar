@@ -201,6 +201,30 @@ function temporalBeforeAz(c: string, lex: LexLookup, typedEh = false): string | 
   return null;
 }
 
+/**
+ * Ezafe nach einem Stamm auf Vokal: Stamm ohne -ye, dann ی anhängen (hava → هوا → هوای).
+ * Nur Stämme, die auf ا oder و enden; dieselben Regeln wie beim Konsonanten-Fall.
+ */
+function vowelEzafeStem(
+  c: string,
+  lex: LexLookup,
+  whole: { fa: string; score: number } | undefined,
+  penalty: number,
+): { fa: string; wins: boolean } | null {
+  const stem = c.slice(0, -2);
+  if (stem.length < 2) return null;
+  const learned = lex.stems?.get(stem);
+  if (learned) return /[او]$/.test(learned) ? { fa: learned + 'ی', wins: true } : null;
+  const dict = lex.dict;
+  if (!dict) return null;
+  const entry = lex.get(stem);
+  const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
+  if (!hit || hit.cost > DICT_CONFIDENT || !/[او]$/.test(hit.fa)) return null;
+  const adjectiveStem = ADJECTIVES.has(hit.fa) && !(whole && ADJECTIVES.has(whole.fa));
+  const p = adjectiveStem ? Math.min(penalty, EZAFE_PENALTY_BEFORE_ADJECTIVE) : penalty;
+  return { fa: hit.fa + 'ی', wins: hit.score + p < (whole?.score ?? Infinity) };
+}
+
 function ezafeStem(
   c: string,
   lex: LexLookup,
@@ -208,7 +232,9 @@ function ezafeStem(
   penalty: number,
   ctx: WordContext = {},
 ): { fa: string; wins: boolean } | null {
-  // nur Konsonant + e; -ye nach Vokal ist das geschriebene Ezafe (khaneye → خانه‌ی)
+  // geschriebenes Ezafe nach a/o/u: havaye bad → هوای بد, paye man → پای من
+  if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty);
+  // sonst nur Konsonant + e; -eye ist das geschriebene Ezafe nach ه (khaneye → خانه‌ی)
   // abe sard → آب سرد: auch kurze Stämme, sie müssen denselben Score-Vergleich bestehen
   if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;
   const stem = c.slice(0, -1);
