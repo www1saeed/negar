@@ -20,7 +20,7 @@ import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
 import { WordComposer } from './WordComposer';
-import { BookIcon, InstallIcon, KeyboardIcon } from './icons';
+import { BookIcon, InstallIcon, KeyboardIcon, SettingsIcon } from './icons';
 import { langSwitchUrl } from './langUrl';
 import { OfflineStatus } from './OfflineStatus';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
@@ -72,6 +72,9 @@ export function App({ page }: AppProps = {}) {
   const [copied, setCopied] = useState<'idle' | 'ok' | 'err'>('idle');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
   const [kbOpen, setKbOpen] = useState(false);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
 
@@ -396,6 +399,33 @@ export function App({ page }: AppProps = {}) {
   const faTyping = useTextInsertion(faRef, faDisplay, onFaEdit, zwnjShown);
   const faWords = faText.split(/[\s\u200C]+/u).filter((w) => /[\u0600-\u06FF]/.test(w)).length;
 
+  // --- Einstellungsmenü (nur Mobilansicht sichtbar) ------------------------------
+  /** Aktion aus dem Menü ausführen und das Menü dabei schließen. */
+  const runFromMenu = (fn: () => void) => {
+    setMenuOpen(false);
+    fn();
+  };
+  useEffect(() => {
+    if (!menuOpen) return;
+    menuRef.current?.querySelector<HTMLElement>('input, select, button')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      setMenuOpen(false);
+      menuBtnRef.current?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!menuRef.current?.contains(target) && !menuBtnRef.current?.contains(target)) setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [menuOpen]);
+
   // --- Tastenkürzel ---------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -525,62 +555,87 @@ export function App({ page }: AppProps = {}) {
         </Brand>
         <div className="toolbar">
           <OfflineStatus t={t} />
-          <label className="toggle" title="Alt+N">
-            <input type="checkbox" checked={settings.showZwnj} onChange={(e) => update('showZwnj', e.target.checked)} />
-            {t.showZwnj}
-          </label>
-          {!kbMode && (
-            <>
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={settings.persianDigits}
-                  onChange={(e) => update('persianDigits', e.target.checked)}
-                />
-                {t.persianDigits}
-              </label>
-              <label className="select">
-                {t.astLabel}
-                <select value={settings.astMode} onChange={(e) => update('astMode', e.target.value as Settings['astMode'])}>
-                  <option value="zwnj">رفته‌است</option>
-                  <option value="space">رفته است</option>
-                </select>
-              </label>
-            </>
-          )}
-          <span className="sizer" role="group" aria-label={t.fontSize} title={t.fontSize}>
-            <button type="button" className="btn btn--ghost btn--small" onClick={() => update('fontSize', Math.max(14, settings.fontSize - 2))}>
-              A−
-            </button>
-            <button type="button" className="btn btn--ghost btn--small" onClick={() => update('fontSize', Math.min(40, settings.fontSize + 2))}>
-              A+
-            </button>
-          </span>
-          <label className="select" title={t.language}>
-            <span aria-hidden="true">🌐</span>
-            <select aria-label={t.language} value={lang} onChange={(e) => changeLang(e.target.value)}>
-              {LANGS.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!kbMode && (
-            <button type="button" className="btn" onClick={() => setDialogOpen(true)} title="Alt+K">
-              {t.corrections(store.size)}
-            </button>
-          )}
-          {installEvt && (
-            <button type="button" className="btn btn--icon btn--primary" onClick={() => void install()} title={t.installTitle}>
-              <InstallIcon />
-              {t.install}
-            </button>
-          )}
-          <button type="button" className="btn btn--icon" onClick={() => setGuideOpen(true)} title="F1 / Alt+H">
-            <BookIcon />
-            {t.help}
+          <button
+            ref={menuBtnRef}
+            type="button"
+            className="btn btn--icon toolbar__toggle"
+            aria-expanded={menuOpen}
+            aria-controls="settings-menu"
+            aria-label={t.settings}
+            title={t.settings}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <SettingsIcon size={20} />
           </button>
+          {/* Desktop: Teil der Leiste (display: contents); Mobil: Dropdown hinter dem Button */}
+          <div
+            ref={menuRef}
+            id="settings-menu"
+            className={`toolbar__menu${menuOpen ? ' is-open' : ''}`}
+            onBlur={(e) => {
+              const to = e.relatedTarget as Node | null;
+              if (to && !menuRef.current?.contains(to) && to !== menuBtnRef.current) setMenuOpen(false);
+            }}
+          >
+            <label className="toggle" title="Alt+N">
+              <input type="checkbox" checked={settings.showZwnj} onChange={(e) => update('showZwnj', e.target.checked)} />
+              {t.showZwnj}
+            </label>
+            {!kbMode && (
+              <>
+                <label className="toggle">
+                  <input
+                    type="checkbox"
+                    checked={settings.persianDigits}
+                    onChange={(e) => update('persianDigits', e.target.checked)}
+                  />
+                  {t.persianDigits}
+                </label>
+                <label className="select">
+                  {t.astLabel}
+                  <select value={settings.astMode} onChange={(e) => update('astMode', e.target.value as Settings['astMode'])}>
+                    <option value="zwnj">رفته‌است</option>
+                    <option value="space">رفته است</option>
+                  </select>
+                </label>
+              </>
+            )}
+            <span className="sizer" role="group" aria-label={t.fontSize} title={t.fontSize}>
+              <span className="menu-only" aria-hidden="true">{t.fontSize}</span>
+              <button type="button" className="btn btn--ghost btn--small" onClick={() => update('fontSize', Math.max(14, settings.fontSize - 2))}>
+                A−
+              </button>
+              <button type="button" className="btn btn--ghost btn--small" onClick={() => update('fontSize', Math.min(40, settings.fontSize + 2))}>
+                A+
+              </button>
+            </span>
+            <label className="select" title={t.language}>
+              <span aria-hidden="true">🌐</span>
+              <span className="menu-only" aria-hidden="true">{t.language}</span>
+              <select aria-label={t.language} value={lang} onChange={(e) => changeLang(e.target.value)}>
+                {LANGS.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!kbMode && (
+              <button type="button" className="btn" onClick={() => runFromMenu(() => setDialogOpen(true))} title="Alt+K">
+                {t.corrections(store.size)}
+              </button>
+            )}
+            {installEvt && (
+              <button type="button" className="btn btn--icon btn--primary" onClick={() => runFromMenu(() => void install())} title={t.installTitle}>
+                <InstallIcon />
+                {t.install}
+              </button>
+            )}
+            <button type="button" className="btn btn--icon" onClick={() => runFromMenu(() => setGuideOpen(true))} title="F1 / Alt+H">
+              <BookIcon />
+              {t.help}
+            </button>
+          </div>
         </div>
       </header>
 
