@@ -363,6 +363,19 @@ describe('dare: Ezafe or colloquial progressive (#12)', () => {
   ])('keeps the progressive: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
+  it.each([
+    ['in ketab dare aks', 'این کتاب داره عکس'],
+    ['ali dare yek ketab', 'علی داره یک کتاب'],
+    ['ali dare khane', 'علی داره خانه'],
+    ['man dare khane budam', 'من در خانه بودم'],
+    ['dare ghaza mipaze', `داره غذا می${Z}پزه`],
+    ['dare ghaza mi paze', `داره غذا می${Z}پزه`],
+    ['dare khane مینا', 'در خانه مینا'],
+    ['dare khane، miad', 'در خانه، میاد'],
+    ['ناهار، dare khane', 'ناهار، در خانه'],
+  ])('review cases: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
   it('a sentence end stops the search for the verb, and داره stays a candidate', () => {
     expect(p2f('dare khane. miad')).toBe('در خانه. میاد');
     expect(word('dare khane').candidates).toContain('داره');
