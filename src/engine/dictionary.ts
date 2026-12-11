@@ -80,6 +80,7 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
     case 'e':
       if (f === 'ه' && j === m - 1) return 0;
       if (f === 'ا' && first) return 0;
+      if (f === 'آ' && first) return 1.0; // enghadr → آن‌قدر, aber enja → اینجا
       if (f === 'ع') return first ? 0.1 : 0.3;
       if (f === 'ئ' || f === 'ء') return 0.3;
       if (f === 'ی') return 0.9;
@@ -89,6 +90,7 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
     case 'o':
       if (f === 'و') return 0.3;
       if (f === 'ا' && first) return 0;
+      if (f === 'آ' && first) return 0.5; // onlain → آنلاین, aber ozr → عذر
       if (f === 'ع') return first ? 0.1 : 0.3;
       if (f === 'ؤ') return 0.3;
       return INF;

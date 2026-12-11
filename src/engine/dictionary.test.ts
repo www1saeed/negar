@@ -50,9 +50,26 @@ describe('Alignment cost', () => {
   ])('initial vowel (#23): %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
+  it.each([
+    ['man onlain hastam', 'من آنلاین هستم'],
+    ['enghadr khoshhalam', 'آن‌قدر خوشحالم'],
+    ['onja', 'آنجا'],
+    ['on', 'آن'],
+    ['enja', 'اینجا'],
+    ['ozr', 'عذر'],
+  ])('initial e/o can stand for آ (review): %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('offers the other stems with their Ezafe (review)', () => {
+    expect(word('abruye man').candidates).toContain('ابروی');
+    expect(word('abru ye man').candidates).toContain('ابروی');
+  });
+  it('keeps the reading without the initial vowel as a candidate (review)', () => {
+    expect(word('abad').candidates).toContain('بعد');
+    expect(word('abru').candidates).toContain('برو');
+  });
   it('keeps ابرو as a candidate, and words without an initial vowel', () => {
     expect(word('abru').candidates).toContain('ابرو');
-    expect(word('abruye man').candidates).toContain('ابرو');
     expect(p2f('boro')).toBe('برو');
     expect(p2f('bar')).toBe('بر');
     expect(p2f('baad')).toBe('بعد');
