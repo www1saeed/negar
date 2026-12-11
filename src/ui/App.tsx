@@ -400,9 +400,17 @@ export function App({ page }: AppProps = {}) {
   const faWords = faText.split(/[\s\u200C]+/u).filter((w) => /[\u0600-\u06FF]/.test(w)).length;
 
   // --- Einstellungsmenü (nur Mobilansicht sichtbar) ------------------------------
-  /** Aktion aus dem Menü ausführen und das Menü dabei schließen. */
+  /**
+   * Aktion aus dem Menü ausführen und das Menü dabei schließen. Ist das mobile Menü offen,
+   * wandert der Fokus vorher auf den sichtbaren Einstellungsbutton: Ein per showModal()
+   * geöffneter Dialog gibt den Fokus beim Schließen dorthin zurück statt an den
+   * ausgeblendeten Menüeintrag.
+   */
   const runFromMenu = (fn: () => void) => {
-    setMenuOpen(false);
+    if (menuOpen) {
+      menuBtnRef.current?.focus();
+      setMenuOpen(false);
+    }
     fn();
   };
   useEffect(() => {
