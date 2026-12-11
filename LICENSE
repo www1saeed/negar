@@ -25,3 +25,7 @@ SOFTWARE.
 The Vazirmatn font (bundled via @fontsource/vazirmatn) and the glyph outlines
 used in the Negar logo are derived from Vazirmatn by Saber Rastikerdar,
 licensed under the SIL Open Font License 1.1.
+
+The word list and verb stems in src/engine/dictionaryData.ts are taken from
+hazm (https://github.com/roshan-research/hazm), licensed under the MIT License,
+Copyright (c) 2013 Alireza Nourian.
