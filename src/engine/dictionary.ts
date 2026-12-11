@@ -102,6 +102,8 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
 /** Cost of a Pinglish unit that has no written letter (short vowel, tashdid, …). */
 function skipPinglishCost(p: string, i: number, units: string[]): number {
   const last = i === units.length - 1;
+  // am Wortanfang hat jeder Vokal einen Buchstaben (ا آ ع): abru → ابرو, nicht برو
+  if (i === 0 && PG_VOWELS.has(p)) return 2.0;
   // a short vowel directly before another vowel (hiatus) is usually written: soal → سؤال
   const hiatus = PG_VOWELS.has(units[i + 1]);
   switch (p) {
