@@ -257,6 +257,36 @@ describe('Choosing among lexicon readings with Ezafe (#16)', () => {
   });
 });
 
+describe('Written Ezafe after a vowel (#18)', () => {
+  it.each([
+    ['havaye bad', 'هوای بد'],
+    ['havaye garm', 'هوای گرم'],
+    ['havaye tehran', 'هوای تهران'],
+    ['jaye khali', 'جای خالی'],
+    ['aghaye ahmadi', 'آقای احمدی'],
+    ['ahuye vahshi', 'آهوی وحشی'],
+    ['âvâye boland', 'آوای بلند'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['hava ye bad', 'هوای بد'],
+    ['daryaye bozorg', 'دریای بزرگ'],
+    ['donyaye ma', 'دنیای ما'],
+    ['sedaye to', 'صدای تو'],
+    ['khaneye ma', `خانه${Z}ی ما`],
+    ['baraye man', 'برای من'],
+    ['paye miz shekast', 'پایه میز شکست'],
+    ['paye bozorg-e miz shekast', 'پایه بزرگ میز شکست'],
+  ])('keeps: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('leaves the word alone when nothing follows, and keeps it as a candidate', () => {
+    expect(p2f('havaye')).toBe('حاوی');
+    expect(word('havaye bad').candidates).toContain('حاوی');
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
@@ -289,7 +319,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {
