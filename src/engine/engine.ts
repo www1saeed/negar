@@ -219,9 +219,17 @@ function vowelEzafeStem(
   if (!dict) return null;
   const entry = lex.get(stem);
   const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
-  if (!hit || hit.cost > DICT_CONFIDENT || !/[او]$/.test(hit.fa)) return null;
+  if (!hit) {
+    // nur Vokale (âvâ → آوا): das Skelett ist leer, also die Regel-Schreibung exakt prüfen
+    const t = transliterate(stem);
+    const exact = [t.text, ...t.candidates].find((v) => /[او]$/.test(v) && dict.has(v));
+    return exact ? { fa: exact + 'ی', wins: !whole } : null;
+  }
+  if (hit.cost > DICT_CONFIDENT || !/[او]$/.test(hit.fa)) return null;
+  // Das -ye ist ausgeschrieben: vor einem Adjektiv gilt kein kleinerer Aufschlag
+  // (paye bozorg-e miz → پایه بزرگ میز); nur ein Adjektiv-Stamm trägt das Ezafe selbst.
   const adjectiveStem = ADJECTIVES.has(hit.fa) && !(whole && ADJECTIVES.has(whole.fa));
-  const p = adjectiveStem ? Math.min(penalty, EZAFE_PENALTY_BEFORE_ADJECTIVE) : penalty;
+  const p = adjectiveStem ? EZAFE_PENALTY_BEFORE_ADJECTIVE : Math.max(penalty, EZAFE_PENALTY);
   return { fa: hit.fa + 'ی', wins: hit.score + p < (whole?.score ?? Infinity) };
 }
 

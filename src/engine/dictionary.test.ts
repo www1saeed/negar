@@ -265,6 +265,7 @@ describe('Written Ezafe after a vowel (#18)', () => {
     ['jaye khali', 'جای خالی'],
     ['aghaye ahmadi', 'آقای احمدی'],
     ['ahuye vahshi', 'آهوی وحشی'],
+    ['âvâye boland', 'آوای بلند'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
@@ -276,6 +277,7 @@ describe('Written Ezafe after a vowel (#18)', () => {
     ['khaneye ma', `خانه${Z}ی ما`],
     ['baraye man', 'برای من'],
     ['paye miz shekast', 'پایه میز شکست'],
+    ['paye bozorg-e miz shekast', 'پایه بزرگ میز شکست'],
   ])('keeps: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
