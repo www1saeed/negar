@@ -12,7 +12,7 @@ import {
   type Overrides,
   type Segment,
 } from '../engine';
-import { CorrectionsStore, entryId } from '../storage/correctionsStore';
+import { CorrectionsStore } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar } from './CandidateBar';
@@ -29,6 +29,8 @@ import logoUrl from './logo.svg';
 /** Sichtbarer Platzhalter für نیم‌فاصله (1:1 → Cursor-Offsets bleiben gleich). */
 const ZWNJ_VISIBLE = '·';
 const LEARN_DELAY_MS = 1200;
+/** Id eines Wortes samt Kontext für die entprellte Lern-Warteschlange. */
+const learnId = (key: string, prev?: string, next?: string) => `${prev ?? ''}\u241f${key}\u241f${next ?? ''}`;
 
 const kv = browserKV();
 const store = new CorrectionsStore(kv);
@@ -166,13 +168,13 @@ export function App({ page }: AppProps = {}) {
     window.clearTimeout(learnTimer.current);
     const events = [...pendingLearn.current.values()];
     pendingLearn.current.clear();
-    for (const ev of events) store.learn(ev.key, ev.value, { prev: ev.prevKey, base: ev.base });
+    for (const ev of events) store.learn(ev.key, ev.value, { prev: ev.prevKey, next: ev.nextKey, base: ev.base });
   }, []);
 
   const queueLearn = useCallback(
     (events: LearnEvent[]) => {
       if (!events.length) return;
-      for (const ev of events) pendingLearn.current.set(entryId(ev.key, ev.prevKey), ev);
+      for (const ev of events) pendingLearn.current.set(learnId(ev.key, ev.prevKey, ev.nextKey), ev);
       window.clearTimeout(learnTimer.current);
       learnTimer.current = window.setTimeout(flushLearn, LEARN_DELAY_MS);
     },
@@ -195,7 +197,7 @@ export function App({ page }: AppProps = {}) {
       // Zwischenstände dieser Wörter verwerfen (z. B. Buchstabe getippt und wieder gelöscht)
       for (const i of res.touched) {
         const s = segments[i];
-        if (s.key) pendingLearn.current.delete(entryId(s.key, s.prevKey));
+        if (s.key) pendingLearn.current.delete(learnId(s.key, s.prevKey, s.nextKey));
       }
       queueLearn(res.learn);
     },
@@ -242,8 +244,8 @@ export function App({ page }: AppProps = {}) {
       ov[activeIndex] = value === activeSeg.auto ? undefined : value;
       setOvState({ segs: segments, ov });
       if (activeSeg.key) {
-        pendingLearn.current.delete(entryId(activeSeg.key, activeSeg.prevKey));
-        store.learn(activeSeg.key, value, { prev: activeSeg.prevKey, base: activeSeg.base });
+        pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
+        store.learn(activeSeg.key, value, { prev: activeSeg.prevKey, next: activeSeg.nextKey, base: activeSeg.base });
       }
       if (active.field === 'out') {
         const pos = segmentStart(activeIndex, ov) + value.length;
@@ -257,7 +259,7 @@ export function App({ page }: AppProps = {}) {
   const resetActive = useCallback(() => {
     if (!activeSeg || activeIndex < 0) return;
     if (activeSeg.key) {
-      pendingLearn.current.delete(entryId(activeSeg.key, activeSeg.prevKey));
+      pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
       store.removeKey(activeSeg.key);
     }
     const ov = segments.map((_, i) => overrides[i]);

@@ -15,6 +15,7 @@ export type Overrides = (string | undefined)[];
 export interface LearnEvent {
   key: string;
   prevKey?: string;
+  nextKey?: string;
   value: string;
   base: string;
 }
@@ -122,7 +123,7 @@ export function applyOutputEdit(
     if (ov[i] === seg.auto) ov[i] = undefined;
     const v = ov[i];
     if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && !/\s/.test(v)) {
-      learn.push({ key: seg.key, prevKey: seg.prevKey, value: v, base: seg.base });
+      learn.push({ key: seg.key, prevKey: seg.prevKey, nextKey: seg.nextKey, value: v, base: seg.base });
     }
   }
   return { overrides: ov, touched, learn };
