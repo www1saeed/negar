@@ -1,10 +1,29 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { singleFile } from './tools/single-file-plugin';
 import { sitePages } from './tools/site-plugin';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+
+/**
+ * Lizenzhinweise eingebetteter Daten (hazm-Wortliste, MIT) als Kommentar am Anfang jedes
+ * JS-Chunks – damit stehen sie in der Desktop-Einzeldatei und im Web-Bundle. Läuft nach der
+ * Minifizierung (die Kommentare entfernt) und vor dem Einbetten durch singleFile.
+ */
+function licenseBanner(): Plugin {
+  const banner = `/*!\n${readFileSync(`${root}licenses/hazm.txt`, 'utf8').replace(/\*\//g, '* /').trimEnd()}\n*/\n`;
+  return {
+    name: 'negar-license-banner',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_opts, bundle) {
+      for (const file of Object.values(bundle)) if (file.type === 'chunk') file.code = banner + file.code;
+    },
+  };
+}
 
 /** Optionale <head>-Ergänzungen der Web-Version – nur gesetzt, wenn die Variablen existieren. */
 function extraHead(): string {
@@ -36,6 +55,7 @@ export default defineConfig(({ mode, command }) => {
     publicDir: site ? 'public' : false,
     plugins: [
       react(),
+      licenseBanner(),
       ...(site ? [sitePages({ root, extraHead: web ? extraHead() : '' })] : []),
       ...(web ? [] : [singleFile(`${root}public/logo.svg`)]),
     ],

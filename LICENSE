@@ -28,4 +28,5 @@ licensed under the SIL Open Font License 1.1.
 
 The word list and verb stems in src/engine/dictionaryData.ts are taken from
 hazm (https://github.com/roshan-research/hazm), licensed under the MIT License,
-Copyright (c) 2013 Alireza Nourian.
+Copyright (c) 2013 Alireza Nourian. The full notice is in licenses/hazm.txt and
+is embedded at the top of the JavaScript in both builds.
