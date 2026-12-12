@@ -68,6 +68,7 @@ function editableText(root: HTMLElement): EditableText | undefined {
 
 const PRIVATE_AUTOCOMPLETE = /(?:^|\s)(?:current-password|new-password|one-time-code|webauthn|cc-[\w-]+)(?=\s|$)/i;
 const UNSUPPORTED_EDITOR = '[data-lexical-editor], [data-slate-editor], .ProseMirror, .DraftEditor-root';
+const SELECTABLE_INPUT_TYPES = new Set(['text', 'search', 'url', 'tel']);
 
 function textControl(element: HTMLInputElement | HTMLTextAreaElement): Field | undefined {
   const { selectionStart, selectionEnd, selectionDirection } = element;
@@ -86,7 +87,8 @@ function textControl(element: HTMLInputElement | HTMLTextAreaElement): Field | u
 export function readField(doc: Document): Field | undefined {
   const active = doc.activeElement as HTMLElement | null;
   if (!active || active.closest('[aria-disabled="true"], [aria-readonly="true"], [inert]')) return;
-  if (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && (active as HTMLInputElement).type === 'text')) {
+  if (active.tagName === 'TEXTAREA' ||
+      (active.tagName === 'INPUT' && SELECTABLE_INPUT_TYPES.has((active as HTMLInputElement).type))) {
     return textControl(active as HTMLInputElement | HTMLTextAreaElement);
   }
   if (!active.matches('[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]') ||

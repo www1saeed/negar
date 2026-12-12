@@ -17,8 +17,8 @@ afterEach(() => {
 });
 
 describe('extension field replacement', () => {
-  it('sends only the selected text and retains its backward direction', () => {
-    const field = mount<HTMLInputElement>('<input value="left salam right">');
+  it.each(['text', 'search', 'url', 'tel'])('preserves a backward selection in a %s input', (type) => {
+    const field = mount<HTMLInputElement>(`<input type="${type}" value="left salam right">`);
     field.setSelectionRange(5, 10, 'backward');
     const original = readField(document)!;
     expect(fieldRequest(original)).toEqual({ text: 'salam', caret: 0 });
@@ -65,6 +65,8 @@ describe('extension field replacement', () => {
 
   it.each([
     '<input type="password" value="salam">',
+    '<input type="email" value="salam@example.test">',
+    '<input type="tel" autocomplete="one-time-code" value="123456">',
     '<input autocomplete="section-login one-time-code" value="salam">',
     '<textarea readonly>salam</textarea>',
   ])('skips protected fields (%s)', (html) => {
