@@ -3,6 +3,7 @@
  * from the benchmark dataset, so they also check that the rules generalize beyond it.
  */
 import { describe, expect, it } from 'vitest';
+import { commonVoiceRanks, Dictionary } from './dictionary';
 import { pinglishToPersian as p2f } from './engine';
 
 describe('colloquial copula -e at the end of a clause (#36)', () => {
@@ -53,5 +54,26 @@ describe('یی after ا instead of ئی (#36)', () => {
     ['chaei', 'چایی'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
+  });
+});
+
+describe('Common Voice frequencies in the dictionary ranking (#36)', () => {
+  it('ranks a word by the better of both ranks', () => {
+    // two words with the same consonants, both rare in the main list (fillers have no skeleton)
+    const words = [...Array.from({ length: 500 }, (_, i) => `x${i}`), 'خب', ...Array.from({ length: 500 }, (_, i) => `y${i}`), 'خواب'];
+    const plain = new Dictionary(words);
+    const ranked = new Dictionary(words, new Map([['خواب', 0]]));
+    expect(plain.lookup('khab', 1)[0].fa).toBe('خب');
+    expect(ranked.lookup('khab', 1)[0].fa).toBe('خواب');
+  });
+
+  it('ignores a frequency list built for another word list', () => {
+    expect(commonVoiceRanks(['الف', 'ب']).size).toBe(0);
+  });
+
+  it('is active for the built-in dictionary', () => {
+    expect(p2f('khab didam')).toBe('خواب دیدم');
+    // a deliberately chosen reading stays (#23)
+    expect(p2f('abru')).toBe('آبرو');
   });
 });

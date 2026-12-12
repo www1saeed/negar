@@ -12,6 +12,8 @@
  * a/e/o ↔ ا/ع, …) plus a small penalty for rare words.
  */
 import { DICTIONARY_VERBS, DICTIONARY_WORDS } from './dictionaryData';
+import { WORD_FREQUENCY, WORD_FREQUENCY_DICTIONARY } from './frequencyData';
+import { dictionaryFingerprint } from './pairs';
 import { parseUnits } from './translit';
 
 const ZWNJ = '‌';
@@ -184,7 +186,15 @@ export class Dictionary {
   /** Lookup results per key (the whole text is converted again on every keystroke). */
   private readonly cache = new Map<string, DictMatch[]>();
 
-  constructor(readonly words: readonly string[]) {
+  /**
+   * @param words   words, most frequent first (the index is the frequency rank)
+   * @param ranks   optional better ranks from another frequency source; a word is ranked by the
+   *                lower (more frequent) of both (#36)
+   */
+  constructor(
+    readonly words: readonly string[],
+    private readonly ranks?: ReadonlyMap<string, number>,
+  ) {
     words.forEach((w, r) => {
       if (this.rank.has(w)) return;
       this.rank.set(w, r);
@@ -227,7 +237,8 @@ export class Dictionary {
       const fa = this.words[r];
       const cost = alignmentCost(units, fa);
       if (cost > MAX_COST) continue;
-      out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(r + 1) });
+      const rank = Math.min(r, this.ranks?.get(fa) ?? Infinity);
+      out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(rank + 1) });
     }
     out.sort((a, b) => a.score - b.score);
     return out.slice(0, MAX_RESULTS);
@@ -238,9 +249,28 @@ const parseList = (src: string) => src.split('\n').map((s) => s.trim()).filter(B
 
 let defaultDictionary: Dictionary | null = null;
 
-/** The built-in dictionary (built on first use). */
+/**
+ * Ranks from the Common Voice frequency list (frequencyData.ts), keyed by word. Empty if the list
+ * was built for another version of the word list: then its indices would point to wrong words.
+ */
+export function commonVoiceRanks(words: readonly string[]): Map<string, number> {
+  const unique = [...new Set(words)];
+  const ranks = new Map<string, number>();
+  if (dictionaryFingerprint(unique) !== WORD_FREQUENCY_DICTIONARY) return ranks;
+  WORD_FREQUENCY.split(' ').forEach((code, rank) => {
+    const w = unique[parseInt(code, 36)];
+    if (w !== undefined && !ranks.has(w)) ranks.set(w, rank);
+  });
+  return ranks;
+}
+
+/** The built-in dictionary (built on first use), ranked by hazm and Common Voice frequencies. */
 export function getDictionary(): Dictionary {
-  return (defaultDictionary ??= new Dictionary(parseList(DICTIONARY_WORDS)));
+  if (!defaultDictionary) {
+    const words = parseList(DICTIONARY_WORDS);
+    defaultDictionary = new Dictionary(words, commonVoiceRanks(words));
+  }
+  return defaultDictionary;
 }
 
 export interface VerbStems {

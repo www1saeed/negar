@@ -130,6 +130,7 @@ src/
 │  ├─ dictionary.ts        consonant-skeleton index over the word list, vowel-aware ranking
 │  ├─ dictionaryData.ts    ~27,000 words by frequency + verb stems (generated, from hazm)
 │  ├─ pairs.ts / pairData.ts  ~13,500 frequent word pairs as a tie-breaker (generated, from Common Voice)
+│  ├─ frequencyData.ts     word frequencies that correct the dictionary ranking (generated, from Common Voice)
 │  ├─ translit.ts          position-aware rule fallback + n-best candidates for ambiguous letters
 │  ├─ orthography.ts       Persian character normalization, ZWNJ cleanup, digits, punctuation
 │  ├─ engine.ts            pipeline: tokens → groups → learned › lexicon › morphology › rules
@@ -229,5 +230,6 @@ Developed by **[Saeed Hatami](https://1saeed.com)**. Issues and pull requests ar
 [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font License 1.1).
 The word list and verb stems come from [hazm](https://github.com/roshan-research/hazm) (MIT). Regenerate them with
 `node scripts/build-dictionary.mjs <words.dat> <verbs.dat>`.
-The word pairs are counted in the Persian sentences of [Mozilla Common Voice](https://github.com/common-voice/common-voice/tree/main/server/data/fa) (CC0 1.0). Regenerate them with
-`node scripts/build-pairs.mjs <folder with the fa/*.txt files>`.
+The word pairs and word frequencies are counted in the Persian sentences of [Mozilla Common Voice](https://github.com/common-voice/common-voice/tree/main/server/data/fa) (CC0 1.0). Regenerate them with
+`node scripts/build-pairs.mjs <folder with the fa/*.txt files>` and
+`node scripts/build-frequencies.mjs <same folder>` (both after every run of `build-dictionary.mjs`).
