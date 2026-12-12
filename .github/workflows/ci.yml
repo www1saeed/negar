@@ -22,6 +22,12 @@ jobs:
       # Quality benchmark: fail when the engine gets worse overall than the last release.
       - run: npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
       - run: npm run build   # Typprüfung + Desktop-Datei + Website
+      - run: npm run build:extension
+      - uses: actions/upload-artifact@v7
+        with:
+          name: negar-extension
+          path: dist-extension/negar-extension.zip
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: negar-single-file
