@@ -68,8 +68,9 @@ export function openFieldPanel(initial: Field, session: AbortController, label: 
   }, { capture: true, signal });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      event.preventDefault();
-      close(true);
+      const fromPanel = event.target === host;
+      if (fromPanel) event.preventDefault();
+      close(fromPanel);
     } else if (event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey &&
         event.key === 'ArrowDown' && document.activeElement === initial.element) {
       event.preventDefault();
