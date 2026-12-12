@@ -159,6 +159,12 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
 /** Feste Wortpaare, in denen ein Lexikon-Wort eine andere Lesart hat (Schlüssel: „wort folgewort“). */
+/** Nouns after which felan is the determiner فلان (felan shakhs → فلان شخص). */
+const FELAN_NOUNS = [
+  'shakhs', 'kas', 'kasi', 'adam', 'agha', 'aghaye', 'khanum', 'ja', 'jaye', 'chiz', 'chizi',
+  'ruz', 'saat', 'tarikh', 'shahr', 'khiaban', 'mahale', 'sherkat', 'felan',
+];
+
 const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([
   ['doste gol', 'دسته'],
   // nane barbari → نان بربری (nane allein bleibt ننه)
@@ -170,10 +176,14 @@ const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([
   ['nane سنگک', 'نان'],
   ['nane لواش', 'نان'],
   ['nane تافتون', 'نان'],
+  // felan before a noun is the determiner فلان ("so-and-so"), otherwise the adverb فعلاً (#36)
+  ...FELAN_NOUNS.map((n): [string, string] => [`felan ${canonical(n)}`, 'فلان']),
 ]);
 
 /** Lesart nach einem bestimmten Wort (Schlüssel: „vorher wort“): dar asal → در اصل. */
 const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
+  // after a preposition or "and", felan is the determiner: be felan, felan va felan (#36)
+  ...['be', 'az', 'ba', 'va', 'o', 'felan'].map((w): [string, string] => [`${w} felan`, 'فلان']),
   ['dar asal', 'اصل'],
   ['در asal', 'اصل'],
   ['nane barbari', 'بربری'],
@@ -424,6 +434,8 @@ export interface WordContext {
    * oder ein Subjekt steht davor und kein anderes Verb folgt (in ketab dare aks).
    */
   keepProgressive?: boolean;
+  /** Only punctuation, a line break or the end of the text follows (no word, number or literal). */
+  clauseEnd?: boolean;
 }
 
 export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
@@ -494,6 +506,18 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (/[^aeiou']ie$/.test(c) && endOfClause(ctx, preferVerb)) {
     const stemI = iEzafeStem(c, lex, hits[0]);
     if (stemI?.wins && (ADJECTIVES.has(stemI.fa) || stemI.derived)) return { fa: stemI.fa + 'ه', alts: [stemI.fa, ...extra], source: 'morph' };
+  }
+
+  // Colloquial copula: at the end of a clause a typed -e after a consonant means "is"
+  // (khube → خوبه, garme → گرمه, chetore → چطوره); an Ezafe cannot end a clause. Words that
+  // are themselves written with a final ه keep it (hafte → هفته, kenare → کناره) (#36).
+  if (/[^aeiouy']e$/.test(c) && c.length >= 4 && ctx.clauseEnd && endOfClause(ctx, preferVerb)) {
+    const written = hits.some((h) => h.cost <= DICT_CONFIDENT && h.fa.endsWith('ه'));
+    const base = c.slice(0, -1);
+    const baseFa = lex.get(base)?.fa ?? dictBest(dict, base);
+    if (!written && baseFa && !baseFa.endsWith('ه') && !baseFa.includes(' ')) {
+      return { fa: baseFa + 'ه', alts: [baseFa, ...extra], source: 'morph' };
+    }
   }
 
   // angehängtes Ezafe: morede in → مورد این. Die jeweils andere Lesart bleibt wählbar.
@@ -569,6 +593,25 @@ interface Group {
   src: string;
 }
 
+/** Verb forms of the lexicon that end in a vowel and that analyzeVerb does not recognize. */
+const LEXICON_VERB_FORMS = new Set([
+  'dari', 'dare', 'bashe', 'bashi', 'boro', 'bego', 'begu', 'hasti', 'nisti', 'mikhay', 'mikhai',
+]);
+
+/**
+ * Is the word group a verb form (mikhori, mi khori, kardi, khahi, dari)? Then a following ye is
+ * the article یه, not a written Ezafe (#36).
+ */
+function isVerbGroup(groupCanon: string[]): boolean {
+  const w = groupCanon.join('');
+  return (
+    !!analyzeVerb(w, 'zwnj') ||
+    LEXICON_VERB_FORMS.has(w) ||
+    /^(?:na)?khah(?:am|i|ad|im|id|and)$/.test(w) || // future auxiliary
+    /^(?:ne)?mi[a-z']{4,}$/.test(w) // colloquial mi-verbs (mitoni, nemidoni); not mive, mili
+  );
+}
+
 /** Entscheidet, ob ein Folgewort mit der aktuellen Gruppe verschmolzen wird. */
 function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): boolean {
   const last = groupCanon[groupCanon.length - 1];
@@ -576,7 +619,8 @@ function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): 
   if (next in DETACHED_SUFFIXES) return true;
   if (next in AUX_FA && endsWithE(last) && last.length >= 3 && !NO_AUX_AFTER.has(last)) return true;
   if (next === 'e' && /[^aeiou']$/.test(last) && last.length >= 2) return true; // Ezafe nach Konsonant
-  if (next === 'ye' && /[aeiou]$/.test(last) && last.length >= 2) return true; // Ezafe nach Vokal
+  // Ezafe after a vowel; after a verb, ye is the article یه (vaght kardi ye zang → کردی یه) (#36)
+  if (next === 'ye' && /[aeiou]$/.test(last) && last.length >= 2) return !isVerbGroup(groupCanon);
   return sepIsHyphen;
 }
 
@@ -890,6 +934,21 @@ function nextWordKey(items: (RawToken | Group)[], idx: number): string | undefin
   return undefined;
 }
 
+/** True if only spaces and then clause-ending punctuation, a line break or the end of the text follow. */
+function atClauseEnd(items: (RawToken | Group)[], idx: number): boolean {
+  for (let j = idx + 1; j < items.length; j++) {
+    const it = items[j];
+    if ('words' in it) return false;
+    if (it.type === 'space') continue;
+    // opening brackets and quotes start the complement: esme (ali) keeps its Ezafe
+    return it.type === 'newline' || (it.type === 'punct' && CLAUSE_END_PUNCT.test(it.text));
+  }
+  return true;
+}
+
+/** Punctuation that can end a clause: . ! ? , ; : … and closing brackets / quotes. */
+const CLAUSE_END_PUNCT = /^[.!?,;:…،؛؟)\]}»]/;
+
 export function convertText(input: string, opts: ConvertOptions = {}): Segment[] {
   const lex = withDictionary(opts.lexicon ?? DEFAULT_LEXICON, opts.dictionary === undefined ? getDictionary() : opts.dictionary);
   const stemLex = opts.stems?.size ? withStems(lex, opts.stems) : null;
@@ -911,6 +970,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         ...neighbourContext(items, idx, lex, astMode),
         // nur für dare: die Vorausschau läuft sonst für jedes Wort über den Rest des Satzes
         keepProgressive: PROGRESSIVE_AUX.has(key) ? keepProgressive(items, idx, lex, astMode) : undefined,
+        clauseEnd: atClauseEnd(items, idx),
       };
       const plain = convertGroup(item.words, lex, astMode, ctx);
       // Gelernte Wortstämme: nur wenn sie das Ergebnis tatsächlich ändern;
