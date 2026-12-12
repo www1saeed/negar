@@ -177,3 +177,4 @@ Entwickelt von **[Saeed Hatami](https://1saeed.com)**. Issues und Pull Requests 
 [MIT](LICENSE). Die eingebettete Schrift und die Buchstaben im Logo basieren auf
 [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font License 1.1).
 Wortliste und Verbstämme stammen aus [hazm](https://github.com/roshan-research/hazm) (MIT).
+Die Wortpaare sind aus den persischen Sätzen von [Mozilla Common Voice](https://github.com/common-voice/common-voice/tree/main/server/data/fa) gezählt (CC0 1.0).

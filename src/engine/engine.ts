@@ -24,6 +24,7 @@ import {
   type AstMode,
 } from './morphology';
 import { cleanZwnj, mapPunctuation, normalizeChars, toPersianDigits, ZWNJ } from './orthography';
+import { isKnownPair } from './pairs';
 import { tokenize, type RawToken } from './tokenizer';
 import { transliterate } from './translit';
 
@@ -67,7 +68,12 @@ interface WordResult {
   fa: string;
   alts: string[];
   source: SegmentSource;
+  /** Lesarten, die fast so gut passen, dass ein Wortpaar zwischen ihnen entscheiden darf. */
+  pairAlts?: string[];
 }
+
+/** Score-Abstand zum besten Wörterbuch-Treffer, bis zu dem ein Wortpaar umstimmen darf. */
+const PAIR_MARGIN = 0.35;
 
 const PREFIX_FA: Record<string, string> = { mi: 'می' + ZWNJ, nemi: 'نمی' + ZWNJ };
 /** Wörter auf -e, nach denen "am/i/ast…" kein Hilfsverb ist. */
@@ -422,6 +428,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty, ctx) : null;
   if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: [...(ezafe.alts ?? []), ...extra], source: 'morph' };
   if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa, ...(ezafe.alts ?? []));
+  // Stamm eines angehängten Ezafe nach Konsonant (daste rast → دست): ein Wortpaar darf entscheiden.
+  // Nicht beim geschriebenen -ye und nicht vor einem Verb: dort entscheiden die Kontextregeln.
+  const ezafeForPairs = ezafe && ctx.ezafeNext && /[^aeiou']e$/.test(c) && !/i(?:y)?e$/.test(c) ? ezafe.fa : undefined;
+  // geschriebenes Ezafe nach Vokal (paye man): die Kontextregeln aus #18 entscheiden, keine Paare
+  const pairsAllowed = !/[aeiou]ye$/.test(c);
 
   // Vergangenheitsform, deren Stamm der Lexikon-Eintrag als Lesart führt: goshtam → گشتم
   // (gosht = گوشت | گشت), nicht گوشتم
@@ -445,7 +456,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     // bastam → بستم (nicht der Name بسطام, der als Alternative bleibt)
     const pastVerb = analyzeVerbWithStems(c, stems!, astMode, false, true);
     if (pastVerb && pastVerb !== best.fa) return { fa: pastVerb, alts: extra, source: 'morph' };
-    return { fa: best.fa, alts: [...hitFa.slice(1), t.text, ...t.candidates.slice(0, 4)], source: 'dictionary' };
+    return {
+      fa: best.fa,
+      alts: [...hitFa.slice(1), t.text, ...t.candidates.slice(0, 4)],
+      source: 'dictionary',
+      pairAlts: pairsAllowed ? closeHits(hits, best, ezafeForPairs) : undefined,
+    };
   }
 
   if (dict) {
@@ -463,7 +479,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const known = dict ? [t.text, ...t.candidates].find((v) => dict.has(v)) : undefined;
   if (known) return { fa: known, alts: [...hitFa, t.text, ...t.candidates], source: 'dictionary' };
   if (best && best.cost <= DICT_FALLBACK) {
-    return { fa: best.fa, alts: [...hitFa.slice(1), t.text, ...t.candidates], source: 'dictionary' };
+    return {
+      fa: best.fa,
+      alts: [...hitFa.slice(1), t.text, ...t.candidates],
+      source: 'dictionary',
+      pairAlts: pairsAllowed ? closeHits(hits, best, ezafeForPairs) : undefined,
+    };
   }
   return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };
 }
@@ -791,6 +812,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   const astMode = opts.astMode ?? 'zwnj';
   const digits = opts.persianDigits ?? true;
   const segments: Segment[] = [];
+  const pairAlts = new Map<number, string[]>();
   let prevKey: string | undefined;
 
   const items = group(tokenize(input));
@@ -816,6 +838,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const nextKey = nextWordKey(items, idx);
       const learned = opts.lookup?.(key, prevKey, nextKey);
       const auto = learned ?? base;
+      if (r.pairAlts?.length && !stemUsed) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({
         kind: 'word',
         src: item.src,
@@ -853,9 +876,55 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
     segments.push({ kind: toKind(item.type), src: item.text, auto: out, base: out, candidates: [] });
   });
 
+  if (lex.dict) applyPairs(segments, pairAlts);
   // Sentinel: nimmt Text auf, der im Ausgabefeld hinter allen Segmenten eingefügt wird.
   segments.push({ kind: 'end', src: '', auto: '', base: '', candidates: [] });
   return segments;
+}
+
+/** Wörterbuch-Treffer nahe am besten (Score-Abstand ≤ PAIR_MARGIN), plus ein Ezafe-Stamm. */
+function closeHits(hits: { fa: string; score: number }[], best: { fa: string; score: number }, ezafe?: string): string[] {
+  const close = hits.filter((h) => h.fa !== best.fa && h.score - best.score <= PAIR_MARGIN).map((h) => h.fa);
+  return ezafe && ezafe !== best.fa && !close.includes(ezafe) ? [ezafe, ...close] : close;
+}
+
+/**
+ * Wortpaare als Entscheidungshilfe: Bildet die gewählte Lesart eines Wortes mit keinem Nachbarn
+ * ein bekanntes Paar, eine der vorderen Alternativen aber schon, gewinnt diese
+ * (z. B. eine reine Wörterbuch-Lesart neben einem passenden Nachbarn).
+ * Nur Wörter, die das Wörterbuch oder die Regel-Umschrift entschieden hat: Lexikon, Morphologie
+ * und Kontextregeln bleiben, ebenso gelernte Korrekturen.
+ */
+function applyPairs(segments: Segment[], pairAlts: Map<number, string[]>): void {
+  // das tatsächlich angrenzende Wort; ein Satzzeichen dazwischen ist eine Grenze (daste راست، → راست)
+  const neighbour = (i: number, dir: 1 | -1): string | undefined => {
+    for (let j = i + dir; j >= 0 && j < segments.length; j += dir) {
+      const s = segments[j];
+      if (s.kind === 'space' && !s.src.includes('\n')) continue;
+      if (s.kind === 'word') return s.auto;
+      if (s.kind !== 'raw') return undefined;
+      const m = s.auto.match(dir === 1 ? /^[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200C]+/ : /[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200C]+$/);
+      return m ? m[0].replace(/^\u200C+|\u200C+$/g, '') : undefined;
+    }
+    return undefined;
+  };
+  // Pronomen passen zu fast jedem Nomen: daste man az se nafar … bleibt دسته من
+  const evidence = (w: string | undefined) => (w !== undefined && !PRONOUNS.has(w) ? w : undefined);
+  segments.forEach((s, i) => {
+    const alts = pairAlts.get(i);
+    if (!alts?.length) return;
+    const left = evidence(neighbour(i, -1));
+    const right = evidence(neighbour(i, 1));
+    if (left === undefined && right === undefined) return;
+    const fits = (c: string) => isKnownPair(left, c) || isKnownPair(c, right);
+    if (fits(s.base)) return;
+    const better = alts.find(fits);
+    if (better === undefined) return;
+    // der Engine-Vorschlag (base) ändert sich auch bei einer gelernten Korrektur; die bleibt in auto
+    if (s.source !== 'learned') s.auto = better;
+    s.base = better;
+    s.candidates = [better, ...s.candidates.filter((c) => c !== better)];
+  });
 }
 
 export function segmentsToText(segments: Segment[], overrides: (string | undefined)[] = []): string {

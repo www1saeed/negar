@@ -1,0 +1,8 @@
+The Persian word pairs bundled with Negar (src/engine/pairData.ts) are counted in the
+Persian sentence collection of Mozilla Common Voice:
+https://github.com/common-voice/common-voice/tree/main/server/data/fa
+
+Those sentences are released under the Creative Commons CC0 1.0 Universal Public Domain
+Dedication (https://creativecommons.org/publicdomain/zero/1.0/), as stated in
+https://github.com/common-voice/common-voice/blob/main/server/data/LICENSE and in the
+"Licensing and content source" section of the Common Voice README.

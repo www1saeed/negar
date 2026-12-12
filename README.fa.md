@@ -172,5 +172,6 @@ Service Worker (`src/pwa/sw.template.js`) همهٔ فایل‌ها را با ن�
 [MIT](LICENSE). قلم به‌کاررفته و حرف‌های نشان (لوگو) بر پایهٔ
 [وزیرمتن](https://github.com/rastikerdar/vazirmatn) هستند (SIL Open Font License 1.1).
 فهرست واژه‌ها و بن‌های فعل از [هضم](https://github.com/roshan-research/hazm) (MIT) گرفته شده‌اند.
+جفت‌واژه‌ها از جمله‌های فارسی [Mozilla Common Voice](https://github.com/common-voice/common-voice/tree/main/server/data/fa) شمرده شده‌اند (CC0 1.0).
 
 </div>
