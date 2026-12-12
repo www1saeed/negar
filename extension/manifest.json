@@ -9,7 +9,7 @@
     "default_title": "Negar – enable or disable conversion on this site",
     "default_icon": { "192": "icon-192.png" }
   },
-  "icons": { "192": "icon-192.png" },
+  "icons": { "128": "icon-128.png", "192": "icon-192.png" },
   "commands": {
     "convert-field": {
       "description": "Convert selected text or the focused field to Persian",

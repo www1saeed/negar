@@ -1,11 +1,14 @@
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { strToU8, zipSync } from 'fflate';
 import { build } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const outDir = join(root, 'dist-extension', 'unpacked');
+const { values } = parseArgs({ options: { 'out-dir': { type: 'string' } } });
+const packageDir = resolve(root, values['out-dir'] ?? 'dist-extension');
+const outDir = join(packageDir, 'unpacked');
 
 async function bundle(name, format, emptyOutDir) {
   await build({
@@ -32,6 +35,7 @@ await bundle('keyboard-entry', 'iife', false);
 const files = [
   ['extension/manifest.json', 'manifest.json'],
   ['extension/README.md', 'README.md'],
+  ['extension/icon-128.png', 'icon-128.png'],
   ['public/icon-192.png', 'icon-192.png'],
   ['LICENSE', 'LICENSE'],
   ['licenses/hazm.txt', 'licenses/hazm.txt'],
@@ -61,8 +65,8 @@ const firefox = {
 };
 
 async function writePackage(name, files) {
-  const zip = join(root, 'dist-extension', name);
-  await writeFile(zip, zipSync(files));
+  const zip = join(packageDir, name);
+  await writeFile(zip, zipSync(files, { mtime: new Date(2000, 0, 1) }));
   console.log(`Packaged ${zip}`);
 }
 
