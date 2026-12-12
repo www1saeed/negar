@@ -896,26 +896,33 @@ function closeHits(hits: { fa: string; score: number }[], best: { fa: string; sc
  * und Kontextregeln bleiben, ebenso gelernte Korrekturen.
  */
 function applyPairs(segments: Segment[], pairAlts: Map<number, string[]>): void {
+  // das tatsächlich angrenzende Wort; ein Satzzeichen dazwischen ist eine Grenze (daste راست، → راست)
   const neighbour = (i: number, dir: 1 | -1): string | undefined => {
     for (let j = i + dir; j >= 0 && j < segments.length; j += dir) {
       const s = segments[j];
       if (s.kind === 'space' && !s.src.includes('\n')) continue;
-      if (s.kind === 'word' || (s.kind === 'raw' && PERSIAN_WORD.test(s.auto))) return s.auto;
-      return undefined;
+      if (s.kind === 'word') return s.auto;
+      if (s.kind !== 'raw') return undefined;
+      const m = s.auto.match(dir === 1 ? /^[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200C]+/ : /[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200C]+$/);
+      return m ? m[0].replace(/^\u200C+|\u200C+$/g, '') : undefined;
     }
     return undefined;
   };
+  // Pronomen passen zu fast jedem Nomen: daste man az se nafar … bleibt دسته من
+  const evidence = (w: string | undefined) => (w !== undefined && !PRONOUNS.has(w) ? w : undefined);
   segments.forEach((s, i) => {
     const alts = pairAlts.get(i);
-    if (!alts?.length || s.source !== 'dictionary') return;
-    const left = neighbour(i, -1);
-    const right = neighbour(i, 1);
+    if (!alts?.length) return;
+    const left = evidence(neighbour(i, -1));
+    const right = evidence(neighbour(i, 1));
     if (left === undefined && right === undefined) return;
     const fits = (c: string) => isKnownPair(left, c) || isKnownPair(c, right);
     if (fits(s.base)) return;
     const better = alts.find(fits);
     if (better === undefined) return;
-    s.auto = s.base = better;
+    // der Engine-Vorschlag (base) ändert sich auch bei einer gelernten Korrektur; die bleibt in auto
+    if (s.source !== 'learned') s.auto = better;
+    s.base = better;
     s.candidates = [better, ...s.candidates.filter((c) => c !== better)];
   });
 }

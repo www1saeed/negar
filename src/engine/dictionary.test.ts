@@ -3,7 +3,7 @@ import { canonical } from './canonical';
 import { alignmentCost, Dictionary, getDictionary, persianSkeletons, pinglishSkeleton } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 import { ZWNJ } from './orthography';
-import { isKnownPair } from './pairs';
+import { isKnownPair, pairsMatchDictionary } from './pairs';
 import { parseUnits, transliterate } from './translit';
 
 const Z = ZWNJ;
@@ -444,6 +444,9 @@ describe('Ezafe after -i and after lexicon words (#26)', () => {
 });
 
 describe('Word pairs as a tie-breaker (#21)', () => {
+  it('the pair data matches the current word list (rerun build-pairs.mjs after build-dictionary.mjs)', () => {
+    expect(pairsMatchDictionary()).toBe(true);
+  });
   it('knows pairs from the Common Voice list', () => {
     expect(isKnownPair('دست', 'راست')).toBe(true);
     expect(isKnownPair('دسته', 'راست')).toBe(false);
@@ -451,8 +454,10 @@ describe('Word pairs as a tie-breaker (#21)', () => {
   });
   it.each([
     ['daste rast', 'دست راست'],
-    ['daste man', 'دست من'],
     ['kenare darya', 'کنار دریا'],
+    ['daste راست', 'دست راست'],
+    ['daste rast،', 'دست راست،'],
+    ['daste راست،', 'دست راست،'],
   ])('a known pair decides between close readings: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
@@ -461,11 +466,19 @@ describe('Word pairs as a tie-breaker (#21)', () => {
     ['paye man az felz ast', 'پایه من از فلز است'],
     ['badeh az angur dorost mishavad', `باده از انگور درست می${Z}شود`],
     ['daste', 'دسته'],
-  ])('rules and lone words stay: %s → %s', (input, expected) => {
+    ['daste man', 'دسته من'],
+    ['daste man az se nafar tashkil shode', 'دسته من از سه نفر تشکیل شده'],
+    ['daste، راست', 'دسته، راست'],
+  ])('rules, pronoun neighbours and lone words stay: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
   it('keeps the other reading as a candidate', () => {
     expect(word('daste rast').candidates).toContain('دسته');
+  });
+  it('computes the engine reading (base) also under a learned correction', () => {
+    const seg = convertText('daste rast', { lookup: (key) => (key === 'daste' ? 'دسته' : undefined) })[0];
+    expect(seg.auto).toBe('دسته');
+    expect(seg.base).toBe('دست');
   });
   it('a newline separates neighbours', () => {
     expect(p2f('daste\nrast')).toBe('دسته\nراست');
