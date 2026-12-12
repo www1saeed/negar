@@ -38,6 +38,7 @@ punctuation. The Persian output is directly editable, and every correction you m
 - **Editable output**: fix letters or words directly in the Persian text. Your edits survive
   while you keep typing in the Pinglish field.
 - **Built-in dictionary of ~27,000 Persian words**: words are matched by their consonants, so `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه work without correction
+- **Understands context**: ~13,500 frequent word pairs and the Ezafe rules pick the right reading – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
 - **Alternatives for ambiguous letters** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) via click or `Alt+1…9`, ordered by likelihood, with dictionary words that share the same consonants first
 - **Learns your corrections** permanently, also context-sensitively (by previous word), and
   you can search, delete, export or import them as JSON
@@ -52,8 +53,9 @@ punctuation. The Persian output is directly editable, and every correction you m
   exactly as typed, with no conversion or correction. When you switch, the already converted text
   is taken over. Both modes keep their own text.
 - **One-click copy** of clean Unicode text for WhatsApp, e-mail, Word …
+- **Settings in one place** (⚙ or `Alt+S`): Persian digits, perfect ending رفته‌است / رفته است, visible ZWNJ, language, light or dark theme, font size
 - **UI and built-in guide** in فارسی · English · Deutsch · Français · Español · Italiano
-- **Private and offline**: no server and no tracking. All data stays in your browser profile.
+- **Private and offline**: the conversion runs on your device, so your text is never sent anywhere. All data stays in your browser profile.
   After the first visit the website works fully offline (installable PWA); the desktop build is
   a single HTML file that needs no server at all.
 
@@ -69,6 +71,8 @@ npm run dev          # http://localhost:5173
 ```
 
 ### Use it like a desktop app
+
+**Download:** get `negar.html` from the [latest release](https://github.com/www1saeed/negar/releases/latest) and open it by double-click – no build needed.
 
 `npm run build` produces **one self-contained file**, `dist/index.html`, with code, styles and
 font embedded (plus the website in `dist-web/`, see below). Open it by double-click; no server,
@@ -91,7 +95,7 @@ Open **https://negar.1irani.com** once while online. From then on it also works 
 
 Once everything is stored, the toolbar shows **Ready offline**. New versions download in the
 background; **Update** in the toolbar applies one immediately, otherwise it is used the next time
-you open Negar. Your corrections stay in that browser; use *Corrections → Export JSON / Import JSON*
+you open Negar. Your corrections stay in that browser; use *Settings → Corrections → Export JSON / Import JSON*
 to back them up or move them.
 
 ## Keyboard shortcuts
@@ -106,6 +110,7 @@ to back them up or move them.
 | `Alt+N` | Show ZWNJ as `·` |
 | `Alt+L` | Clear |
 | `Alt+K` | Manage corrections |
+| `Alt+S` | Settings |
 | `Alt+T` | Persian keyboard: write the word at the cursor yourself |
 | `Alt+M` | Switch between Pinglish and keyboard mode |
 | `F1` / `Alt+H` | Guide |

@@ -31,6 +31,7 @@ Korrektur wird **dauerhaft gelernt**.
 - **Bearbeitbare Ausgabe**: Buchstaben oder Wörter direkt im persischen Text ändern. Die
   Änderungen bleiben erhalten, auch wenn du links weitertippst.
 - **Eingebautes Wörterbuch mit ~27.000 persischen Wörtern**: Wörter werden über ihre Konsonanten gefunden, `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه klappen ohne Korrektur
+- **Versteht den Zusammenhang**: ~13.500 häufige Wortpaare und die Ezafe-Regeln wählen die richtige Lesart – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
 - **Alternativen bei mehrdeutigen Buchstaben** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) per Klick oder `Alt+1…9`, nach Wahrscheinlichkeit sortiert, Wörterbuch-Wörter mit denselben Konsonanten zuerst
 - **Lernt deine Korrekturen** dauerhaft, auch abhängig vom vorherigen Wort. Du kannst sie
   suchen, löschen sowie als JSON exportieren und importieren.
@@ -45,8 +46,9 @@ Korrektur wird **dauerhaft gelernt**.
   Der Text bleibt genau so, wie getippt, ohne Umwandlung oder Korrektur. Beim Umschalten wird der
   bereits umgewandelte Text übernommen. Beide Modi behalten ihren eigenen Text.
 - **Kopieren mit einem Klick**: sauberer Unicode-Text für WhatsApp, E-Mail, Word …
+- **Alle Einstellungen an einem Ort** (⚙ oder `Alt+S`): persische Ziffern, Perfekt-Endung رفته‌است / رفته است, sichtbares نیم‌فاصله, Sprache, helles oder dunkles Farbschema, Schriftgröße
 - **Oberfläche und Anleitung** auf فارسی · English · Deutsch · Français · Español · Italiano
-- **Privat und offline**: kein Server, kein Tracking. Alle Daten bleiben in deinem Browserprofil.
+- **Privat und offline**: Die Umwandlung läuft auf deinem Gerät, dein Text wird nie verschickt. Alle Daten bleiben in deinem Browserprofil.
 
 ## Schnellstart
 
@@ -60,6 +62,8 @@ npm run dev          # http://localhost:5173
 ```
 
 ### Als Desktop-App nutzen
+
+**Download:** `negar.html` aus dem [neuesten Release](https://github.com/www1saeed/negar/releases/latest) laden und per Doppelklick öffnen – ohne Build.
 
 `npm run build` erzeugt **eine einzige Datei**, `dist/index.html`, in die Code, Styles und
 Schrift eingebettet sind (dazu die Website in `dist-web/`, siehe unten). Sie öffnet sich per
@@ -84,7 +88,7 @@ npm run shortcut
 
 Sind alle Dateien gespeichert, zeigt die Werkzeugleiste **Offline bereit**. Neue Versionen werden im
 Hintergrund geladen; **Aktualisieren** übernimmt sie sofort, sonst beim nächsten Öffnen. Korrekturen
-bleiben im jeweiligen Browser; mit *Korrekturen → Export JSON / Import JSON* sicherst oder überträgst du sie.
+bleiben im jeweiligen Browser; mit *Einstellungen → Korrekturen → Export JSON / Import JSON* sicherst oder überträgst du sie.
 
 ## Tastenkürzel
 
@@ -98,6 +102,7 @@ bleiben im jeweiligen Browser; mit *Korrekturen → Export JSON / Import JSON* s
 | `Alt+N` | نیم‌فاصله als `·` anzeigen |
 | `Alt+L` | Leeren |
 | `Alt+K` | Korrekturen verwalten |
+| `Alt+S` | Einstellungen |
 | `Alt+T` | Persische Tastatur: Wort am Cursor selbst schreiben |
 | `Alt+M` | Zwischen Pinglish und Tastaturmodus wechseln |
 | `F1` / `Alt+H` | Anleitung |
