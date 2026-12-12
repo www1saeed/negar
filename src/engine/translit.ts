@@ -70,7 +70,10 @@ function vowelOptions(u: string, i: number, units: string[]): string[] {
       const forced = isVowel(next) || isVowel(prev) || next === "'" || (next === 'h' && i + 1 === n - 1);
       return forced ? ['ا'] : ['', 'ا'];
     }
-    case 'e': return isVowel(prev) ? ['ئ'] : [''];
+    // -aei- / -aai-: modern orthography writes یی after ا (کجایی, بفرمایید, می‌آیی), not ئی (#36)
+    case 'e':
+      if ((prev === 'a' || prev === 'aa') && next === 'i') return ['ی', 'ئ'];
+      return isVowel(prev) ? ['ئ'] : [''];
     case 'i': return ['ی'];
     case 'o': return isVowel(next) ? ['و'] : ['', 'و'];
     default: return ['و'];

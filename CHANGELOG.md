@@ -12,6 +12,11 @@ All notable changes to Negar are listed here. The format follows
   ZWNJ precision/recall, orthography and punctuation, per category and difficulty, and
   compares engine versions. Baseline for 1.0.0: exact match 84.8 %, CER 3.0 %. CI fails when
   a change makes the engine worse overall (#35).
+- Better conversion, measured on the benchmark (exact match 84.8 % → 91.4 %, CER 3.0 % → 1.7 %,
+  no regressions): tanvin adverbs (`masalan` → مثلاً), the future auxiliary (`khahad` → خواهد),
+  `bayad` → باید, about 40 frequent loanwords (`taksi` → تاکسی, `online` → آنلاین), the colloquial
+  copula at the end of a clause (`khube` → خوبه), `ye` after a verb as the article
+  (`kardi ye zang`), and یی instead of ئی after ا (`kojaei` → کجایی) (#36).
 
 ## [1.0.0] – 2026-12-12
 
