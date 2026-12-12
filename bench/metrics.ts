@@ -255,7 +255,17 @@ export function orthographyIssues(raw: string, reference: string): Partial<Recor
   const refPersian = /[۰-۹]/.test(reference);
   const refLatin = /[0-9]/.test(reference);
   add('digitScript', (refPersian && !refLatin ? count(out, /[0-9]/g) : 0) + (refLatin && !refPersian ? count(out, /[۰-۹]/g) : 0));
-  if (!/[A-Za-z]/.test(reference)) add('latinLeft', count(out, /[A-Za-z]/g));
+  // Latin letters in spans the reference does not have (expected Latin text, e.g. a brand
+  // name, is matched span by span, so it cannot hide another unconverted word).
+  const expected = new Map<string, number>();
+  for (const span of reference.match(/[A-Za-z]+/g) ?? []) expected.set(span, (expected.get(span) ?? 0) + 1);
+  let latin = 0;
+  for (const span of out.match(/[A-Za-z]+/g) ?? []) {
+    const n = expected.get(span) ?? 0;
+    if (n > 0) expected.set(span, n - 1);
+    else latin += span.length;
+  }
+  add('latinLeft', latin);
   add('asciiPunctuation', Math.max(0, count(out, /[,;?]/g) - count(reference, /[,;?]/g)));
   add('diacritics', Math.max(0, count(out, /[ً-ْـ]/g) - count(reference, /[ً-ْـ]/g)));
   // ZWNJ that is doubled, at a word edge or after a non-joining letter.

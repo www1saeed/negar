@@ -97,6 +97,13 @@ export function main(argv: string[], root: string): number {
   let commit = git(root, 'rev-parse', '--short', 'HEAD') || 'unknown';
   if (git(root, 'status', '--porcelain', '--', 'src/engine')) commit += '+dirty';
 
+  const out = resolve(root, args.out);
+  const comparePath = args.compare ? resolve(root, args.compare) : undefined;
+  if (args.write && comparePath && out.toLowerCase() === comparePath.toLowerCase())
+    throw new Error('--out must not be the --compare report: it would overwrite the baseline');
+  // Read the baseline before anything is written.
+  const base = comparePath ? (JSON.parse(readFileSync(comparePath, 'utf8')) as Report) : undefined;
+
   const dataset = loadDataset(join(root, 'bench/data'));
   if (args.categories.length) {
     const unknown = args.categories.filter((c) => !(c in dataset.manifest.categories));
@@ -124,7 +131,6 @@ export function main(argv: string[], root: string): number {
   }
 
   if (args.write) {
-    const out = resolve(root, args.out);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, reportJson(report));
     writeFileSync(out.replace(/\.json$/, '') + '.md', md);
@@ -132,10 +138,14 @@ export function main(argv: string[], root: string): number {
   }
 
   let code = 0;
-  if (args.compare) {
-    const base = JSON.parse(readFileSync(resolve(root, args.compare), 'utf8')) as Report;
+  if (base) {
     const c = compare(base, report);
     console.log(`\n${comparisonMarkdown(c, 30)}`);
+    const gated = args.maxExactDrop !== undefined || args.maxCerIncrease !== undefined;
+    if (gated && c.common === 0) {
+      console.error('FAIL: the reports share no items, so nothing could be compared.');
+      code = 1;
+    }
     const exactDrop = (c.base.exactMatch - c.head.exactMatch) * 100;
     const cerRise = (c.head.cer - c.base.cer) * 100;
     if (args.maxExactDrop !== undefined && exactDrop > args.maxExactDrop + 1e-9) {

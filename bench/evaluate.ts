@@ -21,7 +21,7 @@ import {
 } from './metrics';
 
 /** Version of the report format; bump when fields change meaning. */
-export const REPORT_SCHEMA = 1;
+export const REPORT_SCHEMA = 2;
 
 export interface ItemResult {
   id: string;
@@ -31,6 +31,8 @@ export interface ItemResult {
   output: string;
   /** The accepted reference closest to the output. */
   reference: string;
+  /** All accepted references (normalized); comparisons re-score both reports against these. */
+  references: string[];
   exact: boolean;
   chars: PairScore;
   words: PairScore;
@@ -56,7 +58,16 @@ export interface Report {
   overall: Summary & {
     zwnj: ZwnjCounts & { precision: number; recall: number; f1: number };
     orthography: { itemsWithIssues: number; rate: number; issues: Record<OrthographyIssue, number> };
-    punctuation: { items: number; exactItems: number; errorRate: number };
+    punctuation: {
+      items: number;
+      exactItems: number;
+      /** Punctuation edits (including marks the reference does not have). */
+      edits: number;
+      /** Punctuation marks in the references. */
+      marks: number;
+      /** edits ÷ marks; null when the references have no punctuation. */
+      errorRate: number | null;
+    };
   };
   byCategory: Record<string, Summary>;
   byDifficulty: Record<string, Summary>;
@@ -69,8 +80,16 @@ const round = (x: number) => Math.round(x * 1e4) / 1e4;
 
 /** Scores one item; the reference among `reference` and `accept` closest to the output counts. */
 export function scoreItem(item: BenchItem, rawOutput: string): ItemResult {
+  return scoreAgainst(item, rawOutput, [item.reference, ...item.accept].map(normalizeForCompare));
+}
+
+/** Scores an output against a given set of normalized accepted references. */
+export function scoreAgainst(
+  item: Pick<ItemResult, 'id' | 'category' | 'difficulty' | 'input'>,
+  rawOutput: string,
+  refs: string[],
+): ItemResult {
   const output = normalizeForCompare(rawOutput);
-  const refs = [item.reference, ...item.accept].map(normalizeForCompare);
   let best = refs[0];
   let bestChars = charScore(output, best);
   for (const r of refs.slice(1)) {
@@ -87,6 +106,7 @@ export function scoreItem(item: BenchItem, rawOutput: string): ItemResult {
     input: item.input,
     output,
     reference: best,
+    references: refs,
     exact: bestChars.edits === 0,
     chars: bestChars,
     words: wordScore(output, best),
@@ -137,6 +157,8 @@ export function buildReport(dataset: Dataset, items: ItemResult[], meta: Evaluat
     for (const k of ks) issues[k] += r.orthography[k] ?? 0;
   }
   const withPunct = items.filter((r) => r.punct.length > 0 || r.punct.edits > 0);
+  const punctEdits = withPunct.reduce((n, r) => n + r.punct.edits, 0);
+  const punctMarks = withPunct.reduce((n, r) => n + r.punct.length, 0);
   const sources: Record<string, number> = {};
   for (const i of dataset.items) sources[i.source] = (sources[i.source] ?? 0) + 1;
   return {
@@ -152,7 +174,9 @@ export function buildReport(dataset: Dataset, items: ItemResult[], meta: Evaluat
       punctuation: {
         items: withPunct.length,
         exactItems: withPunct.filter((r) => r.punct.edits === 0).length,
-        errorRate: round(rate(withPunct.map((r) => r.punct))),
+        edits: punctEdits,
+        marks: punctMarks,
+        errorRate: punctMarks === 0 ? null : round(punctEdits / punctMarks),
       },
     },
     byCategory: groupBy(items, (r) => r.category),
@@ -192,13 +216,17 @@ export interface Comparison {
 
 const itemCer = (r: ItemResult) => (r.chars.length ? r.chars.edits / r.chars.length : r.chars.edits);
 
-/** Compares two reports on the items they share (same id and same input). */
+/**
+ * Compares two reports on the items they share (same id and same input). The base output is
+ * re-scored against the head's accepted references, so a corrected or added reference changes
+ * both sides alike and never shows up as a regression or an improvement of the engine.
+ */
 export function compare(base: Report, head: Report): Comparison {
   const baseById = new Map(base.items.map((r) => [r.id, r]));
   const pairs: Array<[ItemResult, ItemResult]> = [];
   for (const h of head.items) {
     const b = baseById.get(h.id);
-    if (b && b.input === h.input) pairs.push([b, h]);
+    if (b && b.input === h.input) pairs.push([scoreAgainst(b, b.output, h.references), h]);
   }
   const common = new Set(pairs.map(([, h]) => h.id));
   const change = ([b, h]: [ItemResult, ItemResult]): ItemChange => ({
@@ -250,7 +278,7 @@ export function reportMarkdown(r: Report): string {
     `| WER | ${pct(o.wer)} |`,
     `| ZWNJ precision / recall / F1 | ${pct(o.zwnj.precision)} / ${pct(o.zwnj.recall)} / ${pct(o.zwnj.f1)} |`,
     `| Items with orthography issues | ${pct(o.orthography.rate)} (${o.orthography.itemsWithIssues}) |`,
-    `| Punctuation error rate | ${pct(o.punctuation.errorRate)} (${o.punctuation.exactItems} / ${o.punctuation.items} items exact) |`,
+    `| Punctuation error rate | ${o.punctuation.errorRate === null ? 'n/a' : pct(o.punctuation.errorRate)} (${o.punctuation.edits} edits on ${o.punctuation.marks} marks; ${o.punctuation.exactItems} / ${o.punctuation.items} items exact) |`,
     '',
     `ZWNJ errors: ${o.zwnj.zwnjAsSpace} written as space, ${o.zwnj.zwnjAsJoined} glued, ${o.zwnj.spaceAsZwnj} ZWNJ instead of a space, ${o.zwnj.joinedAsZwnj} ZWNJ inside a joined word.`,
     '',

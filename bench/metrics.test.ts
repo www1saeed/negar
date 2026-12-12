@@ -80,6 +80,9 @@ describe('orthography', () => {
   it('accepts Latin text when the reference has it too', () => {
     expect(orthographyIssues('من iPhone دارم', 'من iPhone دارم')).toEqual({});
   });
+  it('still finds unconverted words next to expected Latin text', () => {
+    expect(orthographyIssues('سلام GitHub salam', 'سلام GitHub سلام')).toEqual({ latinLeft: 5 });
+  });
   it('finds stray ZWNJs and double spaces in the raw output', () => {
     expect(orthographyIssues(`در${Z}ها`, 'درها')).toEqual({ badZwnj: 1 });
     expect(orthographyIssues('من  رفتم', 'من رفتم')).toEqual({ extraSpace: 1 });
@@ -151,6 +154,21 @@ describe('evaluate and compare', () => {
 
   it('is deterministic', () => {
     expect(JSON.stringify(evaluate(dataset, (s) => table[s] ?? '', meta))).toBe(JSON.stringify(report));
+  });
+
+  it('reports punctuation insertions and no rate without reference marks', () => {
+    const d = { ...dataset, items: [{ ...dataset.items[0], input: 'x' }] };
+    const r = evaluate(d, () => 'کتاب؟', meta);
+    expect(r.overall.punctuation).toEqual({ items: 1, exactItems: 0, edits: 1, marks: 0, errorRate: null });
+  });
+
+  it('does not count a changed reference as a change of the engine', () => {
+    const fixed = { ...dataset, items: dataset.items.map((i) => (i.id === 'a' ? { ...i, reference: 'کتب' } : i)) };
+    const head = evaluate(fixed, (s) => table[s] ?? '', { ...meta, label: 'h' });
+    const c = compare(report, head);
+    expect(c.regressed).toEqual([]);
+    expect(c.improved).toEqual([]);
+    expect(c.head).toEqual(c.base);
   });
 
   it('lists improved and regressed items', () => {

@@ -22,8 +22,8 @@ npm run bench -- --no-write                            # print only
 | `--label <name>` | name of the run in the report (default: engine version and commit) |
 | `--out <file.json>` | report path; a Markdown summary is written next to it |
 | `--no-write` | write no files |
-| `--compare <report.json>` | compare with an earlier report on the items both share |
-| `--max-exact-drop <points>` | exit code 1 if exact match drops by more than this many percentage points |
+| `--compare <report.json>` | compare with an earlier report on the items both share; must not be the `--out` file |
+| `--max-exact-drop <points>` | exit code 1 if exact match drops by more than this many percentage points (or if the reports share no items) |
 | `--max-cer-increase <points>` | exit code 1 if CER grows by more than this many percentage points |
 | `--failures <n>` | print the first n items that are not an exact match |
 | `--category <name>` | only this category (repeatable) |
@@ -45,7 +45,7 @@ npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop
 ```
 
 so a pull request fails if it makes the engine worse **overall** than the last release on the
-common items. Single items may still regress when others improve more: the comparison lists
+common items, or if the two reports share no items at all. Single items may still regress when others improve more: the comparison lists
 them (*Regressed*), and the pull request should explain each one.
 
 ## What is measured
@@ -65,8 +65,8 @@ after h, or لطفاً / لطفا). The output is scored against the closest of 
 | **WER** | word edits ÷ reference words (words split at spaces; a ZWNJ keeps one word) | how many words the user has to touch |
 | **ZWNJ precision / recall / F1** | ZWNJ decisions between letters that output and reference share | half-space quality, independent of letter errors elsewhere |
 | ZWNJ error kinds | written as a space, glued, ZWNJ instead of a space, ZWNJ inside a joined word | which way the half-space goes wrong |
-| **Orthography** | items whose raw output has Arabic ي/ى/ك, Arabic-Indic digits, digits in the other script, Latin leftovers, ASCII `, ; ?`, diacritics, stray ZWNJs or double spaces – each only if the reference does not have it | Persian typography beyond the letters |
-| **Punctuation error rate** | edits between the punctuation sequences of output and reference ÷ reference punctuation marks, over items with punctuation | ، ؛ ؟ « » and the like |
+| **Orthography** | items whose raw output has Arabic ي/ى/ك, Arabic-Indic digits, digits in the other script, Latin words the reference does not have (expected Latin text such as `GitHub` is matched word by word), ASCII `, ; ?`, diacritics, stray ZWNJs or double spaces – each only if the reference does not have it | Persian typography beyond the letters |
+| **Punctuation error rate** | edits between the punctuation sequences of output and reference ÷ reference punctuation marks, over items where either side has punctuation; the edit count is always shown, and the rate is *n/a* when the references have no marks | ، ؛ ؟ « » and the like, including marks the output adds |
 
 Results are also broken down **per category** and **per difficulty**.
 
@@ -75,6 +75,8 @@ Results are also broken down **per category** and **per difficulty**.
 - Exact match and CER usually move together. A change that fixes many short words raises exact
   match more than CER; a change in long chat messages lowers CER more than it raises exact match.
 - Look at the category table first: a gain in one category must not be paid for by another.
+- The comparison re-scores the older output against the **current** accepted references, so a
+  corrected or added reference changes both sides alike and is never reported as an engine change.
 - Always read the *Regressed* list. A regression on a deliberately chosen item (see `notes` in
   the dataset) is a real loss, even when the totals improve.
 - Differences of one or two items are real (the engine is deterministic) but small: 1 item is
