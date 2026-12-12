@@ -25,26 +25,39 @@ async function setBadge(tabId: number, disabled: boolean) {
   await extensionApi.action.setBadgeText({ tabId, text: disabled ? 'OFF' : '' });
 }
 
-// Keep simultaneous toolbar and shortcut toggles in order.
-let toggles = Promise.resolve();
+// Serialize badge refreshes with site toggles so an older state cannot overwrite a newer one.
+let siteUpdates = Promise.resolve();
+
+function updateSite<T>(update: () => Promise<T>): Promise<T> {
+  const result = siteUpdates.then(update);
+  siteUpdates = result.then(() => {}, () => {});
+  return result;
+}
 
 function toggleSite(tab?: chrome.tabs.Tab): void {
   if (tab?.id === undefined) return;
   const { id, url } = tab;
   const origin = siteOrigin(url);
   if (!origin) return;
-  toggles = toggles.then(async () => {
+  void updateSite(async () => {
     const disabled = !(await siteDisabled(origin));
     const key = storageKey(origin);
     if (disabled) await extensionApi.storage.local.set({ [key]: true });
     else await extensionApi.storage.local.remove(key);
-    await setBadge(id, disabled);
+    const tabs = await extensionApi.tabs.query({});
+    const matching = tabs.flatMap((tab) => tab.id !== undefined && siteOrigin(tab.pendingUrl ?? tab.url) === origin ? [tab.id] : []);
+    await Promise.allSettled([...new Set([id, ...matching])].map((tabId) => setBadge(tabId, disabled)));
   }).catch(() => { /* The tab or extension may have closed. */ });
 }
 
 extensionApi.action.onClicked.addListener(toggleSite);
 extensionApi.tabs.onUpdated.addListener((tabId, change) => {
-  if (change.status === 'loading') void setBadge(tabId, false).catch(() => { /* Tab closed. */ });
+  if (!change.url && !change.status) return;
+  void updateSite(async () => {
+    const tab = await extensionApi.tabs.get(tabId);
+    const origin = siteOrigin(tab.pendingUrl ?? tab.url);
+    await setBadge(tabId, origin !== undefined && await siteDisabled(origin));
+  }).catch(() => { /* Tab closed. */ });
 });
 
 function openFieldTool(tab: chrome.tabs.Tab | undefined, tool: 'convert' | 'keyboard', pageUrl?: string): void {
@@ -53,9 +66,11 @@ function openFieldTool(tab: chrome.tabs.Tab | undefined, tool: 'convert' | 'keyb
   const origin = siteOrigin(pageUrl ?? url);
   if (!origin) return;
   void (async () => {
-    await toggles;
-    const disabled = await siteDisabled(origin);
-    await setBadge(id, disabled);
+    const disabled = await updateSite(async () => {
+      const state = await siteDisabled(origin);
+      await setBadge(id, state);
+      return state;
+    });
     if (disabled) return;
     const file = tool === 'keyboard' ? 'keyboard-entry.js' : 'adapter.js';
     await extensionApi.scripting.executeScript({ target: { tabId: id }, files: [file] });
@@ -112,7 +127,7 @@ extensionApi.runtime.onMessage.addListener((message: unknown, sender, respond: (
   const origin = siteOrigin(sender.origin ?? sender.url);
   if (!origin) return;
   const allowed = async () => {
-    await toggles;
+    await siteUpdates;
     return !(await siteDisabled(origin));
   };
   void (async () => {
