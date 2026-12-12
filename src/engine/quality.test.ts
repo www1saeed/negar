@@ -77,3 +77,23 @@ describe('Common Voice frequencies in the dictionary ranking (#36)', () => {
     expect(p2f('abru')).toBe('آبرو');
   });
 });
+
+describe('review findings on #44', () => {
+  it.each([
+    // opening brackets and quotes do not end the clause: the Ezafe stays
+    ['esme (ali)', 'اسم (علی)'],
+    ['esme «ali»', 'اسم «علی»'],
+    // closing ones do
+    ['in khube)', 'این خوبه)'],
+    // ye after a spaced mi-verb, the future auxiliary and lexicon verb forms
+    ['mi khori ye sib', 'می‌خوری یه سیب'],
+    ['khahi ye soal beporsi', 'خواهی یه سؤال بپرسی'],
+    ['dari ye ketab?', 'داری یه کتاب؟'],
+    // felan before a noun or after a preposition is the determiner فلان
+    ['felan shakhs ro nadidam', 'فلان شخص رو ندیدم'],
+    ['be felan goftam', 'به فلان گفتم'],
+    ['felan kelas daram', 'فعلاً کلاس دارم'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
