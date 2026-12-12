@@ -173,7 +173,11 @@ export async function replaceFieldRange(
     if (field.element.matches(LEXICAL_EDITOR)) {
       // Lexical owns the draft and its history. Ask its editor to apply the edit before it reaches the DOM.
       const dataTransfer = /[\r\n]/.test(text) ? new DataTransfer() : null;
-      dataTransfer?.setData('text/plain', text);
+      // Firefox associates the payload with the calling context. Use the page view
+      // of this new DataTransfer so the editor can read it (Mozilla bug 1654724).
+      const pageDataTransfer = (dataTransfer as (DataTransfer & { wrappedJSObject?: DataTransfer }) | null)
+        ?.wrappedJSObject ?? dataTransfer;
+      pageDataTransfer?.setData('text/plain', text);
       field.element.dispatchEvent(new InputEvent('beforeinput', {
         inputType: text ? 'insertReplacementText' : 'deleteContentBackward',
         data: text || null,

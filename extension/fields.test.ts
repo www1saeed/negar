@@ -12,6 +12,7 @@ function mount<T extends HTMLElement>(html: string): T {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   Reflect.deleteProperty(document, 'execCommand');
   document.body.replaceChildren();
 });
@@ -67,6 +68,24 @@ describe('extension field replacement', () => {
     expect(await applyConversion(document, original, { text: 'سلام', caret: 2 })).toBe(false);
     expect(readField(document)).toMatchObject({ text: 'salam', start: 2, end: 2 });
     expect(document.execCommand).not.toHaveBeenCalled();
+  });
+
+  it('sets the multiline Lexical payload in the Firefox page view', async () => {
+    const root = mount<HTMLElement>(`<div contenteditable tabindex="0" data-lexical-editor="true"><p>salam</p><p>khubi</p></div>`);
+    const first = root.firstChild!.firstChild!;
+    document.getSelection()!.setBaseAndExtent(first, 0, first, 0);
+    const original = readField(document)!;
+    const setPageData = vi.fn();
+    vi.stubGlobal('DataTransfer', class {
+      readonly wrappedJSObject = { setData: setPageData };
+    });
+    root.addEventListener('beforeinput', () => {
+      root.children[0].textContent = 'سلام';
+      root.children[1].textContent = 'خوبی';
+    });
+
+    expect(await applyConversion(document, original, { text: 'سلام\nخوبی', caret: 0 })).toBe(true);
+    expect(setPageData).toHaveBeenCalledExactlyOnceWith('text/plain', 'سلام\nخوبی');
   });
 
   it.each([
