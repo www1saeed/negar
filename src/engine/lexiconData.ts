@@ -149,7 +149,8 @@ motshakeram, moteshakeram = متشکرم
 mochakeram = متشکرم
 khahesh = خواهش
 bebakhshid = ببخشید
-befarma, befarmaid, befarmayid = بفرما | بفرمایید
+befarma = بفرما | بفرمایید
+befarmaid, befarmayid = بفرمایید | بفرما
 mobarak = مبارک
 tabrik = تبریک
 # --- Zahlen ---
@@ -206,6 +207,9 @@ kar, kaar = کار
 pul = پول
 ab, aab = آب
 nan, naan = نان | نون
+nane = ننه | نان
+barbari = باربری | بربری
+sangak = سنگک
 ghaza = غذا
 chai, chay, chaay = چای
 roya, ruya, royaa = رؤیا | رویا
@@ -213,6 +217,16 @@ ghahve = قهوه
 shir = شیر | سیر
 mive = میوه
 gusht, gosht = گوشت | گشت
+# häufige Wörter, bei denen das Wörterbuch ein ähnlich geschriebenes wählt (#30)
+rais, raees, rayis = رئیس | رایس
+hafez = حافظ | حفظ
+jome, jomee = جمعه | جمع
+asal = عسل | اصل
+gozashte = گذاشته | گذشته
+kamputer, kampiuter, kompiuter, computer = کامپیوتر
+cheshman = چشمان
+# umgangssprachlicher Plural auf -a (dostaye man → دوستای من)
+dosta, dusta = دوستا
 # getipptes o: دوست/گوشت, nicht دست/گشت; mit Ezafe nicht دسته/گشته (doste man → دوست من)
 goshte = گوشت | گشته
 dost = دوست | دست

@@ -443,6 +443,56 @@ describe('Ezafe after -i and after lexicon words (#26)', () => {
   });
 });
 
+describe('Longer Ezafe stems, common phrases, colloquial forms (#30)', () => {
+  it.each([
+    ['daneshgahe tehran', 'دانشگاه تهران'],
+    ['daneshgahe man', 'دانشگاه من'],
+    ['bimarestane shahr', 'بیمارستان شهر'],
+    ['telefone hamrah', 'تلفن همراه'],
+    ['kamputere man', 'کامپیوتر من'],
+    ['cheshmane to', 'چشمان تو'],
+    ['raise jomhur', 'رئیس جمهور'],
+    ['khoda hafez', 'خدا حافظ'],
+    ['ruze jome', 'روز جمعه'],
+    ['shir o asal', 'شیر و عسل'],
+    ['hafteye gozashte', `هفته${Z}ی گذشته`],
+    ['nane barbari', 'نان بربری'],
+    ['kare sakht', 'کار سخت'],
+    ['lotfan befarmaid', 'لطفاً بفرمایید'],
+    ['dostaye man', 'دوستای من'],
+    ['u doste', 'او دوسته'],
+    ['lebase man abie', 'لباس من آبیه'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['nane man', 'ننه من'],
+    ['asl', 'اصل'],
+    ['ketab ra gozashte am', `کتاب را گذاشته${Z}ام`],
+    ['doste man', 'دوست من'],
+    ['lebase abie man', 'لباس آبی من'],
+    ['in khane kuchike', 'این خانه کوچیکه'],
+    ['khane sakht', 'خانه سخت'],
+    ['zendegie man', 'زندگی من'],
+    ['u doste ast', `او دوست${Z}است`],
+    ['u doste هست', 'او دوست هست'],
+    ['yek kashie', 'یک کاشی'],
+    ['mashin barbari amad', 'ماشین باربری آمد'],
+    ['dar asal in dorost ast', 'در اصل این درست است'],
+    ['ketab ra gozashte', 'کتاب را گذاشته'],
+    ['nane سنگک', 'نان سنگک'],
+    ['nane بربری', 'نان بربری'],
+    ['نان barbari', 'نان بربری'],
+  ])('unchanged or review cases: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('keeps the other readings as candidates', () => {
+    expect(word('asal').candidates).toContain('اصل');
+    expect(word('nane barbari').candidates).toContain('ننه');
+    expect(word('doste').candidates).toContain('دوست');
+  });
+});
+
 describe('Word pairs as a tie-breaker (#21)', () => {
   it('the pair data matches the current word list (rerun build-pairs.mjs after build-dictionary.mjs)', () => {
     expect(pairsMatchDictionary()).toBe(true);

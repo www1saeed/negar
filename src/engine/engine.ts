@@ -159,7 +159,34 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
 /** Feste Wortpaare, in denen ein Lexikon-Wort eine andere Lesart hat (Schlüssel: „wort folgewort“). */
-const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([['doste gol', 'دسته']]);
+const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([
+  ['doste gol', 'دسته'],
+  // nane barbari → نان بربری (nane allein bleibt ننه)
+  ['nane barbari', 'نان'],
+  ['nane sangak', 'نان'],
+  ['nane lavash', 'نان'],
+  ['nane taftun', 'نان'],
+  ['nane بربری', 'نان'],
+  ['nane سنگک', 'نان'],
+  ['nane لواش', 'نان'],
+  ['nane تافتون', 'نان'],
+]);
+
+/** Lesart nach einem bestimmten Wort (Schlüssel: „vorher wort“): dar asal → در اصل. */
+const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
+  ['dar asal', 'اصل'],
+  ['در asal', 'اصل'],
+  ['nane barbari', 'بربری'],
+  ['نان barbari', 'بربری'],
+]);
+
+/** Lesart als Attribut nach einem Nomen mit Ezafe: hafteye gozashte → گذشته (sonst گذاشته). */
+const LEXICON_AFTER_NOUN: ReadonlyMap<string, string> = new Map([['gozashte', 'گذشته']]);
+
+/** Kein Wort folgt und kein Hilfsverb hängt dran: dann kann -e/-ie „ist“ sein (u doste → دوسته). */
+function endOfClause(ctx: WordContext, preferVerb: boolean): boolean {
+  return !preferVerb && ctx.nextKey === undefined && ctx.nextFa === undefined && !ctx.ezafeNext;
+}
 
 /** Führt ein Lexikon-Eintrag für einen Anfang von c eine Lesart, mit der die Verbform beginnt? */
 function lexiconListsStem(c: string, verb: string, lex: LexLookup): boolean {
@@ -342,7 +369,13 @@ function ezafeStem(
   if (!hit && entry && !EZAFE_STEM_BLOCKLIST.has(entry.fa)) {
     return { fa: entry.fa, wins: !whole || (whole.cost ?? 0) > DICT_CONFIDENT };
   }
-  if (!hit || hit.cost > DICT_CONFIDENT) return null;
+  if (!hit) return null;
+  if (hit.cost > DICT_CONFIDENT) {
+    // längere Stämme mit mehreren kurzen a kosten mehr (daneshgah → دانشگاه 0.9): sie gelten,
+    // wenn das ganze Wort keinen besseren Treffer hat (daneshgahe tehran → دانشگاه تهران)
+    if (hit.cost > DICT_FALLBACK || EZAFE_STEM_BLOCKLIST.has(hit.fa)) return null;
+    return { fa: hit.fa, wins: !whole || (whole.cost ?? 0) > hit.cost };
+  }
   // vor einem Zeitwort ist بعد/قبل mit Ezafe eindeutig (bade nahar → بعد ناهار)
   if (TEMPORAL_READINGS.includes(hit.fa) && temporalContext(ctx)) return { fa: hit.fa, wins: true };
   // Ein Adjektiv trägt das Ezafe selbst (sorkhe man → سرخ من): wie vor einem Adjektiv,
@@ -368,6 +401,8 @@ export interface WordContext {
   afterNoun?: boolean;
   /** Die Eingabe endet auf -eh (badeh): das ه gehört zum Wort, kein Ezafe. */
   typedEh?: boolean;
+  /** Das Wort davor: Lern-Schlüssel oder persische Schreibung (dar asal, نان barbari). */
+  prevWord?: string;
   /**
    * Für dare: Lesart als Verb داره behalten – ein Präsens mit mi- folgt (dare dars mikhune)
    * oder ein Subjekt steht davor und kein anderes Verb folgt (in ketab dare aks).
@@ -403,15 +438,25 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
   if (entry) {
     // feste Wortpaare: doste gol → دسته گل (nicht دوست)
-    const pair = ctx.nextKey !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextKey) : undefined;
+    const pair =
+      (ctx.nextKey !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextKey) : undefined) ??
+      (ctx.nextFa !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextFa) : undefined) ??
+      (ctx.prevWord !== undefined ? LEXICON_AFTER.get(ctx.prevWord + ' ' + c) : undefined) ??
+      (ctx.afterNoun ? LEXICON_AFTER_NOUN.get(c) : undefined);
     if (pair) return { fa: pair, alts: [entry.fa, ...entry.alts.filter((a) => a !== pair), ...extra], source: 'lexicon' };
     // vor einem (Hilfs-)Verb gewinnt ein Partizip unter den Lesarten: goshte budam → گشته بودم
     if ((preferVerb || ctx.ezafeCandidateOnly) && dict) {
       const past = getVerbStems().past;
-      const participle = entry.alts.find((f) => f.endsWith('ه') && past.has(f.slice(0, -1)));
+      const isParticiple = (f: string) => f.endsWith('ه') && past.has(f.slice(0, -1));
+      const participle = isParticiple(entry.fa) ? undefined : entry.alts.find(isParticiple);
       if (participle) {
         return { fa: participle, alts: [entry.fa, ...entry.alts.filter((a) => a !== participle), ...extra], source: 'morph' };
       }
+    }
+    // am Satzende ist -e „ist“ (u doste → او دوسته), wenn der Eintrag diese Form führt
+    const isForm = entry.fa + 'ه';
+    if (/e$/.test(c) && endOfClause(ctx, preferVerb) && entry.alts.includes(isForm)) {
+      return { fa: isForm, alts: [entry.fa, ...entry.alts.filter((a) => a !== isForm), ...extra], source: 'lexicon' };
     }
     return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
   }
@@ -420,6 +465,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const stems = dict ? getVerbStems() : null;
   const miVerb = stems && analyzeVerbWithStems(c, stems, astMode, true);
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
+
+  // -ie ohne Folgewort ist umgangssprachlich „ist“: lebase man abie → آبیه (mit Folgewort: Ezafe)
+  // nur bei Adjektiven: yek kashie → یک کاشی bleibt (kein „ist“ an einem Nomen)
+  if (/[^aeiou']ie$/.test(c) && endOfClause(ctx, preferVerb)) {
+    const stemI = iEzafeStem(c, lex, hits[0]);
+    if (stemI?.wins && (ADJECTIVES.has(stemI.fa) || stemI.derived)) return { fa: stemI.fa + 'ه', alts: [stemI.fa, ...extra], source: 'morph' };
+  }
 
   // angehängtes Ezafe: morede in → مورد این. Die jeweils andere Lesart bleibt wählbar.
   // Ist das ganze Wort selbst ein Adjektiv (zende bad → زنده بد), gilt der normale Aufschlag.
@@ -623,7 +675,7 @@ function neighbourContext(
   idx: number,
   lex: LexLookup,
   astMode: AstMode,
-): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNextFa' | 'afterNoun' | 'typedEh'> {
+): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNextFa' | 'afterNoun' | 'typedEh' | 'prevWord'> {
   const next = adjacent(items, idx, 1);
   const afterNext = next ? adjacent(items, items.indexOf(next), 1) : null;
   const faOf = (it: Group | RawToken | null) =>
@@ -652,7 +704,8 @@ function neighbourContext(
   }
   const own = items[idx];
   const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
-  return { nextKey, nextFa, afterNextFa, afterNoun, typedEh };
+  const prevWord = !prev ? undefined : 'words' in prev ? prev.words.map(canonical).join('') : stripPersianPunct(prev.text);
+  return { nextKey, nextFa, afterNextFa, afterNoun, typedEh, prevWord };
 }
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
@@ -698,6 +751,9 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
     if ('words' in next) {
       const key = next.words.map(canonical).join('');
       if (NO_EZAFE_BEFORE.has(key)) return 'none';
+      // Lexikon-Adjektiv geht der Verbform vor: kare sakht → کار سخت (nicht ساخت)
+      const lexFa = next.words.length === 1 ? lex.get(key)?.fa : undefined;
+      if (lexFa && ADJECTIVES.has(lexFa)) return 'adjective';
       if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
       // Adjektiv mit eigenem Ezafe (sorkh e man) zählt ebenfalls: nur das erste Wort prüfen
       const parts = next.words.map(canonical);
