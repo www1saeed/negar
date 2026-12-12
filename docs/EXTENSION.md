@@ -30,8 +30,9 @@ The prototype uses the worker design. It sends only the selected text, or the fi
 |---|---|
 | Text `input` and `textarea` | Read the value and selection in text, search, URL and telephone inputs and textareas. Leave disabled, read-only, password, and sensitive autocomplete fields alone. |
 | Plain `contenteditable` | Support `plaintext-only` and editable roots with plain text and browser-generated line breaks. Require both selection endpoints to be inside the same editable root. Leave widgets, embeds, nested editors, and unsupported markup untouched. |
-| Gmail, WhatsApp Web, Telegram Web, X | Verify the actual compose surfaces and record unsupported modes. Editable markup alone is insufficient to establish compatibility. |
-| Draft.js, ProseMirror, Lexical and Slate | Their state can diverge from direct DOM mutations. Verify native input and undo in each supported editor. Leave structured editing surfaces out of the first release where there is no reliable browser editing path. |
+| Plain Lexical message composers | Support plain text and paragraph breaks through the editor's `beforeinput` handler. Lexical updates its draft and manages undo. Skip rich formatting and embedded content. |
+| Facebook and Instagram messages, Gmail, WhatsApp Web, Telegram Web, X | Verify the actual compose surfaces and record unsupported modes. Editable markup alone is insufficient to establish compatibility. |
+| Draft.js, ProseMirror and Slate | Their state can diverge from direct DOM mutations. Verify native input and undo in each supported editor. Leave structured editing surfaces out of the first release where there is no reliable browser editing path. |
 | Canvas Google Docs, cross-origin frames, browser-internal pages | Graceful no-op in the prototype. Canvas content has no ordinary selection range to replace. Injection is limited to the top frame of eligible sites. |
 
 Snapshot focus, text, selection, and selection direction before requesting conversion. Apply the result only when the target is still connected and the snapshot still matches. Leave composing controls and unchanged results alone. A stale response must not overwrite edits typed while the worker was starting.
@@ -74,12 +75,13 @@ The jsdom tests exercise eligibility, backward selections, length limits, stale 
 |---|---|---|
 | Plain text input and textarea | Converted selection and whole field. Preserved backward selection, caret position, and RTL direction. Native undo and redo worked. | Converted selected and whole input text, preserved a backward selection, and verified native undo. |
 | Plain multiline `contenteditable` | Converted across lines and restored the original text with native undo. | Converted across lines offline and verified native undo. |
+| Local Lexical message composer | Converted plain-text and multiline drafts, learned a correction, typed into an empty composer and verified editor undo. | Pending. |
 | React-controlled textarea | React state followed conversion and undo. A separate React re-render kept the converted value. | Pending. |
 | Suggestions and learning | Applied candidates and custom corrections, including in multiline editable and React-controlled fields. Verified undo, reload persistence, offline contextual and stem learning, reset, and panel dismissal when the origin was disabled. | Applied a candidate and a custom correction, then verified reload persistence, reset, and native undo. |
 | Native context menu and virtual keyboard | Opened both commands through the native menu. Typed into an empty textarea with native undo. Verified digits, half-space and backspace in the correction draft. | Opened both commands through the native menu. Typed letters, half-space and punctuation into an empty textarea and verified Backspace and undo. |
 | Site toggle and offline | Toolbar action shortcut disabled conversion for the origin across reloads. A second origin stayed enabled. Conversion worked with the test page offline. | Verified offline conversion and undo. Site toggle across reloads pending. |
 | Password and rich editable fields | Left both fields untouched. | Pending. |
-| Gmail, WhatsApp Web, Telegram Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
+| Facebook and Instagram messages, Gmail, WhatsApp Web, Telegram Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
 
 In one local run, the first shortcut took about 191 ms in Chrome and 254 ms in Edge, with the dictionary still cold. The next conversion took about 57 ms and 72 ms, respectively. These timings include browser automation and polling for the edit.
 

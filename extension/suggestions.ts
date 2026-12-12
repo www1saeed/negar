@@ -31,8 +31,8 @@ export function showSuggestions(
   let keyboardOpen = false;
   const { region, position, readTarget, close } = openFieldPanel(initial, session, 'Negar word suggestions', () => last);
 
-  function apply(word: WordSuggestion, value: string, action: Correction['action'], stem?: boolean) {
-    if (signal.aborted) return;
+  async function apply(word: WordSuggestion, value: string, action: Correction['action'], stem?: boolean) {
+    if (signal.aborted || replacing) return;
     replacing = true;
     try {
       const field = readTarget();
@@ -45,9 +45,10 @@ export function showSuggestions(
       if (value !== previous) {
         const caret = word.start + value.length;
         const nextText = expected.slice(0, word.start) + value + expected.slice(word.end);
-        const ok = replaceFieldRange(document, field, word.start, word.end, value, {
+        const ok = await replaceFieldRange(document, field, word.start, word.end, value, {
           start: caret, end: caret, direction: 'none',
         });
+        if (signal.aborted) return;
         const updated = readField(document);
         if (!ok) {
           status.textContent = 'This field did not accept the correction.';

@@ -18,8 +18,15 @@ interface EditableText {
   offsets: Map<Node, number[]>;
 }
 
+const LEXICAL_EDITOR = '[data-lexical-editor="true"]';
+
+function hasOnlyAttributes(element: HTMLElement, allowed: readonly string[]): boolean {
+  return element.getAttributeNames().every((name) => allowed.includes(name));
+}
+
 /** Map plain text and browser-generated line breaks to selection boundary points. */
 function editableText(root: HTMLElement): EditableText | undefined {
+  const lexical = root.matches(LEXICAL_EDITOR);
   const points: Point[] = [];
   const offsets = new Map<Node, number[]>();
   const parts: string[] = [];
@@ -38,7 +45,11 @@ function editableText(root: HTMLElement): EditableText | undefined {
     point(parent, 0);
     let previousBlock = false;
     for (const [index, child] of Array.from(parent.childNodes).entries()) {
-      const block = child.nodeName === 'DIV' && parent === root;
+      const element = child.nodeType === 1 ? child as HTMLElement : null;
+      const bare = element?.attributes.length === 0;
+      const lexicalBlock = lexical && element && element.matches('p, div') &&
+        hasOnlyAttributes(element, ['class', 'dir', 'style']);
+      const block = parent === root && ((bare && child.nodeName === 'DIV') || !!lexicalBlock);
       if (index && (block || previousBlock)) append('\n');
       point(parent, index);
       if (child.nodeType === 3) {
@@ -49,10 +60,15 @@ function editableText(root: HTMLElement): EditableText | undefined {
           append(text[i]);
           point(child, i + 1, true);
         }
-      } else if (child.nodeType === 1 && (child as HTMLElement).attributes.length === 0) {
-        if (block) {
-          if (!read(child as HTMLElement)) return false;
-        } else if (child.nodeName === 'BR') {
+      } else if (element) {
+        const lexicalText = lexical && element.matches('span[data-lexical-text="true"]') &&
+          hasOnlyAttributes(element, ['class', 'dir', 'data-lexical-text']) &&
+          Array.from(element.childNodes).every((node) => node.nodeType === 3);
+        const lexicalBreak = lexical && element.matches('br[data-lexical-managed-linebreak="true"]') &&
+          hasOnlyAttributes(element, ['data-lexical-managed-linebreak']);
+        if (block || lexicalText) {
+          if (!read(element)) return false;
+        } else if (element.tagName === 'BR' && (bare || lexicalBreak)) {
           // A trailing BR is the browser's placeholder for the current empty line.
           if (child.nextSibling) append('\n');
         } else return false;
@@ -67,7 +83,7 @@ function editableText(root: HTMLElement): EditableText | undefined {
 }
 
 const PRIVATE_AUTOCOMPLETE = /(?:^|\s)(?:current-password|new-password|one-time-code|webauthn|cc-[\w-]+)(?=\s|$)/i;
-const UNSUPPORTED_EDITOR = '[data-lexical-editor], [data-slate-editor], .ProseMirror, .DraftEditor-root';
+const UNSUPPORTED_EDITOR = '[data-slate-editor], .ProseMirror, .DraftEditor-root';
 const SELECTABLE_INPUT_TYPES = new Set(['text', 'search', 'url', 'tel']);
 
 function textControl(element: HTMLInputElement | HTMLTextAreaElement): Field | undefined {
@@ -119,7 +135,7 @@ export function fieldRequest(field: Field) {
     : { text: field.text.slice(field.start, field.end), caret: 0 };
 }
 
-export function applyConversion(doc: Document, original: Field, result: Conversion): boolean {
+export function applyConversion(doc: Document, original: Field, result: Conversion): Promise<boolean> {
   const whole = original.start === original.end;
   const start = whole ? 0 : original.start;
   const end = whole ? original.text.length : original.end;
@@ -130,14 +146,14 @@ export function applyConversion(doc: Document, original: Field, result: Conversi
   });
 }
 
-export function replaceFieldRange(
+export async function replaceFieldRange(
   doc: Document,
   original: Field,
   start: number,
   end: number,
   text: string,
   selection: Pick<Field, 'start' | 'end' | 'direction'>,
-): boolean {
+): Promise<boolean> {
   const field = readField(doc);
   if (!doc.hasFocus() || !field || !field.element.isConnected || field.element !== original.element ||
       field.text !== original.text || field.start !== original.start || field.end !== original.end ||
@@ -154,9 +170,28 @@ export function replaceFieldRange(
   field.select(start, end, 'forward');
   let inserted = false;
   try {
-    inserted = text ? doc.execCommand('insertText', false, text) : doc.execCommand('delete');
+    if (field.element.matches(LEXICAL_EDITOR)) {
+      // Lexical owns the draft and its history. Ask its editor to apply the edit before it reaches the DOM.
+      const dataTransfer = /[\r\n]/.test(text) ? new DataTransfer() : null;
+      dataTransfer?.setData('text/plain', text);
+      field.element.dispatchEvent(new InputEvent('beforeinput', {
+        inputType: text ? 'insertReplacementText' : 'deleteContentBackward',
+        data: text || null,
+        dataTransfer,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }));
+      // The editor reconciles its draft on the next microtask.
+      await Promise.resolve();
+      const updated = readField(doc);
+      inserted = updated?.element === field.element && updated.text === nextText;
+    } else {
+      inserted = text ? doc.execCommand('insertText', false, text) : doc.execCommand('delete');
+    }
   } finally {
-    if (!inserted && readField(doc)?.text === field.text) {
+    const updated = readField(doc);
+    if (!inserted && updated?.element === field.element && updated.text === field.text) {
       field.select(field.start, field.end, field.direction);
     }
   }

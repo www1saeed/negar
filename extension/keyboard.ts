@@ -78,7 +78,7 @@ export function showFieldKeyboard(initial: Field, session: AbortController): voi
   const { region, position, readTarget, close } = openFieldPanel(initial, session, 'Negar Persian keyboard', () => last);
   const status = document.createElement('div');
   status.setAttribute('role', 'status');
-  const keyboard = persianKeyboard((key) => {
+  const keyboard = persianKeyboard(async (key) => {
     const field = readTarget();
     if (session.signal.aborted || !field || !document.hasFocus()) return close(false);
     const edit = keyboardEdit(field.text, field.start, field.end, key);
@@ -88,7 +88,7 @@ export function showFieldKeyboard(initial: Field, session: AbortController): voi
       field.select(caret, caret, 'none');
       return;
     }
-    const changed = replaceFieldRange(document, field, edit.start, edit.end, edit.text, {
+    const changed = await replaceFieldRange(document, field, edit.start, edit.end, edit.text, {
       start: caret, end: caret, direction: 'none',
     });
     status.textContent = changed ? '' : 'This field did not accept the key.';

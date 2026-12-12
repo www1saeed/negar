@@ -17,7 +17,70 @@ afterEach(() => {
 });
 
 describe('extension field replacement', () => {
-  it.each(['text', 'search', 'url', 'tel'])('preserves a backward selection in a %s input', (type) => {
+  it('reads the text and caret in plain Lexical paragraphs', () => {
+    const root = mount<HTMLElement>(`<div contenteditable tabindex="0" role="textbox" data-lexical-editor="true"><p dir="auto" class="paragraph"><span data-lexical-text="true">salam</span></p><p><span data-lexical-text="true">khubi</span></p></div>`);
+    const text = root.querySelector('span')!.firstChild!;
+    document.getSelection()!.setBaseAndExtent(text, 1, text, 4);
+
+    const field = readField(document)!;
+    expect(field.text).toBe('salam\nkhubi');
+    expect(fieldRequest(field)).toEqual({ text: 'ala', caret: 0 });
+  });
+
+  it('places the caret in an empty Lexical composer', () => {
+    const root = mount<HTMLElement>(`<div contenteditable tabindex="0" role="textbox" data-lexical-editor="true"><p><br data-lexical-managed-linebreak="true"></p></div>`);
+    const paragraph = root.firstChild!;
+    document.getSelection()!.setBaseAndExtent(paragraph, 0, paragraph, 0);
+
+    expect(fieldRequest(readField(document)!)).toEqual({ text: '', caret: 0 });
+  });
+
+  it('lets Lexical apply a text replacement through its editor event', async () => {
+    const root = mount<HTMLElement>(`<div contenteditable tabindex="0" data-lexical-editor="true"><p><span data-lexical-text="true">salam</span></p></div>`);
+    const text = root.querySelector('span')!.firstChild!;
+    document.getSelection()!.setBaseAndExtent(text, 0, text, 0);
+    const original = readField(document)!;
+    document.execCommand = vi.fn();
+    const edit = vi.fn((event: Event) => {
+      const input = event as InputEvent;
+      expect(input.inputType).toBe('insertReplacementText');
+      expect(document.getSelection()!.toString()).toBe('salam');
+      queueMicrotask(() => { text.nodeValue = input.data; });
+      input.preventDefault();
+    });
+    root.addEventListener('beforeinput', edit);
+
+    expect(await applyConversion(document, original, { text: 'سلام', caret: 4 })).toBe(true);
+    expect(readField(document)?.text).toBe('سلام');
+    expect(document.getSelection()!.anchorOffset).toBe(4);
+    expect(edit).toHaveBeenCalledOnce();
+    expect(document.execCommand).not.toHaveBeenCalled();
+  });
+
+  it('restores the original caret when the Lexical editor declines the change', async () => {
+    const root = mount<HTMLElement>(`<div contenteditable tabindex="0" data-lexical-editor="true"><p><span data-lexical-text="true">salam</span></p></div>`);
+    const text = root.querySelector('span')!.firstChild!;
+    document.getSelection()!.setBaseAndExtent(text, 2, text, 2);
+    const original = readField(document)!;
+    document.execCommand = vi.fn();
+
+    expect(await applyConversion(document, original, { text: 'سلام', caret: 2 })).toBe(false);
+    expect(readField(document)).toMatchObject({ text: 'salam', start: 2, end: 2 });
+    expect(document.execCommand).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '<strong><span data-lexical-text="true">salam</span></strong>',
+    '<a href="/page"><span data-lexical-text="true">salam</span></a>',
+    '<span data-lexical-decorator="true" contenteditable="false">salam</span>',
+  ])('skips structured Lexical content (%s)', (markup) => {
+    const root = mount<HTMLElement>(`<div contenteditable tabindex="0" data-lexical-editor="true"><p>${markup}</p></div>`);
+    document.getSelection()!.setBaseAndExtent(root.firstChild!, 0, root.firstChild!, 0);
+
+    expect(readField(document)).toBeUndefined();
+  });
+
+  it.each(['text', 'search', 'url', 'tel'])('preserves a backward selection in a %s input', async (type) => {
     const field = mount<HTMLInputElement>(`<input type="${type}" value="left salam right">`);
     field.setSelectionRange(5, 10, 'backward');
     const original = readField(document)!;
@@ -27,39 +90,39 @@ describe('extension field replacement', () => {
       field.setRangeText(value!, field.selectionStart!, field.selectionEnd!, 'end');
       return true;
     });
-    expect(applyConversion(document, original, { text: 'سلام', caret: 0 })).toBe(true);
+    expect(await applyConversion(document, original, { text: 'سلام', caret: 0 })).toBe(true);
     expect(field.value).toBe('left سلام right');
     expect([field.selectionStart, field.selectionEnd, field.selectionDirection]).toEqual([5, 9, 'backward']);
     expect(document.execCommand).toHaveBeenCalledOnce();
   });
 
-  it('leaves the text and caret alone if the native editor rejects the operation', () => {
+  it('leaves the text and caret alone if the native editor rejects the operation', async () => {
     const field = mount<HTMLTextAreaElement>('<textarea>salam</textarea>');
     field.setSelectionRange(2, 2);
     const original = readField(document)!;
     document.execCommand = vi.fn(() => false);
-    expect(applyConversion(document, original, { text: 'سلام', caret: 2 })).toBe(false);
+    expect(await applyConversion(document, original, { text: 'سلام', caret: 2 })).toBe(false);
     expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(['salam', 2, 2]);
   });
 
-  it('skips a stale result after either cursor movement or new input', () => {
+  it('skips a stale result after either cursor movement or new input', async () => {
     const field = mount<HTMLInputElement>('<input value="salam">');
     const original = readField(document)!;
     document.execCommand = vi.fn();
     field.setSelectionRange(2, 2);
-    expect(applyConversion(document, original, { text: 'سلام', caret: 0 })).toBe(false);
+    expect(await applyConversion(document, original, { text: 'سلام', caret: 0 })).toBe(false);
     field.setSelectionRange(0, 0);
     field.value = 'salam!';
-    expect(applyConversion(document, original, { text: 'سلام', caret: 0 })).toBe(false);
+    expect(await applyConversion(document, original, { text: 'سلام', caret: 0 })).toBe(false);
     expect(document.execCommand).not.toHaveBeenCalled();
   });
 
-  it('skips a result that exceeds the field limit', () => {
+  it('skips a result that exceeds the field limit', async () => {
     const field = mount<HTMLInputElement>('<input value="taxi" maxlength="4">');
     field.setSelectionRange(0, 4);
     const original = readField(document)!;
     document.execCommand = vi.fn();
-    expect(applyConversion(document, original, { text: 'تاکسی', caret: 0 })).toBe(false);
+    expect(await applyConversion(document, original, { text: 'تاکسی', caret: 0 })).toBe(false);
     expect(document.execCommand).not.toHaveBeenCalled();
   });
 

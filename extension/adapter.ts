@@ -24,13 +24,13 @@ async function convertFocusedField() {
     const result = await extensionApi.runtime.sendMessage({ type: 'convert-field', ...request }) as FieldConversion | null;
     if (result && !cancelled.signal.aborted) {
       cancelled.abort();
-      const changed = applyConversion(document, field, result);
+      const changed = await applyConversion(document, field, result);
       const updated = readField(document);
       const offset = field.start === field.end ? 0 : field.start;
       const expected = field.text.slice(0, offset) + result.text + field.text.slice(offset + request.text.length);
       const unchanged = request.text === result.text && updated?.start === field.start &&
         updated.end === field.end && updated.direction === field.direction;
-      if ((changed || unchanged) && document.hasFocus() && updated?.element === field.element &&
+      if (!session.signal.aborted && (changed || unchanged) && document.hasFocus() && updated?.element === field.element &&
           updated.text === expected && result.words.length) {
         showSuggestions(updated, result.words, offset, result.text.length, session);
       }
