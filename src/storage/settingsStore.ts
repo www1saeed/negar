@@ -12,6 +12,8 @@ export interface Settings {
   inputMode: 'pinglish' | 'keyboard';
   /** UI-Sprache (fa/en/de/fr/es/it); leer = Systemsprache. */
   lang?: string;
+  /** Farbschema: wie das System, hell oder dunkel. */
+  theme: 'system' | 'light' | 'dark';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   persianDigits: true,
   fontSize: 22,
   inputMode: 'pinglish',
+  theme: 'system',
 };
 
 const SETTINGS_KEY = 'pinglish.settings.v1';

@@ -5,7 +5,7 @@ export const en: SiteContent = {
   ogLocale: 'en_US',
   title: 'Finglish to Persian Converter – Offline & Free | Negar',
   description:
-    'Type Persian with English letters and get correct Persian (Farsi) script instantly. Free, no sign-up, works offline and learns your corrections.',
+    'Type Persian with English letters and get correct Persian (Farsi) script instantly, backed by a 27,000-word dictionary. Free, works offline and learns your corrections.',
   skipToTool: 'Skip to the converter',
   nav: { label: 'Page sections', tool: 'Converter', features: 'Features', offline: 'Offline', privacy: 'Privacy', faq: 'FAQ' },
   languages: 'Languages',
@@ -14,7 +14,7 @@ export const en: SiteContent = {
     alt: 'نگار – تبدیل فینگلیش به فارسی',
     lead:
       'Write Persian the way you text it – in Latin letters, also called Finglish or Pinglish. Negar turns it into correctly spelled Persian (Farsi) script as you type, with proper half-spaces and Persian punctuation.',
-    benefits: ['Free', 'No sign-up', 'No external API', 'Works offline', 'Learns your corrections', 'Private by design'],
+    benefits: ['Free', '27,000-word dictionary', 'No sign-up', 'No external API', 'Works offline', 'Learns your corrections', 'Private by design'],
     cta: 'Start typing',
     ctaOffline: 'Use it offline',
   },
@@ -38,6 +38,14 @@ export const en: SiteContent = {
       {
         title: 'Live conversion',
         text: 'The Persian text appears while you type. There is no button to press and no waiting for a server.',
+      },
+      {
+        title: 'Large Persian dictionary',
+        text: 'About 27,000 Persian words and verb stems decide the spelling – so `daneshgah` becomes دانشگاه and `bimarestan` becomes بیمارستان instead of a letter-by-letter guess. Words that are not in the dictionary are still written by rule.',
+      },
+      {
+        title: 'Understands context',
+        text: 'Negar looks at the neighbouring words: about 13,500 frequent word pairs and the rules of Ezafe pick the right reading – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Any Finglish spelling',
@@ -129,6 +137,14 @@ export const en: SiteContent = {
       {
         q: 'How do I convert Finglish to Persian?',
         a: 'Type or paste your Finglish text into the left field of the converter. The Persian text appears instantly on the right. If a word is not spelled the way you want, click it and pick an alternative or edit it directly. Then press Copy (or Ctrl+Enter) and paste the text wherever you need it.',
+      },
+      {
+        q: 'How does Negar know the right spelling?',
+        a: 'Finglish leaves out short vowels and has no fixed spelling, so one typed word can fit several Persian words. Negar compares your input with a dictionary of about 27,000 Persian words and verb stems, checks the neighbouring words against about 13,500 frequent word pairs and applies Persian grammar such as verb endings and Ezafe. The other candidates stay one click away.',
+      },
+      {
+        q: 'Is Negar more accurate than a simple Finglish transliterator?',
+        a: 'Yes. A letter-by-letter transliterator cannot know whether `s` is س, ص or ث, or where a word needs ا. Negar picks real Persian words from its dictionary and the context, and it learns from your corrections – the more you use it, the better it gets.',
       },
       {
         q: 'Does Negar work without internet?',

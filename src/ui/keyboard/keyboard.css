@@ -16,7 +16,7 @@
   container-type: inline-size;
 }
 @media (prefers-color-scheme: dark) {
-  .vkb {
+  :root:not([data-theme='light']) .vkb {
     --kb-case-1: #2a302d;
     --kb-case-2: #1d2220;
     --kb-key-1: #464e4a;
@@ -28,6 +28,19 @@
     --kb-fn-2: #2b3230;
     --kb-shadow: rgb(0 0 0 / 0.55);
   }
+}
+
+:root[data-theme='dark'] .vkb {
+  --kb-case-1: #2a302d;
+  --kb-case-2: #1d2220;
+  --kb-key-1: #464e4a;
+  --kb-key-2: #3a413e;
+  --kb-key-edge: #171b19;
+  --kb-key-ink: #eef2ef;
+  --kb-key-hint: #9aa59f;
+  --kb-fn-1: #343b38;
+  --kb-fn-2: #2b3230;
+  --kb-shadow: rgb(0 0 0 / 0.55);
 }
 
 /* Gehäuse */
@@ -77,8 +90,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 @media (prefers-color-scheme: dark) {
-  .key { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 0 var(--kb-key-edge), 0 3px 6px -1px var(--kb-shadow); }
+  :root:not([data-theme='light']) .key { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 0 var(--kb-key-edge), 0 3px 6px -1px var(--kb-shadow); }
 }
+:root[data-theme='dark'] .key { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 0 var(--kb-key-edge), 0 3px 6px -1px var(--kb-shadow); }
 .key:hover { background: linear-gradient(180deg, var(--kb-key-1), color-mix(in srgb, var(--kb-key-2) 80%, var(--accent-soft))); }
 .key:active, .key--down {
   transform: translateY(2px);

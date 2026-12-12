@@ -117,7 +117,7 @@ html[lang='fa'] .hero__lead { font-size: 16.5px; line-height: 1.9; }
   margin-inline: auto;
 }
 /* Der Hero trägt Name und <h1> bereits */
-.app--embedded .brand { display: none; }
+.app--embedded .topbar .brand { display: none; }
 .app--embedded .topbar { justify-content: flex-end; }
 
 .boot {
@@ -249,8 +249,8 @@ html[lang='fa'] .cards p { font-size: 15px; }
 @media (display-mode: standalone), (display-mode: minimal-ui) {
   .site-head, .toc, main > .block, .site-foot, .hub, .skip { display: none !important; }
   .site #root { min-height: 0; }
-  .app--embedded { height: 100svh; max-width: none; }
-  .app--embedded .brand { display: inline-flex; }
+  .app--embedded { height: 100svh; height: 100dvh; max-width: none; }
+  .app--embedded .topbar .brand { display: inline-flex; }
   .app--embedded .topbar { justify-content: space-between; }
 }
 
