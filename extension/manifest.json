@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Negar – Finglish to Persian",
+  "description": "Convert Finglish in the focused text field to Persian, offline.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": {
+    "default_title": "Negar – enable or disable conversion on this site",
+    "default_icon": { "192": "icon-192.png" }
+  },
+  "icons": { "128": "icon-128.png", "192": "icon-192.png" },
+  "commands": {
+    "convert-field": {
+      "description": "Convert selected text or the focused field to Persian",
+      "suggested_key": { "default": "Alt+Shift+Y", "mac": "MacCtrl+Shift+Y" }
+    },
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+O", "mac": "MacCtrl+Shift+O" }
+    }
+  }
+}

@@ -69,7 +69,7 @@ export default defineConfig(({ mode, command }) => {
           cssCodeSplit: false,
         },
     test: {
-      include: ['src/**/*.test.ts', 'bench/**/*.test.ts'],
+      include: ['src/**/*.test.ts', 'bench/**/*.test.ts', 'extension/**/*.test.ts'],
       environment: 'node',
     },
   };

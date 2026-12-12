@@ -1,0 +1,52 @@
+# Negar store submission kit
+
+Use the same Chromium ZIP for Chrome and Edge. The Firefox ZIP has its own manifest. Build from the same working tree or release revision before generating the source archive. A dedicated output directory keeps these files separate from any temporary add-on already loaded for development.
+
+```sh
+npm ci
+npm run build:extension -- --out-dir dist-extension/store-ready
+node extension/store/archive-source.mjs --out-dir dist-extension/store-ready
+```
+
+| Store | Upload package | Additional files |
+|---|---|---|
+| Chrome Web Store | `dist-extension/store-ready/negar-extension.zip` | [128×128 icon](../icon-128.png), screenshots, privacy URL |
+| Microsoft Edge Add-ons | `dist-extension/store-ready/negar-extension.zip` | [Square store logo](../icon-128.png), screenshots, privacy URL and review instructions |
+| Firefox Add-ons | `dist-extension/store-ready/negar-firefox.zip` | `dist-extension/store-ready/negar-firefox-source.zip`, screenshots, privacy URL and review instructions |
+
+Use `https://negar.1irani.com/extension-privacy.html` once deployed, and confirm the URL is publicly reachable before entering it in the dashboards. The [privacy page source](../../public/extension-privacy.html) and [review instructions](REVIEW.md) are ready to review locally. The Mozilla archive includes the [build instructions](AMO-BUILD.md) as its root README.
+
+## English listing
+
+**Name** — Negar – Finglish to Persian
+
+**Short description** — Convert Finglish to Persian in website text fields. Use word suggestions and a Persian keyboard, fully offline.
+
+**Description**
+
+Negar converts Persian written in Latin letters (Finglish or Pinglish) to Persian script directly in supported website text fields. Right-click a field and choose **Convert Finglish to Persian** to convert the selection or the whole field. Use the suggestions panel to choose a different spelling or teach Negar a word. Open the **Persian keyboard** from the context menu to type in Persian, even in an empty field.
+
+Negar supports standard text inputs, textareas, and simple editable regions. Use the browser’s native Undo to restore an edit, or turn Negar off for an individual website from the toolbar. Conversion runs on your device. Confirmed corrections and disabled sites are saved in your local browser profile.
+
+**Support** — [Negar on GitHub](https://github.com/www1saeed/negar/issues)
+
+## Permission explanations
+
+| Permission | Explanation for the reviewer |
+|---|---|
+| `activeTab` | Accesses the current tab temporarily after the user invokes a Negar command. |
+| `scripting` | Loads the conversion or keyboard adapter into the current tab and applies edits to the focused field. |
+| `contextMenus` | Adds conversion and Persian keyboard commands to the context menu for editable fields. |
+| `storage` | Stores confirmed spelling corrections and disabled site origins in the extension’s local browser storage. |
+
+The extension bundles its code and dictionaries. It does not collect analytics, transmit user text, or load remote code. Firefox declares `data_collection_permissions.required: ["none"]` for the add-on.
+
+## Screenshots
+
+The 1280×800 PNGs show the installed extension on the same demo page used by reviewers.
+
+1. [Conversion and word suggestions](screenshots/01-conversion-and-suggestions.png)
+2. [Persian keyboard for a word correction](screenshots/02-correction-keyboard.png)
+3. [Persian keyboard in a website field](screenshots/03-typing-with-the-persian-keyboard.png)
+
+[Chrome listing image rules](https://developer.chrome.com/docs/webstore/images) · [Edge submission guide](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension) · [Firefox source submission](https://extensionworkshop.com/documentation/publish/source-code-submission/)
