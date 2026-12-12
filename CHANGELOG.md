@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to Negar are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] – 2026-12-12
+
+First release. Negar converts Finglish / Pinglish (Persian in Latin letters) into correctly
+written Persian script while you type, fully on your device.
+
+### Conversion
+- Live conversion of any Finglish spelling (`mirawam`, `mi-ravam`, `kh` / `x`, `gh` / `q` …)
+  with Persian orthography: ZWNJ (نیم‌فاصله), ی / ک, آ at word start, Persian digits and
+  punctuation, verb endings and clitics, perfect tense with است (#8).
+- Built-in dictionary of ~27,000 Persian words and verb stems (hazm, MIT), matched by
+  consonants and ranked by frequency (#8).
+- About 13,500 frequent word pairs from Mozilla Common Voice (CC0) as a tie-breaker:
+  `daste rast` → دست راست, `kenare darya` → کنار دریا (#29).
+- Ezafe handling: glued Ezafe (`morede` → مورد), Ezafe before adjectives
+  (`gole sorkh` → گل سرخ), on adjectives (`gole sorkhe man`), after vowels (`havaye bad`,
+  `paye man`), after -i (`lebase abie man`), on longer words (`daneshgahe tehran`), and
+  context-dependent readings (`bade saba` → باد صبا, `bade nahar` → بعد ناهار)
+  (#11, #13, #15, #17, #19, #20, #27, #31).
+- Context rules for `dare`, `dost` / `gosht`, typed vowels at the start of a word, common
+  phrases (`raise jomhur`, `khoda hafez`, `ruze jome`, `nane barbari`), colloquial forms
+  (`dostaye man`, `u doste`, `lebase man abie`), and `gozashte` after time nouns
+  (`sale gozashte`) (#24, #25, #28, #31, #32).
+
+### Editing and learning
+- Editable Persian output; edits survive further typing.
+- Alternatives for ambiguous letters by click or `Alt+1…9`; keep words in Latin letters
+  (`Alt+0`); write a word yourself on the Persian on-screen keyboard (`Alt+T`).
+- Corrections are learned permanently, also by the previous and next word, with optional
+  word-start corrections; search, delete, export and import them as JSON (#22).
+- Keyboard mode with a Persian on-screen keyboard, including a phone layout (#3).
+
+### App and website
+- Settings dialog (⚙ / `Alt+S`): Persian digits, perfect ending رفته‌است / رفته است, visible
+  ZWNJ, language, light / dark / system theme, font size (#33).
+- "About Negar" dialog (#33).
+- UI and guide in Persian, English, German, French, Spanish and Italian.
+- Works offline as an installable web app (PWA) and as a single self-contained HTML file for
+  the desktop.
+- Phone layout: compact header, bottom-sheet dialogs, and a layout that stays usable with the
+  phone keyboard open (#5, #33).
+- Static landing pages in six languages with SEO metadata and structured data (#1, #33).
+
+[1.0.0]: https://github.com/www1saeed/negar/releases/tag/v1.0.0
