@@ -1,0 +1,70 @@
+{"id":"colloquial-001","difficulty":1,"input":"miram","reference":"می‌رم"}
+{"id":"colloquial-002","difficulty":1,"input":"nemidunam","reference":"نمی‌دونم"}
+{"id":"colloquial-003","difficulty":1,"input":"umadam","reference":"اومدم"}
+{"id":"colloquial-004","difficulty":1,"input":"migam","reference":"می‌گم"}
+{"id":"colloquial-005","difficulty":1,"input":"mige","reference":"می‌گه"}
+{"id":"colloquial-006","difficulty":1,"input":"mikham","reference":"می‌خوام"}
+{"id":"colloquial-007","difficulty":1,"input":"mikhay","reference":"می‌خوای"}
+{"id":"colloquial-008","difficulty":1,"input":"mitunam","reference":"می‌تونم"}
+{"id":"colloquial-009","difficulty":1,"input":"nemitunam","reference":"نمی‌تونم"}
+{"id":"colloquial-010","difficulty":1,"input":"mishe","reference":"می‌شه"}
+{"id":"colloquial-011","difficulty":1,"input":"nemishe","reference":"نمی‌شه"}
+{"id":"colloquial-012","difficulty":1,"input":"khundam","reference":"خوندم"}
+{"id":"colloquial-013","difficulty":1,"input":"mikhunam","reference":"می‌خونم"}
+{"id":"colloquial-014","difficulty":1,"input":"miad","reference":"میاد","accept":["می‌آد"]}
+{"id":"colloquial-015","difficulty":2,"input":"dare miad","reference":"داره میاد","accept":["داره می‌آد"]}
+{"id":"colloquial-016","difficulty":2,"input":"bayad beram","reference":"باید برم"}
+{"id":"colloquial-017","difficulty":1,"input":"beshin","reference":"بشین"}
+{"id":"colloquial-018","difficulty":1,"input":"pasho","reference":"پاشو"}
+{"id":"colloquial-019","difficulty":2,"input":"yadam raft","reference":"یادم رفت"}
+{"id":"colloquial-020","difficulty":1,"input":"midam","reference":"می‌دم"}
+{"id":"colloquial-021","difficulty":1,"input":"mikonan","reference":"می‌کنن"}
+{"id":"colloquial-022","difficulty":1,"input":"beshe","reference":"بشه"}
+{"id":"colloquial-023","difficulty":1,"input":"khube","reference":"خوبه"}
+{"id":"colloquial-024","difficulty":1,"input":"chie","reference":"چیه"}
+{"id":"colloquial-025","difficulty":1,"input":"kojaee","reference":"کجایی"}
+{"id":"colloquial-026","difficulty":1,"input":"chetori","reference":"چطوری"}
+{"id":"colloquial-027","difficulty":1,"input":"khubi","reference":"خوبی"}
+{"id":"colloquial-028","difficulty":2,"input":"chi shode","reference":"چی شده"}
+{"id":"colloquial-029","difficulty":2,"input":"chi kar mikoni","reference":"چی کار می‌کنی","accept":["چیکار می‌کنی"]}
+{"id":"colloquial-030","difficulty":1,"input":"alan","reference":"الان"}
+{"id":"colloquial-031","difficulty":1,"input":"unja","reference":"اونجا"}
+{"id":"colloquial-032","difficulty":1,"input":"inja","reference":"اینجا"}
+{"id":"colloquial-033","difficulty":1,"input":"behet","reference":"بهت"}
+{"id":"colloquial-034","difficulty":1,"input":"behesh","reference":"بهش"}
+{"id":"colloquial-035","difficulty":2,"input":"behet migam","reference":"بهت می‌گم"}
+{"id":"colloquial-036","difficulty":1,"input":"dustam","reference":"دوستم"}
+{"id":"colloquial-037","difficulty":2,"input":"dustaye man","reference":"دوستای من"}
+{"id":"colloquial-038","difficulty":1,"input":"bacheha","reference":"بچه‌ها"}
+{"id":"colloquial-039","difficulty":2,"input":"ketabaro avordam","reference":"کتابارو آوردم","accept":["کتابا رو آوردم"]}
+{"id":"colloquial-040","difficulty":2,"input":"ketab ro bede","reference":"کتاب رو بده"}
+{"id":"colloquial-041","difficulty":2,"input":"in ro didi","reference":"این رو دیدی","accept":["اینو دیدی"]}
+{"id":"colloquial-042","difficulty":1,"input":"ino","reference":"اینو"}
+{"id":"colloquial-043","difficulty":1,"input":"uno","reference":"اونو"}
+{"id":"colloquial-044","difficulty":1,"input":"un","reference":"اون"}
+{"id":"colloquial-045","difficulty":1,"input":"una","reference":"اونا","accept":["اون\u200cها"]}
+{"id":"colloquial-046","difficulty":1,"input":"ina","reference":"اینا"}
+{"id":"colloquial-047","difficulty":1,"input":"hamash","reference":"همش","accept":["همه‌ش"]}
+{"id":"colloquial-048","difficulty":1,"input":"khune","reference":"خونه"}
+{"id":"colloquial-049","difficulty":2,"input":"khune nistam","reference":"خونه نیستم"}
+{"id":"colloquial-050","difficulty":1,"input":"nun","reference":"نون"}
+{"id":"colloquial-051","difficulty":1,"input":"tamum","reference":"تموم"}
+{"id":"colloquial-052","difficulty":2,"input":"tamum shod","reference":"تموم شد"}
+{"id":"colloquial-053","difficulty":1,"input":"khodet","reference":"خودت"}
+{"id":"colloquial-054","difficulty":2,"input":"daste shoma dard nakone","reference":"دست شما درد نکنه"}
+{"id":"colloquial-055","difficulty":2,"input":"kheili mamnun","reference":"خیلی ممنون"}
+{"id":"colloquial-056","difficulty":2,"input":"bashe hatman","reference":"باشه حتماً","accept":["باشه حتما"]}
+{"id":"colloquial-057","difficulty":1,"input":"bashe","reference":"باشه"}
+{"id":"colloquial-058","difficulty":1,"input":"are","reference":"آره"}
+{"id":"colloquial-059","difficulty":1,"input":"na","reference":"نه"}
+{"id":"colloquial-060","difficulty":1,"input":"ham","reference":"هم"}
+{"id":"colloquial-061","difficulty":2,"input":"man ham","reference":"من هم","accept":["منم"]}
+{"id":"colloquial-062","difficulty":1,"input":"manam","reference":"منم"}
+{"id":"colloquial-063","difficulty":1,"input":"dige","reference":"دیگه"}
+{"id":"colloquial-064","difficulty":1,"input":"ye","reference":"یه"}
+{"id":"colloquial-065","difficulty":2,"input":"ye kam","reference":"یه کم","accept":["یکم"]}
+{"id":"colloquial-066","difficulty":2,"input":"ye chizi","reference":"یه چیزی"}
+{"id":"colloquial-067","difficulty":1,"input":"mesle","reference":"مثل","accept":["مثله"],"notes":"colloquial ezafe of mesl"}
+{"id":"colloquial-068","difficulty":1,"input":"chon ke","reference":"چون که","accept":["چونکه"]}
+{"id":"colloquial-069","difficulty":1,"input":"vaghan","reference":"واقعاً","accept":["واقعا"]}
+{"id":"colloquial-070","difficulty":2,"input":"kheili khoshhal shodam","reference":"خیلی خوشحال شدم"}

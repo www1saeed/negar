@@ -1,0 +1,30 @@
+{"id":"numpunct-001","difficulty":2,"input":"salam, khubi?","reference":"سلام، خوبی؟"}
+{"id":"numpunct-002","difficulty":2,"input":"merci; fardaa mibinamet.","reference":"مرسی؛ فردا می‌بینمت."}
+{"id":"numpunct-003","difficulty":2,"input":"sa'at 8","reference":"ساعت ۸"}
+{"id":"numpunct-004","difficulty":2,"input":"3 ta ketab","reference":"۳ تا کتاب"}
+{"id":"numpunct-005","difficulty":2,"input":"sale 1402","reference":"سال ۱۴۰۲"}
+{"id":"numpunct-006","difficulty":2,"input":"10 daghighe","reference":"۱۰ دقیقه"}
+{"id":"numpunct-007","difficulty":2,"input":"12 nafar","reference":"۱۲ نفر"}
+{"id":"numpunct-008","difficulty":3,"input":"gheymatesh 250 hezar tomane","reference":"قیمتش ۲۵۰ هزار تومنه","accept":["قیمتش ۲۵۰ هزار تومانه"]}
+{"id":"numpunct-009","difficulty":2,"input":"50% takhfif","reference":"۵۰٪ تخفیف"}
+{"id":"numpunct-010","difficulty":2,"input":"kojaei?","reference":"کجایی؟"}
+{"id":"numpunct-011","difficulty":2,"input":"chera?!","reference":"چرا؟!"}
+{"id":"numpunct-012","difficulty":3,"input":"are, hatman miam.","reference":"آره، حتماً میام.","accept":["آره، حتما میام.","آره، حتماً می‌آم.","آره، حتما می‌آم."]}
+{"id":"numpunct-013","difficulty":3,"input":"man, to va ali","reference":"من، تو و علی"}
+{"id":"numpunct-014","difficulty":2,"input":"chi?","reference":"چی؟"}
+{"id":"numpunct-015","difficulty":3,"input":"salam! chetori?","reference":"سلام! چطوری؟"}
+{"id":"numpunct-016","difficulty":3,"input":"emruz 5 shanbe ast.","reference":"امروز ۵شنبه است.","accept":["امروز ۵ شنبه\u200cاست.","امروز ۵شنبه است.","امروز ۵\u200cشنبه است."]}
+{"id":"numpunct-017","difficulty":2,"input":"otaghe 204","reference":"اتاق ۲۰۴"}
+{"id":"numpunct-018","difficulty":3,"input":"shomare: 0912","reference":"شماره: ۰۹۱۲"}
+{"id":"numpunct-019","difficulty":3,"input":"3.5 kilo","reference":"۳٫۵ کیلو"}
+{"id":"numpunct-020","difficulty":3,"input":"1,000 nafar","reference":"۱٬۰۰۰ نفر"}
+{"id":"numpunct-021","difficulty":3,"input":"goft: \"miam.\"","reference":"گفت: \"میام.\"","accept":["گفت: «میام.»","گفت: \"می‌آم.\"","گفت: «می‌آم.»"]}
+{"id":"numpunct-022","difficulty":3,"input":"(be nazare man)","reference":"(به نظر من)"}
+{"id":"numpunct-023","difficulty":3,"input":"ketab, daftar va ghalam","reference":"کتاب، دفتر و قلم"}
+{"id":"numpunct-024","difficulty":3,"input":"aya miaei?","reference":"آیا می‌آیی؟"}
+{"id":"numpunct-025","difficulty":3,"input":"sa'at 10:30 jalase darim","reference":"ساعت ۱۰:۳۰ جلسه داریم"}
+{"id":"numpunct-026","difficulty":3,"input":"2 saal pish","reference":"۲ سال پیش"}
+{"id":"numpunct-027","difficulty":3,"input":"bale; dorost ast.","reference":"بله؛ درست است."}
+{"id":"numpunct-028","difficulty":2,"input":"vay!","reference":"وای!"}
+{"id":"numpunct-029","difficulty":3,"input":"... va baad?","reference":"... و بعد؟"}
+{"id":"numpunct-030","difficulty":3,"input":"tavalodam 21 farvardine","reference":"تولدم ۲۱ فروردینه"}

@@ -1,0 +1,50 @@
+{"id":"zwnj-001","difficulty":1,"input":"ketabha","reference":"کتاب‌ها"}
+{"id":"zwnj-002","difficulty":1,"input":"ketab ha","reference":"کتاب‌ها"}
+{"id":"zwnj-003","difficulty":1,"input":"ketab-ha","reference":"کتاب‌ها"}
+{"id":"zwnj-004","difficulty":1,"input":"khaneha","reference":"خانه‌ها"}
+{"id":"zwnj-005","difficulty":1,"input":"mashinha","reference":"ماشین‌ها"}
+{"id":"zwnj-006","difficulty":1,"input":"daneshjuha","reference":"دانشجوها"}
+{"id":"zwnj-007","difficulty":1,"input":"derakhtha","reference":"درخت‌ها"}
+{"id":"zwnj-008","difficulty":1,"input":"ruzha","reference":"روزها"}
+{"id":"zwnj-009","difficulty":1,"input":"shabha","reference":"شب‌ها"}
+{"id":"zwnj-010","difficulty":1,"input":"kelasha","reference":"کلاس‌ها"}
+{"id":"zwnj-011","difficulty":1,"input":"moallemha","reference":"معلم‌ها"}
+{"id":"zwnj-012","difficulty":1,"input":"mah ha","reference":"ماه‌ها"}
+{"id":"zwnj-013","difficulty":1,"input":"bozorgtar","reference":"بزرگ‌تر","accept":["بزرگتر"]}
+{"id":"zwnj-014","difficulty":1,"input":"bozorgtarin","reference":"بزرگ‌ترین","accept":["بزرگترین"]}
+{"id":"zwnj-015","difficulty":1,"input":"kuchaktar","reference":"کوچک‌تر","accept":["کوچکتر"]}
+{"id":"zwnj-016","difficulty":1,"input":"behtar","reference":"بهتر"}
+{"id":"zwnj-017","difficulty":1,"input":"behtarin","reference":"بهترین"}
+{"id":"zwnj-018","difficulty":1,"input":"zibatar","reference":"زیباتر"}
+{"id":"zwnj-019","difficulty":1,"input":"khaneam","reference":"خانه‌ام"}
+{"id":"zwnj-020","difficulty":1,"input":"khaneash","reference":"خانه‌اش"}
+{"id":"zwnj-021","difficulty":1,"input":"khanei","reference":"خانه‌ای"}
+{"id":"zwnj-022","difficulty":1,"input":"name-i","reference":"نامه‌ای"}
+{"id":"zwnj-023","difficulty":1,"input":"khasteam","reference":"خسته\u200cام","notes":"ambiguous with خواسته\u200cام; خسته\u200cام is by far the more frequent reading"}
+{"id":"zwnj-024","difficulty":1,"input":"khaste-i","reference":"خسته\u200cای","notes":"ambiguous with خواسته\u200cای; خسته\u200cای is by far the more frequent reading"}
+{"id":"zwnj-025","difficulty":1,"input":"rafteand","reference":"رفته‌اند"}
+{"id":"zwnj-026","difficulty":1,"input":"dideam","reference":"دیده‌ام"}
+{"id":"zwnj-027","difficulty":1,"input":"hamkelasi","reference":"هم‌کلاسی","accept":["همکلاسی"]}
+{"id":"zwnj-028","difficulty":1,"input":"daneshamuz","reference":"دانش‌آموز"}
+{"id":"zwnj-029","difficulty":1,"input":"beynolmelali","reference":"بین‌المللی"}
+{"id":"zwnj-030","difficulty":1,"input":"hichkas","reference":"هیچ‌کس","accept":["هیچکس"]}
+{"id":"zwnj-031","difficulty":1,"input":"hichvaght","reference":"هیچ‌وقت","accept":["هیچوقت"]}
+{"id":"zwnj-032","difficulty":2,"input":"hich chiz","reference":"هیچ‌چیز","accept":["هیچ چیز"]}
+{"id":"zwnj-033","difficulty":1,"input":"khoshhalam","reference":"خوشحالم"}
+{"id":"zwnj-034","difficulty":1,"input":"ostadha","reference":"استادها"}
+{"id":"zwnj-035","difficulty":1,"input":"doostesh","reference":"دوستش"}
+{"id":"zwnj-036","difficulty":1,"input":"ketabam","reference":"کتابم"}
+{"id":"zwnj-037","difficulty":1,"input":"bachehaye","reference":"بچه‌های","notes":"plural with ezafe"}
+{"id":"zwnj-038","difficulty":2,"input":"ketabhaye man","reference":"کتاب‌های من"}
+{"id":"zwnj-039","difficulty":1,"input":"ketabhayam","reference":"کتاب‌هایم"}
+{"id":"zwnj-040","difficulty":1,"input":"ketabkhane","reference":"کتابخانه","accept":["کتاب‌خانه"]}
+{"id":"zwnj-041","difficulty":1,"input":"nemikhad","reference":"نمی‌خواد"}
+{"id":"zwnj-042","difficulty":1,"input":"mibinid","reference":"می‌بینید"}
+{"id":"zwnj-043","difficulty":1,"input":"bacheham","reference":"بچه‌هام"}
+{"id":"zwnj-044","difficulty":2,"input":"be khater","reference":"به خاطر","accept":["به‌خاطر","بخاطر"]}
+{"id":"zwnj-045","difficulty":1,"input":"tasvirha","reference":"تصویرها"}
+{"id":"zwnj-046","difficulty":1,"input":"sedaha","reference":"صداها"}
+{"id":"zwnj-047","difficulty":1,"input":"telefonha","reference":"تلفن‌ها"}
+{"id":"zwnj-048","difficulty":1,"input":"bishtar","reference":"بیشتر"}
+{"id":"zwnj-049","difficulty":1,"input":"kamtar","reference":"کم‌تر","accept":["کمتر"]}
+{"id":"zwnj-050","difficulty":1,"input":"mikhoridesh","reference":"می‌خوریدش"}

@@ -35,6 +35,7 @@
     "app": "npm run build:web && vite preview --mode web --configLoader bundle --port 4173 --open",
     "test": "vitest run --configLoader bundle",
     "test:watch": "vitest --configLoader bundle",
+    "bench": "node bench/run.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "shortcut": "npm run build:desktop && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1",
     "og-image": "node scripts/og-image.mjs"

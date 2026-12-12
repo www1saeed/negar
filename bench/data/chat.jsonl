@@ -1,0 +1,35 @@
+{"id":"chat-001","difficulty":4,"input":"salam khubi? chikar mikoni?","reference":"سلام خوبی؟ چیکار می‌کنی؟","accept":["سلام خوبی؟ چی کار می‌کنی؟"]}
+{"id":"chat-002","difficulty":4,"input":"merci khubam, to chetori?","reference":"مرسی خوبم، تو چطوری؟"}
+{"id":"chat-003","difficulty":4,"input":"emshab miay biroon?","reference":"امشب میای بیرون؟","accept":["امشب می‌آی بیرون؟"]}
+{"id":"chat-004","difficulty":4,"input":"na baba kar daram, farda chetore?","reference":"نه بابا کار دارم، فردا چطوره؟"}
+{"id":"chat-005","difficulty":4,"input":"bashe pas farda sa'at 6 mibinamet","reference":"باشه پس فردا ساعت ۶ می‌بینمت"}
+{"id":"chat-006","difficulty":4,"input":"dastet dard nakone kheili zahmat keshidi","reference":"دستت درد نکنه خیلی زحمت کشیدی"}
+{"id":"chat-007","difficulty":4,"input":"tavalodet mobarak! ishala sad sale beshi","reference":"تولدت مبارک! ایشالا صد ساله بشی","accept":["تولدت مبارک! ان‌شاءالله صد ساله بشی","تولدت مبارک! انشالله صد ساله بشی"]}
+{"id":"chat-008","difficulty":4,"input":"man alan too raham, 10 daghighe dige miresam","reference":"من الان تو راهم، ۱۰ دقیقه دیگه می\u200cرسم","accept":["من الان توی راهم، ۱۰ دقیقه دیگه می\u200cرسم"]}
+{"id":"chat-009","difficulty":4,"input":"ye soal dashtam, vaght dari?","reference":"یه سؤال داشتم، وقت داری؟","accept":["یه سوال داشتم، وقت داری؟"]}
+{"id":"chat-010","difficulty":4,"input":"aksaro didam, kheili ghashang budan","reference":"عکسارو دیدم، خیلی قشنگ بودن","accept":["عکسا رو دیدم، خیلی قشنگ بودن"]}
+{"id":"chat-011","difficulty":4,"input":"maman mige shaam amade ast, biyain","reference":"مامان می‌گه شام آماده است، بیاین","accept":["مامان می‌گه شام آماده‌است، بیاین","مامان می‌گه شام آماده‌ست، بیاین"]}
+{"id":"chat-012","difficulty":4,"input":"nemidunam chera inghadr khastam","reference":"نمی\u200cدونم چرا اینقدر خسته\u200cام","accept":["نمی\u200cدونم چرا این\u200cقدر خسته\u200cام"],"notes":"khastam is the spoken form of خسته\u200cام here; خواستم would not fit after inghadr"}
+{"id":"chat-013","difficulty":4,"input":"emtehanam ro khub dadam, khoshhalam","reference":"امتحانم رو خوب دادم، خوشحالم"}
+{"id":"chat-014","difficulty":4,"input":"befarmaeid, khosh umadid","reference":"بفرمایید، خوش اومدید"}
+{"id":"chat-015","difficulty":4,"input":"bebakhshid dir javab dadam, saram sholugh bud","reference":"ببخشید دیر جواب دادم، سرم شلوغ بود"}
+{"id":"chat-016","difficulty":4,"input":"age vaght kardi ye zang bezan","reference":"اگه وقت کردی یه زنگ بزن"}
+{"id":"chat-017","difficulty":4,"input":"in hafte nemitunam biyam, hafteye bad chi?","reference":"این هفته نمی‌تونم بیام، هفته‌ی بعد چی؟","accept":["این هفته نمی‌تونم بیام، هفتهٔ بعد چی؟","این هفته نمی‌تونم بیام، هفته بعد چی؟"]}
+{"id":"chat-018","difficulty":4,"input":"khodaro shokr hame chi khub pish raft","reference":"خدا رو شکر همه چی خوب پیش رفت","accept":["خدارو شکر همه چی خوب پیش رفت","خدا رو شکر همه‌چی خوب پیش رفت","خدارو شکر همه‌چی خوب پیش رفت"]}
+{"id":"chat-019","difficulty":4,"input":"dalam barat tang shode","reference":"دلم برات تنگ شده"}
+{"id":"chat-020","difficulty":4,"input":"ghorbunet beram, merci az hame chi","reference":"قربونت برم، مرسی از همه چی","accept":["قربونت برم، مرسی از همه‌چی"]}
+{"id":"chat-021","difficulty":4,"input":"kheili khandedar bud :))","reference":"خیلی خنده‌دار بود :))","accept":["خیلی خنده‌دار بود :(("],"notes":"emoticon :)) is often mirrored in RTL text"}
+{"id":"chat-022","difficulty":4,"input":"ketabi ke goftio kharidam, kheili khube","reference":"کتابی که گفتیو خریدم، خیلی خوبه","accept":["کتابی که گفتی رو خریدم، خیلی خوبه"]}
+{"id":"chat-023","difficulty":4,"input":"in ahang ro gush kon, harf nadare","reference":"این آهنگ رو گوش کن، حرف نداره"}
+{"id":"chat-024","difficulty":4,"input":"felan kelas daram, badan behet zang mizanam","reference":"فعلاً کلاس دارم، بعداً بهت زنگ می‌زنم","accept":["فعلا کلاس دارم، بعدا بهت زنگ می‌زنم"]}
+{"id":"chat-025","difficulty":4,"input":"hava inja kheili garme, unja chetore?","reference":"هوا اینجا خیلی گرمه، اونجا چطوره؟"}
+{"id":"chat-026","difficulty":4,"input":"shab bekheir, farda harf mizanim","reference":"شب بخیر، فردا حرف می‌زنیم","accept":["شب به خیر، فردا حرف می‌زنیم"]}
+{"id":"chat-027","difficulty":4,"input":"man ke goftam nemiam, chera esrar mikoni?","reference":"من که گفتم نمیام، چرا اصرار می‌کنی؟","accept":["من که گفتم نمی‌آم، چرا اصرار می‌کنی؟"]}
+{"id":"chat-028","difficulty":4,"input":"mashinam kharab shod, majbur shodam ba taksi biyam","reference":"ماشینم خراب شد، مجبور شدم با تاکسی بیام"}
+{"id":"chat-029","difficulty":4,"input":"che khabar? kheili vaghte azat bikhabaram","reference":"چه خبر؟ خیلی وقته ازت بی‌خبرم"}
+{"id":"chat-030","difficulty":4,"input":"bachehaye kelas ham hastan, to ham bia","reference":"بچه‌های کلاس هم هستن، تو هم بیا"}
+{"id":"chat-031","difficulty":4,"input":"sabr kon, alan miam paeen","reference":"صبر کن، الان میام پایین","accept":["صبر کن، الان می‌آم پایین"]}
+{"id":"chat-032","difficulty":4,"input":"in kar ro nakon, pashimun mishi","reference":"این کار رو نکن، پشیمون می‌شی"}
+{"id":"chat-033","difficulty":4,"input":"eyb nadare, dafe ye bad","reference":"عیب نداره، دفعه‌ی بعد","accept":["عیب نداره، دفعهٔ بعد","عیب نداره، دفعه بعد"]}
+{"id":"chat-034","difficulty":4,"input":"aval salam, dovom inke kojaei to?","reference":"اول سلام، دوم اینکه کجایی تو؟","accept":["اول سلام، دوم این‌که کجایی تو؟"]}
+{"id":"chat-035","difficulty":4,"input":"nooshe jan, ghazat kheili khoshmaze bud","reference":"نوش جان، غذات خیلی خوشمزه بود","accept":["نوش جان، غذات خیلی خوش\u200cمزه بود"]}

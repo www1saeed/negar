@@ -132,7 +132,12 @@ npm run build:desktop
 npm run build:web
 npm run preview      # dist-web/ auf http://localhost:4173 (mit Service Worker)
 npm run og-image     # public/og-image.png (Social-Media-Vorschau) neu erzeugen
+npm run bench        # Qualitäts-Benchmark: Exact Match, CER, WER, ZWNJ … (docs/BENCHMARK.md)
 ```
+
+- **Qualität messen:** `npm run bench -- --compare bench/results/v1.0.0.json` vor und nach einer
+  Änderung an der Engine ausführen und das Ergebnis im Pull Request angeben
+  ([docs/BENCHMARK.md](docs/BENCHMARK.md), auf Englisch).
 
 - **Lexikon erweitern:** Zeilen wie `ketab, ketaab = کتاب | alternative` in
   [`src/engine/lexiconData.ts`](src/engine/lexiconData.ts) ergänzen.

@@ -1,0 +1,45 @@
+{"id":"names-001","difficulty":1,"input":"ali","reference":"علی"}
+{"id":"names-002","difficulty":1,"input":"mohammad","reference":"محمد"}
+{"id":"names-003","difficulty":1,"input":"fatemeh","reference":"فاطمه"}
+{"id":"names-004","difficulty":1,"input":"zahra","reference":"زهرا"}
+{"id":"names-005","difficulty":1,"input":"reza","reference":"رضا"}
+{"id":"names-006","difficulty":1,"input":"hossein","reference":"حسین"}
+{"id":"names-007","difficulty":1,"input":"maryam","reference":"مریم"}
+{"id":"names-008","difficulty":1,"input":"sara","reference":"سارا"}
+{"id":"names-009","difficulty":1,"input":"saeed","reference":"سعید"}
+{"id":"names-010","difficulty":1,"input":"mehdi","reference":"مهدی"}
+{"id":"names-011","difficulty":1,"input":"amir","reference":"امیر"}
+{"id":"names-012","difficulty":1,"input":"neda","reference":"ندا"}
+{"id":"names-013","difficulty":1,"input":"parisa","reference":"پریسا"}
+{"id":"names-014","difficulty":1,"input":"shirin","reference":"شیرین"}
+{"id":"names-015","difficulty":1,"input":"kaveh","reference":"کاوه"}
+{"id":"names-016","difficulty":1,"input":"babak","reference":"بابک"}
+{"id":"names-017","difficulty":1,"input":"arash","reference":"آرش"}
+{"id":"names-018","difficulty":1,"input":"nasrin","reference":"نسرین"}
+{"id":"names-019","difficulty":1,"input":"hamid","reference":"حمید"}
+{"id":"names-020","difficulty":1,"input":"leila","reference":"لیلا"}
+{"id":"names-021","difficulty":1,"input":"tehran","reference":"تهران"}
+{"id":"names-022","difficulty":1,"input":"esfahan","reference":"اصفهان"}
+{"id":"names-023","difficulty":1,"input":"shiraz","reference":"شیراز"}
+{"id":"names-024","difficulty":1,"input":"tabriz","reference":"تبریز"}
+{"id":"names-025","difficulty":1,"input":"mashhad","reference":"مشهد"}
+{"id":"names-026","difficulty":1,"input":"kerman","reference":"کرمان"}
+{"id":"names-027","difficulty":1,"input":"yazd","reference":"یزد"}
+{"id":"names-028","difficulty":1,"input":"rasht","reference":"رشت"}
+{"id":"names-029","difficulty":1,"input":"ahvaz","reference":"اهواز"}
+{"id":"names-030","difficulty":1,"input":"iran","reference":"ایران"}
+{"id":"names-031","difficulty":1,"input":"alman","reference":"آلمان"}
+{"id":"names-032","difficulty":1,"input":"faranse","reference":"فرانسه"}
+{"id":"names-033","difficulty":1,"input":"amrika","reference":"آمریکا","accept":["امریکا"]}
+{"id":"names-034","difficulty":1,"input":"englis","reference":"انگلیس"}
+{"id":"names-035","difficulty":1,"input":"torkiye","reference":"ترکیه"}
+{"id":"names-036","difficulty":1,"input":"afghanestan","reference":"افغانستان"}
+{"id":"names-037","difficulty":1,"input":"hafez","reference":"حافظ"}
+{"id":"names-038","difficulty":1,"input":"saadi","reference":"سعدی"}
+{"id":"names-039","difficulty":1,"input":"ferdowsi","reference":"فردوسی"}
+{"id":"names-040","difficulty":1,"input":"molana","reference":"مولانا"}
+{"id":"names-041","difficulty":2,"input":"khalij fars","reference":"خلیج فارس"}
+{"id":"names-042","difficulty":3,"input":"ali va maryam be esfahan raftand","reference":"علی و مریم به اصفهان رفتند"}
+{"id":"names-043","difficulty":3,"input":"hafez dar shiraz be donya amad","reference":"حافظ در شیراز به دنیا آمد"}
+{"id":"names-044","difficulty":1,"input":"keivan","reference":"کیوان"}
+{"id":"names-045","difficulty":1,"input":"golnar","reference":"گلنار"}

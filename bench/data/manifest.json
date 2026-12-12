@@ -1,0 +1,22 @@
+{
+  "name": "negar-bench",
+  "version": "1.0.0",
+  "license": "MIT (same as the repository)",
+  "defaultSource": "negar-authored",
+  "sources": {
+    "negar-authored": "Written for this benchmark by the Negar maintainers. Not taken from any corpus, website, chat log or other third-party text. Licensed with the repository under MIT."
+  },
+  "categories": {
+    "words": "Single common words and their usual Finglish spelling variants (kh/x, gh/q, oo/u, w/v, ee/i).",
+    "verbs": "Verb forms: mi-/nemi- prefixes, personal endings, past and perfect, future, subjunctive, imperative, clitics, compound verbs; formal and colloquial.",
+    "ezafe": "Ezafe constructions: written -e / -ye, after vowels and h, adjectives, prepositions, context-dependent readings.",
+    "zwnj": "Half-space (ZWNJ) decisions: plurals with -ha, comparative -tar/-tarin, possessive and copula suffixes after h, compounds.",
+    "colloquial": "Spoken Tehrani forms as people type them in chats: -e copula, plural -a, ro, clitics, shortened verbs.",
+    "names": "Personal names, cities, countries and other proper names.",
+    "loanwords": "Common loanwords from English, French and Arabic that are written in Persian script.",
+    "mixed": "Persian text with English words, technical terms, and literal Latin text in backticks.",
+    "numbers-punctuation": "Digits, Persian punctuation (، ؛ ؟ « ») and mixed text with numbers.",
+    "sentences": "Complete standard (formal and neutral) sentences.",
+    "chat": "Longer, chat-style messages with several clauses, informal spelling and punctuation."
+  }
+}

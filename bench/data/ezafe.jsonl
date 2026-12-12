@@ -1,0 +1,60 @@
+{"id":"ezafe-001","difficulty":2,"input":"ketabe man","reference":"کتاب من"}
+{"id":"ezafe-002","difficulty":2,"input":"khaneye man","reference":"خانه‌ی من","accept":["خانهٔ من","خانه من"]}
+{"id":"ezafe-003","difficulty":2,"input":"daste rast","reference":"دست راست"}
+{"id":"ezafe-004","difficulty":2,"input":"gole sorkh","reference":"گل سرخ"}
+{"id":"ezafe-005","difficulty":2,"input":"havaye bad","reference":"هوای بد"}
+{"id":"ezafe-006","difficulty":2,"input":"daneshgahe tehran","reference":"دانشگاه تهران"}
+{"id":"ezafe-007","difficulty":2,"input":"raise jomhur","reference":"رئیس‌جمهور","accept":["رئیس جمهور"]}
+{"id":"ezafe-008","difficulty":2,"input":"kenare darya","reference":"کنار دریا"}
+{"id":"ezafe-009","difficulty":2,"input":"ruze jome","reference":"روز جمعه"}
+{"id":"ezafe-010","difficulty":2,"input":"shabe yalda","reference":"شب یلدا"}
+{"id":"ezafe-011","difficulty":2,"input":"sale gozashte","reference":"سال گذشته"}
+{"id":"ezafe-012","difficulty":2,"input":"nane barbari","reference":"نان بربری"}
+{"id":"ezafe-013","difficulty":2,"input":"chaye dagh","reference":"چای داغ"}
+{"id":"ezafe-014","difficulty":2,"input":"abe sard","reference":"آب سرد"}
+{"id":"ezafe-015","difficulty":2,"input":"ghazaye khoshmaze","reference":"غذای خوشمزه","accept":["غذای خوش\u200cمزه"]}
+{"id":"ezafe-016","difficulty":2,"input":"pesare khub","reference":"پسر خوب"}
+{"id":"ezafe-017","difficulty":2,"input":"mardome iran","reference":"مردم ایران"}
+{"id":"ezafe-018","difficulty":2,"input":"zabane farsi","reference":"زبان فارسی"}
+{"id":"ezafe-019","difficulty":2,"input":"tarikhe iran","reference":"تاریخ ایران"}
+{"id":"ezafe-020","difficulty":2,"input":"shahre shiraz","reference":"شهر شیراز"}
+{"id":"ezafe-021","difficulty":2,"input":"khiabane enghelab","reference":"خیابان انقلاب"}
+{"id":"ezafe-022","difficulty":2,"input":"bade saba","reference":"باد صبا","notes":"bad = wind here"}
+{"id":"ezafe-023","difficulty":2,"input":"bade nahar","reference":"بعد ناهار","accept":["بعد نهار"],"notes":"bad = after here"}
+{"id":"ezafe-024","difficulty":3,"input":"lebase abie man","reference":"لباس آبی من"}
+{"id":"ezafe-025","difficulty":2,"input":"madare man","reference":"مادر من"}
+{"id":"ezafe-026","difficulty":2,"input":"otaghe khab","reference":"اتاق خواب"}
+{"id":"ezafe-027","difficulty":2,"input":"mize kar","reference":"میز کار"}
+{"id":"ezafe-028","difficulty":2,"input":"ostade daneshgah","reference":"استاد دانشگاه"}
+{"id":"ezafe-029","difficulty":2,"input":"jashne tavalod","reference":"جشن تولد"}
+{"id":"ezafe-030","difficulty":2,"input":"eyde noruz","reference":"عید نوروز"}
+{"id":"ezafe-031","difficulty":2,"input":"fasle bahar","reference":"فصل بهار"}
+{"id":"ezafe-032","difficulty":2,"input":"havaye tehran","reference":"هوای تهران"}
+{"id":"ezafe-033","difficulty":2,"input":"daryaye khazar","reference":"دریای خزر"}
+{"id":"ezafe-034","difficulty":2,"input":"kuhe damavand","reference":"کوه دماوند"}
+{"id":"ezafe-035","difficulty":2,"input":"panjereye otagh","reference":"پنجره‌ی اتاق","accept":["پنجرهٔ اتاق","پنجره اتاق"]}
+{"id":"ezafe-036","difficulty":2,"input":"khodaye man","reference":"خدای من"}
+{"id":"ezafe-037","difficulty":2,"input":"ruye miz","reference":"روی میز"}
+{"id":"ezafe-038","difficulty":2,"input":"zire miz","reference":"زیر میز"}
+{"id":"ezafe-039","difficulty":2,"input":"poshte dar","reference":"پشت در"}
+{"id":"ezafe-040","difficulty":2,"input":"jeloye khane","reference":"جلوی خانه"}
+{"id":"ezafe-041","difficulty":2,"input":"kenare man","reference":"کنار من"}
+{"id":"ezafe-042","difficulty":2,"input":"sobhe zud","reference":"صبح زود"}
+{"id":"ezafe-043","difficulty":2,"input":"range abi","reference":"رنگ آبی"}
+{"id":"ezafe-044","difficulty":2,"input":"cheshmaye siah","reference":"چشمای سیاه"}
+{"id":"ezafe-045","difficulty":2,"input":"baradare bozorgam","reference":"برادر بزرگم"}
+{"id":"ezafe-046","difficulty":2,"input":"kare sakht","reference":"کار سخت"}
+{"id":"ezafe-047","difficulty":2,"input":"emtehane nahai","reference":"امتحان نهایی"}
+{"id":"ezafe-048","difficulty":2,"input":"ketabe jadid","reference":"کتاب جدید"}
+{"id":"ezafe-049","difficulty":2,"input":"khabare khub","reference":"خبر خوب"}
+{"id":"ezafe-050","difficulty":2,"input":"ahange irani","reference":"آهنگ ایرانی"}
+{"id":"ezafe-051","difficulty":2,"input":"ghazaye irani","reference":"غذای ایرانی"}
+{"id":"ezafe-052","difficulty":2,"input":"dokhtare kuchike man","reference":"دختر کوچیک من"}
+{"id":"ezafe-053","difficulty":2,"input":"rudkhaneye karun","reference":"رودخانه‌ی کارون","accept":["رودخانهٔ کارون","رودخانه کارون"]}
+{"id":"ezafe-054","difficulty":2,"input":"paye miz","reference":"پایه‌ی میز","accept":["پایهٔ میز","پایه میز"],"notes":"paye = leg of furniture (پایه), not foot (پای)"}
+{"id":"ezafe-055","difficulty":2,"input":"daneshjuye pezeshki","reference":"دانشجوی پزشکی"}
+{"id":"ezafe-056","difficulty":2,"input":"rang-e sefid","reference":"رنگ سفید","notes":"hyphenated ezafe"}
+{"id":"ezafe-057","difficulty":2,"input":"ketab-e farsi","reference":"کتاب فارسی"}
+{"id":"ezafe-058","difficulty":3,"input":"hafteye bad mibinamet","reference":"هفته\u200cی بعد می\u200cبینمت","accept":["هفتهٔ بعد می\u200cبینمت","هفته بعد می\u200cبینمت"],"notes":"bad = next (بعد) here"}
+{"id":"ezafe-059","difficulty":2,"input":"mahe ramezan","reference":"ماه رمضان"}
+{"id":"ezafe-060","difficulty":3,"input":"khaneye madarbozorgam","reference":"خانه‌ی مادربزرگم","accept":["خانهٔ مادربزرگم","خانه مادربزرگم"]}
