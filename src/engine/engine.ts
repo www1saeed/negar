@@ -183,6 +183,22 @@ const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
 /** Lesart als Attribut nach einem Nomen mit Ezafe: hafteye gozashte → گذشته (sonst گذاشته). */
 const LEXICON_AFTER_NOUN: ReadonlyMap<string, string> = new Map([['gozashte', 'گذشته']]);
 
+/**
+ * Zeitwörter mit Ezafe, nach denen gozashte Attribut ist (sale gozashte → سال گذشته).
+ * Nach anderen Nomen bleibt es Prädikat: ruye miz ye name gozashte → نامه گذاشته.
+ */
+const TIME_NOUNS_EZAFE = new Set([
+  'sale', 'mahe', 'hafteye', 'ruze', 'shabe', 'sobhe', 'asre', 'bare', 'dafeye', 'nobate',
+  'gharne', 'daheye', 'doreye', 'zamane', 'jalaseye', 'zemestane', 'tabestane', 'bahare', 'paeize', 'paize',
+  'salhaye', 'mahhaye', 'haftehaye', 'ruzhaye', 'shabhaye', 'saate', 'dighe', 'daghigheye',
+]);
+
+/** Ein ausdrückliches Hilfsverb folgt: das „ist“ steht schon da (abie ast → آبی است). */
+const COPULA_KEYS = new Set(['ast', 'hast', 'nist', 'bud', 'nabud']);
+const COPULA_FA = new Set(['است', 'هست', 'نیست', 'بود', 'نبود']);
+const copulaNext = (ctx: WordContext) =>
+  (ctx.nextKey !== undefined && COPULA_KEYS.has(ctx.nextKey)) || (ctx.nextFa !== undefined && COPULA_FA.has(ctx.nextFa));
+
 /** Kein Wort folgt und kein Hilfsverb hängt dran: dann kann -e/-ie „ist“ sein (u doste → دوسته). */
 function endOfClause(ctx: WordContext, preferVerb: boolean): boolean {
   return !preferVerb && ctx.nextKey === undefined && ctx.nextFa === undefined && !ctx.ezafeNext;
@@ -442,7 +458,9 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       (ctx.nextKey !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextKey) : undefined) ??
       (ctx.nextFa !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextFa) : undefined) ??
       (ctx.prevWord !== undefined ? LEXICON_AFTER.get(ctx.prevWord + ' ' + c) : undefined) ??
-      (ctx.afterNoun ? LEXICON_AFTER_NOUN.get(c) : undefined);
+      (ctx.afterNoun && ctx.prevWord !== undefined && TIME_NOUNS_EZAFE.has(ctx.prevWord)
+        ? LEXICON_AFTER_NOUN.get(c)
+        : undefined);
     if (pair) return { fa: pair, alts: [entry.fa, ...entry.alts.filter((a) => a !== pair), ...extra], source: 'lexicon' };
     // vor einem (Hilfs-)Verb gewinnt ein Partizip unter den Lesarten: goshte budam → گشته بودم
     if ((preferVerb || ctx.ezafeCandidateOnly) && dict) {
@@ -467,6 +485,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   // -ie ohne Folgewort ist umgangssprachlich „ist“: lebase man abie → آبیه (mit Folgewort: Ezafe)
+  // -ie vor einem Hilfsverb: das „ist“ steht schon da (abie ast → آبی است)
+  if (/[^aeiou'](ie|iye)$/.test(c) && copulaNext(ctx)) {
+    const stemI = iEzafeStem(c, lex, hits[0]);
+    if (stemI?.wins && (ADJECTIVES.has(stemI.fa) || stemI.derived)) return { fa: stemI.fa, alts: extra, source: 'morph' };
+  }
   // nur bei Adjektiven: yek kashie → یک کاشی bleibt (kein „ist“ an einem Nomen)
   if (/[^aeiou']ie$/.test(c) && endOfClause(ctx, preferVerb)) {
     const stemI = iEzafeStem(c, lex, hits[0]);
@@ -608,7 +631,8 @@ function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: Wo
         return;
       }
       const preferVerb = cs[1] !== undefined && cs[1] in AUX_FA;
-      const r = convertWord(c, lex, astMode, preferVerb);
+      // das Hilfsverb der Gruppe als Folgewort: abie ast → آبی‌است
+      const r = convertWord(c, lex, astMode, preferVerb, preferVerb ? { nextKey: cs[1] } : {});
       fa = r.fa;
       source = r.source;
       alts = r.alts;
@@ -754,6 +778,10 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
       // Lexikon-Adjektiv geht der Verbform vor: kare sakht → کار سخت (nicht ساخت)
       const lexFa = next.words.length === 1 ? lex.get(key)?.fa : undefined;
       if (lexFa && ADJECTIVES.has(lexFa)) return 'adjective';
+      // Attribut-Lesart nach einem Nomen geht der Partizip-Lesart vor: sale gozashte → سال گذشته
+      const own = items[idx];
+      const ownKey = 'words' in own ? own.words.map(canonical).join('') : '';
+      if (next.words.length === 1 && LEXICON_AFTER_NOUN.has(key) && TIME_NOUNS_EZAFE.has(ownKey)) return 'adjective';
       if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
       // Adjektiv mit eigenem Ezafe (sorkh e man) zählt ebenfalls: nur das erste Wort prüfen
       const parts = next.words.map(canonical);
