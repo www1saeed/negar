@@ -6,6 +6,7 @@
  * strukturierte Daten), das auch ohne JavaScript les- und indexierbar ist. Die React-App
  * wird in <div id="root"> eingehängt und übernimmt nur die interaktive Umwandlung.
  */
+import { version } from '../../package.json';
 import { pinglishToPersian } from '../engine';
 import { APP_NAME, APP_NAME_FA, AUTHOR, LANGS, REPO_URL, type Lang } from '../ui/i18n';
 import { CONTENT, EXAMPLES, langPath, OG_IMAGE, SITE_LANGS, SITE_URL } from './config';
@@ -44,6 +45,8 @@ export const plain = (s: string) => s.replace(/`([^`]+)`/g, '$1').replace(/\*\*(
 const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
 const labelOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.label;
 const abs = (path: string) => SITE_URL + path;
+const desktopDownload = `${REPO_URL}/releases/latest/download/negar.html`;
+const faqId = (index: number) => `faq-question-${index + 1}`;
 
 /** JSON für <script type="application/ld+json"> – "<" maskiert, damit nichts das Tag schließt. */
 const jsonLd = (data: unknown) =>
@@ -139,6 +142,8 @@ function appLd(url: string, c: SiteContent) {
     description: c.description,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Windows, macOS, Linux, Android, iOS, iPadOS',
+    softwareVersion: version,
+    downloadUrl: desktopDownload,
     browserRequirements: 'Requires JavaScript. Works offline after the first visit.',
     inLanguage: SITE_LANGS,
     isAccessibleForFree: true,
@@ -168,15 +173,21 @@ function langLd(lang: Lang, c: SiteContent) {
         inLanguage: lang,
         isPartOf: { '@id': WEBSITE['@id'] },
         about: { '@id': `${url}#app` },
-        primaryImageOfPage: abs(OG_IMAGE.path),
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: abs(OG_IMAGE.path),
+          width: OG_IMAGE.width,
+          height: OG_IMAGE.height,
+        },
       },
       appLd(url, c),
       {
         '@type': 'FAQPage',
         '@id': `${url}#faq`,
         inLanguage: lang,
-        mainEntity: c.faq.items.map((f) => ({
+        mainEntity: c.faq.items.map((f, index) => ({
           '@type': 'Question',
+          '@id': `${url}#${faqId(index)}`,
           name: plain(f.q),
           acceptedAnswer: { '@type': 'Answer', text: plain(f.a) },
         })),
@@ -249,7 +260,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
     <a class="skip" href="#tool">${esc(c.skipToTool)}</a>
     <header class="site-head">
       <div class="wrap site-head__bar">
-        ${brand(langPath(lang))}
+        ${brand('/')}
         ${langNav(lang, c.languages, 'langs')}
       </div>
       <div class="wrap hero">
@@ -295,7 +306,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
         <ul class="cards cards--platforms">
           ${c.offline.platforms.map((p) => `<li><h4>${inline(p.name)}</h4><p>${inline(p.text)}</p></li>`).join('\n          ')}
         </ul>
-        <p class="note">${inline(c.offline.note)} <a href="${REPO_URL}">${esc(c.footer.source)}</a></p>
+        <p class="note">${inline(c.offline.note)} <a href="${desktopDownload}">${esc(c.offline.download)}</a> · <a href="${REPO_URL}">${esc(c.footer.source)}</a></p>
       </section>
       <section id="privacy" class="wrap block" aria-labelledby="privacy-h">
         <h2 id="privacy-h">${inline(c.privacy.h2)}</h2>
@@ -305,7 +316,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
       <section id="faq" class="wrap block" aria-labelledby="faq-h">
         <h2 id="faq-h">${inline(c.faq.h2)}</h2>
         <div class="faq">
-          ${c.faq.items.map((f) => `<div class="faq__item"><h3>${inline(f.q)}</h3><p>${inline(f.a)}</p></div>`).join('\n          ')}
+          ${c.faq.items.map((f, index) => `<div class="faq__item" id="${faqId(index)}"><h3>${inline(f.q)}</h3><p>${inline(f.a)}</p></div>`).join('\n          ')}
         </div>
       </section>
     </main>

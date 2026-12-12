@@ -86,6 +86,7 @@ export const en: SiteContent = {
     ],
   },
   offline: {
+    download: 'Download the standalone HTML file',
     h2: 'Use Negar anywhere – even without internet',
     intro:
       'Negar is built offline-first. The whole conversion engine runs in your browser, so once Negar is on your device it keeps working on a plane, on the train or wherever your connection drops.',

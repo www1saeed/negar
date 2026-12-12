@@ -46,6 +46,7 @@ export interface SiteContent {
     platformsHeading: string;
     platforms: { name: string; text: string }[];
     note: string;
+    download: string;
   };
   privacy: { h2: string; intro: string; items: string[] };
   faq: { h2: string; items: { q: string; a: string }[] };

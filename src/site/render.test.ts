@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { version } from '../../package.json';
 import { LANGS } from '../ui/i18n';
 import { CONTENT, SITE_LANGS, SITE_URL } from './config';
 import { exampleRows, inline, renderLangPage, renderPages, renderRobots, renderRootPage, renderSitemap } from './render';
@@ -47,12 +48,20 @@ describe('Sprach-Landingpages', () => {
       const graph = ld(html)['@graph'] as { '@type': string; [k: string]: unknown }[];
       const types = graph.map((g) => g['@type']);
       expect(types).toEqual(['WebSite', 'Person', 'WebPage', 'WebApplication', 'FAQPage']);
-      const faq = graph.find((g) => g['@type'] === 'FAQPage') as unknown as { mainEntity: { name: string }[] };
+      const faq = graph.find((g) => g['@type'] === 'FAQPage') as unknown as {
+        mainEntity: { '@id': string; name: string }[];
+      };
       const faqSection = html.slice(html.indexOf('<section id="faq"'), html.indexOf('</section>', html.indexOf('<section id="faq"')));
       const visible = all(faqSection, /<h3>(.*?)<\/h3>/g);
       expect(faq.mainEntity.map((q) => inline(q.name))).toEqual(visible);
+      const anchors = all(faqSection, /class="faq__item" id="(.*?)"/g);
+      expect(new Set(anchors).size).toBe(visible.length);
+      expect(faq.mainEntity.map((q) => q['@id'])).toEqual(anchors.map((id) => `${SITE_URL}/${lang}/#${id}`));
       const app = graph.find((g) => g['@type'] === 'WebApplication')!;
       expect(app.isAccessibleForFree).toBe(true);
+      expect(app.softwareVersion).toBe(version);
+      expect(typeof app.downloadUrl).toBe('string');
+      expect(html).toContain(`<a href="${app.downloadUrl}">${c.offline.download}</a>`);
       expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|ratingValue|review/i);
     });
 
@@ -62,6 +71,7 @@ describe('Sprach-Landingpages', () => {
       for (const id of ['tool', 'examples', 'features', 'offline', 'privacy', 'faq']) expect(html).toContain(`id="${id}"`);
       for (const l of SITE_LANGS) expect(html).toContain(`href="/${l}/" hreflang="${l}"`);
       expect(html).toContain('aria-current="page"');
+      expect(html).toContain('<a class="site-brand" href="/">');
       expect(html.match(/<a [^>]*href="#tool"/g)!.length).toBeGreaterThanOrEqual(2);
     });
   }

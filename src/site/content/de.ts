@@ -86,6 +86,7 @@ export const de: SiteContent = {
     ],
   },
   offline: {
+    download: 'Eigenständige HTML-Datei herunterladen',
     h2: 'Negar überall nutzen – auch ohne Internet',
     intro:
       'Negar ist offline-first gebaut. Die gesamte Umwandlung läuft in deinem Browser. Ist Negar einmal auf deinem Gerät, funktioniert es auch im Flugzeug, im Zug oder überall dort, wo die Verbindung abbricht.',
