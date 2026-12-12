@@ -3,6 +3,7 @@ import { canonical } from './canonical';
 import { alignmentCost, Dictionary, getDictionary, persianSkeletons, pinglishSkeleton } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 import { ZWNJ } from './orthography';
+import { isKnownPair } from './pairs';
 import { parseUnits, transliterate } from './translit';
 
 const Z = ZWNJ;
@@ -439,6 +440,35 @@ describe('Ezafe after -i and after lexicon words (#26)', () => {
   it('keeps دسته and گشته as candidates', () => {
     expect(word('doste').candidates).toContain('دسته');
     expect(word('goshte').candidates).toContain('گشته');
+  });
+});
+
+describe('Word pairs as a tie-breaker (#21)', () => {
+  it('knows pairs from the Common Voice list', () => {
+    expect(isKnownPair('دست', 'راست')).toBe(true);
+    expect(isKnownPair('دسته', 'راست')).toBe(false);
+    expect(isKnownPair(undefined, 'راست')).toBe(false);
+  });
+  it.each([
+    ['daste rast', 'دست راست'],
+    ['daste man', 'دست من'],
+    ['kenare darya', 'کنار دریا'],
+  ])('a known pair decides between close readings: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['daste gol', 'دسته گل'],
+    ['paye man az felz ast', 'پایه من از فلز است'],
+    ['badeh az angur dorost mishavad', `باده از انگور درست می${Z}شود`],
+    ['daste', 'دسته'],
+  ])('rules and lone words stay: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('keeps the other reading as a candidate', () => {
+    expect(word('daste rast').candidates).toContain('دسته');
+  });
+  it('a newline separates neighbours', () => {
+    expect(p2f('daste\nrast')).toBe('دسته\nراست');
   });
 });
 
