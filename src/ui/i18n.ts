@@ -129,6 +129,30 @@ export interface Dict {
     del: string;
     close: string;
   };
+  prefs: {
+    title: string;
+    writing: string;
+    display: string;
+    data: string;
+    digits: string;
+    digitsHint: string;
+    perfect: string;
+    perfectHint: string;
+    zwnj: string;
+    zwnjHint: string;
+    theme: string;
+    themeSystem: string;
+    themeLight: string;
+    themeDark: string;
+    dataHint: string;
+  };
+  about: {
+    title: string;
+    lead: string;
+    points: { title: string; text: string }[];
+    sources: string;
+    version: string;
+  };
   guideTitle: string;
   guide: GuideSection[];
 }
@@ -233,6 +257,36 @@ const en: Dict = {
     global: 'global',
     del: 'Delete',
     close: 'Close',
+  },
+  prefs: {
+    title: 'Settings',
+    writing: 'Writing',
+    display: 'Display',
+    data: 'Your data',
+    digits: 'Persian digits',
+    digitsHint: 'Numbers become ۰–۹. Off: 0–9 stay as typed.',
+    perfect: 'Perfect tense ending',
+    perfectHint: 'How است is attached in forms like `rafte ast`. Both spellings are common.',
+    zwnj: 'Show ZWNJ (نیم‌فاصله)',
+    zwnjHint: 'Marks the half-space with · in the Persian field (Alt+N). Copied text stays clean.',
+    theme: 'Color scheme',
+    themeSystem: 'System',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    dataHint: 'Your learned corrections are stored only in this browser. Back them up as a file or move them to another device.',
+  },
+  about: {
+    title: 'About Negar',
+    lead: 'Negar (نگار) turns Persian typed in Latin letters – Finglish or Pinglish – into correctly written Persian script while you type. Free, private and built to work without internet.',
+    points: [
+      { title: 'Works fully offline', text: 'Once opened, Negar runs entirely on your device – in the browser, as an installed app or as a single desktop file. Your text never leaves your device and you need no account.' },
+      { title: 'A real dictionary, not letter swapping', text: 'About 27,000 Persian words and verb stems plus about 13,500 frequent word pairs pick the right spelling – for example دست راست, دانشگاه تهران or نان بربری.' },
+      { title: 'Learns how you write', text: 'Correct a word once and Negar remembers it – even depending on the neighbouring word. Export your corrections and take them to another device.' },
+      { title: 'Understands every spelling', text: '`mirawam`, `miravam` or `mi-ravam`, `kh` or `x`, with or without spaces. Half-spaces, Ezafe and Persian punctuation are added automatically.' },
+      { title: 'Free and open source', text: 'No ads, no registration. The source code is open under the MIT licence.' },
+    ],
+    sources: 'Word list and verb stems: hazm (MIT). Word pairs: Mozilla Common Voice (CC0).',
+    version: 'Version',
   },
   guideTitle: 'How to use Negar',
   guide: [
@@ -397,6 +451,36 @@ const de: Dict = {
     del: 'Löschen',
     close: 'Schließen',
   },
+  prefs: {
+    title: 'Einstellungen',
+    writing: 'Schreibweise',
+    display: 'Anzeige',
+    data: 'Meine Daten',
+    digits: 'Persische Ziffern',
+    digitsHint: 'Zahlen werden zu ۰–۹. Aus: 0–9 bleiben wie getippt.',
+    perfect: 'Perfekt-Endung',
+    perfectHint: 'Wie است in Formen wie `rafte ast` angehängt wird. Beide Schreibweisen sind üblich.',
+    zwnj: 'نیم‌فاصله sichtbar',
+    zwnjHint: 'Zeigt das Halbleerzeichen im persischen Feld als · an (Alt+N). Kopierter Text bleibt sauber.',
+    theme: 'Farbschema',
+    themeSystem: 'System',
+    themeLight: 'Hell',
+    themeDark: 'Dunkel',
+    dataHint: 'Deine gelernten Korrekturen liegen nur in diesem Browser. Sichere sie als Datei oder nimm sie auf ein anderes Gerät mit.',
+  },
+  about: {
+    title: 'Über Negar',
+    lead: 'Negar (نگار) macht aus Persisch in lateinischen Buchstaben – Finglish oder Pinglish – schon beim Tippen korrekt geschriebene persische Schrift. Kostenlos, privat und gebaut für die Arbeit ohne Internet.',
+    points: [
+      { title: 'Funktioniert komplett offline', text: 'Einmal geöffnet, läuft Negar vollständig auf deinem Gerät – im Browser, als installierte App oder als einzelne Desktop-Datei. Dein Text verlässt nie dein Gerät, und du brauchst kein Konto.' },
+      { title: 'Ein echtes Wörterbuch statt Buchstabentausch', text: 'Rund 27.000 persische Wörter und Verbstämme sowie rund 13.500 häufige Wortpaare wählen die richtige Schreibweise – etwa دست راست, دانشگاه تهران oder نان بربری.' },
+      { title: 'Lernt, wie du schreibst', text: 'Ein Wort einmal korrigiert, und Negar merkt es sich – sogar abhängig vom Nachbarwort. Exportiere deine Korrekturen und nimm sie auf ein anderes Gerät mit.' },
+      { title: 'Versteht jede Schreibweise', text: '`mirawam`, `miravam` oder `mi-ravam`, `kh` oder `x`, mit oder ohne Leerzeichen. Halbleerzeichen, Ezafe und persische Satzzeichen kommen automatisch.' },
+      { title: 'Kostenlos und Open Source', text: 'Keine Werbung, keine Registrierung. Der Quellcode ist offen unter der MIT-Lizenz.' },
+    ],
+    sources: 'Wortliste und Verbstämme: hazm (MIT). Wortpaare: Mozilla Common Voice (CC0).',
+    version: 'Version',
+  },
   guideTitle: 'So funktioniert Negar',
   guide: [
     {
@@ -559,6 +643,36 @@ const fa: Dict = {
     global: 'همه‌جا',
     del: 'حذف',
     close: 'بستن',
+  },
+  prefs: {
+    title: 'تنظیمات',
+    writing: 'نگارش',
+    display: 'نمایش',
+    data: 'داده‌های من',
+    digits: 'اعداد فارسی',
+    digitsHint: 'اعداد به ۰ تا ۹ تبدیل می‌شوند. خاموش: 0 تا 9 همان‌طور که تایپ شده می‌مانند.',
+    perfect: 'پسوند ماضی نقلی',
+    perfectHint: 'نحوهٔ چسباندن «است» در شکل‌هایی مانند `rafte ast`. هر دو نگارش رایج است.',
+    zwnj: 'نمایش نیم‌فاصله',
+    zwnjHint: 'نیم‌فاصله را در متن فارسی با · نشان می‌دهد (Alt+N). متن کپی‌شده تمیز می‌ماند.',
+    theme: 'رنگ‌بندی',
+    themeSystem: 'سیستم',
+    themeLight: 'روشن',
+    themeDark: 'تیره',
+    dataHint: 'اصلاح‌های آموخته‌شدهٔ شما فقط در همین مرورگر ذخیره می‌شوند. از آن‌ها فایل پشتیبان بگیرید یا به دستگاه دیگری ببرید.',
+  },
+  about: {
+    title: 'دربارهٔ نگار',
+    lead: 'نگار فارسیِ نوشته‌شده با حروف لاتین (فینگلیش یا پینگلیش) را همزمان با تایپ به خط فارسیِ درست تبدیل می‌کند. رایگان، خصوصی و ساخته‌شده برای کار بدون اینترنت.',
+    points: [
+      { title: 'کاملاً آفلاین', text: 'نگار پس از یک بار باز شدن، کاملاً روی دستگاه شما اجرا می‌شود؛ در مرورگر، به‌صورت برنامهٔ نصب‌شده یا یک فایل رومیزی. متن شما هرگز از دستگاهتان خارج نمی‌شود و به حساب کاربری نیازی نیست.' },
+      { title: 'واژه‌نامهٔ واقعی، نه جایگزینی حرف به حرف', text: 'حدود ۲۷٬۰۰۰ واژه و بن فعل فارسی و حدود ۱۳٬۵۰۰ جفت‌واژهٔ پرکاربرد، نگارش درست را انتخاب می‌کنند؛ مثلاً دست راست، دانشگاه تهران یا نان بربری.' },
+      { title: 'از نوشتن شما یاد می‌گیرد', text: 'یک واژه را یک بار اصلاح کنید تا نگار آن را به خاطر بسپارد؛ حتی بسته به واژهٔ کناری. اصلاح‌هایتان را برون‌برد کنید و به دستگاه دیگری ببرید.' },
+      { title: 'هر نوع نگارشی را می‌فهمد', text: '`mirawam`، `miravam` یا `mi-ravam`، `kh` یا `x`، با فاصله یا بدون آن. نیم‌فاصله، کسرهٔ اضافه و نشانه‌گذاری فارسی خودکار افزوده می‌شوند.' },
+      { title: 'رایگان و متن‌باز', text: 'بدون تبلیغ و بدون ثبت‌نام. کد منبع با پروانهٔ MIT در دسترس است.' },
+    ],
+    sources: 'فهرست واژه‌ها و بن‌های فعل: hazm (MIT). جفت‌واژه‌ها: Mozilla Common Voice (CC0).',
+    version: 'نسخه',
   },
   guideTitle: 'راهنمای نگار',
   guide: [
@@ -723,6 +837,36 @@ const fr: Dict = {
     del: 'Supprimer',
     close: 'Fermer',
   },
+  prefs: {
+    title: 'Réglages',
+    writing: 'Écriture',
+    display: 'Affichage',
+    data: 'Mes données',
+    digits: 'Chiffres persans',
+    digitsHint: 'Les nombres deviennent ۰–۹. Désactivé : 0–9 restent tels quels.',
+    perfect: 'Terminaison du parfait',
+    perfectHint: 'Comment است est rattaché dans des formes comme `rafte ast`. Les deux graphies sont courantes.',
+    zwnj: 'Afficher le ZWNJ (نیم‌فاصله)',
+    zwnjHint: 'Affiche la demi-espace par · dans le champ persan (Alt+N). Le texte copié reste propre.',
+    theme: 'Thème',
+    themeSystem: 'Système',
+    themeLight: 'Clair',
+    themeDark: 'Sombre',
+    dataHint: 'Vos corrections apprises restent uniquement dans ce navigateur. Sauvegardez-les dans un fichier ou emportez-les sur un autre appareil.',
+  },
+  about: {
+    title: 'À propos de Negar',
+    lead: 'Negar (نگار) transforme le persan tapé en lettres latines – finglish ou pinglish – en écriture persane correcte pendant la frappe. Gratuit, privé et conçu pour fonctionner sans internet.',
+    points: [
+      { title: 'Entièrement hors ligne', text: 'Une fois ouvert, Negar tourne entièrement sur votre appareil – dans le navigateur, comme application installée ou comme simple fichier de bureau. Votre texte ne quitte jamais votre appareil et aucun compte n’est nécessaire.' },
+      { title: 'Un vrai dictionnaire, pas une simple translittération', text: 'Environ 27 000 mots et radicaux verbaux persans et environ 13 500 paires de mots fréquentes choisissent la bonne graphie – par exemple دست راست, دانشگاه تهران ou نان بربری.' },
+      { title: 'Apprend votre façon d’écrire', text: 'Corrigez un mot une fois et Negar s’en souvient – même selon le mot voisin. Exportez vos corrections et emportez-les sur un autre appareil.' },
+      { title: 'Comprend toutes les graphies', text: '`mirawam`, `miravam` ou `mi-ravam`, `kh` ou `x`, avec ou sans espaces. Demi-espaces, ezafe et ponctuation persane sont ajoutés automatiquement.' },
+      { title: 'Gratuit et open source', text: 'Sans publicité ni inscription. Le code source est ouvert sous licence MIT.' },
+    ],
+    sources: 'Liste de mots et radicaux verbaux : hazm (MIT). Paires de mots : Mozilla Common Voice (CC0).',
+    version: 'Version',
+  },
   guideTitle: 'Utiliser Negar',
   guide: [
     {
@@ -886,6 +1030,36 @@ const es: Dict = {
     del: 'Eliminar',
     close: 'Cerrar',
   },
+  prefs: {
+    title: 'Ajustes',
+    writing: 'Escritura',
+    display: 'Visualización',
+    data: 'Mis datos',
+    digits: 'Cifras persas',
+    digitsHint: 'Los números pasan a ۰–۹. Desactivado: 0–9 quedan como se escribieron.',
+    perfect: 'Terminación del perfecto',
+    perfectHint: 'Cómo se une است en formas como `rafte ast`. Ambas grafías son habituales.',
+    zwnj: 'Mostrar ZWNJ (نیم‌فاصله)',
+    zwnjHint: 'Muestra el medio espacio como · en el campo persa (Alt+N). El texto copiado queda limpio.',
+    theme: 'Tema',
+    themeSystem: 'Sistema',
+    themeLight: 'Claro',
+    themeDark: 'Oscuro',
+    dataHint: 'Tus correcciones aprendidas se guardan solo en este navegador. Haz una copia en un archivo o llévalas a otro dispositivo.',
+  },
+  about: {
+    title: 'Acerca de Negar',
+    lead: 'Negar (نگار) convierte el persa escrito con letras latinas – finglish o pinglish – en escritura persa correcta mientras escribes. Gratis, privado y pensado para funcionar sin internet.',
+    points: [
+      { title: 'Funciona totalmente sin conexión', text: 'Una vez abierto, Negar se ejecuta por completo en tu dispositivo: en el navegador, como app instalada o como un único archivo de escritorio. Tu texto nunca sale de tu dispositivo y no necesitas cuenta.' },
+      { title: 'Un diccionario real, no un simple cambio de letras', text: 'Unas 27 000 palabras y raíces verbales persas y unos 13 500 pares de palabras frecuentes eligen la grafía correcta, por ejemplo دست راست, دانشگاه تهران o نان بربری.' },
+      { title: 'Aprende cómo escribes', text: 'Corrige una palabra una vez y Negar la recuerda, incluso según la palabra vecina. Exporta tus correcciones y llévalas a otro dispositivo.' },
+      { title: 'Entiende cualquier grafía', text: '`mirawam`, `miravam` o `mi-ravam`, `kh` o `x`, con o sin espacios. Medios espacios, ezafe y puntuación persa se añaden automáticamente.' },
+      { title: 'Gratis y de código abierto', text: 'Sin anuncios ni registro. El código fuente es abierto bajo licencia MIT.' },
+    ],
+    sources: 'Lista de palabras y raíces verbales: hazm (MIT). Pares de palabras: Mozilla Common Voice (CC0).',
+    version: 'Versión',
+  },
   guideTitle: 'Cómo usar Negar',
   guide: [
     {
@@ -1048,6 +1222,36 @@ const it: Dict = {
     global: 'globale',
     del: 'Elimina',
     close: 'Chiudi',
+  },
+  prefs: {
+    title: 'Impostazioni',
+    writing: 'Scrittura',
+    display: 'Visualizzazione',
+    data: 'I miei dati',
+    digits: 'Cifre persiane',
+    digitsHint: 'I numeri diventano ۰–۹. Disattivato: 0–9 restano come digitati.',
+    perfect: 'Desinenza del perfetto',
+    perfectHint: 'Come si attacca است in forme come `rafte ast`. Entrambe le grafie sono comuni.',
+    zwnj: 'Mostra ZWNJ (نیم‌فاصله)',
+    zwnjHint: 'Mostra il mezzo spazio come · nel campo persiano (Alt+N). Il testo copiato resta pulito.',
+    theme: 'Tema',
+    themeSystem: 'Sistema',
+    themeLight: 'Chiaro',
+    themeDark: 'Scuro',
+    dataHint: 'Le correzioni apprese restano solo in questo browser. Salvale in un file o portale su un altro dispositivo.',
+  },
+  about: {
+    title: 'Informazioni su Negar',
+    lead: 'Negar (نگار) trasforma il persiano scritto in lettere latine – finglish o pinglish – in scrittura persiana corretta mentre digiti. Gratuito, privato e pensato per funzionare senza internet.',
+    points: [
+      { title: 'Funziona completamente offline', text: 'Una volta aperto, Negar gira interamente sul tuo dispositivo: nel browser, come app installata o come singolo file desktop. Il tuo testo non lascia mai il dispositivo e non serve alcun account.' },
+      { title: 'Un vero dizionario, non uno scambio di lettere', text: 'Circa 27.000 parole e radici verbali persiane e circa 13.500 coppie di parole frequenti scelgono la grafia giusta, per esempio دست راست, دانشگاه تهران o نان بربری.' },
+      { title: 'Impara come scrivi', text: 'Correggi una parola una volta e Negar la ricorda, anche in base alla parola vicina. Esporta le tue correzioni e portale su un altro dispositivo.' },
+      { title: 'Capisce ogni grafia', text: '`mirawam`, `miravam` o `mi-ravam`, `kh` o `x`, con o senza spazi. Mezzi spazi, ezafe e punteggiatura persiana vengono aggiunti automaticamente.' },
+      { title: 'Gratuito e open source', text: 'Niente pubblicità né registrazione. Il codice sorgente è aperto con licenza MIT.' },
+    ],
+    sources: 'Elenco di parole e radici verbali: hazm (MIT). Coppie di parole: Mozilla Common Voice (CC0).',
+    version: 'Versione',
   },
   guideTitle: 'Come usare Negar',
   guide: [

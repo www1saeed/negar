@@ -5,7 +5,7 @@ export const fr: SiteContent = {
   ogLocale: 'fr_FR',
   title: 'Convertir le Finglish en persan – hors ligne et gratuit | Negar',
   description:
-    'Écrivez le persan en lettres latines et obtenez aussitôt un texte persan (farsi) correct. Gratuit, sans inscription, utilisable hors ligne et apprend vos corrections.',
+    'Écrivez le persan en lettres latines et obtenez aussitôt un texte persan correct grâce à un dictionnaire de 27 000 mots. Gratuit, hors ligne et apprend vos corrections.',
   skipToTool: 'Aller au convertisseur',
   nav: { label: 'Sections de la page', tool: 'Convertisseur', features: 'Fonctions', offline: 'Hors ligne', privacy: 'Confidentialité', faq: 'FAQ' },
   languages: 'Langues',
@@ -14,7 +14,7 @@ export const fr: SiteContent = {
     alt: 'نگار – تبدیل فینگلیش به فارسی',
     lead:
       'Écrivez le persan comme dans vos messages – en lettres latines, ce qu’on appelle le Finglish ou Pinglish. Negar le transforme pendant la frappe en écriture persane (farsi) correcte, avec les demi-espaces et la ponctuation persane.',
-    benefits: ['Gratuit', 'Sans inscription', 'Sans API externe', 'Fonctionne hors ligne', 'Apprend vos corrections', 'Respecte la vie privée'],
+    benefits: ['Gratuit', 'Dictionnaire de 27 000 mots', 'Sans inscription', 'Sans API externe', 'Fonctionne hors ligne', 'Apprend vos corrections', 'Respecte la vie privée'],
     cta: 'Commencer à écrire',
     ctaOffline: 'Utiliser hors ligne',
   },
@@ -38,6 +38,14 @@ export const fr: SiteContent = {
       {
         title: 'Conversion en direct',
         text: 'Le texte persan apparaît pendant que vous tapez – sans bouton à presser ni attente d’un serveur.',
+      },
+      {
+        title: 'Grand dictionnaire persan',
+        text: 'Environ 27 000 mots et radicaux verbaux persans déterminent la graphie : `daneshgah` devient دانشگاه et `bimarestan` devient بیمارستان, au lieu d’une conversion lettre par lettre. Les mots absents du dictionnaire sont toujours écrits selon les règles.',
+      },
+      {
+        title: 'Comprend le contexte',
+        text: 'Negar regarde les mots voisins : environ 13 500 paires de mots fréquentes et les règles de l’ezafe choisissent la bonne lecture – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Toutes les graphies du Finglish',
@@ -129,6 +137,14 @@ export const fr: SiteContent = {
       {
         q: 'Comment convertir du Finglish en persan ?',
         a: 'Tapez ou collez votre texte Finglish dans le champ de gauche. Le texte persan apparaît aussitôt à droite. Si un mot ne vous convient pas, cliquez dessus et choisissez une alternative ou modifiez-le directement. Cliquez ensuite sur « Copier » (ou Ctrl+Entrée) et collez le texte où vous voulez.',
+      },
+      {
+        q: 'Comment Negar connaît-il la bonne graphie ?',
+        a: 'Le finglish omet les voyelles brèves et n’a pas d’orthographe fixe : un mot tapé peut donc correspondre à plusieurs mots persans. Negar compare la saisie à un dictionnaire d’environ 27 000 mots et radicaux verbaux persans, vérifie les mots voisins grâce à environ 13 500 paires de mots fréquentes et applique la grammaire persane, comme les terminaisons verbales et l’ezafe. Les autres candidats restent à un clic.',
+      },
+      {
+        q: 'Negar est-il plus précis qu’un simple translittérateur finglish ?',
+        a: 'Oui. Une translittération lettre par lettre ne peut pas savoir si `s` est س, ص ou ث, ni où un mot a besoin d’un ا. Negar choisit de vrais mots persans d’après son dictionnaire et le contexte, et apprend de vos corrections – plus vous l’utilisez, meilleur il devient.',
       },
       {
         q: 'Negar fonctionne-t-il sans Internet ?',

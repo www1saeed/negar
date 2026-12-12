@@ -78,7 +78,7 @@ interface HeadOpts {
 function head(o: HeadOpts): string {
   const img = abs(OG_IMAGE.path);
   return `<meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>${esc(o.title)}</title>
     <meta name="description" content="${esc(o.description)}">
     <link rel="canonical" href="${o.canonical}">
@@ -381,7 +381,7 @@ export function render404(assets: Pick<PageAssets, 'head'>): string {
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Page not found · ${APP_NAME}</title>
     <meta name="robots" content="noindex">
     <link rel="icon" href="/logo.svg" type="image/svg+xml">

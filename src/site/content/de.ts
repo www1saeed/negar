@@ -5,7 +5,7 @@ export const de: SiteContent = {
   ogLocale: 'de_DE',
   title: 'Finglish in Persisch umwandeln – offline & kostenlos | Negar',
   description:
-    'Persisch mit lateinischen Buchstaben schreiben und sofort korrekte persische Schrift (Farsi) erhalten. Kostenlos, ohne Anmeldung, offline nutzbar und lernfähig.',
+    'Persisch mit lateinischen Buchstaben tippen und sofort korrekte persische Schrift erhalten – mit Wörterbuch aus 27.000 Wörtern. Kostenlos, offline und lernfähig.',
   skipToTool: 'Zum Konverter springen',
   nav: { label: 'Seitenbereiche', tool: 'Konverter', features: 'Funktionen', offline: 'Offline', privacy: 'Datenschutz', faq: 'FAQ' },
   languages: 'Sprachen',
@@ -14,7 +14,7 @@ export const de: SiteContent = {
     alt: 'نگار – تبدیل فینگلیش به فارسی',
     lead:
       'Schreib Persisch so, wie du es im Chat tippst – mit lateinischen Buchstaben, auch Finglish oder Pinglish genannt. Negar wandelt den Text schon beim Tippen in korrekt geschriebene persische Schrift (Farsi) um, mit Halbleerzeichen und persischer Zeichensetzung.',
-    benefits: ['Kostenlos', 'Ohne Registrierung', 'Ohne externe API', 'Funktioniert offline', 'Lernt deine Korrekturen', 'Datenschutzfreundlich'],
+    benefits: ['Kostenlos', 'Wörterbuch mit 27.000 Wörtern', 'Ohne Registrierung', 'Ohne externe API', 'Funktioniert offline', 'Lernt deine Korrekturen', 'Datenschutzfreundlich'],
     cta: 'Jetzt schreiben',
     ctaOffline: 'Offline nutzen',
   },
@@ -38,6 +38,14 @@ export const de: SiteContent = {
       {
         title: 'Live-Umwandlung',
         text: 'Der persische Text erscheint während des Tippens – ohne Knopfdruck und ohne Warten auf einen Server.',
+      },
+      {
+        title: 'Großes persisches Wörterbuch',
+        text: 'Rund 27.000 persische Wörter und Verbstämme bestimmen die Schreibweise – so wird `daneshgah` zu دانشگاه und `bimarestan` zu بیمارستان statt zu einer Buchstabe-für-Buchstabe-Vermutung. Wörter, die nicht im Wörterbuch stehen, werden weiterhin nach Regeln geschrieben.',
+      },
+      {
+        title: 'Versteht den Zusammenhang',
+        text: 'Negar schaut auf die Nachbarwörter: Rund 13.500 häufige Wortpaare und die Ezafe-Regeln wählen die richtige Lesart – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Jede Finglish-Schreibweise',
@@ -129,6 +137,14 @@ export const de: SiteContent = {
       {
         q: 'Wie wandle ich Finglish in Persisch um?',
         a: 'Tippe deinen Finglish-Text in das linke Feld des Konverters oder füge ihn ein. Der persische Text erscheint sofort rechts. Ist ein Wort nicht so geschrieben, wie du es möchtest, klick darauf und wähle eine Alternative oder bearbeite es direkt. Dann auf „Kopieren“ (oder Strg+Enter) klicken und den Text einfügen, wo du ihn brauchst.',
+      },
+      {
+        q: 'Woher weiß Negar die richtige Schreibweise?',
+        a: 'Finglish lässt kurze Vokale weg und hat keine feste Schreibweise, deshalb passt ein getipptes Wort oft zu mehreren persischen Wörtern. Negar vergleicht die Eingabe mit einem Wörterbuch aus rund 27.000 persischen Wörtern und Verbstämmen, prüft die Nachbarwörter gegen rund 13.500 häufige Wortpaare und wendet persische Grammatik wie Verbendungen und Ezafe an. Die anderen Kandidaten bleiben einen Klick entfernt.',
+      },
+      {
+        q: 'Ist Negar genauer als ein einfacher Finglish-Umschreiber?',
+        a: 'Ja. Eine Umschrift Buchstabe für Buchstabe kann nicht wissen, ob `s` ein س, ص oder ث ist oder wo ein Wort ein ا braucht. Negar wählt echte persische Wörter aus dem Wörterbuch und dem Zusammenhang und lernt aus deinen Korrekturen – je mehr du es nutzt, desto besser wird es.',
       },
       {
         q: 'Funktioniert Negar ohne Internet?',

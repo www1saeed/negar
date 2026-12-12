@@ -117,7 +117,7 @@ html[lang='fa'] .hero__lead { font-size: 16.5px; line-height: 1.9; }
   margin-inline: auto;
 }
 /* Der Hero trägt Name und <h1> bereits */
-.app--embedded .brand { display: none; }
+.app--embedded .topbar .brand { display: none; }
 .app--embedded .topbar { justify-content: flex-end; }
 
 .boot {
@@ -137,6 +137,17 @@ html[lang='fa'] .hero__lead { font-size: 16.5px; line-height: 1.9; }
   .site #root { min-height: 640px; }
   .app--embedded { height: auto; min-height: 640px; padding-inline: 10px; }
   .app--embedded .editor { min-height: 150px; }
+}
+/* Handy-Tastatur offen: Konverter passt in die sichtbare Höhe (auch iOS über --vvh) */
+@media (max-width: 760px) and (max-height: 520px) {
+  .site #root { min-height: 0; }
+  .app--embedded { min-height: 0; height: var(--vvh, 100dvh); }
+  .app--embedded .editor { min-height: 72px; }
+}
+:root.kb-open .site #root { min-height: 0; }
+:root.kb-open .app--embedded { min-height: 0; height: var(--vvh, 100dvh); }
+:root.kb-open .app--embedded .editor { min-height: 72px; }
+@media (max-width: 760px) {
   .hero__lead { font-size: 15px; margin-block: 8px 10px; }
   .hero__cta { display: none; } /* der Konverter folgt direkt darunter */
   .benefits { gap: 4px 6px; }
@@ -249,8 +260,8 @@ html[lang='fa'] .cards p { font-size: 15px; }
 @media (display-mode: standalone), (display-mode: minimal-ui) {
   .site-head, .toc, main > .block, .site-foot, .hub, .skip { display: none !important; }
   .site #root { min-height: 0; }
-  .app--embedded { height: 100svh; max-width: none; }
-  .app--embedded .brand { display: inline-flex; }
+  .app--embedded { height: 100svh; height: 100dvh; max-width: none; }
+  .app--embedded .topbar .brand { display: inline-flex; }
   .app--embedded .topbar { justify-content: space-between; }
 }
 

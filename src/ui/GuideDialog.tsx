@@ -17,7 +17,7 @@ interface Props {
  */
 const TOKEN = /(`[^`]+`|[\u0600-\u06FF\u200C][\u0600-\u06FF\u200C/]*|[A-Za-z0-9'](?:[A-Za-z0-9'+\-/…:.]*[A-Za-z0-9'+\-/…])?)/g;
 
-function rich(text: string) {
+export function rich(text: string) {
   return text.split(TOKEN).map((part, i) => {
     if (!part) return null;
     if (part.startsWith('`') && part.endsWith('`') && part.length > 1)

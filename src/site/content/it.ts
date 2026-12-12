@@ -5,7 +5,7 @@ export const it: SiteContent = {
   ogLocale: 'it_IT',
   title: 'Convertire il Finglish in persiano – offline e gratis | Negar',
   description:
-    'Scrivi il persiano con lettere latine e ottieni subito un testo persiano (farsi) corretto. Gratis, senza registrazione, funziona offline e impara le tue correzioni.',
+    'Scrivi il persiano con lettere latine e ottieni subito un testo persiano corretto grazie a un dizionario di 27.000 parole. Gratis, offline e impara le tue correzioni.',
   skipToTool: 'Vai al convertitore',
   nav: { label: 'Sezioni della pagina', tool: 'Convertitore', features: 'Funzioni', offline: 'Offline', privacy: 'Privacy', faq: 'Domande' },
   languages: 'Lingue',
@@ -14,7 +14,7 @@ export const it: SiteContent = {
     alt: 'نگار – تبدیل فینگلیش به فارسی',
     lead:
       'Scrivi il persiano come nei tuoi messaggi: con lettere latine, il cosiddetto Finglish o Pinglish. Negar lo trasforma mentre scrivi in scrittura persiana (farsi) corretta, con i semispazi e la punteggiatura persiana.',
-    benefits: ['Gratis', 'Senza registrazione', 'Nessuna API esterna', 'Funziona offline', 'Impara le tue correzioni', 'Rispetta la privacy'],
+    benefits: ['Gratis', 'Dizionario di 27.000 parole', 'Senza registrazione', 'Nessuna API esterna', 'Funziona offline', 'Impara le tue correzioni', 'Rispetta la privacy'],
     cta: 'Inizia a scrivere',
     ctaOffline: 'Usarlo offline',
   },
@@ -38,6 +38,14 @@ export const it: SiteContent = {
       {
         title: 'Conversione dal vivo',
         text: 'Il testo persiano appare mentre scrivi, senza premere pulsanti e senza attendere un server.',
+      },
+      {
+        title: 'Grande dizionario persiano',
+        text: 'Circa 27.000 parole e radici verbali persiane decidono la grafia: `daneshgah` diventa دانشگاه e `bimarestan` diventa بیمارستان, invece di una conversione lettera per lettera. Le parole che non sono nel dizionario vengono comunque scritte secondo le regole.',
+      },
+      {
+        title: 'Capisce il contesto',
+        text: 'Negar guarda le parole vicine: circa 13.500 coppie di parole frequenti e le regole dell’ezafe scelgono la lettura giusta – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Ogni grafia del Finglish',
@@ -129,6 +137,14 @@ export const it: SiteContent = {
       {
         q: 'Come converto il Finglish in persiano?',
         a: 'Scrivi o incolla il testo in Finglish nel campo sinistro del convertitore. Il testo persiano appare subito a destra. Se una parola non è scritta come vuoi, cliccala e scegli un’alternativa o modificala direttamente. Poi premi «Copia» (o Ctrl+Invio) e incolla il testo dove ti serve.',
+      },
+      {
+        q: 'Come fa Negar a conoscere la grafia giusta?',
+        a: 'Il finglish omette le vocali brevi e non ha un’ortografia fissa, quindi una parola digitata può corrispondere a più parole persiane. Negar confronta ciò che scrivi con un dizionario di circa 27.000 parole e radici verbali persiane, controlla le parole vicine con circa 13.500 coppie di parole frequenti e applica la grammatica persiana, come le desinenze verbali e l’ezafe. Le altre opzioni restano a un clic.',
+      },
+      {
+        q: 'Negar è più preciso di un semplice traslitteratore finglish?',
+        a: 'Sì. Una traslitterazione lettera per lettera non può sapere se `s` è س, ص o ث, né dove una parola ha bisogno di ا. Negar sceglie vere parole persiane dal dizionario e dal contesto, e impara dalle tue correzioni: più lo usi, meglio funziona.',
       },
       {
         q: 'Negar funziona senza Internet?',

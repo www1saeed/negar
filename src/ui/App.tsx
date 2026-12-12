@@ -20,7 +20,9 @@ import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
 import { WordComposer } from './WordComposer';
-import { BookIcon, InstallIcon, KeyboardIcon, SettingsIcon } from './icons';
+import { AboutDialog } from './AboutDialog';
+import { BookIcon, InfoIcon, InstallIcon, KeyboardIcon, SettingsIcon } from './icons';
+import { SettingsDialog } from './SettingsDialog';
 import { langSwitchUrl } from './langUrl';
 import { OfflineStatus } from './OfflineStatus';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
@@ -74,9 +76,8 @@ export function App({ page }: AppProps = {}) {
   const [copied, setCopied] = useState<'idle' | 'ok' | 'err'>('idle');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [kbOpen, setKbOpen] = useState(false);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
 
@@ -124,6 +125,33 @@ export function App({ page }: AppProps = {}) {
 
   // --- Persistenz von Einstellungen & Entwurf ---------------------------------
   useEffect(() => saveSettings(kv, settings), [settings]);
+  // Handy-Tastatur: iOS verkleinert nur den visuellen Viewport (interactive-widget fehlt).
+  // Sichtbare Höhe als --vvh und .kb-open, damit Felder und Kandidaten erreichbar bleiben.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const open = window.innerHeight - vv.height > 120;
+      root.classList.toggle('kb-open', open);
+      if (open) root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+      else root.style.removeProperty('--vvh');
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      root.classList.remove('kb-open');
+      root.style.removeProperty('--vvh');
+    };
+  }, []);
+
+  // Farbschema: "system" folgt prefers-color-scheme (CSS), sonst fest hell/dunkel
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.theme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = settings.theme;
+  }, [settings.theme]);
   useEffect(() => {
     const t = window.setTimeout(() => saveDraft(kv, input), 300);
     return () => window.clearTimeout(t);
@@ -401,41 +429,6 @@ export function App({ page }: AppProps = {}) {
   const faTyping = useTextInsertion(faRef, faDisplay, onFaEdit, zwnjShown);
   const faWords = faText.split(/[\s\u200C]+/u).filter((w) => /[\u0600-\u06FF]/.test(w)).length;
 
-  // --- Einstellungsmenü (nur Mobilansicht sichtbar) ------------------------------
-  /**
-   * Aktion aus dem Menü ausführen und das Menü dabei schließen. Ist das mobile Menü offen,
-   * wandert der Fokus vorher auf den sichtbaren Einstellungsbutton: Ein per showModal()
-   * geöffneter Dialog gibt den Fokus beim Schließen dorthin zurück statt an den
-   * ausgeblendeten Menüeintrag.
-   */
-  const runFromMenu = (fn: () => void) => {
-    if (menuOpen) {
-      menuBtnRef.current?.focus();
-      setMenuOpen(false);
-    }
-    fn();
-  };
-  useEffect(() => {
-    if (!menuOpen) return;
-    menuRef.current?.querySelector<HTMLElement>('input, select, button')?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      setMenuOpen(false);
-      menuBtnRef.current?.focus();
-    };
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!menuRef.current?.contains(target) && !menuBtnRef.current?.contains(target)) setMenuOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointer);
-    };
-  }, [menuOpen]);
-
   // --- Tastenkürzel ---------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -467,6 +460,7 @@ export function App({ page }: AppProps = {}) {
         KeyN: () => setSettings((s) => ({ ...s, showZwnj: !s.showZwnj })),
         ...(kbMode ? {} : { KeyK: () => setDialogOpen((o) => !o) }),
         KeyH: () => setGuideOpen((o) => !o),
+        KeyS: () => setPrefsOpen((o) => !o),
         KeyM: toggleInputMode,
       };
       const fn = actions[e.code];
@@ -565,87 +559,32 @@ export function App({ page }: AppProps = {}) {
         </Brand>
         <div className="toolbar">
           <OfflineStatus t={t} />
-          <button
-            ref={menuBtnRef}
-            type="button"
-            className="btn btn--icon toolbar__toggle"
-            aria-expanded={menuOpen}
-            aria-controls="settings-menu"
-            aria-label={t.settings}
-            title={t.settings}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <SettingsIcon size={20} />
-          </button>
-          {/* Desktop: Teil der Leiste (display: contents); Mobil: Dropdown hinter dem Button */}
-          <div
-            ref={menuRef}
-            id="settings-menu"
-            className={`toolbar__menu${menuOpen ? ' is-open' : ''}`}
-            onBlur={(e) => {
-              const to = e.relatedTarget as Node | null;
-              if (to && !menuRef.current?.contains(to) && to !== menuBtnRef.current) setMenuOpen(false);
-            }}
-          >
-            <label className="toggle" title="Alt+N">
-              <input type="checkbox" checked={settings.showZwnj} onChange={(e) => update('showZwnj', e.target.checked)} />
-              {t.showZwnj}
-            </label>
-            {!kbMode && (
-              <>
-                <label className="toggle">
-                  <input
-                    type="checkbox"
-                    checked={settings.persianDigits}
-                    onChange={(e) => update('persianDigits', e.target.checked)}
-                  />
-                  {t.persianDigits}
-                </label>
-                <label className="select">
-                  {t.astLabel}
-                  <select value={settings.astMode} onChange={(e) => update('astMode', e.target.value as Settings['astMode'])}>
-                    <option value="zwnj">رفته‌است</option>
-                    <option value="space">رفته است</option>
-                  </select>
-                </label>
-              </>
-            )}
-            <span className="sizer" role="group" aria-label={t.fontSize} title={t.fontSize}>
-              <span className="menu-only" aria-hidden="true">{t.fontSize}</span>
-              <button type="button" className="btn btn--ghost btn--small" onClick={() => update('fontSize', Math.max(14, settings.fontSize - 2))}>
-                A−
-              </button>
-              <button type="button" className="btn btn--ghost btn--small" onClick={() => update('fontSize', Math.min(40, settings.fontSize + 2))}>
-                A+
-              </button>
-            </span>
-            <label className="select" title={t.language}>
-              <span aria-hidden="true">🌐</span>
-              <span className="menu-only" aria-hidden="true">{t.language}</span>
-              <select aria-label={t.language} value={lang} onChange={(e) => changeLang(e.target.value)}>
-                {LANGS.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {!kbMode && (
-              <button type="button" className="btn" onClick={() => runFromMenu(() => setDialogOpen(true))} title="Alt+K">
-                {t.corrections(store.size)}
-              </button>
-            )}
-            {installEvt && (
-              <button type="button" className="btn btn--icon btn--primary" onClick={() => runFromMenu(() => void install())} title={t.installTitle}>
-                <InstallIcon />
-                {t.install}
-              </button>
-            )}
-            <button type="button" className="btn btn--icon" onClick={() => runFromMenu(() => setGuideOpen(true))} title="F1 / Alt+H">
-              <BookIcon />
-              {t.help}
+          <label className="select toolbar__lang" title={t.language}>
+            <span aria-hidden="true">🌐</span>
+            <select aria-label={t.language} value={lang} onChange={(e) => changeLang(e.target.value)}>
+              {LANGS.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {installEvt && (
+            <button type="button" className="btn btn--icon btn--primary toolbar__install" onClick={() => void install()} title={t.installTitle} aria-label={t.install}>
+              <InstallIcon />
+              <span className="toolbar__label">{t.install}</span>
             </button>
-          </div>
+          )}
+          <button type="button" className="btn btn--icon toolbar__btn" onClick={() => setGuideOpen(true)} title={`${t.help} (F1 / Alt+H)`} aria-label={t.help}>
+            <BookIcon size={18} />
+            <span className="toolbar__label">{t.help}</span>
+          </button>
+          <button type="button" className="btn btn--icon toolbar__btn" onClick={() => setAboutOpen(true)} title={t.about.title} aria-label={t.about.title}>
+            <InfoIcon size={18} />
+          </button>
+          <button type="button" className="btn btn--icon toolbar__btn" onClick={() => setPrefsOpen(true)} title={`${t.prefs.title} (Alt+S)`} aria-label={t.prefs.title}>
+            <SettingsIcon size={18} />
+          </button>
         </div>
       </header>
 
@@ -708,6 +647,10 @@ export function App({ page }: AppProps = {}) {
             dir="ltr"
             lang="fa-Latn"
             spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+            enterKeyHint="enter"
             autoFocus
             placeholder={t.inputPlaceholder}
             value={input}
@@ -806,6 +749,25 @@ export function App({ page }: AppProps = {}) {
 
       <CorrectionsDialog t={t} dir={langDir} open={dialogOpen} store={store} version={version} onClose={() => setDialogOpen(false)} />
       <GuideDialog t={t} dir={langDir} open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <AboutDialog t={t} dir={langDir} open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <SettingsDialog
+        t={t}
+        dir={langDir}
+        open={prefsOpen}
+        onClose={() => setPrefsOpen(false)}
+        settings={settings}
+        update={update}
+        lang={lang}
+        onLang={changeLang}
+        corrections={store.size}
+        onCorrections={() => {
+          // erst Einstellungen schließen (Fokus kehrt zum ⚙-Knopf zurück), dann Korrekturen
+          // öffnen – so gibt deren Dialog den Fokus beim Schließen an einen sichtbaren Knopf
+          setPrefsOpen(false);
+          window.setTimeout(() => setDialogOpen(true), 0);
+        }}
+        onInstall={installEvt ? () => void install() : undefined}
+      />
     </div>
   );
 }
