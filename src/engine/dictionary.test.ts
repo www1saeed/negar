@@ -413,6 +413,33 @@ describe('Ezafe after -i and after lexicon words (#26)', () => {
   it('keeps the whole-word reading as a candidate', () => {
     expect(word('kuchike man').candidates).toContain('کوچیکه');
   });
+  it.each([
+    ['doste iranie man', 'دوست ایرانی من'],
+    ['doste man', 'دوست من'],
+    ['doste ali', 'دوست علی'],
+    ['dost daram', 'دوست دارم'],
+    ['dostet daram', 'دوستت دارم'],
+    ['dostam', 'دوستم'],
+    ['goshte gav', 'گوشت گاو'],
+    ['gosht', 'گوشت'],
+    ['dast', 'دست'],
+    ['daste gol', 'دسته گل'],
+    ['gashte bud', 'گشته بود'],
+    ['hame ja goshte budam', 'همه جا گشته بودم'],
+    ['goshte bud', 'گشته بود'],
+    ['goshte am', `گشته${Z}ام`],
+    ['tamame shahr ra goshtam', 'تمام شهر را گشتم'],
+    ['goshtam', 'گشتم'],
+    ['doste gol ra dadam', 'دسته گل را دادم'],
+    ['daste gol ra dadam', 'دسته گل را دادم'],
+    ['man doste u budam', 'من دوست او بودم'],
+  ])('typed o in dost/gosht (rest of #26): %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('keeps دسته and گشته as candidates', () => {
+    expect(word('doste').candidates).toContain('دسته');
+    expect(word('goshte').candidates).toContain('گشته');
+  });
 });
 
 describe('N-best candidates', () => {
@@ -447,7 +474,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['abr', 'ابر'], ['anar', 'انار'], ['lebase abie man', 'لباس آبی من'], ['dokhtare kuchike man', 'دختر کوچیک من'], ['dare khane', 'در خانه'], ['dare dars mikhune', `داره درس می${Z}خونه`], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['abr', 'ابر'], ['anar', 'انار'], ['doste man', 'دوست من'], ['goshte gav', 'گوشت گاو'], ['lebase abie man', 'لباس آبی من'], ['dokhtare kuchike man', 'دختر کوچیک من'], ['dare khane', 'در خانه'], ['dare dars mikhune', `داره درس می${Z}خونه`], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {

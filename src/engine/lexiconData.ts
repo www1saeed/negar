@@ -212,7 +212,11 @@ roya, ruya, royaa = رؤیا | رویا
 ghahve = قهوه
 shir = شیر | سیر
 mive = میوه
-gusht = گوشت
+gusht, gosht = گوشت | گشت
+# getipptes o: دوست/گوشت, nicht دست/گشت; mit Ezafe nicht دسته/گشته (doste man → دوست من)
+goshte = گوشت | گشته
+dost = دوست | دست
+doste = دوست | دسته | دوسته
 dast = دست
 sar = سر
 cheshm = چشم
