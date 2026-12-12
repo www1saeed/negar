@@ -467,6 +467,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   // -ie ohne Folgewort ist umgangssprachlich „ist“: lebase man abie → آبیه (mit Folgewort: Ezafe)
+  // -ie vor einem Hilfsverb: das „ist“ steht schon da (abie ast → آبی است)
+  if (/[^aeiou']ie$/.test(c) && (preferVerb || ctx.ezafeCandidateOnly)) {
+    const stemI = iEzafeStem(c, lex, hits[0]);
+    if (stemI?.wins && (ADJECTIVES.has(stemI.fa) || stemI.derived)) return { fa: stemI.fa, alts: extra, source: 'morph' };
+  }
   // nur bei Adjektiven: yek kashie → یک کاشی bleibt (kein „ist“ an einem Nomen)
   if (/[^aeiou']ie$/.test(c) && endOfClause(ctx, preferVerb)) {
     const stemI = iEzafeStem(c, lex, hits[0]);
@@ -715,6 +720,8 @@ const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(le
  * `typedEh`: Das Wort wurde mit -eh getippt (zardeh): Das ist das ه am Wortende, kein Ezafe.
  */
 function isAdjectiveKey(key: string, lex: LexLookup, typedEh = false): boolean {
+  // Attribut-Lesart nach einem Nomen (gozashte → گذشته): sale gozashte → سال گذشته
+  if (LEXICON_AFTER_NOUN.has(key)) return true;
   const fa = resolve(key, lex);
   if (fa && ADJECTIVES.has(fa)) return true;
   if (key.length < 3) return false;
@@ -754,6 +761,8 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
       // Lexikon-Adjektiv geht der Verbform vor: kare sakht → کار سخت (nicht ساخت)
       const lexFa = next.words.length === 1 ? lex.get(key)?.fa : undefined;
       if (lexFa && ADJECTIVES.has(lexFa)) return 'adjective';
+      // Attribut-Lesart nach einem Nomen geht der Partizip-Lesart vor: sale gozashte → سال گذشته
+      if (next.words.length === 1 && LEXICON_AFTER_NOUN.has(key)) return 'adjective';
       if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
       // Adjektiv mit eigenem Ezafe (sorkh e man) zählt ebenfalls: nur das erste Wort prüfen
       const parts = next.words.map(canonical);

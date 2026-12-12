@@ -493,6 +493,21 @@ describe('Longer Ezafe stems, common phrases, colloquial forms (#30)', () => {
   });
 });
 
+describe('gozashte as attribute, -ie before a helper verb', () => {
+  it.each([
+    ['sale gozashte', 'سال گذشته'],
+    ['mahe gozashte', 'ماه گذشته'],
+    ['ruze gozashte', 'روز گذشته'],
+    ['abie ast', `آبی${Z}است`],
+    ['abie است', 'آبی است'],
+    ['in lebas abie ast', `این لباس آبی${Z}است`],
+    ['ketab ra gozashte', 'کتاب را گذاشته'],
+    ['lebase man abie', 'لباس من آبیه'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('Word pairs as a tie-breaker (#21)', () => {
   it('the pair data matches the current word list (rerun build-pairs.mjs after build-dictionary.mjs)', () => {
     expect(pairsMatchDictionary()).toBe(true);
