@@ -425,6 +425,14 @@ describe('Ezafe after -i and after lexicon words (#26)', () => {
     ['dast', 'دست'],
     ['daste gol', 'دسته گل'],
     ['gashte bud', 'گشته بود'],
+    ['hame ja goshte budam', 'همه جا گشته بودم'],
+    ['goshte bud', 'گشته بود'],
+    ['goshte am', `گشته${Z}ام`],
+    ['tamame shahr ra goshtam', 'تمام شهر را گشتم'],
+    ['goshtam', 'گشتم'],
+    ['doste gol ra dadam', 'دسته گل را دادم'],
+    ['daste gol ra dadam', 'دسته گل را دادم'],
+    ['man doste u budam', 'من دوست او بودم'],
   ])('typed o in dost/gosht (rest of #26): %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });

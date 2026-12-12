@@ -152,6 +152,18 @@ const EZAFE_PENALTY_BEFORE_ADJECTIVE = 0;
  * geschrieben. Liefert die Schreibung des Stamms und ob diese Lesart klar besser passt als das
  * ganze Wort (Wörterbuch-Score inkl. Häufigkeit). Nur aufrufen, wenn ein Wort folgt.
  */
+/** Feste Wortpaare, in denen ein Lexikon-Wort eine andere Lesart hat (Schlüssel: „wort folgewort“). */
+const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([['doste gol', 'دسته']]);
+
+/** Führt ein Lexikon-Eintrag für einen Anfang von c eine Lesart, mit der die Verbform beginnt? */
+function lexiconListsStem(c: string, verb: string, lex: LexLookup): boolean {
+  for (let k = c.length - 1; k >= 3; k--) {
+    const e = lex.get(c.slice(0, k));
+    if (e) return e.alts.some((a) => verb.startsWith(a));
+  }
+  return false;
+}
+
 /** Lexikon-Einträge, die als umgangssprachliche Verlaufsform dienen (dare → داره). */
 const PROGRESSIVE_AUX: ReadonlySet<string> = new Set(['dare']);
 
@@ -383,7 +395,20 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     const stem = lex.get(c.slice(0, -1));
     if (stem) return { fa: stem.fa, alts: [entry.fa, ...stem.alts, ...entry.alts, ...extra], source: 'morph' };
   }
-  if (entry) return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
+  if (entry) {
+    // feste Wortpaare: doste gol → دسته گل (nicht دوست)
+    const pair = ctx.nextKey !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextKey) : undefined;
+    if (pair) return { fa: pair, alts: [entry.fa, ...entry.alts.filter((a) => a !== pair), ...extra], source: 'lexicon' };
+    // vor einem (Hilfs-)Verb gewinnt ein Partizip unter den Lesarten: goshte budam → گشته بودم
+    if ((preferVerb || ctx.ezafeCandidateOnly) && dict) {
+      const past = getVerbStems().past;
+      const participle = entry.alts.find((f) => f.endsWith('ه') && past.has(f.slice(0, -1)));
+      if (participle) {
+        return { fa: participle, alts: [entry.fa, ...entry.alts.filter((a) => a !== participle), ...extra], source: 'morph' };
+      }
+    }
+    return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
+  }
   if (verb) return { fa: verb, alts: extra, source: 'morph' };
 
   const stems = dict ? getVerbStems() : null;
@@ -397,6 +422,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty, ctx) : null;
   if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: [...(ezafe.alts ?? []), ...extra], source: 'morph' };
   if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa, ...(ezafe.alts ?? []));
+
+  // Vergangenheitsform, deren Stamm der Lexikon-Eintrag als Lesart führt: goshtam → گشتم
+  // (gosht = گوشت | گشت), nicht گوشتم
+  if (stems) {
+    const past = analyzeVerbWithStems(c, stems, astMode, false, true);
+    if (past && lexiconListsStem(c, past, lex)) return { fa: past, alts: extra, source: 'morph' };
+  }
 
   // Nomen mit Suffix auf einem Lexikon-Stamm (ketabam → کتابم)
   const translit = stemAwareTranslit(lex);
