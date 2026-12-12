@@ -1,0 +1,33 @@
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { loadDataset } from './dataset';
+
+const dir = fileURLToPath(new URL('./data', import.meta.url));
+
+describe('benchmark dataset', () => {
+  const { manifest, items } = loadDataset(dir);
+
+  it('is valid and has at least 500 items', () => {
+    expect(items.length).toBeGreaterThanOrEqual(500);
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('marks the source of every item', () => {
+    for (const i of items) expect(Object.keys(manifest.sources)).toContain(i.source);
+  });
+
+  it('covers every category and every difficulty', () => {
+    const cats = new Set(items.map((i) => i.category));
+    expect([...cats].sort()).toEqual(Object.keys(manifest.categories).sort());
+    for (const d of [1, 2, 3, 4]) expect(items.some((i) => i.difficulty === d)).toBe(true);
+  });
+
+  it('has no duplicate inputs within a category', () => {
+    const seen = new Set<string>();
+    for (const i of items) {
+      const k = `${i.category}\u0000${i.input}`;
+      expect(seen.has(k), `${i.id}: ${i.input}`).toBe(false);
+      seen.add(k);
+    }
+  });
+});

@@ -1,0 +1,25 @@
+{"id":"mixed-001","difficulty":3,"input":"file ro upload kardam","reference":"فایل رو آپلود کردم"}
+{"id":"mixed-002","difficulty":3,"input":"emailet ro check kon","reference":"ایمیلت رو چک کن"}
+{"id":"mixed-003","difficulty":3,"input":"internet ghat shode","reference":"اینترنت قطع شده"}
+{"id":"mixed-004","difficulty":3,"input":"mobilam sharj nadare","reference":"موبایلم شارژ نداره"}
+{"id":"mixed-005","difficulty":3,"input":"link ro baram befrest","reference":"لینک رو برام بفرست"}
+{"id":"mixed-006","difficulty":3,"input":"too meeting hastam","reference":"توی میتینگ هستم","accept":["تو میتینگ هستم","تو جلسه هستم"]}
+{"id":"mixed-007","difficulty":3,"input":"password ro avaz kardam","reference":"پسورد رو عوض کردم"}
+{"id":"mixed-008","difficulty":3,"input":"`WhatsApp` dari?","reference":"WhatsApp داری؟","notes":"literal Latin text in backticks"}
+{"id":"mixed-009","difficulty":3,"input":"ba `Python` kar mikonam","reference":"با Python کار می‌کنم"}
+{"id":"mixed-010","difficulty":3,"input":"`iPhone` jadid kharidam","reference":"iPhone جدید خریدم"}
+{"id":"mixed-011","difficulty":3,"input":"site kar nemikone","reference":"سایت کار نمی‌کنه"}
+{"id":"mixed-012","difficulty":3,"input":"laptopam kharab shode","reference":"لپ‌تاپم خراب شده","accept":["لپتاپم خراب شده"]}
+{"id":"mixed-013","difficulty":3,"input":"emshab film mibinim","reference":"امشب فیلم می‌بینیم"}
+{"id":"mixed-014","difficulty":3,"input":"payam dadam vali online nabud","reference":"پیام دادم ولی آنلاین نبود"}
+{"id":"mixed-015","difficulty":3,"input":"kelase online sa'at 5 shoru mishe","reference":"کلاس آنلاین ساعت ۵ شروع می‌شه","notes":"apostrophe for ain"}
+{"id":"mixed-016","difficulty":3,"input":"axaro baram befrest","reference":"عکسارو برام بفرست","accept":["عکسا رو برام بفرست"]}
+{"id":"mixed-017","difficulty":3,"input":"telefonam zang zad","reference":"تلفنم زنگ زد"}
+{"id":"mixed-018","difficulty":3,"input":"ye taksi begir","reference":"یه تاکسی بگیر"}
+{"id":"mixed-019","difficulty":3,"input":"kartam ro gom kardam","reference":"کارتم رو گم کردم"}
+{"id":"mixed-020","difficulty":3,"input":"too google search kon","reference":"توی گوگل سرچ کن","accept":["تو گوگل سرچ کن"]}
+{"id":"mixed-021","difficulty":3,"input":"code ro `git push` kardam","reference":"کد رو git push کردم"}
+{"id":"mixed-022","difficulty":3,"input":"barname ro nasb kardam","reference":"برنامه رو نصب کردم"}
+{"id":"mixed-023","difficulty":3,"input":"video ro dide budi?","reference":"ویدیو رو دیده بودی؟","accept":["ویدئو رو دیده بودی؟"]}
+{"id":"mixed-024","difficulty":3,"input":"ba metro miam","reference":"با مترو میام","accept":["با مترو می‌آم"]}
+{"id":"mixed-025","difficulty":3,"input":"restoran ro reserve kardam","reference":"رستوران رو رزرو کردم"}

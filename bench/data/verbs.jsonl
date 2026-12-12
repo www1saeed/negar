@@ -1,0 +1,80 @@
+{"id":"verbs-001","difficulty":1,"input":"miravam","reference":"می‌روم"}
+{"id":"verbs-002","difficulty":1,"input":"mirawam","reference":"می‌روم","notes":"w for v"}
+{"id":"verbs-003","difficulty":1,"input":"mi-ravam","reference":"می‌روم"}
+{"id":"verbs-004","difficulty":1,"input":"mi ravam","reference":"می‌روم"}
+{"id":"verbs-005","difficulty":1,"input":"nemidanam","reference":"نمی‌دانم"}
+{"id":"verbs-006","difficulty":1,"input":"raftam","reference":"رفتم"}
+{"id":"verbs-007","difficulty":2,"input":"rafte ast","reference":"رفته‌است","accept":["رفته است"]}
+{"id":"verbs-008","difficulty":1,"input":"amadam","reference":"آمدم"}
+{"id":"verbs-009","difficulty":1,"input":"khordam","reference":"خوردم"}
+{"id":"verbs-010","difficulty":1,"input":"mikhoram","reference":"می‌خورم"}
+{"id":"verbs-011","difficulty":1,"input":"nemikhoram","reference":"نمی‌خورم"}
+{"id":"verbs-012","difficulty":1,"input":"bekhor","reference":"بخور"}
+{"id":"verbs-013","difficulty":1,"input":"boro","reference":"برو"}
+{"id":"verbs-014","difficulty":1,"input":"naro","reference":"نرو","notes":"imperative; نارو (trick) is a rare homograph"}
+{"id":"verbs-015","difficulty":1,"input":"biya","reference":"بیا"}
+{"id":"verbs-016","difficulty":1,"input":"bego","reference":"بگو"}
+{"id":"verbs-017","difficulty":1,"input":"goftam","reference":"گفتم"}
+{"id":"verbs-018","difficulty":1,"input":"didam","reference":"دیدم"}
+{"id":"verbs-019","difficulty":1,"input":"mibinam","reference":"می‌بینم"}
+{"id":"verbs-020","difficulty":1,"input":"mibinamet","reference":"می‌بینمت","notes":"object clitic"}
+{"id":"verbs-021","difficulty":1,"input":"khastam","reference":"خواستم"}
+{"id":"verbs-022","difficulty":1,"input":"mikhastam","reference":"می‌خواستم"}
+{"id":"verbs-023","difficulty":2,"input":"khaham raft","reference":"خواهم رفت"}
+{"id":"verbs-024","difficulty":2,"input":"khahad amad","reference":"خواهد آمد"}
+{"id":"verbs-025","difficulty":1,"input":"neveshtam","reference":"نوشتم"}
+{"id":"verbs-026","difficulty":1,"input":"minevisam","reference":"می‌نویسم"}
+{"id":"verbs-027","difficulty":2,"input":"khande bud","reference":"خوانده بود"}
+{"id":"verbs-028","difficulty":2,"input":"rafte budam","reference":"رفته بودم"}
+{"id":"verbs-029","difficulty":2,"input":"dashtam miraftam","reference":"داشتم می‌رفتم"}
+{"id":"verbs-030","difficulty":2,"input":"bayad beravam","reference":"باید بروم"}
+{"id":"verbs-031","difficulty":1,"input":"mitavanam","reference":"می‌توانم"}
+{"id":"verbs-032","difficulty":1,"input":"nemitavanad","reference":"نمی‌تواند"}
+{"id":"verbs-033","difficulty":1,"input":"shodam","reference":"شدم"}
+{"id":"verbs-034","difficulty":2,"input":"kar mikonam","reference":"کار می‌کنم"}
+{"id":"verbs-035","difficulty":2,"input":"zang zadam","reference":"زنگ زدم"}
+{"id":"verbs-036","difficulty":2,"input":"zang mizanam","reference":"زنگ می‌زنم"}
+{"id":"verbs-037","difficulty":2,"input":"dars khandam","reference":"درس خواندم"}
+{"id":"verbs-038","difficulty":2,"input":"baz kardam","reference":"باز کردم"}
+{"id":"verbs-039","difficulty":1,"input":"bastam","reference":"بستم"}
+{"id":"verbs-040","difficulty":1,"input":"neshastam","reference":"نشستم"}
+{"id":"verbs-041","difficulty":1,"input":"khabidam","reference":"خوابیدم"}
+{"id":"verbs-042","difficulty":2,"input":"bidar shodam","reference":"بیدار شدم"}
+{"id":"verbs-043","difficulty":2,"input":"fekr mikonam","reference":"فکر می‌کنم"}
+{"id":"verbs-044","difficulty":1,"input":"fahmidam","reference":"فهمیدم"}
+{"id":"verbs-045","difficulty":1,"input":"nafahmidam","reference":"نفهمیدم"}
+{"id":"verbs-046","difficulty":1,"input":"porsidam","reference":"پرسیدم"}
+{"id":"verbs-047","difficulty":1,"input":"miporsam","reference":"می‌پرسم"}
+{"id":"verbs-048","difficulty":1,"input":"ferestadam","reference":"فرستادم"}
+{"id":"verbs-049","difficulty":1,"input":"miferestam","reference":"می‌فرستم"}
+{"id":"verbs-050","difficulty":1,"input":"gereftam","reference":"گرفتم"}
+{"id":"verbs-051","difficulty":1,"input":"migiram","reference":"می‌گیرم"}
+{"id":"verbs-052","difficulty":1,"input":"dadam","reference":"دادم"}
+{"id":"verbs-053","difficulty":1,"input":"bedeh","reference":"بده"}
+{"id":"verbs-054","difficulty":1,"input":"nadaram","reference":"ندارم"}
+{"id":"verbs-055","difficulty":1,"input":"hastam","reference":"هستم"}
+{"id":"verbs-056","difficulty":1,"input":"nistam","reference":"نیستم"}
+{"id":"verbs-057","difficulty":1,"input":"budam","reference":"بودم"}
+{"id":"verbs-058","difficulty":1,"input":"mibashad","reference":"می‌باشد"}
+{"id":"verbs-059","difficulty":1,"input":"kardeam","reference":"کرده‌ام"}
+{"id":"verbs-060","difficulty":1,"input":"dideid","reference":"دیده‌اید"}
+{"id":"verbs-061","difficulty":1,"input":"rafteim","reference":"رفته‌ایم"}
+{"id":"verbs-062","difficulty":1,"input":"mikonid","reference":"می‌کنید"}
+{"id":"verbs-063","difficulty":1,"input":"mikonand","reference":"می‌کنند"}
+{"id":"verbs-064","difficulty":1,"input":"bebinim","reference":"ببینیم"}
+{"id":"verbs-065","difficulty":1,"input":"beravim","reference":"برویم"}
+{"id":"verbs-066","difficulty":1,"input":"begirid","reference":"بگیرید"}
+{"id":"verbs-067","difficulty":1,"input":"nemiravad","reference":"نمی‌رود"}
+{"id":"verbs-068","difficulty":2,"input":"khahim did","reference":"خواهیم دید"}
+{"id":"verbs-069","difficulty":1,"input":"amukhtam","reference":"آموختم"}
+{"id":"verbs-070","difficulty":1,"input":"miamuzam","reference":"می‌آموزم"}
+{"id":"verbs-071","difficulty":1,"input":"miayad","reference":"می‌آید"}
+{"id":"verbs-072","difficulty":1,"input":"nayamad","reference":"نیامد"}
+{"id":"verbs-073","difficulty":1,"input":"bekhanid","reference":"بخوانید"}
+{"id":"verbs-074","difficulty":2,"input":"tamam shod","reference":"تمام شد"}
+{"id":"verbs-075","difficulty":2,"input":"pas dadam","reference":"پس دادم"}
+{"id":"verbs-076","difficulty":2,"input":"yad gereftam","reference":"یاد گرفتم"}
+{"id":"verbs-077","difficulty":2,"input":"dust daram","reference":"دوست دارم"}
+{"id":"verbs-078","difficulty":2,"input":"dustet daram","reference":"دوستت دارم"}
+{"id":"verbs-079","difficulty":1,"input":"mipazam","reference":"می‌پزم"}
+{"id":"verbs-080","difficulty":1,"input":"pokhtam","reference":"پختم"}

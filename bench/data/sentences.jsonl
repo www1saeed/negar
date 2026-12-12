@@ -1,0 +1,45 @@
+{"id":"sentences-001","difficulty":3,"input":"man be madrese miravam","reference":"من به مدرسه می‌روم"}
+{"id":"sentences-002","difficulty":3,"input":"emruz hava kheili khub ast","reference":"امروز هوا خیلی خوب است"}
+{"id":"sentences-003","difficulty":3,"input":"u dar daneshgahe tehran dars mikhanad","reference":"او در دانشگاه تهران درس می‌خواند"}
+{"id":"sentences-004","difficulty":3,"input":"ma dirooz be sinama raftim","reference":"ما دیروز به سینما رفتیم"}
+{"id":"sentences-005","difficulty":3,"input":"in ketab ra dust daram","reference":"این کتاب را دوست دارم"}
+{"id":"sentences-006","difficulty":3,"input":"farda baran mibarad","reference":"فردا باران می‌بارد"}
+{"id":"sentences-007","difficulty":3,"input":"lotfan dar ra beband","reference":"لطفاً در را ببند","accept":["لطفا در را ببند"]}
+{"id":"sentences-008","difficulty":3,"input":"pedaram dar bank kar mikonad","reference":"پدرم در بانک کار می‌کند"}
+{"id":"sentences-009","difficulty":3,"input":"madaram ghazaye khoshmaze pokht","reference":"مادرم غذای خوشمزه پخت","accept":["مادرم غذای خوش\u200cمزه پخت"]}
+{"id":"sentences-010","difficulty":3,"input":"zabane farsi ra yad migiram","reference":"زبان فارسی را یاد می‌گیرم"}
+{"id":"sentences-011","difficulty":3,"input":"shoma ahle koja hastid","reference":"شما اهل کجا هستید"}
+{"id":"sentences-012","difficulty":3,"input":"man ahle shiraz hastam","reference":"من اهل شیراز هستم"}
+{"id":"sentences-013","difficulty":3,"input":"bacheha dar park bazi mikonand","reference":"بچه‌ها در پارک بازی می‌کنند"}
+{"id":"sentences-014","difficulty":3,"input":"in khane kheili bozorg ast","reference":"این خانه خیلی بزرگ است"}
+{"id":"sentences-015","difficulty":3,"input":"ketabhaye man ruye miz hastand","reference":"کتاب‌های من روی میز هستند"}
+{"id":"sentences-016","difficulty":3,"input":"u hanuz nayamade ast","reference":"او هنوز نیامده‌است","accept":["او هنوز نیامده است"]}
+{"id":"sentences-017","difficulty":3,"input":"ma be shomal safar kardim","reference":"ما به شمال سفر کردیم"}
+{"id":"sentences-018","difficulty":3,"input":"aya shoma farsi sohbat mikonid","reference":"آیا شما فارسی صحبت می‌کنید"}
+{"id":"sentences-019","difficulty":3,"input":"har ruz sobh varzesh mikonam","reference":"هر روز صبح ورزش می‌کنم"}
+{"id":"sentences-020","difficulty":3,"input":"in film ra ghablan dide budam","reference":"این فیلم را قبلاً دیده بودم","accept":["این فیلم را قبلا دیده بودم"]}
+{"id":"sentences-021","difficulty":3,"input":"daneshjuha dar kelas neshaste and","reference":"دانشجوها در کلاس نشسته‌اند"}
+{"id":"sentences-022","difficulty":3,"input":"khahare man pezeshk ast","reference":"خواهر من پزشک است"}
+{"id":"sentences-023","difficulty":3,"input":"baraye shoma name neveshtam","reference":"برای شما نامه نوشتم"}
+{"id":"sentences-024","difficulty":3,"input":"shab ha sard ast","reference":"شب‌ها سرد است"}
+{"id":"sentences-025","difficulty":3,"input":"aftab dar sobh tolu mikonad","reference":"آفتاب در صبح طلوع می‌کند"}
+{"id":"sentences-026","difficulty":3,"input":"bayad emtehan ra bedahim","reference":"باید امتحان را بدهیم"}
+{"id":"sentences-027","difficulty":3,"input":"u ra dar khiaban didam","reference":"او را در خیابان دیدم"}
+{"id":"sentences-028","difficulty":3,"input":"nemidanam che bayad bekonam","reference":"نمی‌دانم چه باید بکنم"}
+{"id":"sentences-029","difficulty":3,"input":"in tasmim kheili sakht bud","reference":"این تصمیم خیلی سخت بود"}
+{"id":"sentences-030","difficulty":3,"input":"ma dar tabestan be darya miravim","reference":"ما در تابستان به دریا می‌رویم"}
+{"id":"sentences-031","difficulty":3,"input":"dustam az alman amade ast","reference":"دوستم از آلمان آمده‌است","accept":["دوستم از آلمان آمده است"]}
+{"id":"sentences-032","difficulty":3,"input":"ketabkhane saat hasht baz mishavad","reference":"کتابخانه ساعت هشت باز می‌شود","accept":["کتاب‌خانه ساعت هشت باز می‌شود"]}
+{"id":"sentences-033","difficulty":3,"input":"hame ye mardom inja hastand","reference":"همه‌ی مردم اینجا هستند","accept":["همهٔ مردم اینجا هستند","همه مردم اینجا هستند"]}
+{"id":"sentences-034","difficulty":3,"input":"in shahr tarikhe tulani darad","reference":"این شهر تاریخ طولانی دارد"}
+{"id":"sentences-035","difficulty":3,"input":"sher hafez ra mikhanam","reference":"شعر حافظ را می‌خوانم","notes":"sher = poem (شعر) here, not lion/milk (شیر)"}
+{"id":"sentences-036","difficulty":3,"input":"shir ra dar yakhchal gozashtam","reference":"شیر را در یخچال گذاشتم"}
+{"id":"sentences-037","difficulty":3,"input":"dar ra baz kon","reference":"در را باز کن","notes":"dar = door here"}
+{"id":"sentences-038","difficulty":3,"input":"man dar tehran zendegi mikonam","reference":"من در تهران زندگی می‌کنم","notes":"dar = in here"}
+{"id":"sentences-039","difficulty":3,"input":"goje ra az bazar kharidam","reference":"گوجه را از بازار خریدم"}
+{"id":"sentences-040","difficulty":3,"input":"yek fenjan chai mikhoram","reference":"یک فنجان چای می‌خورم"}
+{"id":"sentences-041","difficulty":3,"input":"ma ba ham dust hastim","reference":"ما با هم دوست هستیم"}
+{"id":"sentences-042","difficulty":3,"input":"in mozu baraye man mohem ast","reference":"این موضوع برای من مهم است"}
+{"id":"sentences-043","difficulty":3,"input":"pishnahade shoma ra ghabul daram","reference":"پیشنهاد شما را قبول دارم"}
+{"id":"sentences-044","difficulty":3,"input":"bad az nahar kami estrahat kardam","reference":"بعد از ناهار کمی استراحت کردم","accept":["بعد از نهار کمی استراحت کردم"]}
+{"id":"sentences-045","difficulty":3,"input":"sale no mobarak","reference":"سال نو مبارک"}

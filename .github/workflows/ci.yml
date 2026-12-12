@@ -19,6 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Quality benchmark: fail when the engine gets worse overall than the last release.
+      - run: npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
       - run: npm run build   # Typprüfung + Desktop-Datei + Website
       - uses: actions/upload-artifact@v7
         with:

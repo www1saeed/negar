@@ -5,3 +5,4 @@ dist-web
 scripts/*.ico
 .claude/
 .idea
+bench/results/latest.*

@@ -1,0 +1,171 @@
+# Quality benchmark
+
+Negar's conversion quality is measured with a fixed, versioned dataset of realistic Finglish
+inputs and their correct Persian spelling. Every change to the engine (`src/engine/`) should
+report its effect on this benchmark: before and after, overall and per category.
+
+The benchmark runs fully offline, needs no extra dependency and is deterministic: the same
+engine and dataset always give the same report.
+
+## Running it
+
+```bash
+npm run bench                                          # run, print, write bench/results/latest.{json,md}
+npm run bench -- --compare bench/results/v1.0.0.json   # compare with the v1.0.0 baseline
+npm run bench -- --failures 30                         # also print 30 items that differ
+npm run bench -- --category ezafe --category verbs     # only some categories
+npm run bench -- --no-write                            # print only
+```
+
+| Option | Meaning |
+|---|---|
+| `--label <name>` | name of the run in the report (default: engine version and commit) |
+| `--out <file.json>` | report path; a Markdown summary is written next to it |
+| `--no-write` | write no files |
+| `--compare <report.json>` | compare with an earlier report on the items both share |
+| `--max-exact-drop <points>` | exit code 1 if exact match drops by more than this many percentage points |
+| `--max-cer-increase <points>` | exit code 1 if CER grows by more than this many percentage points |
+| `--failures <n>` | print the first n items that are not an exact match |
+| `--category <name>` | only this category (repeatable) |
+| `--ast-mode zwnj\|space` | perfect ending رفته‌است / رفته است (default `zwnj`, as in the app) |
+| `--latin-digits` | keep 0–9 (default: Persian digits, as in the app) |
+
+The engine runs with the app's default settings, the built-in dictionary and word pairs, and
+**no learned corrections**: the benchmark measures what a new user gets.
+
+`bench/results/latest.*` is ignored by Git. Reports of released versions are committed as
+`bench/results/v<version>.json` / `.md`.
+
+### In CI
+
+`.github/workflows/ci.yml` runs
+
+```bash
+npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
+```
+
+so a pull request fails if it makes the engine worse **overall** than the last release on the
+common items. Single items may still regress when others improve more: the comparison lists
+them (*Regressed*), and the pull request should explain each one.
+
+## What is measured
+
+All texts are compared after a **rendering-neutral normalization**: Unicode NFC, trimmed,
+whitespace runs collapsed, and ZWNJs removed only where they change nothing on screen (doubled,
+next to a space, or after a non-joining letter such as ا د ر ز و). Letter variants (ي/ی, ك/ک),
+digits and punctuation are *not* normalized – they are scored.
+
+An item may list further correct spellings in `accept` (e.g. خانه‌ی / خانهٔ / خانه for an Ezafe
+after h, or لطفاً / لطفا). The output is scored against the closest of them.
+
+| Metric | Definition | Read it as |
+|---|---|---|
+| **Exact match** | share of items whose output equals an accepted reference | "how often the user has nothing to fix" – the headline number |
+| **CER** | character edits (Levenshtein) ÷ reference characters, summed over all items | size of the remaining errors; one wrong letter in a long sentence counts little |
+| **WER** | word edits ÷ reference words (words split at spaces; a ZWNJ keeps one word) | how many words the user has to touch |
+| **ZWNJ precision / recall / F1** | ZWNJ decisions between letters that output and reference share | half-space quality, independent of letter errors elsewhere |
+| ZWNJ error kinds | written as a space, glued, ZWNJ instead of a space, ZWNJ inside a joined word | which way the half-space goes wrong |
+| **Orthography** | items whose raw output has Arabic ي/ى/ك, Arabic-Indic digits, digits in the other script, Latin leftovers, ASCII `, ; ?`, diacritics, stray ZWNJs or double spaces – each only if the reference does not have it | Persian typography beyond the letters |
+| **Punctuation error rate** | edits between the punctuation sequences of output and reference ÷ reference punctuation marks, over items with punctuation | ، ؛ ؟ « » and the like |
+
+Results are also broken down **per category** and **per difficulty**.
+
+### Interpreting changes
+
+- Exact match and CER usually move together. A change that fixes many short words raises exact
+  match more than CER; a change in long chat messages lowers CER more than it raises exact match.
+- Look at the category table first: a gain in one category must not be paid for by another.
+- Always read the *Regressed* list. A regression on a deliberately chosen item (see `notes` in
+  the dataset) is a real loss, even when the totals improve.
+- Differences of one or two items are real (the engine is deterministic) but small: 1 item is
+  0.17 percentage points of exact match at 580 items.
+
+## The dataset
+
+`bench/data/` – one JSON Lines file per category, plus `manifest.json`.
+
+| Category | What it covers |
+|---|---|
+| `words` | single common words and their spelling variants (kh/x, gh/q, oo/u) |
+| `verbs` | mi-/nemi-, endings, past, perfect, future, subjunctive, imperative, clitics, compound verbs |
+| `ezafe` | -e / -ye after consonants, vowels and h, adjectives, prepositions, context readings |
+| `zwnj` | plurals with -ha, -tar/-tarin, suffixes after h, compounds |
+| `colloquial` | spoken Tehrani forms as typed in chats |
+| `names` | personal names, cities, countries, poets |
+| `loanwords` | English, French and Arabic loanwords in Persian script |
+| `mixed` | Persian with English words, and Latin text in backticks |
+| `numbers-punctuation` | digits, decimal and thousands separators, ، ؛ ؟ |
+| `sentences` | complete standard sentences, homographs in context |
+| `chat` | longer chat messages with several clauses |
+
+Difficulty: **1** single word, **2** phrase, **3** sentence, **4** longer or chat-style text.
+
+One item per line:
+
+```json
+{"id":"ezafe-002","difficulty":2,"input":"khaneye man","reference":"خانه‌ی من","accept":["خانهٔ من","خانه من"]}
+```
+
+| Field | |
+|---|---|
+| `id` | unique, `<category>-<number>` by convention; never reuse an id for a different input |
+| `difficulty` | 1–4 |
+| `input` | Finglish as people type it |
+| `reference` | correct Persian; write ZWNJ as `‌` so it is visible in reviews |
+| `accept` | optional further correct spellings |
+| `source` | optional; default from the manifest |
+| `notes` | optional: why the item is there, which reading is meant |
+
+`npm test` validates the dataset (`bench/dataset.test.ts`): valid fields, unique ids, at least
+500 items, every category and difficulty present, references in Persian characters (no ي/ك, no
+Arabic-Indic digits, no misplaced ZWNJ).
+
+### Rules for references
+
+- The reference is what a careful writer would write, **not** what the engine currently
+  outputs. Never change a reference to make the engine pass.
+- Standard modern orthography: ZWNJ in می‌/نمی‌, before ‌ها and after h before suffixes
+  (خانه‌ام, خانه‌ای); Persian ی/ک and digits; Persian punctuation.
+- Colloquial input gets a colloquial reference (`mikham` → می‌خوام), formal input a formal one.
+- Where several spellings are equally correct, list them in `accept` instead of picking one.
+- If an input is truly ambiguous without context, give it context or explain the intended
+  reading in `notes`.
+
+### Provenance and license
+
+All items of dataset 1.0.0 were **written for this benchmark** by the Negar maintainers
+(`source: "negar-authored"`). None is copied from a corpus, website, chat log or other
+third-party text. They are licensed with the repository under the MIT license.
+
+External material may only be added with a license that allows redistribution, recorded as a
+new entry in `manifest.json` → `sources` (provenance and license) and in `licenses/`. Text
+under non-commercial or unclear licenses (e.g. Leipzig Corpora, CC BY-NC) must not be added.
+
+### Versioning
+
+The dataset has its own version in `manifest.json` and a changelog in
+[`bench/data/CHANGELOG.md`](../bench/data/CHANGELOG.md):
+
+- **patch** – fixed references or notes (results of older reports may change slightly),
+- **minor** – new items (comparisons use only common items, so older reports stay comparable),
+- **major** – removed or renumbered items, or a changed scoring rule.
+
+The report records engine version, commit and dataset version.
+
+## Baseline: v1.0.0
+
+[`bench/results/v1.0.0.md`](../bench/results/v1.0.0.md) – engine 1.0.0, dataset 1.0.0, 580 items:
+exact match **84.8 %**, CER **3.0 %**, WER **8.6 %**, ZWNJ F1 100 %, no orthography issues,
+no punctuation errors.
+
+What the baseline shows:
+
+- Orthography, ZWNJ and punctuation are solid; nearly all errors are **wrong word choices**.
+- Weakest categories: `chat` (37 % exact), `mixed` (60 %), `loanwords` (75 %),
+  `numbers-punctuation` (80 %).
+- Typical errors: long vowels dropped in unknown words (`taksi` → تکسی, `online` → انلینه,
+  `restoran` → رسترن), frequent words read as a rarer homograph (`bayad` → بید, `kaveh` → کوه,
+  `khodaro` → خودرو), the colloquial copula -e dropped (`khube` → خوب, `chetore` → چطور), and
+  `ye` glued to the previous word (`kardi ye` → کردیی).
+
+These are the starting points of the quality work in #36.

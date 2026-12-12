@@ -4,6 +4,15 @@ All notable changes to Negar are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Quality
+- Quality benchmark: 580 Finglish inputs written for Negar with their correct Persian spelling
+  in 11 categories and 4 difficulty levels; `npm run bench` reports exact match, CER, WER,
+  ZWNJ precision/recall, orthography and punctuation, per category and difficulty, and
+  compares engine versions. Baseline for 1.0.0: exact match 84.8 %, CER 3.0 %. CI fails when
+  a change makes the engine worse overall (#35).
+
 ## [1.0.0] – 2026-12-12
 
 First release. Negar converts Finglish / Pinglish (Persian in Latin letters) into correctly

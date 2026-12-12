@@ -131,6 +131,7 @@ npm run build:desktop
 npm run build:web
 npm run preview      # dist-web/ on http://localhost:4173 (with service worker)
 npm run og-image     # regenerate public/og-image.png
+npm run bench        # quality benchmark: exact match, CER, WER, ZWNJ … (docs/BENCHMARK.md)
 ```
 
 <div dir="rtl" align="right">
