@@ -1,19 +1,23 @@
 :host {
-  all: initial;
-  color-scheme: light dark;
-  position: fixed;
-  z-index: 2147483647;
-  width: min(440px, calc(100vw - 16px));
-  max-height: min(460px, calc(100vh - 16px));
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 12px;
-  border: 1px solid light-dark(#cbd5cb, #52665a);
-  border-radius: 12px;
-  background: light-dark(#fcfefb, #1d2722);
-  color: light-dark(#1a251c, #eaf3eb);
-  box-shadow: 0 8px 26px #16261d38;
-  font: 14px/1.45 system-ui, sans-serif;
+  /* Important rules from the shadow root take priority over host-page rules. */
+  all: initial !important;
+  display: block !important;
+  color-scheme: light dark !important;
+  position: fixed !important;
+  top: var(--negar-panel-top, 0px) !important;
+  left: var(--negar-panel-left, 0px) !important;
+  z-index: 2147483647 !important;
+  width: min(440px, calc(100vw - 16px)) !important;
+  max-height: min(460px, calc(100vh - 16px)) !important;
+  overflow: auto !important;
+  box-sizing: border-box !important;
+  padding: 12px !important;
+  border: 1px solid light-dark(#cbd5cb, #52665a) !important;
+  border-radius: 12px !important;
+  background: light-dark(#fcfefb, #1d2722) !important;
+  color: light-dark(#1a251c, #eaf3eb) !important;
+  box-shadow: 0 8px 26px #16261d38 !important;
+  font: 14px/1.45 system-ui, sans-serif !important;
 }
 header, form, .options { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 header { justify-content: space-between; margin-block-end: 8px; }

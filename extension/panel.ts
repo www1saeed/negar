@@ -23,7 +23,7 @@ export function panelHeader(title: string, close: () => void) {
 
 export function openFieldPanel(initial: Field, session: AbortController, label: string, current: () => Field) {
   const { signal } = session;
-  const host = document.createElement('div');
+  const host = document.createElement('negar-panel');
   const shadow = host.attachShadow({ mode: 'closed' });
   const styles = new CSSStyleSheet();
   styles.replaceSync(panelStyles);
@@ -37,8 +37,8 @@ export function openFieldPanel(initial: Field, session: AbortController, label: 
     const field = initial.element.getBoundingClientRect();
     const spaceBelow = window.innerHeight - field.bottom;
     const top = spaceBelow >= host.offsetHeight + 8 ? field.bottom + 6 : field.top - host.offsetHeight - 6;
-    host.style.top = `${Math.max(8, Math.min(top, window.innerHeight - host.offsetHeight - 8))}px`;
-    host.style.left = `${Math.max(8, Math.min(field.left, window.innerWidth - host.offsetWidth - 8))}px`;
+    host.style.setProperty('--negar-panel-top', `${Math.max(8, Math.min(top, window.innerHeight - host.offsetHeight - 8))}px`, 'important');
+    host.style.setProperty('--negar-panel-left', `${Math.max(8, Math.min(field.left, window.innerWidth - host.offsetWidth - 8))}px`, 'important');
   }
 
   function readTarget(): Field | undefined {
