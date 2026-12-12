@@ -1,4 +1,5 @@
 import { normalizePersian } from '../src/engine/orthography';
+import { extensionApi } from './api';
 import type { Correction, WordSuggestion } from './convert';
 import { readField, replaceFieldRange, type Field } from './fields';
 import { keyboardEdit, persianKeyboard } from './keyboard';
@@ -73,7 +74,7 @@ export function showSuggestions(
       status.textContent = '';
       const { key, prev, next, base } = word;
       const message: Correction = { type: 'correct-word', key, prev, next, base, value, action, stem };
-      void chrome.runtime.sendMessage(message).then((saved: boolean) => {
+      void extensionApi.runtime.sendMessage(message).then((saved: boolean) => {
         if (!saved) status.textContent = 'The correction could not be saved.';
       }, () => { status.textContent = 'The correction could not be saved.'; });
     } finally {

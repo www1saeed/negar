@@ -1,3 +1,4 @@
+import { extensionApi } from './api';
 import type { FieldConversion } from './convert';
 import { applyConversion, fieldRequest, readField } from './fields';
 import { showSuggestions } from './suggestions';
@@ -11,7 +12,7 @@ async function convertFocusedField() {
   const request = fieldRequest(field);
   if (!request.text.trim()) return;
 
-  // Cancel if editing begins while the service worker initializes or converts.
+  // Cancel if editing begins while the extension initializes or converts.
   const cancelled = new AbortController();
   const stop = () => cancelled.abort();
   session.signal.addEventListener('abort', stop, { once: true });
@@ -20,7 +21,7 @@ async function convertFocusedField() {
   }
   window.addEventListener('blur', stop, { once: true, signal: cancelled.signal });
   try {
-    const result = await chrome.runtime.sendMessage({ type: 'convert-field', ...request }) as FieldConversion | null;
+    const result = await extensionApi.runtime.sendMessage({ type: 'convert-field', ...request }) as FieldConversion | null;
     if (result && !cancelled.signal.aborted) {
       cancelled.abort();
       const changed = applyConversion(document, field, result);

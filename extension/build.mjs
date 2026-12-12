@@ -1,7 +1,7 @@
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { zipSync } from 'fflate';
+import { strToU8, zipSync } from 'fflate';
 import { build } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -46,6 +46,28 @@ const entries = await Promise.all(packageEntries.filter((entry) => entry.isFile(
   const name = absolute.slice(outDir.length + 1).replaceAll('\\', '/');
   return [name, await readFile(absolute)];
 }));
-const zip = join(root, 'dist-extension', 'negar-extension.zip');
-await writeFile(zip, zipSync(Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b)))));
-console.log(`Packaged ${zip}`);
+const chromium = Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b)));
+const manifest = JSON.parse(chromium['manifest.json'].toString('utf8'));
+const firefox = {
+  ...manifest,
+  background: { scripts: [manifest.background.service_worker], type: 'module' },
+  browser_specific_settings: {
+    gecko: {
+      id: 'negar@1irani.com',
+      strict_min_version: '140.0',
+      data_collection_permissions: { required: ['none'] },
+    },
+  },
+};
+
+async function writePackage(name, files) {
+  const zip = join(root, 'dist-extension', name);
+  await writeFile(zip, zipSync(files));
+  console.log(`Packaged ${zip}`);
+}
+
+await writePackage('negar-extension.zip', chromium);
+await writePackage('negar-firefox.zip', {
+  ...chromium,
+  'manifest.json': strToU8(JSON.stringify(firefox, null, 2) + '\n'),
+});

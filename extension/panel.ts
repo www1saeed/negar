@@ -1,3 +1,4 @@
+import { extensionApi } from './api';
 import { readField, type Field } from './fields';
 import panelStyles from './panel.css?inline';
 
@@ -81,7 +82,7 @@ export function openFieldPanel(initial: Field, session: AbortController, label: 
   const onStorageChanged: Parameters<typeof chrome.storage.onChanged.addListener>[0] = (changes, area) => {
     if (area === 'local' && changes[`disabled:${location.origin}`]?.newValue === true) close(false);
   };
-  chrome.storage.onChanged.addListener(onStorageChanged);
-  signal.addEventListener('abort', () => chrome.storage.onChanged.removeListener(onStorageChanged), { once: true });
+  extensionApi.storage.onChanged.addListener(onStorageChanged);
+  signal.addEventListener('abort', () => extensionApi.storage.onChanged.removeListener(onStorageChanged), { once: true });
   return { region, position, readTarget, close };
 }

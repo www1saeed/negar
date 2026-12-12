@@ -52,7 +52,9 @@ Full field text stays in memory in the browser and moves only between the inject
 
 ## Build and installation
 
-`npm run build:extension` type-checks and builds the worker and the injected field scripts through a dedicated Vite build. It creates `dist-extension/unpacked` and `dist-extension/negar-extension.zip`. The ZIP includes the engine data licenses and has `manifest.json` at its root. CI builds the same ZIP as an artifact alongside the desktop and web builds.
+`npm run build:extension` type-checks and builds the background and injected field scripts through a dedicated Vite build. It creates `dist-extension/unpacked` for Chromium and produces `dist-extension/negar-extension.zip` and `dist-extension/negar-firefox.zip`. Both archives include the engine data licenses and a browser-specific `manifest.json` at the root. CI uploads both ZIPs alongside the desktop and web builds.
+
+Chrome and Edge run the shared background bundle as a service worker. Firefox runs it as a nonpersistent background script declared under `background.scripts`. Both use the same local conversion, suggestions, correction storage, and field editor. [MDN background manifest](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background)
 
 See the [extension README](../extension/README.md) for unpacked installation, the conversion and toolbar shortcuts, per-site settings, and privacy.
 
@@ -78,6 +80,8 @@ The jsdom tests exercise eligibility, backward selections, length limits, stale 
 | Site toggle and offline | Toolbar action shortcut disabled conversion for the origin across reloads. A second origin stayed enabled. Conversion worked with the test page offline. | Same |
 | Password and rich editable fields | Left both fields untouched. | Same |
 | Gmail, WhatsApp Web, Telegram Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
+
+Firefox 153.9.0 on Windows was tested with the temporary ZIP on local pages. Both native context-menu commands worked. The virtual keyboard typed in an empty textarea, and candidate selection and custom corrections updated the field. A learned spelling survived page reloads and could be reset. Ctrl+Z restored previous text after conversion, keyboard edits, and corrections. Conversion and Ctrl+Z also worked offline in a multiline editable field.
 
 In one local run, the first shortcut took about 191 ms in Chrome and 254 ms in Edge, with the dictionary still cold. The next conversion took about 57 ms and 72 ms, respectively. These timings include browser automation and polling for the edit.
 
