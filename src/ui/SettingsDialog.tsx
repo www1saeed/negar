@@ -2,6 +2,7 @@ import type { Settings } from '../storage/settingsStore';
 import { rich } from './GuideDialog';
 import { LANGS, type Dict, type Lang } from './i18n';
 import { InstallIcon, SettingsIcon } from './icons';
+import { Segmented } from './Segmented';
 import { useModal } from './useModal';
 
 interface Props {
@@ -51,25 +52,21 @@ export function SettingsDialog({ t, dir, open, onClose, settings, update, lang, 
             </span>
             <input type="checkbox" className="switch" checked={settings.persianDigits} onChange={(e) => update('persianDigits', e.target.checked)} />
           </label>
-          <div className="pref" role="radiogroup" aria-label={p.perfect}>
+          <div className="pref">
             <span className="pref__text">
               <span className="pref__label">{p.perfect}</span>
               <span className="pref__hint">{rich(p.perfectHint)}</span>
             </span>
-            <span className="seg" dir="rtl">
-              {(['zwnj', 'space'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={settings.astMode === m}
-                  className={`seg__opt fa${settings.astMode === m ? ' is-on' : ''}`}
-                  onClick={() => update('astMode', m)}
-                >
-                  {m === 'zwnj' ? 'رفته‌است' : 'رفته است'}
-                </button>
-              ))}
-            </span>
+            <Segmented
+              label={p.perfect}
+              dir="rtl"
+              value={settings.astMode}
+              options={[
+                { value: 'zwnj', label: 'رفته‌است', className: 'fa' },
+                { value: 'space', label: 'رفته است', className: 'fa' },
+              ]}
+              onChange={(v) => update('astMode', v)}
+            />
           </div>
           <label className="pref">
             <span className="pref__text">
@@ -92,22 +89,18 @@ export function SettingsDialog({ t, dir, open, onClose, settings, update, lang, 
               ))}
             </select>
           </label>
-          <div className="pref" role="radiogroup" aria-label={p.theme}>
+          <div className="pref">
             <span className="pref__label">{p.theme}</span>
-            <span className="seg">
-              {(['system', 'light', 'dark'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={settings.theme === m}
-                  className={`seg__opt${settings.theme === m ? ' is-on' : ''}`}
-                  onClick={() => update('theme', m)}
-                >
-                  {m === 'system' ? p.themeSystem : m === 'light' ? p.themeLight : p.themeDark}
-                </button>
-              ))}
-            </span>
+            <Segmented
+              label={p.theme}
+              value={settings.theme}
+              options={[
+                { value: 'system', label: p.themeSystem },
+                { value: 'light', label: p.themeLight },
+                { value: 'dark', label: p.themeDark },
+              ]}
+              onChange={(v) => update('theme', v)}
+            />
           </div>
           <div className="pref pref--font">
             <span className="pref__label">{t.fontSize}</span>

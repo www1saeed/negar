@@ -106,7 +106,7 @@ body {
   .toolbar { flex-wrap: nowrap; gap: 4px; flex: none; }
   /* Sprache steht im Einstellungsdialog; Buttons nur als Symbol, mind. 44 px */
   .toolbar__lang, .toolbar__label { display: none; }
-  .toolbar__btn, .toolbar__install { justify-content: center; width: 44px; height: 44px; padding: 0; }
+  .toolbar__btn, .toolbar__install { justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; }
   /* Offline-Status nur als Punkt (Text steht im title), „Aktualisieren“ bleibt lesbar */
   .toolbar .status--ready, .toolbar .status--offline { font-size: 0; gap: 0; padding: 0 8px; min-height: 44px; border: 0; background: none; }
   .toolbar .status--ready .status__dot, .toolbar .status--offline .status__dot { width: 10px; height: 10px; }
@@ -605,3 +605,15 @@ div.pref { cursor: default; }
   .editor { min-height: 72px; padding: 8px 10px; }
   .candidates { min-height: 0; padding: 4px 8px; }
 }
+/*
+ * iOS Safari verkleinert bei offener Tastatur nur den visuellen Viewport (kein
+ * interactive-widget): App.tsx setzt dann .kb-open und --vvh (sichtbare Höhe).
+ */
+:root.kb-open:not(:has(body.site)), :root.kb-open body:not(.site), :root.kb-open body:not(.site) #root { height: var(--vvh, 100dvh); }
+:root.kb-open .app { gap: 6px; padding: 6px 8px; }
+:root.kb-open .brand__tag { display: none; }
+:root.kb-open .panes { gap: 6px; }
+:root.kb-open .pane__head { padding: 4px 8px; }
+:root.kb-open .editor { min-height: 72px; padding: 8px 10px; }
+:root.kb-open .candidates { min-height: 0; padding: 4px 8px; }
+

@@ -279,7 +279,7 @@ const en: Dict = {
     title: 'About Negar',
     lead: 'Negar (نگار) turns Persian typed in Latin letters – Finglish or Pinglish – into correctly written Persian script while you type. Free, private and built to work without internet.',
     points: [
-      { title: 'Works fully offline', text: 'Once opened, Negar runs entirely on your device – in the browser, as an installed app or as a single desktop file. No server, no account, no tracking.' },
+      { title: 'Works fully offline', text: 'Once opened, Negar runs entirely on your device – in the browser, as an installed app or as a single desktop file. Your text never leaves your device and you need no account.' },
       { title: 'A real dictionary, not letter swapping', text: 'About 27,000 Persian words and verb stems plus about 13,500 frequent word pairs pick the right spelling – for example دست راست, دانشگاه تهران or نان بربری.' },
       { title: 'Learns how you write', text: 'Correct a word once and Negar remembers it – even depending on the neighbouring word. Export your corrections and take them to another device.' },
       { title: 'Understands every spelling', text: '`mirawam`, `miravam` or `mi-ravam`, `kh` or `x`, with or without spaces. Half-spaces, Ezafe and Persian punctuation are added automatically.' },
@@ -472,7 +472,7 @@ const de: Dict = {
     title: 'Über Negar',
     lead: 'Negar (نگار) macht aus Persisch in lateinischen Buchstaben – Finglish oder Pinglish – schon beim Tippen korrekt geschriebene persische Schrift. Kostenlos, privat und gebaut für die Arbeit ohne Internet.',
     points: [
-      { title: 'Funktioniert komplett offline', text: 'Einmal geöffnet, läuft Negar vollständig auf deinem Gerät – im Browser, als installierte App oder als einzelne Desktop-Datei. Kein Server, kein Konto, kein Tracking.' },
+      { title: 'Funktioniert komplett offline', text: 'Einmal geöffnet, läuft Negar vollständig auf deinem Gerät – im Browser, als installierte App oder als einzelne Desktop-Datei. Dein Text verlässt nie dein Gerät, und du brauchst kein Konto.' },
       { title: 'Ein echtes Wörterbuch statt Buchstabentausch', text: 'Rund 27.000 persische Wörter und Verbstämme sowie rund 13.500 häufige Wortpaare wählen die richtige Schreibweise – etwa دست راست, دانشگاه تهران oder نان بربری.' },
       { title: 'Lernt, wie du schreibst', text: 'Ein Wort einmal korrigiert, und Negar merkt es sich – sogar abhängig vom Nachbarwort. Exportiere deine Korrekturen und nimm sie auf ein anderes Gerät mit.' },
       { title: 'Versteht jede Schreibweise', text: '`mirawam`, `miravam` oder `mi-ravam`, `kh` oder `x`, mit oder ohne Leerzeichen. Halbleerzeichen, Ezafe und persische Satzzeichen kommen automatisch.' },
@@ -665,7 +665,7 @@ const fa: Dict = {
     title: 'دربارهٔ نگار',
     lead: 'نگار فارسیِ نوشته‌شده با حروف لاتین (فینگلیش یا پینگلیش) را همزمان با تایپ به خط فارسیِ درست تبدیل می‌کند. رایگان، خصوصی و ساخته‌شده برای کار بدون اینترنت.',
     points: [
-      { title: 'کاملاً آفلاین', text: 'نگار پس از یک بار باز شدن، کاملاً روی دستگاه شما اجرا می‌شود؛ در مرورگر، به‌صورت برنامهٔ نصب‌شده یا یک فایل رومیزی. بدون سرور، بدون حساب کاربری، بدون ردیابی.' },
+      { title: 'کاملاً آفلاین', text: 'نگار پس از یک بار باز شدن، کاملاً روی دستگاه شما اجرا می‌شود؛ در مرورگر، به‌صورت برنامهٔ نصب‌شده یا یک فایل رومیزی. متن شما هرگز از دستگاهتان خارج نمی‌شود و به حساب کاربری نیازی نیست.' },
       { title: 'واژه‌نامهٔ واقعی، نه جایگزینی حرف به حرف', text: 'حدود ۲۷٬۰۰۰ واژه و بن فعل فارسی و حدود ۱۳٬۵۰۰ جفت‌واژهٔ پرکاربرد، نگارش درست را انتخاب می‌کنند؛ مثلاً دست راست، دانشگاه تهران یا نان بربری.' },
       { title: 'از نوشتن شما یاد می‌گیرد', text: 'یک واژه را یک بار اصلاح کنید تا نگار آن را به خاطر بسپارد؛ حتی بسته به واژهٔ کناری. اصلاح‌هایتان را برون‌برد کنید و به دستگاه دیگری ببرید.' },
       { title: 'هر نوع نگارشی را می‌فهمد', text: '`mirawam`، `miravam` یا `mi-ravam`، `kh` یا `x`، با فاصله یا بدون آن. نیم‌فاصله، کسرهٔ اضافه و نشانه‌گذاری فارسی خودکار افزوده می‌شوند.' },
@@ -858,7 +858,7 @@ const fr: Dict = {
     title: 'À propos de Negar',
     lead: 'Negar (نگار) transforme le persan tapé en lettres latines – finglish ou pinglish – en écriture persane correcte pendant la frappe. Gratuit, privé et conçu pour fonctionner sans internet.',
     points: [
-      { title: 'Entièrement hors ligne', text: 'Une fois ouvert, Negar tourne entièrement sur votre appareil – dans le navigateur, comme application installée ou comme simple fichier de bureau. Sans serveur, sans compte, sans pistage.' },
+      { title: 'Entièrement hors ligne', text: 'Une fois ouvert, Negar tourne entièrement sur votre appareil – dans le navigateur, comme application installée ou comme simple fichier de bureau. Votre texte ne quitte jamais votre appareil et aucun compte n’est nécessaire.' },
       { title: 'Un vrai dictionnaire, pas une simple translittération', text: 'Environ 27 000 mots et radicaux verbaux persans et environ 13 500 paires de mots fréquentes choisissent la bonne graphie – par exemple دست راست, دانشگاه تهران ou نان بربری.' },
       { title: 'Apprend votre façon d’écrire', text: 'Corrigez un mot une fois et Negar s’en souvient – même selon le mot voisin. Exportez vos corrections et emportez-les sur un autre appareil.' },
       { title: 'Comprend toutes les graphies', text: '`mirawam`, `miravam` ou `mi-ravam`, `kh` ou `x`, avec ou sans espaces. Demi-espaces, ezafe et ponctuation persane sont ajoutés automatiquement.' },
@@ -1051,7 +1051,7 @@ const es: Dict = {
     title: 'Acerca de Negar',
     lead: 'Negar (نگار) convierte el persa escrito con letras latinas – finglish o pinglish – en escritura persa correcta mientras escribes. Gratis, privado y pensado para funcionar sin internet.',
     points: [
-      { title: 'Funciona totalmente sin conexión', text: 'Una vez abierto, Negar se ejecuta por completo en tu dispositivo: en el navegador, como app instalada o como un único archivo de escritorio. Sin servidor, sin cuenta, sin rastreo.' },
+      { title: 'Funciona totalmente sin conexión', text: 'Una vez abierto, Negar se ejecuta por completo en tu dispositivo: en el navegador, como app instalada o como un único archivo de escritorio. Tu texto nunca sale de tu dispositivo y no necesitas cuenta.' },
       { title: 'Un diccionario real, no un simple cambio de letras', text: 'Unas 27 000 palabras y raíces verbales persas y unos 13 500 pares de palabras frecuentes eligen la grafía correcta, por ejemplo دست راست, دانشگاه تهران o نان بربری.' },
       { title: 'Aprende cómo escribes', text: 'Corrige una palabra una vez y Negar la recuerda, incluso según la palabra vecina. Exporta tus correcciones y llévalas a otro dispositivo.' },
       { title: 'Entiende cualquier grafía', text: '`mirawam`, `miravam` o `mi-ravam`, `kh` o `x`, con o sin espacios. Medios espacios, ezafe y puntuación persa se añaden automáticamente.' },
@@ -1244,7 +1244,7 @@ const it: Dict = {
     title: 'Informazioni su Negar',
     lead: 'Negar (نگار) trasforma il persiano scritto in lettere latine – finglish o pinglish – in scrittura persiana corretta mentre digiti. Gratuito, privato e pensato per funzionare senza internet.',
     points: [
-      { title: 'Funziona completamente offline', text: 'Una volta aperto, Negar gira interamente sul tuo dispositivo: nel browser, come app installata o come singolo file desktop. Nessun server, nessun account, nessun tracciamento.' },
+      { title: 'Funziona completamente offline', text: 'Una volta aperto, Negar gira interamente sul tuo dispositivo: nel browser, come app installata o come singolo file desktop. Il tuo testo non lascia mai il dispositivo e non serve alcun account.' },
       { title: 'Un vero dizionario, non uno scambio di lettere', text: 'Circa 27.000 parole e radici verbali persiane e circa 13.500 coppie di parole frequenti scelgono la grafia giusta, per esempio دست راست, دانشگاه تهران o نان بربری.' },
       { title: 'Impara come scrivi', text: 'Correggi una parola una volta e Negar la ricorda, anche in base alla parola vicina. Esporta le tue correzioni e portale su un altro dispositivo.' },
       { title: 'Capisce ogni grafia', text: '`mirawam`, `miravam` o `mi-ravam`, `kh` o `x`, con o senza spazi. Mezzi spazi, ezafe e punteggiatura persiana vengono aggiunti automaticamente.' },

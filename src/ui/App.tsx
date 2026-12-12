@@ -125,6 +125,27 @@ export function App({ page }: AppProps = {}) {
 
   // --- Persistenz von Einstellungen & Entwurf ---------------------------------
   useEffect(() => saveSettings(kv, settings), [settings]);
+  // Handy-Tastatur: iOS verkleinert nur den visuellen Viewport (interactive-widget fehlt).
+  // Sichtbare Höhe als --vvh und .kb-open, damit Felder und Kandidaten erreichbar bleiben.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const open = window.innerHeight - vv.height > 120;
+      root.classList.toggle('kb-open', open);
+      if (open) root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+      else root.style.removeProperty('--vvh');
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      root.classList.remove('kb-open');
+      root.style.removeProperty('--vvh');
+    };
+  }, []);
+
   // Farbschema: "system" folgt prefers-color-scheme (CSS), sonst fest hell/dunkel
   useEffect(() => {
     const root = document.documentElement;
@@ -740,8 +761,10 @@ export function App({ page }: AppProps = {}) {
         onLang={changeLang}
         corrections={store.size}
         onCorrections={() => {
+          // erst Einstellungen schließen (Fokus kehrt zum ⚙-Knopf zurück), dann Korrekturen
+          // öffnen – so gibt deren Dialog den Fokus beim Schließen an einen sichtbaren Knopf
           setPrefsOpen(false);
-          setDialogOpen(true);
+          window.setTimeout(() => setDialogOpen(true), 0);
         }}
         onInstall={installEvt ? () => void install() : undefined}
       />
