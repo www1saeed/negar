@@ -474,7 +474,16 @@ describe('Longer Ezafe stems, common phrases, colloquial forms (#30)', () => {
     ['in khane kuchike', 'این خانه کوچیکه'],
     ['khane sakht', 'خانه سخت'],
     ['zendegie man', 'زندگی من'],
-  ])('unchanged: %s → %s', (input, expected) => {
+    ['u doste ast', `او دوست${Z}است`],
+    ['u doste هست', 'او دوست هست'],
+    ['yek kashie', 'یک کاشی'],
+    ['mashin barbari amad', 'ماشین باربری آمد'],
+    ['dar asal in dorost ast', 'در اصل این درست است'],
+    ['ketab ra gozashte', 'کتاب را گذاشته'],
+    ['nane سنگک', 'نان سنگک'],
+    ['nane بربری', 'نان بربری'],
+    ['نان barbari', 'نان بربری'],
+  ])('unchanged or review cases: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
   it('keeps the other readings as candidates', () => {

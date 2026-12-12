@@ -208,7 +208,7 @@ pul = پول
 ab, aab = آب
 nan, naan = نان | نون
 nane = ننه | نان
-barbari = بربری | باربری
+barbari = باربری | بربری
 sangak = سنگک
 ghaza = غذا
 chai, chay, chaay = چای
@@ -222,7 +222,7 @@ rais, raees, rayis = رئیس | رایس
 hafez = حافظ | حفظ
 jome, jomee = جمعه | جمع
 asal = عسل | اصل
-gozashte = گذشته | گذاشته
+gozashte = گذاشته | گذشته
 kamputer, kampiuter, kompiuter, computer = کامپیوتر
 cheshman = چشمان
 # umgangssprachlicher Plural auf -a (dostaye man → دوستای من)
