@@ -503,6 +503,11 @@ describe('gozashte as attribute, -ie before a helper verb', () => {
     ['in lebas abie ast', `این لباس آبی${Z}است`],
     ['ketab ra gozashte', 'کتاب را گذاشته'],
     ['lebase man abie', 'لباس من آبیه'],
+    ['ruye miz ye name gozashte', 'روی میز یه نامه گذاشته'],
+    ['in lebas âbie bebin', 'این لباس آبیه ببین'],
+    ['abiye ast', `آبی${Z}است`],
+    ['abiye است', 'آبی است'],
+    ['abie bud', 'آبی بود'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
