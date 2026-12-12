@@ -2,7 +2,7 @@
 
 ## Decision
 
-**Go for a shortcut-driven Manifest V3 prototype for Chrome and Edge.** On an enabled site, the conversion shortcut replaces the selection in the focused field. With a collapsed selection, it converts the whole field. This gives the engine sentence context and lets the user trigger one undoable edit at a time.
+**Go for an on-demand Manifest V3 extension for Chrome, Edge, and Firefox.** On an enabled site, the context menu or shortcut converts the selection in the focused field. With a collapsed selection, it converts the whole field. This gives the engine sentence context and lets the user trigger one undoable edit at a time.
 
 A toolbar control and a separate shortcut toggle availability for the current site. New sites are available on demand. A local list of disabled origins takes precedence over conversion. The extension adds no page-level typing listener. The two commands apply to the active tab and are configurable in the browser. The suggested key bindings must be checked for conflicts, including on macOS and under Persian keyboard layouts. [Chrome commands API](https://developer.chrome.com/docs/extensions/reference/api/commands)
 
@@ -28,7 +28,7 @@ The prototype uses the worker design. It sends only the selected text, or the fi
 
 | Surface | Prototype behavior |
 |---|---|
-| Text `input` and `textarea` | Read the focused control's value and selection. Leave disabled, read-only, password, and sensitive autocomplete fields alone. Start with `input[type=text]`, default text inputs and `textarea`. |
+| Text `input` and `textarea` | Read the value and selection in text, search, URL and telephone inputs and textareas. Leave disabled, read-only, password, and sensitive autocomplete fields alone. |
 | Plain `contenteditable` | Support `plaintext-only` and editable roots with plain text and browser-generated line breaks. Require both selection endpoints to be inside the same editable root. Leave widgets, embeds, nested editors, and unsupported markup untouched. |
 | Gmail, WhatsApp Web, Telegram Web, X | Verify the actual compose surfaces and record unsupported modes. Editable markup alone is insufficient to establish compatibility. |
 | Draft.js, ProseMirror, Lexical and Slate | Their state can diverge from direct DOM mutations. Verify native input and undo in each supported editor. Leave structured editing surfaces out of the first release where there is no reliable browser editing path. |
@@ -38,7 +38,7 @@ Snapshot focus, text, selection, and selection direction before requesting conve
 
 Try `document.execCommand('insertText')` with the target range selected. It is deprecated, but it can preserve native edit history. A successful insertion normally places the caret at the end of the inserted text. For an explicit selection, reselect the converted span and retain selection direction where possible. For a collapsed caret within a whole-field conversion, define and test how the caret maps across length-changing edits. Preserve the start/end boundaries and use source spans from the engine where available. UTF-16 offsets and Persian ZWNJ need test coverage. [MDN execCommand](https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand)
 
-A local headless Edge 159 probe replaced `salam` with `سلام` inside a text input, a textarea, and a plain editable div. Each insertion emitted a trusted `input` event, placed the caret after the replacement, and restored the original text with one native undo. The probe ran on a local test document. Extension injection, selection direction, keyboard undo, controlled framework state, and the named sites remain to be verified.
+A local headless Edge 159 probe replaced `salam` with `سلام` inside a text input, a textarea, and a plain editable div. Each insertion emitted a trusted `input` event, placed the caret after the replacement, and restored the original text with one native undo. See the browser checks below for subsequent tests with the installed extension.
 
 `setRangeText` can set or preserve a text control's selection, but programmatic replacement and a synthesized `input` event cannot be assumed to provide native undo or update a framework's state. Use it in a comparison test. If the native edit is unsupported, the first release should restore the original selection and leave the text alone. Test React-controlled inputs by checking the application state after conversion, after undo, and after a subsequent re-render. [MDN setRangeText](https://developer.mozilla.org/en-US/docs/Web/API/HTMLTextAreaElement/setRangeText)
 
@@ -68,20 +68,18 @@ The editable-field context menu opens either conversion or a Persian keyboard ne
 
 ## Browser checks
 
-The jsdom tests exercise eligibility, backward selections, length limits, stale snapshots, and whole-field caret mapping. The loaded extension was also tested on local fixtures in Google Chrome 159.0.8154.58 and Microsoft Edge 159.0.4402.55 on Windows.
+The jsdom tests exercise eligibility, backward selections, length limits, stale snapshots, and whole-field caret mapping. The loaded extension was also tested on local fixtures in Chrome 159.0.8154.58, Edge 159.0.4402.55, and Firefox 153.9.0 on Windows.
 
-| Surface | Chrome | Edge |
+| Surface | Chrome and Edge | Firefox |
 |---|---|---|
-| Plain text input and textarea | Converted selection and whole field. Preserved backward selection, caret position, and RTL direction. Native undo and redo worked. | Same |
-| Plain multiline `contenteditable` | Converted across lines and restored the original text with native undo. | Same |
-| React-controlled textarea | React state followed conversion and undo. A separate React re-render kept the converted value. | Same |
-| Suggestions and learning | Applied candidates and custom corrections, including in multiline editable and React-controlled fields. Verified undo, reload persistence, offline contextual and stem learning, reset, and panel dismissal when the origin was disabled. | Same |
-| Native context menu and virtual keyboard | Opened both commands through the native menu. Typed into an empty textarea with native undo. Verified digits, half-space and backspace in the correction draft. | Same |
-| Site toggle and offline | Toolbar action shortcut disabled conversion for the origin across reloads. A second origin stayed enabled. Conversion worked with the test page offline. | Same |
-| Password and rich editable fields | Left both fields untouched. | Same |
+| Plain text input and textarea | Converted selection and whole field. Preserved backward selection, caret position, and RTL direction. Native undo and redo worked. | Converted selected and whole input text, preserved a backward selection, and verified native undo. |
+| Plain multiline `contenteditable` | Converted across lines and restored the original text with native undo. | Converted across lines offline and verified native undo. |
+| React-controlled textarea | React state followed conversion and undo. A separate React re-render kept the converted value. | Pending. |
+| Suggestions and learning | Applied candidates and custom corrections, including in multiline editable and React-controlled fields. Verified undo, reload persistence, offline contextual and stem learning, reset, and panel dismissal when the origin was disabled. | Applied a candidate and a custom correction, then verified reload persistence, reset, and native undo. |
+| Native context menu and virtual keyboard | Opened both commands through the native menu. Typed into an empty textarea with native undo. Verified digits, half-space and backspace in the correction draft. | Opened both commands through the native menu. Typed letters, half-space and punctuation into an empty textarea and verified Backspace and undo. |
+| Site toggle and offline | Toolbar action shortcut disabled conversion for the origin across reloads. A second origin stayed enabled. Conversion worked with the test page offline. | Verified offline conversion and undo. Site toggle across reloads pending. |
+| Password and rich editable fields | Left both fields untouched. | Pending. |
 | Gmail, WhatsApp Web, Telegram Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
-
-Firefox 153.9.0 on Windows was tested with the temporary ZIP on local pages. Both native context-menu commands worked. The virtual keyboard typed in an empty textarea, and candidate selection and custom corrections updated the field. A learned spelling survived page reloads and could be reset. Ctrl+Z restored previous text after conversion, keyboard edits, and corrections. Conversion and Ctrl+Z also worked offline in a multiline editable field.
 
 In one local run, the first shortcut took about 191 ms in Chrome and 254 ms in Edge, with the dictionary still cold. The next conversion took about 57 ms and 72 ms, respectively. These timings include browser automation and polling for the edit.
 
@@ -89,4 +87,4 @@ For the remaining site checks, use a disposable draft on each site and leave sen
 
 ## Distribution
 
-Chrome Web Store requires developer registration with a one-time fee and its own review. Edge Add-ons uses Partner Center enrollment and separate certification. Plan to maintain one code and packaging path, with separate listing, privacy, and certification submissions. The narrow permission set gives reviewers a direct connection between the shortcut and temporary page access. [Chrome registration](https://developer.chrome.com/docs/webstore/register) · [Chrome Web Store policies](https://developer.chrome.com/docs/webstore/program-policies/policies) · [Edge publication](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension)
+Chrome Web Store requires developer registration and a separate review. Edge Add-ons uses Partner Center enrollment and certification. Firefox Add-ons reviews and signs the Firefox package and requires matching source code and build instructions for the bundled code. The [store submission kit](../extension/store/README.md) lists the artifacts, privacy page, and review instructions for each store. [Chrome registration](https://developer.chrome.com/docs/webstore/register) · [Edge publication](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension) · [Firefox signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) · [Firefox source submission](https://extensionworkshop.com/documentation/publish/source-code-submission/)
