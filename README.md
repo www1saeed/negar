@@ -101,10 +101,11 @@ to back them up or move them.
 ### Use Negar in other sites
 
 The Chrome, Edge and Firefox extension converts a selection or the whole field from the
-right-click menu. The same menu opens a Persian keyboard. After conversion, select a word
-to see suggestions or learn a correction. For local builds and store installation, see the
-[extension guide](docs/EXTENSION.md#install). The extension stores its corrections separately
-from the app. See [privacy and offline storage](docs/PRIVACY.md).
+right-click menu. The same menu opens a Persian keyboard. After conversion, place the caret
+on a converted word to see suggestions or learn a correction. See the
+[extension guide](docs/EXTENSION.md#install) for local builds and store installation.
+The extension stores its corrections separately from the app. See
+[privacy and offline storage](docs/PRIVACY.md).
 
 ## Keyboard shortcuts
 

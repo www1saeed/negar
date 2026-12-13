@@ -93,9 +93,9 @@ bleiben im jeweiligen Browser; mit *Einstellungen → Korrekturen → Export JSO
 ### Negar auf anderen Websites nutzen
 
 In Chrome, Edge und Firefox wandelst du per Rechtsklick den markierten Text oder das ganze
-Eingabefeld um. Im selben Menü öffnest du die persische Tastatur. Nach der Umwandlung kannst
-du ein Wort auswählen, um Vorschläge zu sehen oder eine Korrektur zu speichern. Die
-[Anleitung zur Erweiterung](docs/EXTENSION.md#install) erklärt die Installation aus dem Store
+Eingabefeld um. Im selben Menü öffnest du die persische Tastatur. Setze nach der Umwandlung
+die Schreibmarke auf ein umgewandeltes Wort, um Vorschläge zu sehen oder eine Korrektur zu
+speichern. Die [Anleitung zur Erweiterung](docs/EXTENSION.md#install) erklärt die Installation aus dem Store
 und aus einem lokalen Build. Die Erweiterung speichert ihre Korrekturen getrennt von der App.
 Mehr dazu unter [Datenschutz und Offline-Nutzung](docs/PRIVACY.md).
 
