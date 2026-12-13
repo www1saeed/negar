@@ -1,0 +1,2 @@
+export { pinglishToPersian } from '../src/engine/engine';
+export { getDictionary, getVerbStems } from '../src/engine/dictionary';

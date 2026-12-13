@@ -1,0 +1,266 @@
+// Run after npm run build. Optionally set NEGAR_CHROME to a Chromium executable.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { build } from 'vite';
+
+const chrome = process.env.NEGAR_CHROME ?? [
+  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].find((path) => path && existsSync(path));
+assert(chrome, 'Set NEGAR_CHROME to the path to a Chromium executable.');
+const web = resolve('dist-web');
+const size = (data) => ({ bytes: data.length, gzipBytes: gzipSync(data).length });
+const assets = await readdir(join(web, 'assets'));
+const bundles = {
+  desktop: size(await readFile('dist/index.html')),
+  webJs: Object.fromEntries(await Promise.all(assets.filter((name) => name.endsWith('.js')).map(async (name) =>
+    [name, size(await readFile(join(web, 'assets', name)))],
+  ))),
+};
+const [{ output }] = await build({
+  configFile: false, publicDir: false, logLevel: 'silent',
+  build: { write: false, lib: { entry: resolve('bench/performance-engine.ts'), formats: ['es'], fileName: 'engine' } },
+});
+const engine = output.find((entry) => entry.isEntry).code;
+const smokeOnly = process.argv.includes('--offline-check');
+const mime = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    res.setHeader('Cache-Control', 'no-store');
+    if (url.pathname === '/_engine.mjs') {
+      res.setHeader('Content-Type', 'text/javascript');
+      return res.end(engine);
+    }
+    if (url.pathname === '/_bench') {
+      res.setHeader('Content-Type', 'text/html');
+      return res.end('<!doctype html><meta charset="utf-8">');
+    }
+    const path = resolve(web, '.' + url.pathname, ...(url.pathname.endsWith('/') ? ['index.html'] : []));
+    if (!path.startsWith(web + sep)) return res.writeHead(404).end();
+    const data = await readFile(path);
+    return res.writeHead(200, { 'Content-Type': mime[extname(path)] ?? 'application/octet-stream' }).end(data);
+  } catch {
+    return res.writeHead(404).end();
+  }
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const origin = `http://127.0.0.1:${server.address().port}`;
+const temp = await realpath(tmpdir());
+const profile = await mkdtemp(join(temp, 'negar-perf-'));
+assert.equal(dirname(profile), temp);
+const browser = spawn(chrome, [
+  '--headless=new', '--remote-debugging-pipe', '--disable-background-networking',
+  '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + profile, 'about:blank',
+], { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'], windowsHide: true });
+browser.stdio[3].on('error', () => {});
+
+let id = 0;
+const pending = new Map();
+let messages = '';
+browser.stdio[4].setEncoding('utf8').on('data', (data) => {
+  messages += data;
+  const frames = messages.split('\0');
+  messages = frames.pop();
+  for (const frame of frames) {
+    const message = JSON.parse(frame);
+    pending.get(message.id)?.(message);
+  }
+});
+const send = (method, params = {}, sessionId) => new Promise((ok, fail) => {
+  const messageId = ++id;
+  const timeout = setTimeout(() => {
+    pending.delete(messageId);
+    fail(new Error(`Timed out: ${method}`));
+  }, 45_000);
+  pending.set(messageId, ({ error, result }) => {
+    clearTimeout(timeout);
+    pending.delete(messageId);
+    if (error) fail(new Error(`${method}: ${error.message}`));
+    else ok(result);
+  });
+  browser.stdio[3].write(JSON.stringify({ id: messageId, method, params, sessionId }) + '\0');
+});
+
+const workload = [
+  'salam emruz ba dustam be ketabkhane raftam va ye ketab gereftam.',
+  'dare dars mikhune vali man baraye khaneh ghaza dorost mikonam.',
+  'esme pedare man ali ast, vali esm e dustam fatemeh ast.',
+  'az shiraz ta tehran ba otobus raftim va 25 saat tuye rah budim.',
+  'daste rast va daste chap, sale gozashte va ketabhaye jadid.',
+  'bade nahar baraye madare bozorg ye payam ferestadam.',
+].map((line) => line.split(' '));
+const coldSample = workload.flat().join(' ');
+const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const round = (n) => Math.round(n * 10) / 10;
+
+async function open(path, rate, action, bypassServiceWorker = true) {
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const call = (method, args) => send(method, args, sessionId);
+  const evaluate = async (expression) => {
+    const { result, exceptionDetails } = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
+  try {
+    await call('Emulation.setCPUThrottlingRate', { rate });
+    await call('Network.enable');
+    await call('Network.setCacheDisabled', { cacheDisabled: true });
+    await call('Network.setBypassServiceWorker', { bypass: bypassServiceWorker });
+    const url = new URL(path, origin).href;
+    await call('Page.navigate', { url });
+    for (let i = 0; i < 200; i++) {
+      if (await evaluate(`location.href === ${JSON.stringify(url)} && !!document.body`)) {
+        return await action(evaluate, call);
+      }
+      await delay(50);
+    }
+    throw new Error(`Page did not load: ${url}`);
+  } finally {
+    await send('Target.closeTarget', { targetId });
+  }
+}
+
+async function setup(rate) {
+  return open('/_bench', rate, async (evaluate, call) => {
+    const time = await evaluate(`(async () => {
+      const start = performance.now();
+      const engine = await import('/_engine.mjs');
+      const afterModule = performance.now();
+      engine.getDictionary();
+      engine.getVerbStems();
+      const afterIndexes = performance.now();
+      engine.pinglishToPersian(${JSON.stringify(coldSample)});
+      return [afterModule - start, afterIndexes - afterModule, performance.now() - afterIndexes];
+    })()`);
+    await call('HeapProfiler.collectGarbage');
+    const { usedSize } = await call('Runtime.getHeapUsage');
+    return [...time, usedSize / 1024 / 1024];
+  });
+}
+
+async function editor(rate) {
+  return open('/en/', rate, (evaluate) => evaluate(`(async () => {
+    while (!document.querySelector('.editor--in')) await new Promise(requestAnimationFrame);
+    const ready = performance.now();
+    const input = document.querySelector('.editor--in');
+    const output = document.querySelector('.editor--out');
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+    const lines = ${JSON.stringify(workload)};
+    const edit = async (text) => {
+      const start = performance.now();
+      setValue.call(input, text);
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      // Include React's synchronous conversion, override realignment and DOM writes.
+      if (input.value !== text) throw new Error('React did not retain the edited input');
+      return performance.now() - start;
+    };
+    const edits = {};
+    for (const count of [100, 1000, 10000]) {
+      const paragraphs = [];
+      for (let n = 0, i = 0; n < count; i++) {
+        const words = lines[i % lines.length].slice(0, count - n);
+        paragraphs.push(words.join(' '));
+        n += words.length;
+      }
+      const original = paragraphs.join('\\n');
+      const at = original.indexOf(' ');
+      await edit(original);
+      const before = output.value;
+      await edit(original.slice(0, at) + '1' + original.slice(at));
+      if (!before || output.value === before) throw new Error('Editor update did not change Persian output at ' + count + ' words: ' + before.slice(0, 80));
+      edits[count] = [];
+      for (const letter of ['2', '3', '4', '5', '6', '7', '8']) {
+        edits[count].push(await edit(original.slice(0, at) + letter + original.slice(at)));
+      }
+    }
+    return { ready, edits };
+  })()`));
+}
+
+async function checkOffline() {
+  const setOffline = (call) => call('Network.emulateNetworkConditions', {
+    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+  });
+  const checkEditor = async (evaluate) => {
+    const converted = await evaluate(`(async () => {
+      for (let i = 0; i < 100 && !document.querySelector('.editor--in'); i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      if (navigator.onLine) throw new Error('Offline emulation did not apply');
+      const input = document.querySelector('.editor--in');
+      const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      setValue.call(input, 'daste rast\\nfatemeh 25');
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      return document.querySelector('.editor--out').value;
+    })()`);
+    assert.equal(converted, 'دست راست\nفاطمه ۲۵');
+  };
+  await open('/en/', 1, async (evaluate, call) => {
+    await evaluate(`(async () => {
+      await navigator.serviceWorker.ready;
+      for (let i = 0; i < 100 && !navigator.serviceWorker.controller; i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      if (!navigator.serviceWorker.controller) throw new Error('Service worker did not take control');
+    })()`);
+    await setOffline(call);
+    await call('Page.navigate', { url: origin + '/en/?offline-check' });
+    for (let i = 0; i < 100; i++) {
+      if (await evaluate("location.search === '?offline-check'")) break;
+      await delay(50);
+    }
+    assert.equal(await evaluate('location.search'), '?offline-check');
+    await checkEditor(evaluate);
+  }, false);
+  assert.deepEqual(await readdir('dist'), ['index.html']);
+  const file = pathToFileURL(resolve('dist/index.html')).href;
+  await open(file, 1, async (evaluate, call) => {
+    await setOffline(call);
+    await checkEditor(evaluate);
+  });
+  console.log('Offline PWA navigation and standalone file conversion passed.');
+}
+
+async function measure() {
+  const { product } = await send('Browser.getVersion');
+  const profiles = {};
+  for (const [name, rate] of [['desktop', 1], ['mobileCpu', 4]]) {
+    const setups = [];
+    for (let i = 0; i < 5; i++) setups.push(await setup(rate));
+    const editors = [];
+    for (let i = 0; i < 3; i++) editors.push(await editor(rate));
+    const metric = (i) => round(median(setups.map((sample) => sample[i])));
+    profiles[name] = {
+      cpuThrottle: rate, moduleMs: metric(0), indexesMs: metric(1),
+      firstConversionMs: metric(2), heapMiB: metric(3),
+      editorReadyMs: round(median(editors.map(({ ready }) => ready))),
+      editMs: Object.fromEntries([100, 1000, 10000].map((count) =>
+        [count, round(median(editors.flatMap(({ edits }) => edits[count])))],
+      )),
+    };
+  }
+  console.log(JSON.stringify({ browser: product, bundles, profiles }, null, 2));
+}
+
+try {
+  if (smokeOnly) await checkOffline();
+  else await measure();
+} finally {
+  browser.kill();
+  server.close();
+  await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 }).catch(() => {});
+}

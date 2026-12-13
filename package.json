@@ -35,8 +35,10 @@
     "preview": "vite preview --mode web --configLoader bundle --port 4173",
     "app": "npm run build:web && vite preview --mode web --configLoader bundle --port 4173 --open",
     "test": "vitest run --configLoader bundle",
+    "test:coverage": "vitest run --configLoader bundle --coverage",
     "test:watch": "vitest --configLoader bundle",
     "bench": "node bench/run.mjs",
+    "bench:performance": "node bench/performance.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "shortcut": "npm run build:desktop && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1",
     "og-image": "node scripts/og-image.mjs"
@@ -52,6 +54,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
     "fflate": "^0.8.4",
     "jsdom": "^31.2.0",
     "typescript": "^7.0.2",

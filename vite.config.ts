@@ -71,6 +71,11 @@ export default defineConfig(({ mode, command }) => {
     test: {
       include: ['src/**/*.test.ts', 'bench/**/*.test.ts', 'extension/**/*.test.ts'],
       environment: 'node',
+      coverage: {
+        include: ['src/engine/**/*.ts', 'src/storage/correctionsStore.ts'],
+        exclude: ['**/*.test.ts', '**/*Data.ts'],
+        reporter: ['text', 'html'],
+      },
     },
   };
 });
