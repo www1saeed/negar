@@ -1,30 +1,30 @@
-/** Persische Rechtschreib-Normalisierung (reine Funktionen, keine Abhängigkeiten). */
+/** Persian orthography normalization. */
 
 export const ZWNJ = '‌';
 
-/** Buchstaben, die sich nicht mit dem folgenden Buchstaben verbinden. */
+/** Letters that do not join to the next letter. */
 export const NON_JOINING = new Set(['ا', 'آ', 'أ', 'إ', 'د', 'ذ', 'ر', 'ز', 'ژ', 'و', 'ؤ', 'ة']);
 
 const CHAR_MAP: Record<string, string> = {
-  'ي': 'ی', // arabisches Yeh
+  'ي': 'ی', // Arabic Yeh
   'ى': 'ی', // Alef Maqsura
-  'ك': 'ک', // arabisches Kaf
-  'ة': 'ه', // Teh Marbuta → He (im Persischen üblich)
+  'ك': 'ک', // Arabic Kaf
+  'ة': 'ه', // Teh Marbuta → He in Persian
   '٠': '۰', '١': '۱', '٢': '۲', '٣': '۳', '٤': '۴',
   '٥': '۵', '٦': '۶', '٧': '۷', '٨': '۸', '٩': '۹',
 };
 
 /**
- * Ersetzt arabische Zeichenvarianten 1:1 durch persische.
- * Länge bleibt gleich → Cursor-Positionen bleiben gültig.
+ * Replace Arabic characters with their Persian equivalents.
+ * Preserve the string length so caret offsets stay valid.
  */
 export function normalizeChars(text: string): string {
   return text.replace(/[يىكة٠-٩]/g, (c) => CHAR_MAP[c] ?? c);
 }
 
 /**
- * Räumt Halbleerzeichen auf: keine doppelten ZWNJ, keine ZWNJ neben Leerraum
- * oder am Wortrand, keine (überflüssige) ZWNJ nach nicht-verbindenden Buchstaben.
+ * Collapse repeated ZWNJs and remove them at word boundaries
+ * or after non-joining letters.
  */
 export function cleanZwnj(text: string): string {
   let s = text.replace(/‌{2,}/g, ZWNJ);
@@ -38,7 +38,7 @@ export function cleanZwnj(text: string): string {
   return out;
 }
 
-/** Vollständige Normalisierung für gespeicherte/kopierte Texte. */
+/** Normalize text for storage or copying. */
 export function normalizePersian(text: string): string {
   return cleanZwnj(normalizeChars(text));
 }
@@ -48,8 +48,8 @@ const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 export function toPersianDigits(num: string): string {
   return num
     .replace(/[0-9]/g, (d) => PERSIAN_DIGITS[Number(d)])
-    .replace(/(?<=[۰-۹])\.(?=[۰-۹])/g, '٫') // Dezimaltrennzeichen
-    .replace(/(?<=[۰-۹]),(?=[۰-۹]{3})/g, '٬'); // Tausendertrennzeichen
+    .replace(/(?<=[۰-۹])\.(?=[۰-۹])/g, '٫') // Decimal separator.
+    .replace(/(?<=[۰-۹]),(?=[۰-۹]{3})/g, '٬'); // Thousands separator.
 }
 
 export const PUNCT_MAP: Record<string, string> = {

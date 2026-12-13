@@ -11,18 +11,18 @@ export interface LexEntry {
 export type Lexicon = Map<string, LexEntry>;
 
 /**
- * Was die Engine vom Lexikon braucht. `stems` sind vom Nutzer als Wortstamm
- * markierte Korrekturen (kanonischer Schlüssel → persisch); sie gelten auch
- * für längere Wörter mit gleichem Anfang (tarah → طراح ⇒ tarahi → طراحی).
+ * Engine lookup interface. The user can mark a correction as a stem,
+ * keyed by canonical Pinglish, for reuse in longer words that share the prefix
+ * (tarah → طراح ⇒ tarahi → طراحی).
  */
 export interface LexLookup {
   get(key: string): LexEntry | undefined;
   stems?: ReadonlyMap<string, string>;
-  /** Großes Wörterbuch für die Konsonanten-Skelett-Suche (optional). */
+  /** Optional dictionary for consonant-skeleton lookup. */
   dict?: Dictionary | null;
 }
 
-/** Legt gelernte Wortstämme über das Lexikon (Stämme haben Vorrang). */
+/** Give learned stems priority over the underlying lexicon. */
 export function withStems(lex: LexLookup, stems: ReadonlyMap<string, string>): LexLookup {
   return {
     stems,
@@ -34,7 +34,7 @@ export function withStems(lex: LexLookup, stems: ReadonlyMap<string, string>): L
   };
 }
 
-/** Parst das Zeilenformat "a,b = fa | alt" in eine Map kanonischer Schlüssel. */
+/** Parse lines of the form "a,b = fa | alt" into canonical keys. */
 export function parseLexicon(source: string): Lexicon {
   const lex: Lexicon = new Map();
   for (const rawLine of source.split('\n')) {
@@ -53,7 +53,7 @@ export function parseLexicon(source: string): Lexicon {
     for (const key of keys) {
       const existing = lex.get(key);
       if (existing) {
-        // spätere Einträge ergänzen nur Alternativen
+        // Later entries only add alternatives.
         for (const v of values) if (v !== existing.fa && !existing.alts.includes(v)) existing.alts.push(v);
       } else {
         lex.set(key, { fa, alts: [...alts] });
@@ -65,7 +65,7 @@ export function parseLexicon(source: string): Lexicon {
 
 export const DEFAULT_LEXICON: Lexicon = parseLexicon(LEXICON_SOURCE);
 
-/** Lexikon mit angehängtem Wörterbuch (das Lexikon selbst bleibt unverändert). */
+/** Attach a dictionary without mutating the underlying lexicon. */
 export function withDictionary(lex: LexLookup, dict: Dictionary | null): LexLookup {
   return { get: (key) => lex.get(key), stems: lex.stems, dict };
 }

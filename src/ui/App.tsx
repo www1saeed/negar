@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   applyOutputEdit,
-  convertText,
   normalizeChars,
   normalizePersian,
   realignOverrides,
@@ -12,6 +11,7 @@ import {
   type Overrides,
   type Segment,
 } from '../engine';
+import { createLineConverter } from '../engine/lineConverter';
 import { CorrectionsStore } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
@@ -162,17 +162,17 @@ export function App({ page }: AppProps = {}) {
   }, [faText]);
 
   // --- Pipeline ---------------------------------------------------------------
-  const segments = useMemo(
-    () =>
-      convertText(input, {
-        lookup: store.lookup,
-        stems: store.stems(),
-        astMode: settings.astMode,
-        persianDigits: settings.persianDigits,
-      }),
-    // version: gelernte Korrekturen haben sich geändert
-    [input, version, settings.astMode, settings.persianDigits],
+  const convertInput = useMemo(
+    () => createLineConverter({
+      lookup: store.lookup,
+      stems: store.stems(),
+      astMode: settings.astMode,
+      persianDigits: settings.persianDigits,
+    }),
+    // Discard cached lines whenever learned corrections or conversion settings change.
+    [version, settings.astMode, settings.persianDigits],
   );
+  const segments = useMemo(() => convertInput(input), [convertInput, input]);
 
   const overrides = useMemo(
     () => (ovState.segs === segments ? ovState.ov : realignOverrides(ovState.segs, ovState.ov, segments)),

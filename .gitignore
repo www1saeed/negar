@@ -2,6 +2,7 @@ node_modules
 dist
 dist-web
 dist-extension
+coverage
 *.log
 scripts/*.ico
 .claude/

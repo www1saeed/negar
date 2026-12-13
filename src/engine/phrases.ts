@@ -1,0 +1,388 @@
+import { ADJECTIVES } from './adjectives';
+import { canonical, endsWithE } from './canonical';
+import { dictBest, getVerbStems } from './dictionary';
+import type { SegmentSource } from './engine';
+import { iEzafeStem } from './ezafe';
+import type { LexLookup } from './lexicon';
+import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, type AstMode } from './morphology';
+import { normalizeChars, ZWNJ } from './orthography';
+import type { RawToken } from './tokenizer';
+import { convertWord, type WordResult } from './word';
+import { LEXICON_AFTER_NOUN, PROGRESSIVE_AUX, TIME_NOUNS_EZAFE, type WordContext } from './wordContext';
+
+const PREFIX_FA: Record<string, string> = { mi: 'می' + ZWNJ, nemi: 'نمی' + ZWNJ };
+/** Words ending in -e that cannot be followed by the auxiliaries am, i or ast. */
+const NO_AUX_AFTER = new Set(['ke', 'che', 'ye', 'be', 'se', 'ne', 'de', 'na']);
+
+interface Group {
+  words: string[];
+  src: string;
+}
+
+/** Verb forms of the lexicon that end in a vowel and that analyzeVerb does not recognize. */
+const LEXICON_VERB_FORMS = new Set([
+  'dari', 'dare', 'bashe', 'bashi', 'boro', 'bego', 'begu', 'hasti', 'nisti', 'mikhay', 'mikhai',
+]);
+
+/**
+ * Is the word group a verb form (mikhori, mi khori, kardi, khahi, dari)? Then a following ye is
+ * the article یه, not a written Ezafe (#36).
+ */
+function isVerbGroup(groupCanon: string[]): boolean {
+  const w = groupCanon.join('');
+  return (
+    !!analyzeVerb(w, 'zwnj') ||
+    LEXICON_VERB_FORMS.has(w) ||
+    /^(?:na)?khah(?:am|i|ad|im|id|and)$/.test(w) || // future auxiliary
+    /^(?:ne)?mi[a-z']{4,}$/.test(w) // colloquial mi-verbs (mitoni, nemidoni); not mive, mili
+  );
+}
+
+/** Decide whether to merge the next word into the current group. */
+function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): boolean {
+  const last = groupCanon[groupCanon.length - 1];
+  if (groupCanon.length === 1 && (last === 'mi' || last === 'nemi')) return true;
+  if (next in DETACHED_SUFFIXES) return true;
+  if (next in AUX_FA && endsWithE(last) && last.length >= 3 && !NO_AUX_AFTER.has(last)) return true;
+  if (next === 'e' && /[^aeiou']$/.test(last) && last.length >= 2) return true; // Ezafe after a consonant
+  // Ezafe after a vowel; after a verb, ye is the article یه (vaght kardi ye zang → کردی یه) (#36)
+  if (next === 'ye' && /[aeiou]$/.test(last) && last.length >= 2) return !isVerbGroup(groupCanon);
+  return sepIsHyphen;
+}
+
+/** Group word tokens, preserving other tokens individually. */
+export function group(tokens: RawToken[]): (RawToken | Group)[] {
+  const out: (RawToken | Group)[] = [];
+  let i = 0;
+  while (i < tokens.length) {
+    const tok = tokens[i];
+    if (tok.type !== 'word') {
+      out.push(tok);
+      i++;
+      continue;
+    }
+    const g: Group = { words: [tok.text], src: tok.text };
+    const canon = [canonical(tok.text)];
+    i++;
+    for (;;) {
+      const sep = tokens[i];
+      const next = tokens[i + 1];
+      if (!sep || !next || next.type !== 'word') break;
+      if (sep.type !== 'space' && !(sep.type === 'hyphen' && sep.text === '-')) break;
+      const nc = canonical(next.text);
+      if (!shouldMerge(canon, nc, sep.type === 'hyphen')) break;
+      g.words.push(next.text);
+      g.src += sep.text + next.text;
+      canon.push(nc);
+      i += 2;
+    }
+    out.push(g);
+  }
+  return out;
+}
+
+export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: WordContext = {}): WordResult {
+  const cs = words.map(canonical);
+  if (cs.length === 1) {
+    if (cs[0] === 'mi' || cs[0] === 'nemi') return { fa: cs[0] === 'mi' ? 'می' : 'نمی', alts: [], source: 'morph' };
+    return convertWord(cs[0], lex, astMode, false, ctx);
+  }
+
+  let fa = '';
+  let source: SegmentSource = 'morph';
+  let alts: string[] = [];
+  let pending: string | null = null;
+
+  cs.forEach((c, i) => {
+    const prev = cs[i - 1];
+    if (i === 0) {
+      if (c === 'mi' || c === 'nemi') {
+        pending = c;
+        return;
+      }
+      const preferVerb = cs[1] !== undefined && cs[1] in AUX_FA;
+      // Treat the group's auxiliary as the next word: abie ast → آبی‌است
+      const r = convertWord(c, lex, astMode, preferVerb, preferVerb ? { nextKey: cs[1] } : {});
+      fa = r.fa;
+      source = r.source;
+      alts = r.alts;
+      return;
+    }
+    if (pending) {
+      const joined = pending + c;
+      fa =
+        analyzeVerb(joined, astMode) ??
+        (lex.dict ? analyzeVerbWithStems(joined, getVerbStems(), astMode, true) : null) ??
+        PREFIX_FA[pending] + convertWord(c, lex, astMode).fa;
+      pending = null;
+      return;
+    }
+    if (c in DETACHED_SUFFIXES) fa += ZWNJ + DETACHED_SUFFIXES[c];
+    else if (c in AUX_FA && endsWithE(prev)) fa += (c === 'ast' && astMode === 'space' ? ' ' : ZWNJ) + AUX_FA[c];
+    else if (c === 'e') {
+      /* Ezafe after a consonant is unwritten. */
+    } else if (c === 'ye') fa += fa.endsWith('ه') ? ZWNJ + 'ی' : 'ی';
+    else fa += ZWNJ + convertWord(c, lex, astMode).fa;
+  });
+  if (pending) fa = pending === 'mi' ? 'می' : 'نمی';
+  // For a detached Ezafe (abru ye man), include alternatives ending in ی.
+  if (cs.length === 2 && cs[1] === 'ye') {
+    alts = alts.flatMap((a) => (a.endsWith('ه') ? [a + ZWNJ + 'ی'] : /[او]$/.test(a) ? [a + 'ی'] : []));
+  }
+
+  // Offer spaced, joined and single-word readings.
+  const variants = fa.includes(ZWNJ) ? [fa.split(ZWNJ).join(' '), fa.split(ZWNJ).join('')] : [];
+  const glued = convertWord(cs.join(''), lex, astMode).fa;
+  const astFlip = fa.includes(ZWNJ + 'است')
+    ? fa.replace(ZWNJ + 'است', ' است')
+    : fa.includes(' است')
+      ? fa.replace(' است', ZWNJ + 'است')
+      : '';
+  return { fa, alts: [astFlip, ...variants, glued, ...alts], source };
+}
+
+/** A Persian word starting with a letter, excluding punctuation and digits. */
+export const PERSIAN_WORD = /^[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC]/;
+
+/** Short verb forms that analyzeVerb misses, including imperatives and copulas. */
+const VERB_WORDS = new Set(['kon', 'sho', 'bash', 'ast', 'hast', 'nist', 'hastam', 'hasti', 'hastim', 'hastid', 'hastand']);
+const PERSIAN_VERB = /^(?:ن?می\u200C|(?:است|هست|نیست|شد|شده|شود|کرد|کرده|کن|کند|کنید|بود|باشد)$)/;
+
+type Following = 'none' | 'word' | 'adjective' | 'verb';
+
+/** Index of the adjacent word in either direction, skipping horizontal space. */
+function adjacent(items: (RawToken | Group)[], idx: number, dir: 1 | -1): number {
+  for (let j = idx + dir; j >= 0 && j < items.length; j += dir) {
+    const it = items[j];
+    if ('words' in it || (it.type === 'raw' && PERSIAN_WORD.test(it.text))) return j;
+    if (it.type !== 'space') break;
+  }
+  return -1;
+}
+
+const stripPersianPunct = (t: string) => t.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
+
+/** Read the neighboring words and identify an Ezafe-marked noun before this word. */
+function neighbourContext(
+  items: (RawToken | Group)[],
+  idx: number,
+  lex: LexLookup,
+  astMode: AstMode,
+): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNextFa' | 'afterNoun' | 'typedEh' | 'prevWord'> {
+  const nextIndex = adjacent(items, idx, 1);
+  const next = items[nextIndex];
+  const afterNext = next ? items[adjacent(items, nextIndex, 1)] : undefined;
+  const faOf = (it: Group | RawToken | undefined) =>
+    !it ? undefined : 'words' in it ? resolve(canonical(it.words[0]), lex) : stripPersianPunct(it.text);
+  const afterNextFa = faOf(afterNext);
+  const prev = items[adjacent(items, idx, -1)];
+  let nextKey: string | undefined;
+  let nextFa: string | undefined;
+  if (next && 'words' in next) {
+    nextKey = canonical(next.words[0]);
+    nextFa = resolve(nextKey, lex);
+  } else if (next) {
+    nextFa = stripPersianPunct(next.text);
+    if (nextFa === 'از') nextKey = 'az'; // Treat bade از ناهار like bade az nahar.
+  }
+  let afterNoun = false;
+  if (prev && 'words' in prev) {
+    const key = prev.words.map(canonical).join('');
+    // An attributive adjective follows a noun with Ezafe: nahar bade saba → باد.
+    const ezafe = /[^aeiou']e$|ye$/.test(key) && !/eh$/i.test(prev.words[prev.words.length - 1]);
+    afterNoun = ezafe && !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key) && !analyzeVerb(key, astMode);
+  } else if (prev) {
+    const fa = stripPersianPunct(prev.text);
+    // In ناهار، bade saba, the punctuation separates the groups.
+    afterNoun = fa === prev.text && !NO_EZAFE_BEFORE_FA.has(fa) && !PERSIAN_VERB.test(fa);
+  }
+  const own = items[idx];
+  const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
+  const prevWord = !prev ? undefined : 'words' in prev ? prev.words.map(canonical).join('') : stripPersianPunct(prev.text);
+  return { nextKey, nextFa, afterNextFa, afterNoun, typedEh, prevWord };
+}
+
+const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
+
+/**
+  * Recognize an adjective with or without attached Ezafe (sorkhe → سرخ, tazeye → تازه).
+  * A typed -eh signals a final ه, as in zardeh.
+ */
+function isAdjectiveKey(key: string, lex: LexLookup, typedEh = false): boolean {
+  const fa = resolve(key, lex);
+  if (fa && ADJECTIVES.has(fa)) return true;
+  if (key.length < 3) return false;
+  // Ezafe after -i can yield a derived adjective: tarikhie → تاریخی.
+  // Require the same reading to win in conversion: marziye stays the name مرضیه.
+  if (/[^aeiou']i(?:ye|e)$/.test(key)) {
+    const r = iEzafeStem(key, lex, lex.dict?.lookup(key, 1)[0]);
+    return !!r && r.wins && (ADJECTIVES.has(r.fa) || !!r.derived);
+  }
+  // Written Ezafe after a vowel: tazeye, zibaye → تازه, زیبا.
+  if (/[aeiou]ye$/.test(key)) {
+    const baseFa = resolve(key.slice(0, -2), lex);
+    return baseFa !== undefined && ADJECTIVES.has(baseFa);
+  }
+  if (typedEh || !/[^aeiou']e$/.test(key)) return false;
+  const stemFa = resolve(key.slice(0, -1), lex);
+  return stemFa !== undefined && ADJECTIVES.has(stemFa);
+}
+
+/**
+  * Ezafe is excluded before را, conjunctions and prepositions
+  * (zarde ra joda kardam → زرده را جدا کردم).
+ */
+const NO_EZAFE_BEFORE = new Set([
+  'ra', 'ro', 'va', 'o', 'ke', 'ya', 'ta', 'az', 'ba', 'be', 'bar', 'dar', 'baraye', 'bara',
+  'agar', 'age', 'amma', 'vali', 'chon', 'pas', 'ham', 'hata', 'balke', 'magar',
+]);
+const NO_EZAFE_BEFORE_FA = new Set(['را', 'و', 'که', 'یا', 'تا', 'از', 'با', 'به', 'بر', 'در', 'برای', 'اگر', 'اما', 'ولی', 'چون', 'پس', 'هم', 'حتی', 'بلکه', 'مگر']);
+
+/** Classify the following token across horizontal space. */
+function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): Following {
+  for (let j = idx + 1; j < items.length; j++) {
+    const next = items[j];
+    if ('words' in next) {
+      const key = next.words.map(canonical).join('');
+      if (NO_EZAFE_BEFORE.has(key)) return 'none';
+      // Prefer the lexical adjective over a verb form: kare sakht → کار سخت.
+      const lexFa = next.words.length === 1 ? lex.get(key)?.fa : undefined;
+      if (lexFa && ADJECTIVES.has(lexFa)) return 'adjective';
+      // Prefer the attributive reading after a noun: sale gozashte → سال گذشته.
+      const own = items[idx];
+      const ownKey = 'words' in own ? own.words.map(canonical).join('') : '';
+      if (next.words.length === 1 && LEXICON_AFTER_NOUN.has(key) && TIME_NOUNS_EZAFE.has(ownKey)) return 'adjective';
+      if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
+      // For an adjective with its own Ezafe (sorkh e man), inspect the first part.
+      const parts = next.words.map(canonical);
+      const head = parts.length === 1 || (parts.length === 2 && (parts[1] === 'e' || parts[1] === 'ye')) ? parts[0] : null;
+      return head && isAdjectiveKey(head, lex, /eh$/i.test(next.words[0])) ? 'adjective' : 'word';
+    }
+    if (next.type === 'raw' && PERSIAN_WORD.test(next.text)) {
+      // Persian punctuation can be part of the same token: سرخ، → سرخ.
+      const word = next.text.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
+      if (NO_EZAFE_BEFORE_FA.has(word)) return 'none';
+      return PERSIAN_VERB.test(word) ? 'verb' : ADJECTIVES.has(word) ? 'adjective' : 'word';
+    }
+    if (next.type !== 'space') return 'none';
+  }
+  return 'none';
+}
+
+
+function keepProgressive(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): boolean {
+  const info = clauseInfo(items, idx, lex, astMode);
+  return info.miVerb || (info.subjectBefore && !info.anyVerb);
+}
+
+const CLAUSE_LOOKAHEAD = 12;
+
+/** Clause-ending punctuation, including marks attached to a raw Persian word. */
+const CLAUSE_END = /[.!?؟،,;؛]/;
+/** Persian present tense with a ZWNJ after می or colloquial forms such as میاد. */
+const PERSIAN_PRESENT = /^(?:ن?می\u200C|ن?میا(?:د|م|ی|ین|یم|ن)$)/;
+
+/**
+  * Search around dare for a following mi-/nemi- present or another verb;
+  * also check for a preceding subject (in ketab dare aks).
+ */
+function clauseInfo(
+  items: (RawToken | Group)[],
+  idx: number,
+  lex: LexLookup,
+  astMode: AstMode,
+): { miVerb: boolean; anyVerb: boolean; subjectBefore: boolean } {
+  const stems = lex.dict ? getVerbStems() : null;
+  let miVerb = false;
+  let anyVerb = false;
+  // The progressive verb is nearby, so cap lookahead to keep this scan linear
+  // even in long passages without punctuation.
+  let seen = 0;
+  for (let j = idx + 1; j < items.length && !miVerb && seen < CLAUSE_LOOKAHEAD; j++) {
+    const it = items[j];
+    if ('words' in it || it.type === 'raw') seen++;
+    if ('words' in it) {
+      const key = it.words.map(canonical).join('');
+      const fa =
+        lex.get(key)?.fa ??
+        analyzeVerb(key, astMode) ??
+        (stems ? analyzeVerbWithStems(key, stems, astMode, true) : null) ??
+        '';
+      if (/^ن?می/.test(fa) && /^n?e?mi/.test(key)) miVerb = true;
+      else if (
+        VERB_WORDS.has(key) ||
+        analyzeVerb(key, astMode) ||
+        (stems && analyzeVerbWithStems(key, stems, astMode, false, true))
+      )
+        anyVerb = true;
+      continue;
+    }
+    if (it.type === 'raw') {
+      const word = stripPersianPunct(it.text);
+      if (PERSIAN_PRESENT.test(word)) miVerb = true;
+      else if (PERSIAN_VERB.test(word)) anyVerb = true;
+      if (CLAUSE_END.test(it.text)) break;
+      continue;
+    }
+    if (it.type === 'newline' || (it.type === 'punct' && CLAUSE_END.test(it.text))) break;
+  }
+  let subjectBefore = false;
+  for (let j = idx - 1; j >= 0; j--) {
+    const it = items[j];
+    if ('words' in it) {
+      const key = it.words.map(canonical).join('');
+      subjectBefore = !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key);
+      break;
+    }
+    if (it.type === 'raw') {
+      if (CLAUSE_END.test(it.text)) break;
+      subjectBefore = !NO_EZAFE_BEFORE_FA.has(stripPersianPunct(it.text));
+      break;
+    }
+    if (it.type !== 'space') break;
+  }
+  return { miVerb, anyVerb, subjectBefore };
+}
+
+/** Learning key for a neighbor written in Persian (paye من → من). */
+export const rawKey = (text: string) => stripPersianPunct(normalizeChars(text));
+
+/** Find the next learning key across punctuation up to the end of the line. */
+export function nextWordKey(items: (RawToken | Group)[], idx: number): string | undefined {
+  for (let j = idx + 1; j < items.length; j++) {
+    const it = items[j];
+    if ('words' in it) return it.words.map(canonical).join('');
+    if (it.type === 'raw' && PERSIAN_WORD.test(it.text)) return rawKey(it.text);
+    if (it.type === 'newline') return undefined;
+  }
+  return undefined;
+}
+
+/** True if only spaces and then clause-ending punctuation, a line break or the end of the text follow. */
+function atClauseEnd(items: (RawToken | Group)[], idx: number): boolean {
+  for (let j = idx + 1; j < items.length; j++) {
+    const it = items[j];
+    if ('words' in it) return false;
+    if (it.type === 'space') continue;
+    // opening brackets and quotes start the complement: esme (ali) keeps its Ezafe
+    return it.type === 'newline' || (it.type === 'punct' && CLAUSE_END_PUNCT.test(it.text));
+  }
+  return true;
+}
+
+/** Punctuation that can end a clause: . ! ? , ; : … and closing brackets / quotes. */
+const CLAUSE_END_PUNCT = /^[.!?,;:…،؛؟)\]}»]/;
+
+export function readWordContext(
+  items: (RawToken | Group)[], idx: number, item: Group, key: string, lex: LexLookup, astMode: AstMode,
+): WordContext {
+  const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, lex, astMode);
+  return {
+    ezafeNext: next === 'word' || next === 'adjective',
+    ezafeCandidateOnly: next === 'verb',
+    beforeAdjective: next === 'adjective',
+    ...neighbourContext(items, idx, lex, astMode),
+    keepProgressive: PROGRESSIVE_AUX.has(key) ? keepProgressive(items, idx, lex, astMode) : undefined,
+    clauseEnd: atClauseEnd(items, idx),
+  };
+}

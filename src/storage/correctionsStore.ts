@@ -1,21 +1,21 @@
 /**
- * Dauerhafte Speicherung gelernter Korrekturen.
+ * Persistent storage for learned corrections.
  *
- *   kanonischer Pinglish-Schlüssel           → persisches Wort  (global)
- *   vorheriger Schlüssel ␟ Schlüssel         → persisches Wort  (Kontext: Wort davor)
- *   Schlüssel ␞ folgender Schlüssel          → persisches Wort  (Kontext: Wort danach)
- *   vorheriger ␟ Schlüssel ␞ folgender       → persisches Wort  (beide Nachbarn)
+ *   canonical key                 → Persian word (global)
+ *   previous ␟ key                → Persian word (previous word)
+ *   key ␞ next                    → Persian word (following word)
+ *   previous ␟ key ␞ next         → Persian word (both neighbors)
  *
- * Lookup: beide Nachbarn, Wort davor, Wort danach, dann global. Eine Korrektur im Satz wird nur
- * im Kontext gespeichert; global erst, wenn sie gefahrlos ist: ohne Kontext gelernt,
- * als Wortstamm, oder derselbe Wert in einem zweiten, anderen Kontext (bade saba → باد
- * soll nicht bade nahar → بعد überschreiben).
+ * Lookup checks both neighbors, then the previous word, then the following word,
+ * then the global entry. Store a global entry for a correction learned in isolation,
+ * a stem, or the same reading learned in a second context. A correction for bade saba
+ * should preserve the reading of bade nahar.
  *
- * Globale Einträge können optional als Wortstamm markiert werden (`stem`): sie gelten
- * dann auch für längere Wörter mit gleichem Anfang (tarah → طراح ⇒ tarahi → طراحی).
+ * A global entry marked as a stem can apply to longer words that share its prefix
+ * (tarah → طراح ⇒ tarahi → طراحی).
  *
- * Synchron (localStorage) → Lookup ist billig und kann direkt in der
- * Engine-Pipeline verwendet werden. Beobachtbar für React (subscribe/getVersion).
+ * The engine can read corrections synchronously. React observes changes through
+ * subscribe and getVersion.
  */
 import { normalizePersian } from '../engine/orthography';
 import type { KeyValueStore } from './kv';
@@ -23,12 +23,12 @@ import type { KeyValueStore } from './kv';
 export interface CorrectionEntry {
   key: string;
   prev?: string;
-  /** Kontext: folgendes Wort (allein oder zusammen mit `prev`). */
+  /** Following word, alone or with prev. */
   next?: string;
   value: string;
   updatedAt: number;
   hits: number;
-  /** Auch für Wörter mit gleichem Anfang anwenden (nur globale Einträge). */
+  /** Apply to longer words sharing the prefix. Available for global entries. */
   stem?: boolean;
 }
 
@@ -43,7 +43,7 @@ const SEP = '␟';
 const NEXT_SEP = '␞';
 export const CORRECTIONS_STORAGE_KEY = 'pinglish.corrections.v1';
 
-/** Speicher-Id eines Eintrags: global, mit Wort davor oder mit Wort danach. */
+/** Storage ID for an entry with optional preceding and following context. */
 export const entryId = (key: string, prev?: string, next?: string) =>
   `${prev ? prev + SEP : ''}${key}${next ? NEXT_SEP + next : ''}`;
 
@@ -68,7 +68,7 @@ export class CorrectionsStore {
     this.load();
   }
 
-  // --- Lesen -------------------------------------------------------------
+  // Reading
 
   lookup = (key: string, prev?: string, next?: string): string | undefined => {
     if (prev && next) {
@@ -86,7 +86,7 @@ export class CorrectionsStore {
     return this.entries.get(key)?.value;
   };
 
-  /** Als Wortstamm markierte Korrekturen: kanonischer Schlüssel → persisch. */
+  /** Corrections marked as stems, keyed by canonical Pinglish spelling. */
   stems = (): ReadonlyMap<string, string> => {
     if (!this.stemCache) {
       const m = new Map<string, string>();
@@ -108,13 +108,12 @@ export class CorrectionsStore {
     return this.entries.size;
   }
 
-  // --- Schreiben ---------------------------------------------------------
+  // Writing
 
   /**
-   * Lernt eine Korrektur. Entspricht der Wert dem Engine-Ergebnis (`base`),
-   * werden die Einträge für diesen Schlüssel/Kontext stattdessen entfernt –
-   * außer der Eintrag soll als Wortstamm gelten (dann wird er gebraucht).
-   * `stem`: true/false setzt die Stamm-Markierung, undefined lässt sie unverändert.
+   * Learn a correction. Restoring the computed output removes the correction for
+   * the key and context. An explicit stem correction must still be stored.
+   * Set stem to true or false to change the flag. Undefined preserves the flag.
    */
   learn(key: string, value: string, opts: LearnOptions = {}): void {
     const v = normalizePersian(value).trim();
@@ -125,13 +124,13 @@ export class CorrectionsStore {
       ...(opts.next ? [{ next: opts.next }] : []),
     ];
     const ctxIds = contexts.map((c) => entryId(key, c.prev, c.next));
-    // nur eine ausdrückliche Stamm-Korrektur gibt den globalen Eintrag frei; eine
-    // vorhandene Markierung bleibt beim Aktualisieren erhalten (tarah → طراح)
+    // An explicit stem can be stored globally. An ordinary update preserves the
+    // existing stem flag (tarah → طراح).
     const explicitStem = opts.stem === true;
     const keepStem = opts.stem ?? this.entries.get(key)?.stem === true;
     if (opts.base !== undefined && v === normalizePersian(opts.base) && !explicitStem) {
       let changed = false;
-      // ein vorhandener Wortstamm bleibt, eine Kontext-Rücknahme betrifft ihn nicht
+      // Reverting a contextual correction preserves any existing global stem.
       const ids = keepStem ? ctxIds : [key, ...ctxIds];
       for (const id of ids) changed = this.entries.delete(id) || changed;
       if (changed) this.commit();
@@ -161,12 +160,11 @@ export class CorrectionsStore {
   }
 
   /**
-   * Darf die Korrektur auch global gelten? Ohne Kontext, als ausdrücklicher Wortstamm, oder
-   * wenn derselbe Wert schon bei einem anderen Vorkommen gelernt wurde. Ein Vorkommen gilt
-   * nur als anders, wenn sein rechter Nachbar anders ist; dasselbe Wortpaar (in paye man,
-   * hamin paye man) zählt einmal. Ein Eintrag nur mit Wort davor zählt, wenn zu ihm kein
-   * Eintrag mit beiden Nachbarn und dem aktuellen rechten Nachbarn existiert.
-   * Ein globaler Eintrag mit anderem Wert bleibt sonst unverändert: Kontexte haben Vorrang.
+   * A correction can become global when learned without context, marked as a stem,
+   * or learned with a different following word. The same pair in "in paye man"
+   * and "hamin paye man" counts once. A previous-only entry counts when there is
+   * no two-sided entry with the same previous word and the current following word.
+   * Contextual readings take precedence over a distinct global value.
    */
   private globalIsSafe(key: string, v: string, opts: LearnOptions, explicitStem: boolean): boolean {
     if ((!opts.prev && !opts.next) || explicitStem) return true;
@@ -176,7 +174,7 @@ export class CorrectionsStore {
         if (e.next !== opts.next) return true;
         continue;
       }
-      // nur Wort davor
+      // Previous-word context only.
       if (e.prev === opts.prev) continue;
       if (opts.next && this.entries.has(entryId(key, e.prev, opts.next))) continue;
       return true;
@@ -185,8 +183,8 @@ export class CorrectionsStore {
   }
 
   /**
-   * Schaltet die Stamm-Markierung eines globalen Eintrags um. Gibt es noch keinen
-   * Eintrag, wird er mit `value` angelegt (nur beim Einschalten).
+   * Toggle the stem flag on a global entry. Enabling it with a value can also
+   * create a missing entry.
    */
   setStem(key: string, on: boolean, value?: string): void {
     const old = this.entries.get(key);
@@ -206,7 +204,7 @@ export class CorrectionsStore {
     if (this.entries.delete(id)) this.commit();
   }
 
-  /** Entfernt den globalen und alle kontextbezogenen Einträge eines Schlüssels. */
+  /** Remove a key's global and contextual entries. */
   removeKey(key: string): void {
     let changed = false;
     for (const [id, e] of this.entries) {
@@ -237,9 +235,9 @@ export class CorrectionsStore {
   }
 
   /**
-   * Importiert Korrekturen. Akzeptiert das Export-Format oder ein einfaches
-   * Objekt { "pinglish": "فارسی" }. Bei Konflikten gewinnt der neuere Eintrag.
-   * @returns Anzahl übernommener Einträge
+   * Import corrections from an export or a plain object such as { "pinglish": "فارسی" }.
+   * The newest entry wins in a conflict.
+   * @returns Number of imported entries.
    */
   importJSON(json: string, mode: 'merge' | 'replace' = 'merge'): number {
     const data: unknown = JSON.parse(json);
@@ -283,7 +281,7 @@ export class CorrectionsStore {
     return count;
   }
 
-  // --- Beobachtung -------------------------------------------------------
+  // Subscriptions
 
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
@@ -291,8 +289,6 @@ export class CorrectionsStore {
   };
 
   getVersion = (): number => this.version;
-
-  // --- intern ------------------------------------------------------------
 
   private load(): void {
     try {
@@ -305,7 +301,7 @@ export class CorrectionsStore {
         }
       }
     } catch {
-      // defekte Daten nicht überschreiben, sondern sichern
+      // Preserve a backup of the unreadable data.
       const raw = this.kv.getItem(this.storageKey);
       if (raw) this.kv.setItem(`${this.storageKey}.corrupt-${this.now()}`, raw);
     }

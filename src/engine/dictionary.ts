@@ -13,7 +13,6 @@
  */
 import { DICTIONARY_VERBS, DICTIONARY_WORDS } from './dictionaryData';
 import { WORD_FREQUENCY, WORD_FREQUENCY_DICTIONARY } from './frequencyData';
-import { dictionaryFingerprint } from './pairs';
 import { parseUnits } from './translit';
 
 const ZWNJ = '‌';
@@ -33,6 +32,8 @@ const PG_CLASS: Record<string, string> = {
 };
 
 const PG_VOWELS = new Set(['a', 'aa', 'e', 'i', 'o', 'u']);
+const FA_CLASS_BY_CODE = new Array<string | undefined>(0x6b0).fill(undefined);
+for (const [letter, sound] of Object.entries(FA_CLASS)) FA_CLASS_BY_CODE[letter.charCodeAt(0)] = sound;
 
 function collapse(classes: string[]): string {
   let s = '';
@@ -42,10 +43,17 @@ function collapse(classes: string[]): string {
 
 /** Skeleton keys of a Persian word (two keys when it ends in ه: with and without h). */
 export function persianSkeletons(fa: string): string[] {
-  const classes: string[] = [];
-  for (const ch of fa) if (FA_CLASS[ch]) classes.push(FA_CLASS[ch]);
-  const full = collapse(classes);
-  if (fa.endsWith('ه') && classes.length) return [full, collapse(classes.slice(0, -1))];
+  let full = '';
+  let last: string | undefined;
+  const omitFinalH = fa.endsWith('ه');
+  const limit = omitFinalH ? fa.length - 1 : fa.length;
+  for (let i = 0; i < limit; i++) {
+    const sound = FA_CLASS_BY_CODE[fa.charCodeAt(i)];
+    if (!sound || sound === last) continue;
+    full += sound;
+    last = sound;
+  }
+  if (omitFinalH) return [last === 'h' ? full : full + 'h', full];
   return [full];
 }
 
@@ -82,7 +90,7 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
     case 'e':
       if (f === 'ه' && j === m - 1) return 0;
       if (f === 'ا' && first) return 0;
-      if (f === 'آ' && first) return 1.0; // enghadr → آن‌قدر, aber enja → اینجا
+      if (f === 'آ' && first) return 1.0; // enghadr → آن‌قدر, enja → اینجا
       if (f === 'ع') return first ? 0.1 : 0.3;
       if (f === 'ئ' || f === 'ء') return 0.3;
       if (f === 'ی') return 0.9;
@@ -92,7 +100,7 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
     case 'o':
       if (f === 'و') return 0.3;
       if (f === 'ا' && first) return 0;
-      if (f === 'آ' && first) return 0.5; // onlain → آنلاین, aber ozr → عذر
+      if (f === 'آ' && first) return 0.5; // onlain → آنلاین, ozr → عذر
       if (f === 'ع') return first ? 0.1 : 0.3;
       if (f === 'ؤ') return 0.3;
       return INF;
@@ -106,7 +114,7 @@ function matchCost(p: string, f: string, i: number, n: number, j: number, m: num
 /** Cost of a Pinglish unit that has no written letter (short vowel, tashdid, …). */
 function skipPinglishCost(p: string, i: number, units: string[]): number {
   const last = i === units.length - 1;
-  // am Wortanfang hat jeder Vokal einen Buchstaben (ا آ ع): abru → ابرو, nicht برو
+  // A word-initial vowel needs a letter (ا آ ع): abru → ابرو.
   if (i === 0 && PG_VOWELS.has(p)) return 2.0;
   // a short vowel directly before another vowel (hiatus) is usually written: soal → سؤال
   const hiatus = PG_VOWELS.has(units[i + 1]);
@@ -142,20 +150,24 @@ export function alignmentCost(units: string[], fa: string): number {
   const n = units.length;
   const m = letters.length;
   const startsWithVowel = PG_VOWELS.has(units[0]);
-  let prev = new Array<number>(m + 1).fill(INF);
+  const skipPersian = letters.map((ch, j) => skipPersianCost(ch, j, letters, startsWithVowel));
+  let prev = new Array<number>(m + 1);
+  let cur = new Array<number>(m + 1);
   prev[0] = 0;
-  for (let j = 1; j <= m; j++) prev[j] = prev[j - 1] + skipPersianCost(letters[j - 1], j - 1, letters, startsWithVowel);
+  for (let j = 1; j <= m; j++) prev[j] = prev[j - 1] + skipPersian[j - 1];
   for (let i = 1; i <= n; i++) {
-    const cur = new Array<number>(m + 1).fill(INF);
-    cur[0] = prev[0] + skipPinglishCost(units[i - 1], i - 1, units);
+    const skipPinglish = skipPinglishCost(units[i - 1], i - 1, units);
+    cur[0] = prev[0] + skipPinglish;
     for (let j = 1; j <= m; j++) {
       cur[j] = Math.min(
         prev[j - 1] + matchCost(units[i - 1], letters[j - 1], i - 1, n, j - 1, m),
-        prev[j] + skipPinglishCost(units[i - 1], i - 1, units),
-        cur[j - 1] + skipPersianCost(letters[j - 1], j - 1, letters, startsWithVowel),
+        prev[j] + skipPinglish,
+        cur[j - 1] + skipPersian[j - 1],
       );
     }
-    prev = cur;
+    const completed = cur;
+    cur = prev;
+    prev = completed;
   }
   return prev[m];
 }
@@ -183,7 +195,7 @@ const CACHE_SIZE = 5000;
 export class Dictionary {
   private readonly index = new Map<string, number[]>();
   private readonly rank = new Map<string, number>();
-  /** Lookup results per key (the whole text is converted again on every keystroke). */
+  /** Cache ranked lookup results across conversions. */
   private readonly cache = new Map<string, DictMatch[]>();
 
   /**
@@ -198,8 +210,10 @@ export class Dictionary {
     words.forEach((w, r) => {
       if (this.rank.has(w)) return;
       this.rank.set(w, r);
-      for (const key of new Set(persianSkeletons(w))) {
-        if (!key) continue;
+      const keys = persianSkeletons(w);
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        if (!key || (i > 0 && key === keys[0])) continue;
         let bucket = this.index.get(key);
         if (!bucket) this.index.set(key, (bucket = []));
         bucket.push(r);
@@ -247,6 +261,23 @@ export class Dictionary {
 
 const parseList = (src: string) => src.split('\n').map((s) => s.trim()).filter(Boolean);
 
+let dictionaryWords: readonly string[] | undefined;
+
+export function getDictionaryWords(): readonly string[] {
+  return dictionaryWords ??= parseList(DICTIONARY_WORDS);
+}
+
+/** FNV-1a fingerprint of the ordered, unique dictionary words. */
+export function dictionaryFingerprint(words: readonly string[]): string {
+  const text = words.join('\n');
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${words.length}:${hash.toString(36)}`;
+}
+
 let defaultDictionary: Dictionary | null = null;
 
 /**
@@ -267,7 +298,7 @@ export function commonVoiceRanks(words: readonly string[]): Map<string, number> 
 /** The built-in dictionary (built on first use), ranked by hazm and Common Voice frequencies. */
 export function getDictionary(): Dictionary {
   if (!defaultDictionary) {
-    const words = parseList(DICTIONARY_WORDS);
+    const words = getDictionaryWords();
     defaultDictionary = new Dictionary(words, commonVoiceRanks(words));
   }
   return defaultDictionary;
@@ -290,4 +321,17 @@ export function getVerbStems(): VerbStems {
     };
   }
   return verbStems;
+}
+
+/**
+ * The highest alignment cost for a confident match that can be used automatically.
+ */
+export const DICT_CONFIDENT = 0.8;
+/** Allow a slightly weaker match as a fallback before rule-based spelling. */
+export const DICT_FALLBACK = 1.6;
+
+/** Best confident dictionary match for a Pinglish key. */
+export function dictBest(dict: Dictionary | null | undefined, c: string): string | undefined {
+  const best = dict?.lookup(c, 1)[0];
+  return best && best.cost <= DICT_CONFIDENT ? best.fa : undefined;
 }

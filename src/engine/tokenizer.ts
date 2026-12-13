@@ -1,4 +1,4 @@
-/** Zerlegt freien Pinglish-Text in Rohtokens (verlustfrei: concat(text) === input). */
+/** Tokenize Pinglish losslessly: joining token text reproduces the input. */
 
 export type RawTokenType = 'word' | 'space' | 'newline' | 'hyphen' | 'punct' | 'number' | 'raw' | 'literal';
 
@@ -10,14 +10,14 @@ export interface RawToken {
 const L = "A-Za-zÀ-ÖØ-öø-ž";
 const TOKEN_RE = new RegExp(
   [
-    '(`[^`]*`?)', // 1 literal: `WhatsApp` bleibt unverändert
-    '([\\u0600-\\u06FF\\u200C]+)', // 2 bereits persischer Text
-    `([${L}]+(?:['’][${L}]+)*)`, // 3 Wort (Apostroph nur im Wort = ع)
-    '(\\d+(?:[.,]\\d+)*)', // 4 Zahl
-    '([ \\t\\u00A0]+)', // 5 horizontaler Leerraum
-    '(\\r?\\n)', // 6 Zeilenumbruch
-    '(-+)', // 7 Bindestrich
-    '([\\s\\S])', // 8 sonstiges Zeichen
+    '(`[^`]*`?)', // 1 literal: `WhatsApp` passes through
+    '([\\u0600-\\u06FF\\u200C]+)', // 2 existing Persian text
+    `([${L}]+(?:['’][${L}]+)*)`, // 3 word (an internal apostrophe represents ع)
+    '(\\d+(?:[.,]\\d+)*)', // 4 number
+    '([ \\t\\u00A0]+)', // 5 horizontal space
+    '(\\r?\\n)', // 6 line break
+    '(-+)', // 7 hyphen
+    '([\\s\\S])', // 8 any other character
   ].join('|'),
   'gu',
 );

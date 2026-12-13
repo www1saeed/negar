@@ -1,0 +1,136 @@
+import { ADJECTIVES } from './adjectives';
+import { canonical } from './canonical';
+import type { LexLookup } from './lexicon';
+
+export interface WordContext {
+  /** A following non-verb allows attached Ezafe unless the input ends in -eh. */
+  ezafeNext?: boolean;
+  /** A following verb rules out Ezafe, while the stem remains a candidate. */
+  ezafeCandidateOnly?: boolean;
+  /** The following word is an adjective (gole sorkh → گل سرخ). */
+  beforeAdjective?: boolean;
+  /** Key and Persian spelling of the next word (bade nahar → بعد ناهار). */
+  nextKey?: string;
+  nextFa?: string;
+  /** Persian spelling of the word after the next word (paye man dard → درد). */
+  afterNextFa?: string;
+  /** The preceding noun carries Ezafe, so this word can be attributive. */
+  afterNoun?: boolean;
+  /** A typed -eh indicates a final ه, as in badeh. */
+  typedEh?: boolean;
+  /** The preceding word's learning key or Persian spelling. */
+  prevWord?: string;
+  /**
+   * Keep dare as داره before an mi- present (dare dars mikhune)
+   * or after a subject with no other verb (in ketab dare aks).
+   */
+  keepProgressive?: boolean;
+  /** Only punctuation, a line break or the end of the text follows (no word, number or literal). */
+  clauseEnd?: boolean;
+}
+
+/** Nouns after which felan is the determiner فلان (felan shakhs → فلان شخص). */
+const FELAN_NOUNS = [
+  'shakhs', 'kas', 'kasi', 'adam', 'agha', 'aghaye', 'khanum', 'ja', 'jaye', 'chiz', 'chizi',
+  'ruz', 'saat', 'tarikh', 'shahr', 'khiaban', 'mahale', 'sherkat', 'felan',
+];
+
+export const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([
+  ['doste gol', 'دسته'],
+  // nane barbari → نان بربری, while nane on its own remains ننه.
+  ['nane barbari', 'نان'],
+  ['nane sangak', 'نان'],
+  ['nane lavash', 'نان'],
+  ['nane taftun', 'نان'],
+  ['nane بربری', 'نان'],
+  ['nane سنگک', 'نان'],
+  ['nane لواش', 'نان'],
+  ['nane تافتون', 'نان'],
+  // felan before a noun is the determiner فلان ("so-and-so"), otherwise the adverb فعلاً (#36)
+  ...FELAN_NOUNS.map((n): [string, string] => [`felan ${canonical(n)}`, 'فلان']),
+]);
+
+/** Reading selected by a specific preceding word (dar asal → در اصل). */
+export const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
+  // after a preposition or "and", felan is the determiner: be felan, felan va felan (#36)
+  ...['be', 'az', 'ba', 'va', 'o', 'felan'].map((w): [string, string] => [`${w} felan`, 'فلان']),
+  ['dar asal', 'اصل'],
+  ['در asal', 'اصل'],
+  ['nane barbari', 'بربری'],
+  ['نان barbari', 'بربری'],
+]);
+
+/** Attributive reading after an Ezafe noun (hafteye gozashte → گذشته). */
+export const LEXICON_AFTER_NOUN: ReadonlyMap<string, string> = new Map([['gozashte', 'گذشته']]);
+
+/**
+  * Time nouns with Ezafe make gozashte attributive (sale gozashte → سال گذشته).
+  * After other nouns, it can remain the predicate (ruye miz ye name gozashte → نامه گذاشته).
+ */
+export const TIME_NOUNS_EZAFE = new Set([
+  'sale', 'mahe', 'hafteye', 'ruze', 'shabe', 'sobhe', 'asre', 'bare', 'dafeye', 'nobate',
+  'gharne', 'daheye', 'doreye', 'zamane', 'jalaseye', 'zemestane', 'tabestane', 'bahare', 'paeize', 'paize',
+  'salhaye', 'mahhaye', 'haftehaye', 'ruzhaye', 'shabhaye', 'saate', 'dighe', 'daghigheye',
+]);
+
+/** The following word already supplies the copula (abie ast → آبی است). */
+const COPULA_KEYS = new Set(['ast', 'hast', 'nist', 'bud', 'nabud']);
+const COPULA_FA = new Set(['است', 'هست', 'نیست', 'بود', 'نبود']);
+export const copulaNext = (ctx: WordContext) =>
+  (ctx.nextKey !== undefined && COPULA_KEYS.has(ctx.nextKey)) || (ctx.nextFa !== undefined && COPULA_FA.has(ctx.nextFa));
+
+/** Without a following word or auxiliary, -e/-ie can mean "is" (u doste → دوسته). */
+export function endOfClause(ctx: WordContext, preferVerb: boolean): boolean {
+  return !preferVerb && ctx.nextKey === undefined && ctx.nextFa === undefined && !ctx.ezafeNext;
+}
+
+/** Lexical entries that act as colloquial progressive auxiliaries (dare → داره). */
+export const PROGRESSIVE_AUX: ReadonlySet<string> = new Set(['dare']);
+
+/** Readings such as بعد/قبل used with time expressions or از. */
+export const TEMPORAL_READINGS = ['بعد', 'قبل'];
+
+/** Time expressions that license Ezafe after بعد/قبل (bade nahar → بعد ناهار). */
+const TIME_WORDS: ReadonlySet<string> = new Set(
+  `ناهار شام صبحانه صبح ظهر عصر شب روز امروز دیروز فردا جنگ مدرسه کار درس کلاس امتحان دانشگاه
+   مهمانی مهمونی تعطیلات تعطیلی عید سال ماه هفته ساعت دقیقه غذا ازدواج انقلاب مرگ فوت تولد سفر
+   جلسه نماز بازی فیلم کنسرت عمل ظهور اینکه آن این`.split(/\s+/).filter(Boolean),
+);
+
+
+/** Pronouns that affect the reading of bade (bade man → بعد من, kare bade man → کار بد من). */
+export const PRONOUNS: ReadonlySet<string> = new Set(['من', 'تو', 'او', 'اون', 'ما', 'شما', 'ایشان', 'اونا']);
+
+/**
+  * بعد/قبل fit before time expressions. Before pronouns and از, they fit when
+  * they do not follow a noun with Ezafe (in kare bad az nazare man → بد).
+ */
+export function temporalContext(ctx: WordContext): boolean {
+  if (ctx.nextFa && TIME_WORDS.has(ctx.nextFa)) return true;
+  if (ctx.afterNoun) return false;
+  return ctx.nextKey === 'az' || (ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa));
+}
+
+/** Prefer a temporal reading in temporal context and a noun outside an Ezafe phrase. */
+export function chooseReading(readings: string[], ctx: WordContext): string {
+  if (temporalContext(ctx)) {
+    const temporal = readings.find((r) => TEMPORAL_READINGS.includes(r));
+    if (temporal) return temporal;
+  }
+  const pool = readings.filter((r) => !TEMPORAL_READINGS.includes(r));
+  const list = pool.length ? pool : readings;
+  if (!ctx.afterNoun) return list.find((r) => !ADJECTIVES.has(r)) ?? list[0];
+  return list[0];
+}
+
+/** Read the colloquial bade az, bad az and baad az as بعد از. */
+export function temporalBeforeAz(c: string, lex: LexLookup, typedEh = false): string | null {
+  // A typed -eh signals a final ه (badeh az angur → باده).
+  const keys = [c, ...(!typedEh && /[^aeiou']e$/.test(c) ? [c.slice(0, -1)] : [])];
+  for (const key of keys) {
+    const entry = lex.get(key);
+    const r = entry && [entry.fa, ...entry.alts].find((x) => TEMPORAL_READINGS.includes(x));
+    if (r) return r;
+  }
+  return null;
+}

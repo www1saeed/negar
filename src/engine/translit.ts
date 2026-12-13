@@ -1,11 +1,11 @@
 /**
- * Regelbasierte Transliteration (Fallback, wenn Lexikon & Morphologie nichts finden).
+ * Rule-based transliteration fallback.
  *
- * Arbeitet auf dem kanonischen Schlüssel, zerlegt ihn in Laut-Einheiten und
- * wählt pro Einheit die persische Schreibung abhängig von der Position
- * (Wortanfang / Wortinneres / Wortende). Pro Einheit werden Alternativen
- * gesammelt (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ, ا/آ, kurzes a mit/ohne ا),
- * daraus entstehen die Kandidaten für die Auswahlleiste.
+ * Split a canonical key into sound units and select a Persian spelling
+ * for each unit based on its position within the word.
+ * Alternative spellings of individual units
+ * (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ, ا/آ and short a with or without ا)
+ * supply additional candidates for the editor.
  */
 
 const DIGRAPHS = ['kh', 'gh', 'sh', 'ch', 'zh', 'aa'];
@@ -66,7 +66,7 @@ function vowelOptions(u: string, i: number, units: string[]): string[] {
   switch (u) {
     case 'aa': return ['ا'];
     case 'a': {
-      // langes a vor/nach Vokal, vor ع und vor wortfinalem h (ماه, راه)
+      // Long a next to a vowel, before ع, or before a final h (ماه, راه)
       const forced = isVowel(next) || isVowel(prev) || next === "'" || (next === 'h' && i + 1 === n - 1);
       return forced ? ['ا'] : ['', 'ا'];
     }
@@ -90,7 +90,7 @@ export function transliterate(c: string, maxCandidates = 8): TranslitResult {
   const units = parseUnits(c);
   const options: string[][] = units.map((u, i) => {
     if (VOWEL_UNITS.has(u)) return vowelOptions(u, i, units);
-    if (i > 0 && units[i - 1] === u) return ['']; // Doppelkonsonant (Tashdid) → einfach
+    if (i > 0 && units[i - 1] === u) return ['']; // Write a doubled consonant (tashdid) once.
     return CONSONANTS[u] ?? [u];
   });
 

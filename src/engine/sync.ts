@@ -1,12 +1,12 @@
 /**
- * Synchronisation zwischen Pinglish-Quelle und manuell bearbeiteter Ausgabe.
+ * Synchronize Pinglish source with manually edited output.
  *
- * Modell: Ausgabe = concat(override[i] ?? segment[i].auto).
- *  - applyOutputEdit: übersetzt eine Textänderung im Ausgabefeld in Overrides
- *    der betroffenen Segmente. Danach ergibt das Rendern exakt den getippten
- *    Text → Cursor & manuelle Änderungen bleiben erhalten.
- *  - realignOverrides: wenn sich die Pinglish-Eingabe ändert, bleiben Overrides
- *    aller Segmente mit unveränderter Quelle (gemeinsamer Präfix/Suffix) erhalten.
+ * Output is the concatenation of override[i] ?? segment[i].auto.
+ *  - applyOutputEdit maps an output edit to overrides on the affected segments.
+ *    Rendering those overrides preserves the edited text and its caret position.
+ *    The caller can restore the caret after rendering.
+ *  - realignOverrides keeps overrides on segments with source text shared by
+ *    the beginning or end of the old and new input.
  */
 import type { Segment } from './engine';
 
@@ -31,8 +31,8 @@ function outputs(segs: Segment[], ov: Overrides): string[] {
 }
 
 /**
- * @param caret Cursorposition im neuen Text nach der Änderung (optional);
- *              löst Mehrdeutigkeiten bei wiederholten Zeichen auf.
+ * @param caret Optional caret position after the edit.
+ *              Disambiguates edits involving repeated characters.
  */
 export function applyOutputEdit(
   segs: Segment[],
@@ -44,7 +44,7 @@ export function applyOutputEdit(
   const ov: Overrides = segs.map((_, i) => overrides[i]);
   if (oldText === newText) return { overrides: ov, touched: [], learn: [] };
 
-  // 1. geänderten Bereich bestimmen
+  // 1. Find the edited range.
   const maxSfx = Math.min(oldText.length, newText.length, caret !== undefined ? newText.length - caret : Infinity);
   let sfx = 0;
   while (sfx < maxSfx && oldText[oldText.length - 1 - sfx] === newText[newText.length - 1 - sfx]) sfx++;
@@ -54,7 +54,7 @@ export function applyOutputEdit(
   const oldEnd = oldText.length - sfx;
   const inserted = newText.slice(p, newText.length - sfx);
 
-  // 2. betroffene Segmente bestimmen
+  // 2. Find the affected segments.
   const outs = outputs(segs, ov);
   const starts: number[] = [];
   let acc = 0;
@@ -80,7 +80,7 @@ export function applyOutputEdit(
     else {
       let prev = -1;
       let next = -1;
-      let empty = -1; // leeres Segment (z. B. Sentinel) genau an der Einfügestelle
+      let empty = -1; // Empty segment at the insertion point.
       for (let i = 0; i < segs.length; i++) {
         if (outs[i].length === 0) {
           if (starts[i] === p && empty < 0 && i > prev) empty = i;
@@ -99,7 +99,7 @@ export function applyOutputEdit(
   }
   if (a < 0) a = b = last;
 
-  // 3. Ersatztext verteilen
+  // 3. Distribute the replacement text.
   const regionStart = starts[a];
   const regionEnd = end(b) + (newText.length - oldText.length);
   const replacement = newText.slice(regionStart, regionEnd);
@@ -116,7 +116,7 @@ export function applyOutputEdit(
     else touched.forEach((i, k) => (ov[i] = k === 0 ? replacement : ''));
   }
 
-  // 4. Overrides, die dem Auto-Wert entsprechen, verwerfen; Lern-Ereignisse sammeln
+  // 4. Drop overrides matching automatic output and collect learning events.
   const learn: LearnEvent[] = [];
   for (const i of touched) {
     const seg = segs[i];
@@ -129,7 +129,7 @@ export function applyOutputEdit(
   return { overrides: ov, touched, learn };
 }
 
-/** Überträgt Overrides von alten auf neue Segmente (gleiche Quelle an Anfang/Ende). */
+/** Transfer overrides for the shared source prefix and suffix. */
 export function realignOverrides(oldSegs: Segment[], oldOv: Overrides, newSegs: Segment[]): Overrides {
   const ov: Overrides = new Array(newSegs.length).fill(undefined);
   if (!oldOv.some((v) => v !== undefined)) return ov;
@@ -151,7 +151,7 @@ export function realignOverrides(oldSegs: Segment[], oldOv: Overrides, newSegs: 
   return ov.map((v, i) => (v === newSegs[i].auto ? undefined : v));
 }
 
-/** Index des Wort-Segments an einer Textposition (Cursor) – oder -1. */
+/** Return the word segment at the caret, or -1. */
 export function segmentAt(segs: Segment[], overrides: Overrides, pos: number): number {
   let acc = 0;
   let fallback = -1;
@@ -159,7 +159,7 @@ export function segmentAt(segs: Segment[], overrides: Overrides, pos: number): n
     const len = (overrides[i] ?? segs[i].auto).length;
     if (segs[i].kind === 'word' && pos >= acc && pos <= acc + len) {
       if (pos < acc + len) return i;
-      fallback = i; // Cursor direkt hinter dem Wort
+      fallback = i; // Caret immediately after the word.
     }
     acc += len;
   }

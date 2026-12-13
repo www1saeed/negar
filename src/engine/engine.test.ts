@@ -5,8 +5,8 @@ import { cleanZwnj, normalizeChars, normalizePersian, ZWNJ } from './orthography
 
 const Z = ZWNJ;
 
-describe('Kanonisierung', () => {
-  it('vereinheitlicht gleichwertige Schreibweisen', () => {
+describe('Canonicalization', () => {
+  it('normalizes equivalent spellings', () => {
     expect(canonical('mirawam')).toBe(canonical('miravam'));
     expect(canonical('mi-rawam')).toBe('miravam');
     expect(canonical('migooyam')).toBe('miguyam');
@@ -15,12 +15,12 @@ describe('Kanonisierung', () => {
     expect(canonical('Qahve')).toBe('ghahve');
     expect(canonical('xub')).toBe('khub');
   });
-  it('unterscheidet a und aa', () => {
+  it('distinguishes a from aa', () => {
     expect(canonical('dar')).not.toBe(canonical('daar'));
   });
 });
 
-describe('می‌ / نمی‌ mit ZWNJ', () => {
+describe('ZWNJ in می‌ and نمی‌ prefixes', () => {
   it.each(['mirawam', 'mi rawam', 'miravam', 'mi-rawam', 'Mirawam'])('%s → می‌روم', (input) => {
     expect(p2f(input)).toBe(`می${Z}روم`);
   });
@@ -30,11 +30,11 @@ describe('می‌ / نمی‌ mit ZWNJ', () => {
   it.each(['migooyam', 'mi gooyam', 'miguyam', 'miguiam', 'mi-gooyam'])('%s → می‌گویم', (input) => {
     expect(p2f(input)).toBe(`می${Z}گویم`);
   });
-  it('نمی‌دانم', () => {
+  it('writes نمی‌دانم', () => {
     expect(p2f('nemidanam')).toBe(`نمی${Z}دانم`);
     expect(p2f('nemi danam')).toBe(`نمی${Z}دانم`);
   });
-  it('weitere Verbformen', () => {
+  it('writes other verb forms', () => {
     expect(p2f('miayam')).toBe(`می${Z}آیم`);
     expect(p2f('miraftam')).toBe(`می${Z}رفتم`);
     expect(p2f('nemikonim')).toBe(`نمی${Z}کنیم`);
@@ -44,35 +44,35 @@ describe('می‌ / نمی‌ mit ZWNJ', () => {
     expect(p2f('bekhor')).toBe('بخور');
     expect(p2f('mige')).toBe(`می${Z}گه`);
   });
-  it('Verben mit Objekt-Klitikon', () => {
+  it('handles verbs with an object clitic', () => {
     expect(p2f('mibinamet')).toBe(`می${Z}بینمت`);
     expect(p2f('didamesh')).toBe('دیدمش');
   });
-  it('Umgangssprache', () => {
+  it('handles colloquial verbs', () => {
     expect(p2f('nemidunam chi begam')).toBe(`نمی${Z}دونم چی بگم`);
     expect(p2f('midoonam ke to mitooni')).toBe(`می${Z}دونم که تو می${Z}تونی`);
   });
-  it('unbekannte Verben mit mi bekommen trotzdem ZWNJ', () => {
+  it('inserts a ZWNJ after mi in unfamiliar verbs', () => {
     expect(p2f('mi telefonam')).toMatch(new RegExp(`^می${Z}`));
   });
-  it('mi allein bleibt می', () => {
+  it('writes standalone mi as می', () => {
     expect(p2f('mi')).toBe('می');
   });
 });
 
-describe('Perfekt mit است', () => {
+describe('Perfect tense with است', () => {
   it.each(['rafte ast', 'rafteh ast', 'rafte-ast', 'rafteast'])('%s → رفته‌است', (input) => {
     expect(p2f(input)).toBe(`رفته${Z}است`);
   });
-  it('konfigurierbar mit Leerzeichen', () => {
+  it('can separate است using a space', () => {
     expect(p2f('rafte ast', { astMode: 'space' })).toBe('رفته است');
   });
-  it('آمده‌است / شده‌است', () => {
+  it('joins the auxiliary in آمده‌است and شده‌است', () => {
     expect(p2f('amade ast')).toBe(`آمده${Z}است`);
     expect(p2f('shode ast')).toBe(`شده${Z}است`);
     expect(p2f('rafte am')).toBe(`رفته${Z}ام`);
   });
-  it('است nach Konsonant bleibt getrennt', () => {
+  it('separates است after a consonant', () => {
     expect(p2f('khub ast')).toBe('خوب است');
   });
 });
@@ -81,36 +81,36 @@ describe('Plural ‌ها', () => {
   it.each(['mah ha', 'mahha', 'mah-ha', 'maah ha'])('%s → ماه‌ها', (input) => {
     expect(p2f(input)).toBe(`ماه${Z}ها`);
   });
-  it('کتاب‌ها', () => {
+  it('keeps the ZWNJ in کتاب‌ها', () => {
     expect(p2f('ketabha')).toBe(`کتاب${Z}ها`);
     expect(p2f('ketab ha')).toBe(`کتاب${Z}ها`);
     expect(p2f('ketabhaye')).toBe(`کتاب${Z}های`);
   });
-  it('keine überflüssige ZWNJ nach nicht-verbindenden Buchstaben', () => {
+  it('omits redundant ZWNJ after non-joining letters', () => {
     expect(p2f('daru ha')).toBe('داروها');
     expect(p2f('dokhtar ha')).toBe('دخترها');
   });
-  it('Komparativ mit ZWNJ', () => {
+  it('joins comparatives with a ZWNJ', () => {
     expect(p2f('bozorgtar')).toBe(`بزرگ${Z}تر`);
   });
 });
 
-describe('Lexikon & Rechtschreibung', () => {
-  it('آ am Wortanfang', () => {
+describe('Lexicon and orthography', () => {
+  it('writes an initial آ', () => {
     expect(p2f('ab')).toBe('آب');
     expect(p2f('amad')).toBe('آمد');
     expect(p2f('aaftab')).toMatch(/^آ/);
   });
-  it('ganzer Satz', () => {
+  it('converts a full sentence', () => {
     expect(p2f('ketabhaye jadid ro kharidam va khundam.')).toBe(`کتاب${Z}های جدید رو خریدم و خوندم.`);
     expect(p2f('emruz mikhastam beram bazar vali nashod.')).toBe(`امروز می${Z}خواستم برم بازار ولی نشد.`);
     expect(p2f('bache ha dar khane hastand')).toBe(`بچه${Z}ها در خانه هستند`);
   });
-  it('Sätze mit persischen Satzzeichen', () => {
+  it('maps sentence punctuation to Persian', () => {
     expect(p2f('salam, chetori?')).toBe('سلام، چطوری؟');
     expect(p2f('man khube; to?')).toMatch(/؛ تو؟$/);
   });
-  it('Possessiv & Indefinit', () => {
+  it('writes possessive and indefinite suffixes', () => {
     expect(p2f('ketabam')).toBe('کتابم');
     expect(p2f('khaneam')).toBe(`خانه${Z}ام`);
     expect(p2f('khubi?')).toBe('خوبی؟');
@@ -119,50 +119,50 @@ describe('Lexikon & Rechtschreibung', () => {
     expect(p2f('ketab e man')).toBe('کتاب من');
     expect(p2f('khane ye ma')).toBe(`خانه${Z}ی ما`);
   });
-  it('Zahlen in persischen Ziffern (abschaltbar)', () => {
+  it('supports both Persian and Latin digits', () => {
     expect(p2f('2 ta 3.5')).toBe('۲ تا ۳٫۵');
     expect(p2f('12', { persianDigits: false })).toBe('12');
   });
-  it('persischer und `wörtlicher` Text bleiben erhalten', () => {
+  it('preserves Persian and literal text', () => {
     expect(p2f('salam سلام')).toBe('سلام سلام');
     expect(p2f('`WhatsApp` salam')).toBe('WhatsApp سلام');
   });
-  it('arabische Zeichen werden persisch', () => {
+  it('normalizes Arabic characters to Persian', () => {
     expect(p2f('يك كتاب')).toBe('یک کتاب');
   });
-  it('regelbasierter Fallback', () => {
+  it('falls back to transliteration rules', () => {
     expect(p2f('sabad')).toBe('سبد');
     expect(p2f('shirin')).toBe('شیرین');
   });
-  it('Zeilenumbrüche & Leerzeichen bleiben erhalten', () => {
+  it('preserves line breaks and spaces', () => {
     expect(p2f('salam\nkhubi')).toBe('سلام\nخوبی');
     expect(p2f('man  to')).toBe('من  تو');
   });
 });
 
-describe('Kandidaten', () => {
-  it('bietet Alternativen für mehrdeutige Buchstaben', () => {
+describe('Candidates', () => {
+  it('offers candidates for ambiguous letters', () => {
     const seg = convertText('sabr').find((s) => s.kind === 'word')!;
     expect(seg.auto).toBe('صبر');
     const seg2 = convertText('sorat', { dictionary: null }).find((s) => s.kind === 'word')!;
     expect(seg2.candidates).toEqual(expect.arrayContaining(['صرت', 'سرط', 'سرات']));
   });
-  it('liefert die lateinische Originalform ("englisch lassen")', () => {
+  it('includes the original Latin spelling', () => {
     const words = convertText('salam WhatsApp mi-rawam').filter((s) => s.kind === 'word');
     expect(words.map((w) => w.latin)).toEqual(['salam', 'WhatsApp', 'mi-rawam']);
   });
-  it('gelernte lateinische Form wird wieder verwendet', () => {
+  it('reapplies a learned Latin spelling', () => {
     const lookup = (k: string) => (k === 'vatsap' ? 'WhatsApp' : undefined);
     expect(p2f('man watsap daram', { lookup })).toBe('من WhatsApp دارم');
   });
-  it('bietet für است beide Schreibweisen', () => {
+  it('offers both spellings of است', () => {
     const seg = convertText('rafte ast').find((s) => s.kind === 'word')!;
     expect(seg.candidates).toContain('رفته است');
   });
 });
 
-describe('Gelernte Korrekturen im Engine-Lookup', () => {
-  it('überschreiben den Auto-Wert und berücksichtigen Kontext', () => {
+describe('Learned corrections in the engine', () => {
+  it('override automatic output using context', () => {
     const lookup = (key: string, prev?: string) =>
       prev === 'man' && key === 'dar' ? 'دار' : key === 'sorat' ? 'صورت' : undefined;
     const segs = convertText('sorat man dar', { lookup, dictionary: null });
@@ -173,7 +173,7 @@ describe('Gelernte Korrekturen im Engine-Lookup', () => {
     expect(words[2].auto).toBe('دار');
     expect(words[2].prevKey).toBe('man');
   });
-  it('äquivalente Eingaben teilen denselben Schlüssel', () => {
+  it('use the same key for equivalent inputs', () => {
     const keys = ['mirawam', 'mi rawam', 'mi-rawam', 'miravam'].map(
       (s) => convertText(s).find((x) => x.kind === 'word')!.key,
     );
@@ -183,8 +183,15 @@ describe('Gelernte Korrekturen im Engine-Lookup', () => {
   });
 });
 
-describe('Orthografie', () => {
-  it('normalizeChars ist längenerhaltend', () => {
+describe('Orthography', () => {
+  it('normalizes Arabic digits and letters without losing paragraph boundaries', () => {
+    const input = `${Z}كتاب ١٢٣\r\n${Z}على${Z}`;
+    const normalized = normalizePersian(input);
+    expect(normalized).toBe('کتاب ۱۲۳\r\nعلی');
+    expect(normalizePersian(normalized)).toBe(normalized);
+  });
+
+  it('normalizeChars preserves length', () => {
     const s = 'كتاب علي';
     expect(normalizeChars(s)).toBe('کتاب علی');
     expect(normalizeChars(s).length).toBe(s.length);
@@ -197,10 +204,10 @@ describe('Orthografie', () => {
   });
 });
 
-describe('Gelernte Wortstämme (optional)', () => {
+describe('Optional learned stems', () => {
   const stems = new Map([['tarah', 'طراح']]);
 
-  it('ohne Stamm bleibt alles wie bisher', () => {
+  it('uses the default reading without a learned stem', () => {
     expect(p2f('tarahi')).not.toBe('طراحی');
   });
 
@@ -218,14 +225,14 @@ describe('Gelernte Wortstämme (optional)', () => {
     expect(p2f(input, { stems })).toBe(expected);
   });
 
-  it('markiert die Quelle und bietet die Form ohne Stamm als Alternative an', () => {
+  it('identifies the stem source and offers the unlearned reading', () => {
     const [seg] = convertText('tarahi', { stems });
     expect(seg.source).toBe('stem');
     expect(seg.base).toBe('طراحی');
     expect(seg.candidates).toContain(p2f('tarahi'));
   });
 
-  it('exakte Korrekturen, Lexikon und Verben haben Vorrang', () => {
+  it('gives priority to exact corrections, lexical readings and verbs', () => {
     const dar = new Map([['dar', 'دار']]);
     expect(p2f('daram', { stems: dar })).toBe('دارم');
     expect(p2f('midaram', { stems: dar })).toBe(p2f('midaram'));
@@ -234,25 +241,25 @@ describe('Gelernte Wortstämme (optional)', () => {
     expect(p2f('tarahi', { stems, lookup })).toBe('ترحی');
   });
 
-  it('kurze Stämme gelten nur für Endungen, nicht als freier Wortanfang', () => {
+  it('applies short stems to suffixes only', () => {
     const ab = new Map([['ab', 'آب']]);
     expect(p2f('abi', { stems: ab })).toBe('آبی');
     expect(p2f('abru', { stems: ab })).toBe(p2f('abru'));
   });
 });
 
-describe('Persisch direkt eingegeben (Tastaturmodus)', () => {
-  it('bleibt unverändert – keine Umwandlung, keine Korrektur', () => {
+describe('Direct Persian input', () => {
+  it('preserves Persian without transliteration or learned corrections', () => {
     const fa = `من طراحی می${Z}کنم، ولی کتاب${Z}ها را نخوانده${Z}ام؟ «۱۲۳»`;
     expect(p2f(fa)).toBe(fa);
     expect(convertText('طراحی').filter((s) => s.kind === 'word')).toHaveLength(0);
   });
 
-  it('lässt sich mit Pinglish im selben Text mischen', () => {
+  it('handles Persian mixed with Pinglish', () => {
     expect(p2f('man طراحی mikonam')).toBe(`من طراحی می${Z}کنم`);
   });
 
-  it('vereinheitlicht nur arabische Zeichenvarianten', () => {
+  it('normalizes Arabic character variants', () => {
     expect(p2f('علي كتاب')).toBe('علی کتاب');
   });
 });
