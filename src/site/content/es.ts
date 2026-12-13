@@ -132,46 +132,57 @@ export const es: SiteContent = {
     h2: 'Preguntas frecuentes',
     items: [
       {
+        id: 'what-is-finglish',
         q: '¿Qué es el Finglish (Pinglish)?',
         a: 'El Finglish, también llamado Pinglish, es persa escrito con letras latinas; por ejemplo `salam, chetori?` en lugar de سلام، چطوری؟. Mucha gente lo usa en móviles y ordenadores sin distribución de teclado persa. No hay un estándar fijo, así que una misma palabra suele escribirse de varias formas.',
       },
       {
+        id: 'convert',
         q: '¿Cómo convierto Finglish a persa?',
         a: 'Escribe o pega tu texto en Finglish en el campo izquierdo del convertidor. El texto persa aparece al instante a la derecha. Si una palabra no está escrita como quieres, haz clic en ella y elige una alternativa o edítala directamente. Luego pulsa «Copiar» (o Ctrl+Intro) y pega el texto donde lo necesites.',
       },
       {
+        id: 'spelling',
         q: '¿Cómo sabe Negar la grafía correcta?',
         a: 'El finglish omite las vocales breves y no tiene una ortografía fija, así que una palabra escrita puede encajar con varias palabras persas. Negar compara lo que escribes con un diccionario de unas 27 000 palabras y raíces verbales persas, comprueba las palabras vecinas con unos 13 500 pares de palabras frecuentes y aplica la gramática persa, como las terminaciones verbales y la ezafe. Las demás opciones quedan a un clic.',
       },
       {
+        id: 'accuracy',
         q: '¿Es Negar más preciso que un simple transliterador de finglish?',
         a: 'Sí. Una transliteración letra por letra no puede saber si `s` es س, ص o ث, ni dónde una palabra necesita ا. Negar elige palabras persas reales a partir de su diccionario y del contexto, y aprende de tus correcciones: cuanto más lo usas, mejor funciona.',
       },
       {
+        id: 'offline',
         q: '¿Negar funciona sin Internet?',
         a: 'Sí. Después de abrir Negar una vez con conexión, todos los archivos necesarios quedan guardados en tu dispositivo. El convertidor se abre y funciona también sin conexión, tanto en el navegador como instalado como aplicación. La conversión en sí nunca necesita red.',
       },
       {
+        id: 'windows',
         q: '¿Puedo instalar Negar en Windows?',
         a: 'Sí. En Microsoft Edge o Google Chrome, haz clic en «Instalar app» en la barra de herramientas de Negar o en el icono de instalación de la barra de direcciones. Negar se ejecutará en su propia ventana desde el menú Inicio o la barra de tareas.',
       },
       {
+        id: 'mobile',
         q: '¿Negar funciona en Android y iPhone?',
         a: 'Sí. Negar funciona en cualquier navegador móvil actual. En Android, Chrome ofrece «Instalar aplicación»; en iPhone y iPad, Safari ofrece «Añadir a pantalla de inicio». Una vez instalado y abierto con conexión, funciona también sin ella.',
       },
       {
+        id: 'corrections',
         q: '¿Negar guarda mis correcciones?',
         a: 'Sí. Cuando cambias una palabra, Negar aprende la nueva grafía y la usa automáticamente la próxima vez, para todas las variantes en Finglish de esa palabra. Las correcciones se guardan en tu navegador, en este dispositivo. En «Correcciones» puedes buscarlas, borrarlas, exportarlas e importarlas.',
       },
       {
+        id: 'privacy',
         q: '¿Se envía mi texto a un servidor externo?',
         a: 'No. La conversión se realiza por completo en tu navegador. Negar no usa ninguna API externa, y ni tu texto ni tus correcciones se transmiten.',
       },
       {
+        id: 'zwnj',
         q: '¿Qué es el ZWNJ (نیم‌فاصله)?',
         a: 'El ZWNJ (zero-width non-joiner), en persa نیم‌فاصله, es un carácter invisible que separa partes de una palabra sin un espacio completo, como en می‌روم o کتاب‌ها. Negar lo inserta automáticamente donde la ortografía persa lo exige. En el campo persa, Mayús+Espacio inserta uno a mano.',
       },
       {
+        id: 'free',
         q: '¿Negar es gratis?',
         a: 'Sí. Negar es gratuito, no requiere registro y no muestra publicidad. Es software libre con licencia MIT.',
       },

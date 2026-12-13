@@ -49,7 +49,7 @@ export interface SiteContent {
     download: string;
   };
   privacy: { h2: string; intro: string; items: string[] };
-  faq: { h2: string; items: { q: string; a: string }[] };
+  faq: { h2: string; items: { id: string; q: string; a: string }[] };
   footer: { madeBy: string; source: string; license: string; top: string };
   /** Kurzer Teaser für die sprachneutrale Startseite (/). */
   hub: { name: string; text: string; cta: string };

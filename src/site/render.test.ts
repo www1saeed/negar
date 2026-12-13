@@ -56,6 +56,8 @@ describe('Sprach-Landingpages', () => {
       expect(faq.mainEntity.map((q) => inline(q.name))).toEqual(visible);
       const anchors = all(faqSection, /class="faq__item" id="(.*?)"/g);
       expect(new Set(anchors).size).toBe(visible.length);
+      expect(anchors).toEqual(c.faq.items.map(({ id }) => `faq-${id}`));
+      expect(anchors).toContain('faq-zwnj');
       expect(faq.mainEntity.map((q) => q['@id'])).toEqual(anchors.map((id) => `${SITE_URL}/${lang}/#${id}`));
       const app = graph.find((g) => g['@type'] === 'WebApplication')!;
       expect(app.isAccessibleForFree).toBe(true);
@@ -86,7 +88,9 @@ describe('Sprach-Landingpages', () => {
       expect(c.offline.steps).toHaveLength(en.offline.steps.length);
       expect(c.offline.platforms).toHaveLength(en.offline.platforms.length);
       expect(c.privacy.items).toHaveLength(en.privacy.items.length);
-      expect(c.faq.items).toHaveLength(en.faq.items.length);
+      const ids = c.faq.items.map(({ id }) => id);
+      expect(ids.every(id => /^[a-z]+(?:-[a-z]+)*$/.test(id))).toBe(true);
+      expect([...ids].sort()).toEqual(en.faq.items.map(({ id }) => id).sort());
     }
   });
 

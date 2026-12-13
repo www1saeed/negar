@@ -47,7 +47,7 @@ const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
 const labelOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.label;
 const abs = (path: string) => SITE_URL + path;
 const desktopDownload = `${REPO_URL}/releases/download/v${version}/negar.html`;
-const faqId = (index: number) => `faq-question-${index + 1}`;
+const faqId = (id: string) => `faq-${id}`;
 
 /** JSON für <script type="application/ld+json"> – "<" maskiert, damit nichts das Tag schließt. */
 const jsonLd = (data: unknown) =>
@@ -186,9 +186,9 @@ function langLd(lang: Lang, c: SiteContent, downloadUrl?: string) {
         '@type': 'FAQPage',
         '@id': `${url}#faq`,
         inLanguage: lang,
-        mainEntity: c.faq.items.map((f, index) => ({
+        mainEntity: c.faq.items.map((f) => ({
           '@type': 'Question',
-          '@id': `${url}#${faqId(index)}`,
+          '@id': `${url}#${faqId(f.id)}`,
           name: plain(f.q),
           acceptedAnswer: { '@type': 'Answer', text: plain(f.a) },
         })),
@@ -318,7 +318,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
       <section id="faq" class="wrap block" aria-labelledby="faq-h">
         <h2 id="faq-h">${inline(c.faq.h2)}</h2>
         <div class="faq">
-          ${c.faq.items.map((f, index) => `<div class="faq__item" id="${faqId(index)}"><h3>${inline(f.q)}</h3><p>${inline(f.a)}</p></div>`).join('\n          ')}
+          ${c.faq.items.map((f) => `<div class="faq__item" id="${esc(faqId(f.id))}"><h3>${inline(f.q)}</h3><p>${inline(f.a)}</p></div>`).join('\n          ')}
         </div>
       </section>
     </main>

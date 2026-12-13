@@ -132,46 +132,57 @@ export const fr: SiteContent = {
     h2: 'Questions fréquentes',
     items: [
       {
+        id: 'what-is-finglish',
         q: 'Qu’est-ce que le Finglish (Pinglish) ?',
         a: 'Le Finglish, aussi appelé Pinglish, c’est du persan écrit en lettres latines – par exemple `salam, chetori?` pour سلام، چطوری؟. Beaucoup l’utilisent sur téléphone ou ordinateur sans disposition de clavier persane. Il n’existe pas de norme, un même mot s’écrit donc souvent de plusieurs façons.',
       },
       {
+        id: 'convert',
         q: 'Comment convertir du Finglish en persan ?',
         a: 'Tapez ou collez votre texte Finglish dans le champ de gauche. Le texte persan apparaît aussitôt à droite. Si un mot ne vous convient pas, cliquez dessus et choisissez une alternative ou modifiez-le directement. Cliquez ensuite sur « Copier » (ou Ctrl+Entrée) et collez le texte où vous voulez.',
       },
       {
+        id: 'spelling',
         q: 'Comment Negar connaît-il la bonne graphie ?',
         a: 'Le finglish omet les voyelles brèves et n’a pas d’orthographe fixe : un mot tapé peut donc correspondre à plusieurs mots persans. Negar compare la saisie à un dictionnaire d’environ 27 000 mots et radicaux verbaux persans, vérifie les mots voisins grâce à environ 13 500 paires de mots fréquentes et applique la grammaire persane, comme les terminaisons verbales et l’ezafe. Les autres candidats restent à un clic.',
       },
       {
+        id: 'accuracy',
         q: 'Negar est-il plus précis qu’un simple translittérateur finglish ?',
         a: 'Oui. Une translittération lettre par lettre ne peut pas savoir si `s` est س, ص ou ث, ni où un mot a besoin d’un ا. Negar choisit de vrais mots persans d’après son dictionnaire et le contexte, et apprend de vos corrections – plus vous l’utilisez, meilleur il devient.',
       },
       {
+        id: 'offline',
         q: 'Negar fonctionne-t-il sans Internet ?',
         a: 'Oui. Après une première ouverture en ligne, tous les fichiers nécessaires sont enregistrés sur votre appareil. Le convertisseur s’ouvre et fonctionne ensuite hors ligne – dans le navigateur comme en application installée. La conversion elle-même n’a jamais besoin du réseau.',
       },
       {
+        id: 'windows',
         q: 'Puis-je installer Negar sous Windows ?',
         a: 'Oui. Dans Microsoft Edge ou Google Chrome, cliquez sur « Installer l’app » dans la barre d’outils de Negar ou sur l’icône d’installation de la barre d’adresse. Negar s’exécute alors dans sa propre fenêtre depuis le menu Démarrer ou la barre des tâches.',
       },
       {
+        id: 'mobile',
         q: 'Negar fonctionne-t-il sur Android et iPhone ?',
         a: 'Oui. Negar fonctionne dans tout navigateur mobile récent. Sur Android, Chrome propose « Installer l’application » ; sur iPhone et iPad, Safari propose « Sur l’écran d’accueil ». Une fois installé et ouvert en ligne, il fonctionne aussi hors ligne.',
       },
       {
+        id: 'corrections',
         q: 'Negar enregistre-t-il mes corrections ?',
         a: 'Oui. Quand vous modifiez un mot, Negar apprend la nouvelle graphie et l’utilise automatiquement la fois suivante – pour toutes les variantes Finglish de ce mot. Les corrections sont stockées dans votre navigateur, sur cet appareil. Dans « Corrections », vous pouvez les rechercher, les supprimer, les exporter et les importer.',
       },
       {
+        id: 'privacy',
         q: 'Mon texte est-il envoyé à un serveur externe ?',
         a: 'Non. La conversion se fait entièrement dans votre navigateur. Negar n’utilise aucune API externe, et ni votre texte ni vos corrections ne sont transmis.',
       },
       {
+        id: 'zwnj',
         q: 'Qu’est-ce que le ZWNJ (نیم‌فاصله) ?',
         a: 'Le ZWNJ (zero-width non-joiner, antiliant sans chasse), en persan نیم‌فاصله, est un caractère invisible qui sépare les parties d’un mot sans espace complète – comme dans می‌روم ou کتاب‌ها. Negar l’insère automatiquement là où l’orthographe persane l’exige. Dans le champ persan, Maj+Espace en insère un manuellement.',
       },
       {
+        id: 'free',
         q: 'Negar est-il gratuit ?',
         a: 'Oui. Negar est gratuit, sans inscription et sans publicité. C’est un logiciel libre sous licence MIT.',
       },
