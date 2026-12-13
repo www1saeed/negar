@@ -51,10 +51,12 @@ The [performance guide](PERFORMANCE.md) covers the separate browser performance 
   matching published release has a `negar.html` asset. If the asset goes live after the merge
   deployment, rerun the Pages workflow on `main`. Confirm the live app, locale routes,
   `sw.js`, and the [extension privacy page](https://negar.1irani.com/extension-privacy.html).
-- **Extension stores** — use the matching `negar-extension.zip` for Chrome and Edge,
-  `negar-firefox.zip` plus `negar-firefox-source.zip` for Firefox, and the
+- **Extension stores** — submit the verified packages from `dist-extension/release-1.1.0/`.
+  Use `negar-extension.zip` for Chrome and Edge, and `negar-firefox.zip` with
+  `negar-firefox-source.zip` for Firefox. Use the
   [store submission kit](../extension/store/README.md) for listing assets and reviewer
-  instructions. Each store has its own submission, review and publication state.
+  instructions. The kit's standalone build example is for preparing packages outside
+  this release checklist.
 
 CI checks the PR and uploads both browser ZIPs and the standalone build. The Pages workflow
 checks the deployed web build separately. Record the CI and Pages links when available.
