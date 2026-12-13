@@ -8,14 +8,14 @@ import type { Lang } from '../src/ui/i18n';
 
 interface Options {
   root: string;
-  /** Optionale <head>-Ergänzungen aus Umgebungsvariablen (Search Console, Analytics). */
+  /** Optional deployment head tags, such as verification and analytics. */
   extraHead?: string;
 }
 
-/** Dateien aus public/, die offline gebraucht werden (Bilder für Social Media nicht). */
+/** Local public assets required offline. */
 const PUBLIC_PRECACHE = ['manifest.webmanifest', 'logo.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png'];
 
-/** Script-, Modulepreload- und Stylesheet-Tags aus dem von Vite erzeugten index.html. */
+/** Extract script, module preload and stylesheet tags from Vite's output. */
 function assetTags(html: string): string {
   const tags = html.match(/<script type="module"[^>]*src="[^"]+"[^>]*><\/script>|<link rel="(?:modulepreload|stylesheet)"[^>]*>/g);
   if (!tags?.length) throw new Error('site-plugin: keine Asset-Tags im gebauten index.html gefunden');
@@ -23,12 +23,12 @@ function assetTags(html: string): string {
 }
 
 /**
- * Web-Build (vite build --mode web): erzeugt aus derselben App
- *   /index.html             sprachneutrale Startseite (x-default) mit App im Vollbild
- *   /{fa,en,de,fr,es,it}/   statische Landingpages mit eingebettetem Konverter
+ * Web mode emits the following from the shared app source:
+ *   /index.html             language-neutral home page with the full app
+ *   /{fa,en,de,fr,es,it}/   localized static pages with the embedded converter
  *   /404.html, /sitemap.xml, /robots.txt
- *   /sw.js                  Service Worker mit vollständiger, versionierter Precache-Liste
- * Im Dev-Server werden dieselben Seiten live gerendert (/, /fa/, /en/ …).
+ *   /sw.js                  service worker with a versioned precache list
+ * The dev server renders the same routes on request.
  */
 export function sitePages(opts: Options): Plugin {
   const publicDir = resolve(opts.root, 'public');
@@ -74,7 +74,7 @@ export function sitePages(opts: Options): Plugin {
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: renderSitemap(today) });
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobots() });
 
-      // --- Service Worker: Precache-Liste + Version aus dem Inhalt --------------------------
+      // Version the service worker and its precache by content.
       const hash = createHash('sha256');
       const precache: string[] = [];
       const add = (url: string, content: string | Uint8Array) => {
@@ -86,7 +86,7 @@ export function sitePages(opts: Options): Plugin {
       }
       for (const f of Object.values(bundle)) {
         if (!f.fileName.startsWith('assets/')) continue;
-        if (f.type === 'asset' && f.fileName.endsWith('.woff')) continue; // WOFF2 genügt
+        if (f.type === 'asset' && f.fileName.endsWith('.woff')) continue; // WOFF2 is sufficient for offline use.
         add(`/${f.fileName}`, f.type === 'chunk' ? f.code : f.source);
       }
       for (const f of PUBLIC_PRECACHE) {
@@ -95,13 +95,13 @@ export function sitePages(opts: Options): Plugin {
         add(`/${f}`, readFileSync(file));
       }
       const template = readFileSync(resolve(opts.root, 'src/pwa/sw.template.js'), 'utf8');
-      hash.update(template); // auch Änderungen am Service Worker selbst ergeben eine neue Version
+      hash.update(template); // Worker changes also get a new cache version.
       const version = hash.digest('hex').slice(0, 12);
       const sw = template
         .replace("const VERSION = '__VERSION__';", () => `const VERSION = ${JSON.stringify(version)};`)
         .replace('const PRECACHE = __PRECACHE__;', () => `const PRECACHE = ${JSON.stringify(precache, null, 2)};`);
       if (sw.includes('= __PRECACHE__') || sw.includes("= '__VERSION__'")) throw new Error('site-plugin: Platzhalter in sw.template.js nicht ersetzt');
-      new Function(sw); // Syntaxprüfung: ein defekter Service Worker würde Offline-Nutzung still verhindern
+      new Function(sw); // Fail the build on invalid worker syntax.
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: sw });
     },
   };

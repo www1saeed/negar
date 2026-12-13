@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-/** Öffnet bzw. schließt ein <dialog> passend zum Zustand (showModal: Fokusfalle, Esc, Hintergrund). */
+/** Keep the native dialog in sync with open state and use its focus handling. */
 export function useModal(open: boolean) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {

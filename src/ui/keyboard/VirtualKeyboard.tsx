@@ -10,28 +10,28 @@ export interface VirtualKeyboardLabels {
 }
 
 export interface VirtualKeyboardProps {
-  /** Zeichen einfügen (Buchstaben, Leerzeichen, ZWNJ) */
+  /** Insert a letter, space or ZWNJ. */
   onInput: (ch: string) => void;
   onBackspace: () => void;
   onEnter: () => void;
-  /** Gestaltung der Enter-Taste: Bestätigen (Akzentfarbe) oder Zeilenumbruch */
+  /** Style Enter as confirmation or a line break. */
   enter?: { variant: 'apply' | 'newline'; title: string; disabled?: boolean };
   labels: VirtualKeyboardLabels;
-  /** gerade aufleuchtende Taste (Zeichen oder 'space' | 'zwnj' | 'bksp' | 'enter') */
+  /** ID of the key currently highlighted. */
   flash?: string | null;
-  /** wird bei jedem Klick aufgerufen – z. B. useKeyFlash().pulse */
+  /** Called on each click, for example to flash the key. */
   onPulse?: (id: string) => void;
   className?: string;
   ariaLabel?: string;
 }
 
-/** Klick auf eine Taste darf dem Text-Feld den Fokus nicht nehmen. */
+/** Clicking a key preserves focus in the text field. */
 const keepFocus = (e: MouseEvent) => e.preventDefault();
 
-/** Unterhalb dieser Container-Breite (px) wird das mobile Layout (wie Gboard) gezeigt. */
+/** Use the mobile layout below this container width in pixels. */
 export const COMPACT_MAX_WIDTH = 600;
 
-/** Misst die Breite des Elements und meldet, ob das mobile Layout passt. */
+/** Observe the container width to select the mobile layout. */
 function useCompact() {
   const ref = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(
@@ -54,9 +54,9 @@ function useCompact() {
 }
 
 /**
- * Bildschirmtastatur mit persischem Layout. Reine Darstellung: kennt kein Text-Feld,
- * sondern meldet Tasten über Callbacks. Passt die Tastengröße an die verfügbare
- * Breite an (Container-Query) und unterstützt hell/dunkel.
+ * Present the Persian keyboard and report keypresses through callbacks.
+ * The layout adapts to container width and supports light and dark themes.
+ * The caller owns the text field and its caret.
  */
 export function VirtualKeyboard({
   onInput,
@@ -157,7 +157,7 @@ export function VirtualKeyboard({
   return (
     <div ref={rootRef} className={`vkb${compact ? ' vkb--compact' : ''} ${className}`} role="group" aria-label={ariaLabel}>
       {compact ? (
-        /* Mobil: volle Breite, Funktionstasten am Rand wie bei Gboard; ئ und ؤ liegen auf der zweiten Ebene */
+        /* The mobile layout puts function keys at the edges and ئ and ؤ on the second layer. */
         <div className="vkb__deck" dir="ltr">
           <div className="vkb__row">{rows[0].map(keyBtn)}</div>
           <div className="vkb__row">{rows[1].map(keyBtn)}</div>

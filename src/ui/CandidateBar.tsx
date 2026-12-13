@@ -12,16 +12,16 @@ interface Props {
   onReset: () => void;
   keyboardOpen: boolean;
   onToggleKeyboard: () => void;
-  /** Wort kann als Wortstamm gelten (einzelnes Wort, kein Verbund). */
+  /** Whether the active word can be used as a stem. */
   stemAvailable: boolean;
   stemOn: boolean;
   onToggleStem: () => void;
 }
 
-/** Lateinischen Text in persischen Sätzen isolieren (LRI … PDI), damit die Reihenfolge stimmt. */
+/** Use LRI and PDI to isolate Latin text inside Persian sentences. */
 export const ltr = (s: string) => `\u2066${s}\u2069`;
 
-/** Beispiele für die Stamm-Option: tarah → "tarahi, tarah-ha …" */
+/** Examples for the stem option, such as tarah → tarahi or tarah-ha. */
 export const stemExamples = (src: string) => ltr(`${src}i, ${src}-ha …`);
 
 export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard, stemAvailable, stemOn, onToggleStem }: Props) {

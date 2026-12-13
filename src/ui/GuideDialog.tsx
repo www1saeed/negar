@@ -11,9 +11,9 @@ interface Props {
 }
 
 /**
- * Rendert Anleitungstext: `code` als <code>, und jede persische bzw. lateinische
- * Wortgruppe als isolierter Bidi-Block – so bleiben gemischte Zeilen wie
- * "kh → خ · gh/q → ق" in LTR- und RTL-Absätzen korrekt geordnet.
+ * Render inline code and isolate Persian and Latin word groups for bidi layout.
+ * This keeps mixed examples such as kh → خ · gh/q → ق in reading order
+ * inside both LTR and RTL paragraphs.
  */
 const TOKEN = /(`[^`]+`|[\u0600-\u06FF\u200C][\u0600-\u06FF\u200C/]*|[A-Za-z0-9'](?:[A-Za-z0-9'+\-/…:.]*[A-Za-z0-9'+\-/…])?)/g;
 

@@ -1,10 +1,10 @@
 /**
- * Statische, suchmaschinenfreundliche Seiten für die Web-Version.
+ * Static pages for the web build.
  *
- * Läuft nur beim Build (vite.config.ts → tools/site-plugin.ts) bzw. im Dev-Server und in
- * den Tests – nicht im Browser. Erzeugt vollständiges HTML (Inhalte, Metadaten, hreflang,
- * strukturierte Daten), das auch ohne JavaScript les- und indexierbar ist. Die React-App
- * wird in <div id="root"> eingehängt und übernimmt nur die interaktive Umwandlung.
+ * This renderer runs during builds, development serving and tests.
+ * It produces complete HTML with content, metadata, hreflang, and
+ * structured data. The page remains readable and indexable without JavaScript.
+ * React mounts at #root for the interactive converter.
  */
 import { version } from '../../package.json';
 import { pinglishToPersian } from '../engine';
@@ -13,34 +13,34 @@ import { CONTENT, EXAMPLES, langPath, OG_IMAGE, SITE_LANGS, SITE_URL } from './c
 import type { SiteContent } from './types';
 
 export interface PageAssets {
-  /** Script-/Style-Tags der gebauten App (bzw. im Dev-Server: /src/main.tsx). */
+  /** Built app script and style tags, or /src/main.tsx on the dev server. */
   head: string;
-  /** Zusätzliche, optionale Tags (Search-Console-Verifizierung, Analytics …). */
+  /** Optional verification or analytics tags. */
   extraHead?: string;
-  /** Pfad der persischen Schrift (Vazirmatn arabic 400, woff2) für <link rel=preload>. */
+  /** Path to the preloaded Vazirmatn Arabic 400 WOFF2 font. */
   fontPreload?: string;
   desktopDownloadAvailable?: boolean;
 }
 
 export interface Page {
-  /** Ausgabepfad relativ zum Web-Root, z. B. "de/index.html". */
+  /** Output path relative to the web root, such as de/index.html. */
   file: string;
   html: string;
 }
 
-// --- Helfer ------------------------------------------------------------------------
+// Helpers
 
 export const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Leichtes Inline-Markup: `code` → <code>, **fett** → <strong>; alles andere escaped. */
+/** Render inline code and bold text, and escape all other text. */
 export function inline(s: string): string {
   return esc(s)
     .replace(/`([^`]+)`/g, '<code dir="ltr">$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 }
 
-/** Reiner Text (für Meta-Tags und JSON-LD). */
+/** Plain text for meta tags and JSON-LD. */
 export const plain = (s: string) => s.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
 
 const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
@@ -49,11 +49,11 @@ const abs = (path: string) => SITE_URL + path;
 const desktopDownload = `${REPO_URL}/releases/download/v${version}/negar.html`;
 const faqId = (id: string) => `faq-${id}`;
 
-/** JSON für <script type="application/ld+json"> – "<" maskiert, damit nichts das Tag schließt. */
+/** Escape less-than signs so JSON-LD cannot close the script element. */
 const jsonLd = (data: unknown) =>
   `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
-/** Beispieltabelle mit der echten Engine. */
+/** Example table populated by the conversion engine. */
 export function exampleRows(): { src: string; fa: string }[] {
   return EXAMPLES.map((src) => ({ src, fa: pinglishToPersian(src) }));
 }
@@ -120,7 +120,7 @@ function head(o: HeadOpts): string {
     ${jsonLd(o.ld)}`;
 }
 
-// --- Strukturierte Daten ---------------------------------------------------------------
+// Structured data
 
 const PERSON = { '@type': 'Person', '@id': abs('/#author'), name: AUTHOR.name, url: AUTHOR.url };
 const WEBSITE = {
@@ -197,7 +197,7 @@ function langLd(lang: Lang, c: SiteContent, downloadUrl?: string) {
   };
 }
 
-// --- Bausteine ------------------------------------------------------------------------
+// Page components
 
 function langNav(current: Lang | null, label: string, cls: string): string {
   const links = SITE_LANGS.map((l) => {
@@ -231,9 +231,9 @@ function footer(c: SiteContent, lang: Lang | null): string {
     </footer>`;
 }
 
-// --- Seiten ---------------------------------------------------------------------------
+// Page rendering
 
-/** Landingpage einer Sprache: /fa/, /en/, … */
+/** Render a localized landing page, such as /fa/ or /en/. */
 export function renderLangPage(lang: Lang, assets: PageAssets): string {
   const c = CONTENT[lang];
   const dir = dirOf(lang);
@@ -328,7 +328,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
 `;
 }
 
-/** Sprachneutrale Startseite (/): App im Vollbild + Wegweiser zu allen Sprachversionen (x-default). */
+/** Render the language-neutral home page and its locale links (x-default). */
 export function renderRootPage(assets: PageAssets): string {
   const en = CONTENT.en;
   const fa = CONTENT.fa;
@@ -388,7 +388,7 @@ export function renderRootPage(assets: PageAssets): string {
 `;
 }
 
-/** 404-Seite (GitHub Pages liefert /404.html für unbekannte Pfade aus). Nicht indexieren. */
+/** Render the GitHub Pages fallback for unknown routes with noindex. */
 export function render404(assets: Pick<PageAssets, 'head'>): string {
   const links = SITE_LANGS.map((l) => `<li><a href="${langPath(l)}" hreflang="${l}" lang="${l}">${esc(CONTENT[l].hub.cta)}</a></li>`).join('');
   return `<!doctype html>
@@ -420,7 +420,7 @@ export function renderPages(assets: PageAssets): Page[] {
   return [
     { file: 'index.html', html: renderRootPage(assets) },
     ...SITE_LANGS.map((l) => ({ file: `${l}/index.html`, html: renderLangPage(l, assets) })),
-    // 404: nur Styles, keine App (dort gibt es kein #root)
+    // The 404 page loads styles and has no app root.
     { file: '404.html', html: render404({ head: stylesheetsOnly(assets.head) }) },
   ];
 }

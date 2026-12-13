@@ -9,9 +9,9 @@ import { LANGS, type Lang } from './ui/i18n';
 import { registerServiceWorker } from './ui/pwa';
 
 /**
- * Landingpages (/fa/, /en/ …) tragen ihre Sprache im <html>-Element. Dort ist die App
- * eingebettet: Sprache = Seitensprache, Sprachwechsel = Wechsel auf die andere Seite.
- * Startseite (/) und Desktop-Datei: App im Vollbild, Sprache aus Einstellungen/System.
+ * Landing pages declare the app language in the html element.
+ * Switching languages opens the corresponding landing page.
+ * The root page and standalone file use the full-screen app and its language settings.
  */
 const pageLang = document.documentElement.dataset.pageLang as Lang | undefined;
 const page = pageLang && LANGS.some((l) => l.code === pageLang) ? { lang: pageLang } : undefined;
@@ -22,5 +22,5 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Offline-Fähigkeit & Installation – nur in der Web-Version (nicht in der Desktop-Datei)
+// Register offline support for the production web build.
 if (import.meta.env.MODE === 'web') registerServiceWorker('/sw.js');

@@ -1,6 +1,6 @@
-// Erzeugt public/og-image.png (1200 × 630) – das Vorschaubild für Social Media / Messenger.
-// Rendert eine HTML-Vorlage mit eingebetteter Vazirmatn-Schrift per Headless-Edge/Chrome.
-// Nur bei Änderungen am Bild nötig; das Ergebnis wird eingecheckt.
+// Generate public/og-image.png (1200 × 630) for link previews.
+// Render the HTML template and embedded Vazirmatn font in headless Edge or Chrome.
+// Commit the result after changing the preview image.
 //   npm run og-image
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-/** Minimale Key-Value-Schnittstelle → austauschbar (localStorage, Speicher, Datei via Tauri …). */
+/** Minimal interface for interchangeable key-value storage backends. */
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -14,7 +14,7 @@ export function memoryKV(initial: Record<string, string> = {}): KeyValueStore {
   };
 }
 
-/** localStorage, mit Fallback auf Speicher (z. B. wenn Storage blockiert ist). */
+/** Use localStorage when available, with an in-memory fallback. */
 export function browserKV(): KeyValueStore {
   try {
     const probe = '__pinglish_probe__';

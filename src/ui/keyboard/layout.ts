@@ -1,26 +1,26 @@
 /**
- * Persisches Tastaturlayout (angelehnt an ISIRI 9147 / „Persisch Standard“).
- * Reine Daten + Abbildung physischer Tasten – ohne React, frei wiederverwendbar.
+ * Persian keyboard layout based on ISIRI 9147.
+ * Layout data and physical key mappings shared by the app and extension.
  */
 
 export const ZWNJ = '‌';
 
 export interface KeyDef {
-  /** eingefügtes Zeichen (zugleich Kennung für das Aufleuchten) */
+  /** Inserted character and visual key identifier. */
   ch: string;
-  /** Beschriftung (Standard: ch) */
+  /** Key label. Defaults to ch. */
   label?: string;
-  /** kleiner Lauthinweis in Pinglish */
+  /** Small Pinglish phonetic hint. */
   hint?: string;
-  /** physische Taste (KeyboardEvent.code) */
+  /** Physical key, identified by KeyboardEvent.code. */
   code?: string;
 }
 
 const k = (ch: string, hint?: string, code?: string): KeyDef => ({ ch, hint, code });
-/** Diakritikum auf gepunktetem Kreis darstellen */
+/** Display a diacritic on a dotted circle. */
 const mark = (ch: string, hint?: string): KeyDef => ({ ch, label: '◌' + ch, hint });
 
-/** Buchstabenebene: drei Reihen wie auf einer echten persischen Tastatur. */
+/** Three rows of letters arranged like a physical Persian keyboard. */
 export const BASE_LAYER: KeyDef[][] = [
   [
     k('ض', 'z', 'KeyQ'), k('ص', 's', 'KeyW'), k('ث', 's', 'KeyE'), k('ق', 'gh', 'KeyR'),
@@ -39,7 +39,7 @@ export const BASE_LAYER: KeyDef[][] = [
   ],
 ];
 
-/** Zweite Ebene: Ziffern, Vokalzeichen, Hamza-Formen, Satzzeichen. */
+/** Second layer with digits, vowel marks, hamza forms and punctuation. */
 export const SHIFT_LAYER: KeyDef[][] = [
   [
     k('۱', '1', 'Digit1'), k('۲', '2', 'Digit2'), k('۳', '3', 'Digit3'), k('۴', '4', 'Digit4'),
@@ -53,13 +53,13 @@ export const SHIFT_LAYER: KeyDef[][] = [
   [k('أ'), k('إ'), k('ؤ'), k('ئ'), k('ٱ'), k('.'), k('،'), k('؛'), k('؟')],
 ];
 
-/** Unterste Reihe neben Leertaste und نیم‌فاصله (immer sichtbar). */
+/** Always-visible keys next to Space and ZWNJ. */
 export const EXTRA_LEFT: KeyDef[] = [k('آ', 'aa'), k('ء', "'")];
 export const EXTRA_RIGHT: KeyDef[] = [k('ئ', "'"), k('ؤ', "'")];
 
-/** Physische Tasten ohne Umschalt (zusätzlich zu den Codes im Layout). */
+/** Additional unshifted physical keys. */
 const PLAIN_CODES: Record<string, string> = { Period: '.', Slash: '/' };
-/** Physische Tasten mit Umschalt (wie Windows „Persisch Standard“). */
+/** Shifted keys in the standard Windows Persian layout. */
 const SHIFT_CODES: Record<string, string> = {
   KeyH: 'آ', KeyC: 'ژ', KeyM: 'ء', KeyV: 'ئ', Comma: '،', Semicolon: '؛', Slash: '؟',
   Digit9: ')', Digit0: '(',
@@ -70,22 +70,22 @@ for (const row of [...BASE_LAYER, ...SHIFT_LAYER]) for (const key of row) if (ke
 
 const PERSIAN_CHAR = /[؀-ۿ‌]/;
 
-/** Persisches Zeichen für eine physische Taste (unabhängig vom eingestellten Systemlayout). */
+/** Persian character for a physical key, independent of the OS layout. */
 export function physicalToPersian(e: { code: string; shiftKey: boolean }): string | null {
   return (e.shiftKey && SHIFT_CODES[e.code]) || CODE_MAP.get(e.code) || null;
 }
 
 export interface PhysicalKeyHandlers {
-  /** Zeichen an der Schreibmarke einfügen */
+  /** Insert a character at the caret. */
   insert: (ch: string) => void;
-  /** Taste auf der Bildschirmtastatur kurz aufleuchten lassen */
+  /** Briefly highlight the corresponding virtual key. */
   pulse?: (id: string) => void;
 }
 
 /**
- * Bildet physische Tastendrücke auf das persische Layout ab. Ruft `preventDefault`
- * nur für selbst eingefügte Zeichen; alles andere (Pfeiltasten, Backspace, Enter,
- * Kürzel mit Strg/Alt) bleibt beim Feld. Gibt zurück, ob das Ereignis behandelt wurde.
+ * Map keypresses to the Persian layout and prevent default when inserting text.
+ * The field handles navigation, Backspace, Enter and Ctrl/Alt shortcuts.
+ * Return true if the keypress was handled.
  */
 export function handlePhysicalKey(
   e: Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'ctrlKey' | 'altKey' | 'metaKey' | 'preventDefault'>,
@@ -97,7 +97,7 @@ export function handlePhysicalKey(
       pulse?.('space');
       return false;
     }
-    e.preventDefault(); // Umschalt+Leertaste → نیم‌فاصله
+    e.preventDefault(); // Shift+Space inserts a ZWNJ.
     insert(ZWNJ);
     pulse?.('zwnj');
     return true;
@@ -107,7 +107,7 @@ export function handlePhysicalKey(
     return false;
   }
   if (e.key.length === 1 && PERSIAN_CHAR.test(e.key)) {
-    pulse?.(e.key); // persisches Systemlayout aktiv: Zeichen kommt direkt an
+    pulse?.(e.key); // The OS already produced a Persian character.
     return false;
   }
   const ch = physicalToPersian(e);

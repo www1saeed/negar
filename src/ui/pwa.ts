@@ -1,18 +1,18 @@
 /**
- * Offline-/PWA-Status der Web-Version: Service-Worker-Registrierung, „Offline bereit“,
- * Online/Offline und kontrollierte Updates. Kleiner externer Store für useSyncExternalStore.
+ * External store for service-worker registration, offline readiness, and
+ * update notifications, consumed by useSyncExternalStore.
  *
- * Die Desktop-Datei (file://) und der Dev-Server registrieren keinen Service Worker –
- * dort bleibt `supported` false und die Oberfläche zeigt keinen PWA-Status.
+ * The standalone file and dev server have no service worker.
+ * Their status stays unsupported and the UI omits the PWA indicator.
  */
 
 export interface PwaState {
-  /** Service Worker wird in dieser Umgebung genutzt (Web-Build über http/https). */
+  /** Whether this production web build can use a service worker over HTTP(S). */
   supported: boolean;
   online: boolean;
-  /** Alle Dateien sind lokal gespeichert – Negar startet auch ohne Internet. */
+  /** The application is fully cached and can start offline. */
   offlineReady: boolean;
-  /** Eine neue Version ist geladen und wartet auf „Aktualisieren“. */
+  /** A new version is waiting to be activated. */
   updateReady: boolean;
 }
 
@@ -41,7 +41,7 @@ export const pwaStore = {
   getSnapshot: () => state,
 };
 
-/** Wartende Version aktivieren und die Seite neu laden (nur auf Wunsch des Nutzers). */
+/** Activate the waiting version and reload when the user requests it. */
 export function applyUpdate() {
   const waiting = registration?.waiting;
   if (!waiting) return;
@@ -54,7 +54,7 @@ function track(reg: ServiceWorkerRegistration) {
   const sync = () =>
     set({
       offlineReady: !!reg.active,
-      // nur „Update“, wenn bereits eine Version die Seite steuert (nicht bei der Erstinstallation)
+      // Show Update only when a worker already controls this page.
       updateReady: !!reg.waiting && !!navigator.serviceWorker.controller,
     });
   sync();
@@ -65,7 +65,7 @@ function track(reg: ServiceWorkerRegistration) {
   navigator.serviceWorker.ready.then(sync).catch(() => {});
 }
 
-/** Registriert den Service Worker (nur Web-Build, nur http/https). */
+/** Register the service worker for a production web build over HTTP(S). */
 export function registerServiceWorker(url = '/sw.js') {
   if (typeof window === 'undefined') return;
   window.addEventListener('online', () => set({ online: true }));
@@ -82,10 +82,10 @@ export function registerServiceWorker(url = '/sw.js') {
       .register(url, { scope: '/' })
       .then((reg) => {
         track(reg);
-        // Installierte App: dauerhaften Speicher anfragen (Chromium/Safari ohne Rückfrage),
-        // damit Browser Korrekturen und Offline-Dateien nicht bei Platzmangel löschen.
+        // Ask for persistent storage in the installed app so cached files
+        // and corrections are less likely to be evicted under storage pressure.
         if (matchMedia('(display-mode: standalone)').matches) void navigator.storage?.persist?.().catch(() => false);
-        // Lange offene Fenster: höchstens stündlich nach Updates sehen
+        // Check for updates at most once an hour while the page stays open.
         let last = Date.now();
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible' && navigator.onLine && Date.now() - last > 3_600_000) {

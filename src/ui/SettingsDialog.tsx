@@ -13,7 +13,7 @@ interface Props {
   settings: Settings;
   update: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   lang: Lang;
-  /** Auf Landingpages ist die Sprache durch die Seite festgelegt (Links statt Auswahl). */
+  /** Localized landing pages offer links in place of a language selector. */
   onLang: (code: string) => void;
   corrections: number;
   onCorrections: () => void;
@@ -24,8 +24,8 @@ const FONT_MIN = 14;
 const FONT_MAX = 40;
 
 /**
- * Alle Einstellungen an einem Ort, in drei Gruppen. Auf dem Handy erscheint der Dialog
- * als Blatt am unteren Rand (CSS), mit großen Tippflächen.
+ * Group the settings in one dialog. On small screens it appears as a
+ * bottom sheet with larger touch targets.
  */
 export function SettingsDialog({ t, dir, open, onClose, settings, update, lang, onLang, corrections, onCorrections, onInstall }: Props) {
   const ref = useModal(open);

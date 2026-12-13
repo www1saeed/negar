@@ -12,7 +12,7 @@
  * (bayad → بید). The engine ranks a word by the better of its hazm rank and its rank here.
  *
  * Only dictionary words that occur at least MIN_COUNT times are kept, most frequent first, stored
- * as base-36 indices into DICTIONARY_WORDS (like the word pairs), separated by a space.
+ * as space-separated base-36 indices into DICTIONARY_WORDS.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
