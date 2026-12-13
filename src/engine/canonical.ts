@@ -1,10 +1,10 @@
 /**
- * Normalisierung von Pinglish-Schreibweisen zu einem kanonischen Schlüssel.
+ * Normalize Pinglish spellings to canonical keys.
  *
- * Der Schlüssel dient (a) dem Lexikon-/Morphologie-Abgleich und (b) als Key für
- * gelernte Korrekturen. Er vereinheitlicht nur *gleichwertige* Varianten
- * (w/v, oo/ou/u, ee/i, q/gh, x/kh, …) – "a" vs. "aa" bleibt bewusst erhalten,
- * weil das im Persischen oft unterschiedliche Wörter sind (در / دار).
+ * The engine uses the key for lexicon lookup, morphology and learned corrections.
+ * Equivalent spellings share a key
+ * (w/v, oo/ou/u, ee/i, q/gh and x/kh). Keep "a" and "aa" distinct because they
+ * can distinguish Persian words, such as در and دار.
  */
 
 const ACCENTS: Record<string, string> = {
@@ -19,7 +19,7 @@ export function canonical(raw: string): string {
   let s = raw.toLowerCase();
   s = s.replace(/[âāáàäêéèëîīíïôóòöûūúü]/g, (c) => ACCENTS[c] ?? c);
   s = s.replace(/[’‘`´ʼ]/g, "'");
-  s = s.replace(/[^a-z']/g, ''); // Trennzeichen (Leerzeichen, -, _) entfernen
+  s = s.replace(/[^a-z']/g, ''); // strip separators such as spaces, hyphens and underscores
   s = s
     .replace(/ph/g, 'f')
     .replace(/ck/g, 'k')
@@ -28,13 +28,13 @@ export function canonical(raw: string): string {
     .replace(/w/g, 'v')
     .replace(/c(?!h)/g, 'k');
   s = s.replace(/oo|ou/g, 'u').replace(/ee/g, 'i');
-  // intervokalisches i ist ein Gleitlaut: migu-i-am → miguyam
+  // i between vowels represents a glide: migu-i-am → miguyam
   s = s.replace(/([aeiou])i(?=[aeiou])/g, '$1y');
   s = s.replace(/eh$/, 'e');
   return s;
 }
 
-/** Kanonischer Schlüssel für mehrteilige Eingaben ("mi rawam", "rafteh ast"). */
+/** Canonical key for multi-part input ("mi rawam", "rafteh ast"). */
 export function canonicalParts(parts: string[]): string {
   return parts.map(canonical).join('');
 }

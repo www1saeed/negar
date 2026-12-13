@@ -1,61 +1,53 @@
-/**
- * Wortpaare (Bigramme) als Entscheidungshilfe zwischen den Kandidaten eines Wortes.
- *
- * Die Paare stammen aus den persischen Sätzen von Mozilla Common Voice (CC0) und werden als
- * Indizes in die Wortliste des Wörterbuchs gespeichert (siehe scripts/build-pairs.mjs).
- */
-import { DICTIONARY_WORDS } from './dictionaryData';
-import { WORD_PAIRS, WORD_PAIRS_DICTIONARY } from './pairData';
+import { dictionaryFingerprint, getDictionaryWords } from './dictionary';
+import { WORD_PAIRS, WORD_PAIRS_COUNT, WORD_PAIRS_DICTIONARY } from './pairData';
 
-let pairSet: Set<string> | null = null;
+let index: { words: Map<string, number>; ids: Uint32Array } | undefined;
 
-/** Wortliste in der Reihenfolge des Build-Skripts: Zeilen, Duplikate nur einmal. */
-function dictionaryWords(): string[] {
-  const words: string[] = [];
-  const seen = new Set<string>();
-  for (const line of DICTIONARY_WORDS.split('\n')) {
-    const w = line.trim();
-    if (w && !seen.has(w)) {
-      seen.add(w);
-      words.push(w);
+/** Whether the generated pair IDs still point to the correct dictionary words. */
+export function pairsMatchDictionary(): boolean {
+  return dictionaryFingerprint([...new Set(getDictionaryWords())]) === WORD_PAIRS_DICTIONARY;
+}
+
+function buildIndex() {
+  const words = [...new Set(getDictionaryWords())];
+  if (dictionaryFingerprint(words) !== WORD_PAIRS_DICTIONARY) {
+    return { words: new Map<string, number>(), ids: new Uint32Array() };
+  }
+
+  const ids = new Uint32Array(WORD_PAIRS_COUNT);
+  const bytes = atob(WORD_PAIRS);
+  let id = 0;
+  let delta = 0;
+  let shift = 0;
+  let pos = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const byte = bytes.charCodeAt(i);
+    delta += (byte & 127) * 2 ** shift;
+    if (byte & 128) {
+      shift += 7;
+    } else {
+      id += delta;
+      ids[pos++] = id;
+      delta = shift = 0;
     }
   }
-  return words;
+  return { words: new Map(words.map((word, i) => [word, i])), ids };
 }
 
-/** Fingerabdruck der Wortliste (FNV-1a, wie in scripts/build-pairs.mjs). */
-export function dictionaryFingerprint(words: string[] = dictionaryWords()): string {
-  const text = words.join('\n');
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return `${words.length}:${h.toString(36)}`;
-}
-
-/** Passen die Paar-Indizes noch zur Wortliste? Sonst zeigten sie auf falsche Wörter. */
-export function pairsMatchDictionary(): boolean {
-  return dictionaryFingerprint() === WORD_PAIRS_DICTIONARY;
-}
-
-/** Alle bekannten Paare als „wort1 wort2“ (einmal aufgebaut, dann zwischengespeichert). */
-function pairs(): Set<string> {
-  if (pairSet) return pairSet;
-  const words = dictionaryWords();
-  pairSet = new Set();
-  // veraltete Paare (Wortliste neu erzeugt, Paare nicht): lieber keine als falsche
-  if (dictionaryFingerprint(words) !== WORD_PAIRS_DICTIONARY) return pairSet;
-  for (const p of WORD_PAIRS.split(' ')) {
-    const [a, b] = p.split(',');
-    const wa = words[parseInt(a, 36)];
-    const wb = words[parseInt(b, 36)];
-    if (wa && wb) pairSet.add(wa + ' ' + wb);
-  }
-  return pairSet;
-}
-
-/** Ist „a b“ ein bekanntes Wortpaar? */
+/** Look up a directional word pair without allocating a joined string. */
 export function isKnownPair(a: string | undefined, b: string | undefined): boolean {
-  return a !== undefined && b !== undefined && pairs().has(a + ' ' + b);
+  if (a === undefined || b === undefined) return false;
+  const { words, ids } = index ??= buildIndex();
+  const left = words.get(a);
+  const right = words.get(b);
+  if (left === undefined || right === undefined) return false;
+  const target = left * words.size + right;
+  let lo = 0;
+  let hi = ids.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (ids[mid] < target) lo = mid + 1;
+    else hi = mid;
+  }
+  return ids[lo] === target;
 }

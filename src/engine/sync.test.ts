@@ -3,13 +3,13 @@ import { convertText, segmentsToText, type Segment } from './engine';
 import { applyOutputEdit, realignOverrides, segmentAt, type Overrides } from './sync';
 import { ZWNJ } from './orthography';
 
-/** Ohne Wörterbuch: die Tests brauchen Wörter, die die Regel-Engine falsch schreibt (sorat → سرت). */
+/** Disable the dictionary to exercise corrections to rule-based output (sorat → سرت). */
 function setup(input: string, lookup?: (k: string, p?: string) => string | undefined) {
   const segs = convertText(input, { lookup, dictionary: null });
   return { segs, ov: [] as Overrides, text: segmentsToText(segs) };
 }
 
-/** Simuliert eine Eingabe im Ausgabefeld und prüft, dass das Rendern exakt den Text ergibt. */
+/** Simulate an output edit and assert that re-rendering preserves it exactly. */
 function edit(segs: Segment[], ov: Overrides, oldText: string, newText: string, caret?: number) {
   const res = applyOutputEdit(segs, ov, oldText, newText, caret);
   expect(segmentsToText(segs, res.overrides)).toBe(newText);
@@ -17,7 +17,7 @@ function edit(segs: Segment[], ov: Overrides, oldText: string, newText: string, 
 }
 
 describe('applyOutputEdit', () => {
-  it('Ersetzen eines ganzen Worts → Override + Lern-Ereignis mit Schlüssel & Kontext', () => {
+  it('emits an override and contextual learning event for a word replacement', () => {
     const { segs, ov, text } = setup('sorat man');
     expect(text).toBe('سرت من');
     const next = 'صورت من';
@@ -26,15 +26,15 @@ describe('applyOutputEdit', () => {
     expect(res.overrides[0]).toBe('صورت');
   });
 
-  it('Buchstabe in der Wortmitte einfügen/löschen', () => {
+  it('updates a word after a character edit', () => {
     const { segs, ov, text } = setup('salam dust');
-    // "سلام دوست" → "سلام دست" (و löschen)
+    // "سلام دوست" → "سلام دست" (delete و)
     const next = text.replace('دوست', 'دست');
     const res = edit(segs, ov, text, next, 6);
     expect(res.learn[0]).toMatchObject({ key: 'dust', value: 'دست', prevKey: 'salam' });
   });
 
-  it('Tippen am Wortende hängt an das Wort an (nicht an das Leerzeichen)', () => {
+  it('assigns characters typed at a word end to that word', () => {
     const { segs, ov, text } = setup('man to');
     const next = text + 'ی';
     const res = edit(segs, ov, text, next, next.length);
@@ -43,7 +43,7 @@ describe('applyOutputEdit', () => {
     expect(res.learn[0].key).toBe('to');
   });
 
-  it('Text hinter allen Segmenten landet im Sentinel, ohne zu lernen', () => {
+  it('appends trailing text to the sentinel without learning', () => {
     const { segs, ov, text } = setup('salam');
     const next = text + ' دوست';
     const res = edit(segs, ov, text, next, next.length);
@@ -51,43 +51,56 @@ describe('applyOutputEdit', () => {
     expect(res.learn).toEqual([]);
   });
 
-  it('Editieren in leerer Ausgabe funktioniert', () => {
+  it('accepts edits in empty output', () => {
     const { segs, ov, text } = setup('');
     const res = edit(segs, ov, text, 'سلام', 4);
     expect(res.overrides[0]).toBe('سلام');
   });
 
-  it('Änderung über mehrere Wörter mit gleicher Struktur wird pro Wort verteilt', () => {
+  it('distributes a replacement across words when the token shape matches', () => {
     const { segs, ov, text } = setup('sorat sabr');
     const next = 'صورت صبور';
     const res = edit(segs, ov, text, next);
     expect(res.learn.map((l) => l.value)).toEqual(['صورت', 'صبور']);
   });
 
-  it('Wort löschen erzeugt leeren Override, aber keine Lern-Ereignisse', () => {
+  it('records a deletion as an empty override without learning', () => {
     const { segs, ov, text } = setup('man to');
     const next = 'من ';
     const res = edit(segs, ov, text, next, 3);
     expect(res.learn).toEqual([]);
   });
 
-  it('Rücksetzen auf den Auto-Wert entfernt den Override', () => {
+  it('removes an override when the automatic value is restored', () => {
     const { segs, text } = setup('man');
     const res1 = edit(segs, [], text, 'منن', 3);
     const res2 = edit(segs, res1.overrides, 'منن', 'من', 2);
     expect(res2.overrides[0]).toBeUndefined();
   });
 
-  it('ZWNJ-Eingabe (Shift+Space) bleibt erhalten', () => {
+  it('preserves manual ZWNJ edits', () => {
     const { segs, ov, text } = setup('mirawam');
-    const next = text.replace(ZWNJ, '') ; // Nutzer entfernt die ZWNJ
+    const next = text.replace(ZWNJ, '') ; // User removes the ZWNJ.
     const res = edit(segs, ov, text, next, 2);
     expect(res.learn[0]).toMatchObject({ key: 'miravam', value: 'میروم' });
+  });
+
+  it('keeps a replacement spanning several words when the token shape changes', () => {
+    const { segs, ov, text } = setup('man to');
+    const result = edit(segs, ov, text, 'او', 2);
+    expect(result.touched).toEqual([0, 1, 2]);
+    expect(result.overrides.slice(0, 3)).toEqual(['او', '', '']);
+  });
+
+  it('assigns a prefix typed before a word to that word', () => {
+    const { segs, ov, text } = setup('man to');
+    const result = edit(segs, ov, text, 'من هتو', 4);
+    expect(result.learn).toMatchObject([{ key: 'to', prevKey: 'man', value: 'هتو' }]);
   });
 });
 
 describe('realignOverrides', () => {
-  it('behält Overrides unveränderter Wörter, wenn weiter getippt wird', () => {
+  it('retains overrides for unchanged words while typing', () => {
     const a = setup('sorat man');
     const r = applyOutputEdit(a.segs, a.ov, a.text, 'صورت من', 4);
     const b = convertText('sorat man khube');
@@ -95,7 +108,7 @@ describe('realignOverrides', () => {
     expect(segmentsToText(b, ov).startsWith('صورت من')).toBe(true);
   });
 
-  it('verwirft Overrides, wenn sich das Quellwort ändert', () => {
+  it('discards an override after its source word changes', () => {
     const a = setup('sorat');
     const r = applyOutputEdit(a.segs, a.ov, a.text, 'صورت', 4);
     const b = convertText('sorati');
@@ -103,7 +116,7 @@ describe('realignOverrides', () => {
     expect(ov.every((v) => v === undefined)).toBe(true);
   });
 
-  it('Overrides, die dem neuen Auto-Wert (gelernt) entsprechen, entfallen', () => {
+  it('discards overrides that match the new learned output', () => {
     const a = setup('sorat');
     const r = applyOutputEdit(a.segs, a.ov, a.text, 'صورت', 4);
     const b = convertText('sorat', { lookup: (k) => (k === 'sorat' ? 'صورت' : undefined) });
@@ -112,7 +125,7 @@ describe('realignOverrides', () => {
 });
 
 describe('segmentAt', () => {
-  it('findet das Wort unter dem Cursor (auch direkt dahinter)', () => {
+  it('finds the word under the cursor or immediately before it', () => {
     const { segs } = setup('man to');
     expect(segs[segmentAt(segs, [], 1)].src).toBe('man');
     expect(segs[segmentAt(segs, [], 2)].src).toBe('man');

@@ -1,0 +1,221 @@
+import { ADJECTIVES } from './adjectives';
+import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton } from './dictionary';
+import type { SegmentSource } from './engine';
+import { ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
+import type { LexLookup } from './lexicon';
+import { analyzeNoun, analyzeVerb, analyzeVerbWithStems, splitUnknownMiVerb, type AstMode } from './morphology';
+import { transliterate } from './translit';
+import { copulaNext, endOfClause, LEXICON_AFTER, LEXICON_AFTER_NOUN, LEXICON_PAIRS, PROGRESSIVE_AUX, temporalBeforeAz, TIME_NOUNS_EZAFE, type WordContext } from './wordContext';
+
+export interface WordResult {
+  fa: string;
+  alts: string[];
+  source: SegmentSource;
+  /** Near-best readings eligible for a word-pair tie-break. */
+  pairAlts?: string[];
+}
+
+/** Maximum score gap for a candidate to be considered by the pair pass. */
+const PAIR_MARGIN = 0.35;
+
+/** Minimum learned stem length for the general prefix rule. */
+const MIN_PREFIX_STEM = 3;
+
+/**
+  * Use the longest learned prefix and transliterate the remaining syllable
+  * (tarahan → طراح + ان, tarahe → طراح + ه).
+ */
+function applyStemPrefix(c: string, stems: ReadonlyMap<string, string> | undefined): string | null {
+  if (!stems?.size) return null;
+  let best: string | null = null;
+  for (const key of stems.keys()) {
+    if (key.length < MIN_PREFIX_STEM || key.length >= c.length || !c.startsWith(key)) continue;
+    if (!best || key.length > best.length) best = key;
+  }
+  if (!best) return null;
+  const rest = c.slice(best.length);
+  return stems.get(best)! + (STEM_VOWEL_TAIL[rest] ?? transliterate(rest).text);
+}
+
+/** Single vowels after a stem use medial or final forms (rather than اِ/ای/او). */
+const STEM_VOWEL_TAIL: Record<string, string> = { e: 'ه', i: 'ی', u: 'و', o: 'و' };
+
+/** Transliterate noun stems using learned stems and the dictionary. */
+const stemAwareTranslit = (lex: LexLookup) => (s: string) =>
+  lex.stems?.get(s) ?? applyStemPrefix(s, lex.stems) ?? dictBest(lex.dict, s) ?? transliterate(s).text;
+
+/** Look up unknown noun stems in the dictionary (nazaram → نظر + م). */
+const dictStemLex = (lex: LexLookup): LexLookup => ({
+  ...lex,
+  get: (key) => {
+    const entry = lex.get(key);
+    if (entry) return entry;
+    const fa = pinglishSkeleton(key).length >= 2 ? dictBest(lex.dict, key) : undefined;
+    return fa ? { fa, alts: [] } : undefined;
+  },
+});
+
+/** Check whether a lexical alternative can be the stem of this verb form. */
+function lexiconListsStem(c: string, verb: string, lex: LexLookup): boolean {
+  for (let k = c.length - 1; k >= 3; k--) {
+    const e = lex.get(c.slice(0, k));
+    if (e) return e.alts.some((a) => verb.startsWith(a));
+  }
+  return false;
+}
+
+export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferVerb = false, ctx: WordContext = {}): WordResult {
+  if (!c) return { fa: '', alts: [], source: 'rule' };
+  const t = transliterate(c);
+  const dict = lex.dict;
+  const hits = dict ? dict.lookup(c) : [];
+  const hitFa = hits.map((h) => h.fa);
+  // Offer the reading without the typed initial vowel as an alternative (abad → ابد or بعد).
+  if (dict && /^[aeo][^aeiou']/.test(c)) {
+    const dropped = dict.lookup(c.slice(1), 2).map((h) => h.fa).filter((f) => !hitFa.includes(f));
+    hitFa.splice(Math.min(3, hitFa.length), 0, ...dropped);
+  }
+  const extra = [...hitFa, t.text, ...t.candidates.slice(0, 4)];
+  const entry = lex.get(c);
+  const verb = analyzeVerb(c, astMode);
+
+  if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
+  if (ctx.nextKey === 'az' && !ctx.afterNoun) {
+    const temporal = temporalBeforeAz(c, lex, ctx.typedEh);
+    if (temporal) return { fa: temporal, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
+  }
+  // Use the progressive داره when a nearby mi- verb supplies the predicate.
+  // In other contexts, dare may have Ezafe (dare khane → در خانه).
+  if (entry && PROGRESSIVE_AUX.has(c) && ctx.ezafeNext && !ctx.keepProgressive) {
+    const stem = lex.get(c.slice(0, -1));
+    if (stem) return { fa: stem.fa, alts: [entry.fa, ...stem.alts, ...entry.alts, ...extra], source: 'morph' };
+  }
+  if (entry) {
+    // A fixed pair can select a different reading (doste gol → دسته گل).
+    const pair =
+      (ctx.nextKey !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextKey) : undefined) ??
+      (ctx.nextFa !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextFa) : undefined) ??
+      (ctx.prevWord !== undefined ? LEXICON_AFTER.get(ctx.prevWord + ' ' + c) : undefined) ??
+      (ctx.afterNoun && ctx.prevWord !== undefined && TIME_NOUNS_EZAFE.has(ctx.prevWord)
+        ? LEXICON_AFTER_NOUN.get(c)
+        : undefined);
+    if (pair) return { fa: pair, alts: [entry.fa, ...entry.alts.filter((a) => a !== pair), ...extra], source: 'lexicon' };
+    // Prefer a participle reading before an auxiliary (goshte budam → گشته بودم).
+    if ((preferVerb || ctx.ezafeCandidateOnly) && dict) {
+      const past = getVerbStems().past;
+      const isParticiple = (f: string) => f.endsWith('ه') && past.has(f.slice(0, -1));
+      const participle = isParticiple(entry.fa) ? undefined : entry.alts.find(isParticiple);
+      if (participle) {
+        return { fa: participle, alts: [entry.fa, ...entry.alts.filter((a) => a !== participle), ...extra], source: 'morph' };
+      }
+    }
+    // Select a lexical -e copula reading at the end of a clause (u doste → او دوسته).
+    const isForm = entry.fa + 'ه';
+    if (/e$/.test(c) && endOfClause(ctx, preferVerb) && entry.alts.includes(isForm)) {
+      return { fa: isForm, alts: [entry.fa, ...entry.alts.filter((a) => a !== isForm), ...extra], source: 'lexicon' };
+    }
+    return { fa: entry.fa, alts: [...entry.alts, ...extra], source: 'lexicon' };
+  }
+  if (verb) return { fa: verb, alts: extra, source: 'morph' };
+
+  const stems = dict ? getVerbStems() : null;
+  const miVerb = stems && analyzeVerbWithStems(c, stems, astMode, true);
+  if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
+
+  // Clause-final -ie can be a colloquial copula (lebase man abie → آبیه).
+  // An explicit auxiliary supplies the copula in abie ast → آبی است.
+  if (/[^aeiou'](ie|iye)$/.test(c) && copulaNext(ctx)) {
+    const stemI = iEzafeStem(c, lex, hits[0]);
+    if (stemI?.wins && (ADJECTIVES.has(stemI.fa) || stemI.derived)) return { fa: stemI.fa, alts: extra, source: 'morph' };
+  }
+  // This applies to adjectives. yek kashie remains یک کاشی.
+  if (/[^aeiou']ie$/.test(c) && endOfClause(ctx, preferVerb)) {
+    const stemI = iEzafeStem(c, lex, hits[0]);
+    if (stemI?.wins && (ADJECTIVES.has(stemI.fa) || stemI.derived)) return { fa: stemI.fa + 'ه', alts: [stemI.fa, ...extra], source: 'morph' };
+  }
+
+  // Colloquial copula: at the end of a clause a typed -e after a consonant means "is"
+  // (khube → خوبه, garme → گرمه, chetore → چطوره); an Ezafe cannot end a clause. Words that
+  // are themselves written with a final ه keep it (hafte → هفته, kenare → کناره) (#36).
+  if (/[^aeiouy']e$/.test(c) && c.length >= 4 && ctx.clauseEnd && endOfClause(ctx, preferVerb)) {
+    const written = hits.some((h) => h.cost <= DICT_CONFIDENT && h.fa.endsWith('ه'));
+    const base = c.slice(0, -1);
+    const baseFa = lex.get(base)?.fa ?? dictBest(dict, base);
+    if (!written && baseFa && !baseFa.endsWith('ه') && !baseFa.includes(' ')) {
+      return { fa: baseFa + 'ه', alts: [baseFa, ...extra], source: 'morph' };
+    }
+  }
+
+  // Attached Ezafe can change the preferred reading (morede in → مورد این).
+  // Keep the usual penalty when the full word is an adjective (zende bad → زنده بد).
+  const penalty =
+    ctx.beforeAdjective && !(hits[0] && ADJECTIVES.has(hits[0].fa)) ? EZAFE_PENALTY_BEFORE_ADJECTIVE : EZAFE_PENALTY;
+  const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty, ctx) : null;
+  if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: [...(ezafe.alts ?? []), ...extra], source: 'morph' };
+  if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa, ...(ezafe.alts ?? []));
+  // A word pair may select the stem with unwritten Ezafe after a consonant (daste rast).
+  // Written -ye and a following verb are decided by contextual rules.
+  const ezafeForPairs = ezafe && ctx.ezafeNext && /[^aeiou']e$/.test(c) && !/i(?:y)?e$/.test(c) ? ezafe.fa : undefined;
+  // Use the contextual rules for written Ezafe after a vowel (#18).
+  const pairsAllowed = !/[aeiou]ye$/.test(c);
+
+  // Prefer a past-tense verb when the lexicon lists its stem as an alternative:
+  // goshtam → گشتم when gosht has both گوشت and گشت.
+  if (stems) {
+    const past = analyzeVerbWithStems(c, stems, astMode, false, true);
+    if (past && lexiconListsStem(c, past, lex)) return { fa: past, alts: extra, source: 'morph' };
+  }
+
+  // Lexical noun stem with a suffix (ketabam → کتابم).
+  const translit = stemAwareTranslit(lex);
+  const noun = analyzeNoun(c, lex, translit);
+  if (noun) return { fa: noun, alts: extra, source: 'morph' };
+
+  const stem = applyStemPrefix(c, lex.stems);
+  if (stem) return { fa: stem, alts: extra, source: 'morph' };
+
+  // Whole-word dictionary reading (nazar → نظر, fatemeh → فاطمه).
+  const best = hits[0];
+  if (best && best.cost <= DICT_CONFIDENT) {
+    // A plausible past tense wins over a similarly spelled noun or name:
+    // bastam → بستم, with بسطام offered as an alternative.
+    const pastVerb = analyzeVerbWithStems(c, stems!, astMode, false, true);
+    if (pastVerb && pastVerb !== best.fa) return { fa: pastVerb, alts: extra, source: 'morph' };
+    return {
+      fa: best.fa,
+      alts: [...hitFa.slice(1), t.text, ...t.candidates.slice(0, 4)],
+      source: 'dictionary',
+      pairAlts: pairsAllowed ? closeHits(hits, best, ezafeForPairs) : undefined,
+    };
+  }
+
+  if (dict) {
+    // Dictionary noun stems with suffixes (nazaram → نظرم), and verbs without می‌.
+    const dictNoun = analyzeNoun(c, dictStemLex(lex), translit);
+    if (dictNoun) return { fa: dictNoun, alts: extra, source: 'morph' };
+    const otherVerb = analyzeVerbWithStems(c, stems!, astMode, false);
+    if (otherVerb) return { fa: otherVerb, alts: extra, source: 'morph' };
+  }
+
+  const mi = splitUnknownMiVerb(c);
+  if (mi) return { fa: mi.prefixFa + translit(mi.rest), alts: extra, source: 'morph' };
+
+  // Prefer a rule-based spelling that is itself a dictionary word.
+  const known = dict ? [t.text, ...t.candidates].find((v) => dict.has(v)) : undefined;
+  if (known) return { fa: known, alts: [...hitFa, t.text, ...t.candidates], source: 'dictionary' };
+  if (best && best.cost <= DICT_FALLBACK) {
+    return {
+      fa: best.fa,
+      alts: [...hitFa.slice(1), t.text, ...t.candidates],
+      source: 'dictionary',
+      pairAlts: pairsAllowed ? closeHits(hits, best, ezafeForPairs) : undefined,
+    };
+  }
+  return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };
+}
+
+/** Near-best dictionary matches plus any eligible Ezafe stem. */
+function closeHits(hits: { fa: string; score: number }[], best: { fa: string; score: number }, ezafe?: string): string[] {
+  const close = hits.filter((h) => h.fa !== best.fa && h.score - best.score <= PAIR_MARGIN).map((h) => h.fa);
+  return ezafe && ezafe !== best.fa && !close.includes(ezafe) ? [ezafe, ...close] : close;
+}

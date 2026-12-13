@@ -1,7 +1,7 @@
 /**
- * Morphologie: Verbformen (Präfixe می‌/نمی‌/ب/ن, Präsens-/Präteritumstämme,
- * Personalendungen, Perfekt mit ‌است) und Nomen-Suffixe (‌ها, ‌تر, Possessiv, ی).
- * Arbeitet auf kanonischen Pinglish-Schlüsseln.
+ * Verb morphology (prefixes می‌/نمی‌/ب/ن, present and past stems, personal endings,
+ * perfect tense with است) and noun suffixes (ها, تر, possessives and ی).
+ * Expects canonical Pinglish keys.
  */
 import { ZWNJ } from './orthography';
 import { pinglishSkeleton, type Dictionary, type VerbStems } from './dictionary';
@@ -12,7 +12,7 @@ export type AstMode = 'zwnj' | 'space';
 interface Stem {
   key: string;
   fa: string;
-  /** Stamm endet auf Vokal → vor vokalischer Endung wird ی eingefügt (گو → گویم). */
+  /** Insert ی between a stem-final vowel and an ending that begins with a vowel (گو → گویم). */
   glide?: boolean;
 }
 
@@ -60,7 +60,7 @@ const byLengthDesc = (a: Stem, b: Stem) => b.key.length - a.key.length;
 PRESENT_STEMS.sort(byLengthDesc);
 PAST_STEMS.sort(byLengthDesc);
 
-/** Hilfsverb-Endungen nach Partizip auf ـه (رفته‌ام, رفته‌است …). */
+/** Auxiliary endings after a participle ending in ـه (رفته‌ام, رفته‌است …). */
 export const AUX_FA: Record<string, string> = {
   am: 'ام', i: 'ای', ast: 'است', im: 'ایم', id: 'اید', and: 'اند',
 };
@@ -90,14 +90,14 @@ function attachPrefix(prefix: Prefix, stemFa: string): string {
   return p + stemFa;
 }
 
-/** Perfekt-Endungen am Partizip: e/eh + (am|i|ast|im|id|and). */
+/** Perfect-tense participle endings: e/eh + (am|i|ast|im|id|and). */
 function perfectEnding(tail: string, astMode: AstMode): string | null {
   const m = /^eh?(am|i|ast|im|id|and)$/.exec(tail);
   if (!m) return null;
   return m[1] === 'ast' ? (astMode === 'space' ? 'ه است' : 'ه' + ZWNJ + 'است') : 'ه' + ZWNJ + AUX_FA[m[1]];
 }
 
-/** Objekt-Klitika am Verbende: mibinamet → می‌بینمت, didamesh → دیدمش. */
+/** Object clitics attached to verbs: mibinamet → می‌بینمت, didamesh → دیدمش. */
 const CLITICS: [string, string][] = [
   ['eshun', 'شون'], ['eshan', 'شان'], ['etun', 'تون'], ['etan', 'تان'], ['emun', 'مون'], ['eman', 'مان'],
   ['esh', 'ش'], ['et', 'ت'],
@@ -114,7 +114,7 @@ function matchEnding(tail: string, endings: Record<string, string>): { ending: s
   return null;
 }
 
-/** Analysiert eine Verbform. Liefert null, wenn keine plausible Zerlegung existiert. */
+/** Analyze a verb form and return null if it has no plausible parse. */
 export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null {
   for (const prefix of PREFIXES) {
     if (!c.startsWith(prefix)) continue;
@@ -122,17 +122,17 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
     if (!rest) continue;
     const withMi = prefix === 'mi' || prefix === 'nemi';
 
-    // Präsensstämme brauchen ein Präfix
+    // Present stems require a prefix.
     if (prefix !== '') {
       for (const stem of PRESENT_STEMS) {
         if (!rest.startsWith(stem.key)) continue;
-        if (stem.key.length === 1 && !withMi && prefix !== 'be' && prefix !== 'bi') continue; // kurze Umgangsstämme nur mit می/ب
+        if (stem.key.length === 1 && !withMi && prefix !== 'be' && prefix !== 'bi') continue; // short colloquial stems need می or ب
         if (prefix === 'bi' && !stem.fa.startsWith('آ')) continue;
         let tail = rest.slice(stem.key.length);
         if (stem.glide && tail.startsWith('y') && tail.length > 1) tail = tail.slice(1);
         const m = matchEnding(tail, PRESENT_ENDINGS);
         if (!m) continue;
-        if (m.ending === '' && withMi) continue; // "mi" + Stamm ohne Endung ist kein Verb
+        if (m.ending === '' && withMi) continue; // mi also requires a personal ending
         const glide = stem.glide && m.fa !== '' ? 'ی' : '';
         return attachPrefix(prefix, stem.fa) + glide + m.fa;
       }
@@ -152,10 +152,10 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
   return null;
 }
 
-/** Maximale Abweichung (Alignment-Kosten), mit der ein Stamm aus der Verbliste gilt. */
+/** Maximum alignment cost for a suitable verb stem. */
 const MAX_STEM_COST = 0.6;
 
-/** Für einen Pinglish-Stamm den besten Verbstamm aus der Liste (mind. zwei Konsonanten). */
+/** Find the closest listed verb stem with at least two consonants. */
 function lookupStem(dict: Dictionary, part: string): string | null {
   if (pinglishSkeleton(part).length < 2) return null;
   const best = dict.lookup(part, 1)[0];
@@ -163,11 +163,11 @@ function lookupStem(dict: Dictionary, part: string): string | null {
 }
 
 /**
- * Verben, deren Stamm nicht in der handgeschriebenen Liste steht, über die große
- * Verbliste (Präsens-/Präteritumstämme): mipazam → می‌پزم, nemifahmidam → نمی‌فهمیدم.
- * `strict`: nur Formen mit می‌/نمی‌ (sicher als Verb erkennbar).
- * `pastOnly`: nur Präteritum/Perfekt mit Personalendung (bastam → بستم, nabastand → نبستند),
- * eindeutig genug, um Vorrang vor einem ähnlich geschriebenen Wörterbuchwort zu haben.
+ * Look up verbs absent from the curated stems in the larger list of present
+ * and past stems (mipazam → می‌پزم, nemifahmidam → نمی‌فهمیدم).
+ * `strict` requires می‌ or نمی‌ to identify an unambiguous verb form.
+ * `pastOnly` requires a past or perfect form with a personal ending (bastam → بستم).
+ * These forms can take precedence over a similarly spelled dictionary word.
  */
 export function analyzeVerbWithStems(
   c: string,
@@ -185,7 +185,7 @@ export function analyzeVerbWithStems(
     for (let k = rest.length; k >= 2; k--) {
       const part = rest.slice(0, k);
       const tail = rest.slice(k);
-      // Präsens (braucht ein Präfix)
+      // Present tense requires a prefix.
       if (prefix !== '' && !pastOnly) {
         const m = matchEnding(tail, PRESENT_ENDINGS);
         if (m && !(m.ending === '' && withMi)) {
@@ -196,7 +196,7 @@ export function analyzeVerbWithStems(
           }
         }
       }
-      // Präteritum / Perfekt (ohne Präfix nur mit Personalendung)
+      // An unprefixed past or perfect form needs a personal ending.
       if (prefix === 'be' || prefix === 'bi' || prefix === 'bo') continue;
       const perfect = perfectEnding(tail, astMode);
       const m = perfect ? null : matchEnding(tail, PAST_ENDINGS);
@@ -210,7 +210,7 @@ export function analyzeVerbWithStems(
   return null;
 }
 
-/** Fallback für unbekannte Verben mit می‌/نمی‌: Präfix + Stamm (≥2 Zeichen) + Personalendung. */
+/** Fallback for unfamiliar می‌/نمی‌ verbs with a stem of at least two characters and a personal ending. */
 export function splitUnknownMiVerb(c: string): { prefixFa: string; rest: string } | null {
   const m = /^(nemi|mi)([a-z']{2,}?)(am|i|ad|im|id|and|e|an|in)$/.exec(c);
   if (!m) return null;
@@ -218,7 +218,7 @@ export function splitUnknownMiVerb(c: string): { prefixFa: string; rest: string 
 }
 
 // ---------------------------------------------------------------------------
-// Nomen-Suffixe
+// Noun suffixes
 // ---------------------------------------------------------------------------
 
 type StemClass = 'e' | 'vowel' | 'cons';
@@ -234,7 +234,7 @@ const z = (s: string): SuffixFn => () => ZWNJ + s;
 const poss = (afterCons: string, afterE: string, afterVowel = afterCons): SuffixFn => (cls) =>
   cls === 'e' ? afterE : cls === 'vowel' ? afterVowel : afterCons;
 
-/** Reihenfolge: längste zuerst. `open`: auch für unbekannte Stämme erlaubt. */
+/** Longest suffix first. The open flag allows unfamiliar stems. */
 const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean }[] = [
   { key: 'hayeshan', fa: z('هایشان') }, { key: 'hayeman', fa: z('هایمان') }, { key: 'hayetan', fa: z('هایتان') },
   { key: 'hayash', fa: z('هایش') }, { key: 'hayam', fa: z('هایم') }, { key: 'hayat', fa: z('هایت') },
@@ -250,7 +250,7 @@ const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean }[] = [
   { key: 'ye', fa: poss('ی', ZWNJ + 'ی', 'ی') },
 ];
 
-/** Suffixe, die als eigenes Wort/Bindestrich-Teil an das Vorwort gehängt werden. */
+/** Suffixes that may follow the previous word after a space or hyphen. */
 export const DETACHED_SUFFIXES: Record<string, string> = {
   ha: 'ها', haa: 'ها', haye: 'های', hay: 'های', hayi: 'هایی', tar: 'تر', tarin: 'ترین',
 };

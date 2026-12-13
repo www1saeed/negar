@@ -132,15 +132,16 @@ Known platform limits:
 ## 5. Performance
 
 - The six landing pages in the SEO audit are about 6.6–7.6 kB gzipped. The content is visible before JavaScript runs.
-- The audited JS bundle is 872 kB raw and about 302 kB gzipped. It includes React, the engine data,
-  and six UI languages. The audited stylesheet is 32 kB raw and about 7.4 kB gzipped.
+- The production JS bundle is 817 kB raw and 283 kB gzipped. It includes React, the engine data,
+  and six UI languages. The stylesheet is 32 kB raw and about 7.4 kB gzipped.
   The service worker caches both files under content-hashed URLs.
 - Fonts: Vazirmatn 400/700 per Unicode subset (arabic, latin, latin-ext) – the browser only
   loads what a page uses; the Persian page preloads `arabic-400`. No remote fonts or CDNs.
 - The converter area reserves its height before the app mounts → no layout shift (CLS 0 measured
   locally). No external requests.
-- The current standalone desktop build is about 1.03 MB raw and 411 kB gzipped. It inlines the
-  app and fonts and includes WOFF2 fonts. See the [SEO audit](SEO-AUDIT.md) for the mobile measurements.
+- The standalone desktop build is 978 kB raw and 389 kB gzipped. It inlines the app and WOFF2
+  fonts. The [engine performance report](PERFORMANCE.md) includes the before/after editor timings
+  and the offline checks. The [SEO audit](SEO-AUDIT.md) records the earlier Lighthouse results.
 
 ## 6. Deployment (GitHub Pages)
 

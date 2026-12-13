@@ -1,9 +1,9 @@
 /**
- * Häufige persische Adjektive. Folgt eines davon, ist ein angehängtes Ezafe sehr
- * wahrscheinlich (gole sorkh → گل سرخ, kare khub → کار خوب).
+ * Common Persian adjectives. A following adjective makes an attached Ezafe
+ * likely (gole sorkh → گل سرخ, kare khub → کار خوب).
  *
- * Handgepflegt: Die Wortarten in der hazm-Liste taugen dafür nicht, dort tragen auch
- * Nomen wie تهران, آب, کار oder Funktionswörter wie که die Markierung AJ.
+ * Curated by hand because hazm also labels some nouns and function words
+ * as adjectives, for example تهران, آب, کار and که.
  */
 export const ADJECTIVES: ReadonlySet<string> = new Set(
   `
