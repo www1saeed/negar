@@ -70,6 +70,7 @@ Per page (`head()` in `src/site/render.ts`):
 - JSON-LD `@graph`: `WebSite`, `Person` (author), `WebPage`, `WebApplication`
   (free, `offers.price = 0`, version from `package.json`, desktop download, screenshot, OS and feature lists,
   MIT licence, GitHub as `sameAs`) and `FAQPage` (the visible questions with links to their answers).
+  Add ratings, reviews, or user counts only when they reflect real, verifiable data on the page.
 
 `sitemap.xml` lists the seven pages with `xhtml:link` alternates and the build date as
 `lastmod`. `robots.txt` allows everything and names the sitemap.
