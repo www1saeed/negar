@@ -1,5 +1,21 @@
 import { convertText, type ConvertOptions, type Segment } from './engine';
 
+function hasMultilineLiteral(input: string): boolean {
+  const firstBacktick = input.indexOf('`');
+  if (firstBacktick === -1) return false;
+
+  // The tokenizer alternates opening and closing backticks. A trailing
+  // unclosed literal also consumes any line breaks that follow it.
+  const delimiters = /[`\n]/g;
+  delimiters.lastIndex = firstBacktick;
+  let insideLiteral = false;
+  for (const [delimiter] of input.matchAll(delimiters)) {
+    if (delimiter === '`') insideLiteral = !insideLiteral;
+    else if (insideLiteral) return true;
+  }
+  return false;
+}
+
 /**
  * Reuse the unchanged lines of the last editor input. Context rules stop at
  * newlines, so an inserted/deleted line break only affects the lines it joins
@@ -9,9 +25,7 @@ import { convertText, type ConvertOptions, type Segment } from './engine';
 export function createLineConverter(options: ConvertOptions): (input: string) => Segment[] {
   let previous = new Map<string, Segment[]>();
   return (input) => {
-    // A backtick literal can consume line breaks, including when left unclosed.
-    // In this case only the whole-text tokenizer can determine the boundaries.
-    if (!input.includes('\n') || input.includes('`')) {
+    if (!input.includes('\n') || hasMultilineLiteral(input)) {
       previous.clear();
       return convertText(input, options);
     }

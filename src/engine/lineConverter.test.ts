@@ -48,4 +48,14 @@ describe('editor line conversion', () => {
     expect(changed(input)).toEqual(convertText(input, options));
     expect(changed(input)).not.toEqual(original(input));
   });
+
+  it('reuses unchanged lines around an inline backtick literal', () => {
+    const convert = createLineConverter({});
+    const before = convert('salam\r\nroy e `WhatsApp`\ndaste rast');
+    const input = 'salam emruz\r\nroy e `WhatsApp`\ndaste rast';
+    const after = convert(input);
+    expect(after).toEqual(convertText(input));
+    expect(after.find((s) => s.src === '`WhatsApp`')).toBe(before.find((s) => s.src === '`WhatsApp`'));
+    expect(after.find((s) => s.src === 'daste')).toBe(before.find((s) => s.src === 'daste'));
+  });
 });

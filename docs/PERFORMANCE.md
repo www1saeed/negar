@@ -23,9 +23,10 @@ on the test machine.
 | Standalone desktop HTML | 1,033.9 → 978.1 kB | 407.9 → 388.9 kB |
 
 The editor now reuses the converted segments for unchanged lines. Newlines delimit all supported
-word context. A backtick literal can span newlines, so inputs containing backticks go through the
-whole-text tokenizer. A single-line input is still converted as one line. The underlying context
-scan now uses the adjacent token's index directly, avoiding a scan from the start for each word.
+word context. Inline backtick literals preserve line reuse. The editor uses the whole-text
+tokenizer when a backtick literal spans a newline. A single-line input is converted as one line.
+The underlying context scan now uses the adjacent token's index directly, avoiding a scan from
+the start for each word.
 
 An empty editor opens without building a dictionary index. Conversion builds the index when it
 finds a Pinglish word and can return complete candidates on that first edit. Word pairs remain in
@@ -58,8 +59,8 @@ navigations and seven edits per input size. Each test selects a mixed, multiline
 specified length and changes one character near the start. Edit time includes the synchronous
 React update and DOM writes. Browser paint and user input latency are outside that measurement.
 
-The corpus comparison produced identical results for all 580 cases. All 528 tests passed.
-`npm run test:coverage` reported 98.93% line coverage and 92.82% branch coverage for the
+The corpus comparison produced identical results for all 580 cases. All 529 tests passed.
+`npm run test:coverage` reported 98.94% line coverage and 92.85% branch coverage for the
 engine, including override synchronization, and the corrections store. The HTML report
 opens from `coverage/index.html`. The offline check
 loads a precached web route with networking disabled and exercises conversion from the
