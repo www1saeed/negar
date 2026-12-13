@@ -1,12 +1,12 @@
-/** Vorbelegungs-Parameter im Hash (#lang=…&text=…), siehe App.tsx. */
+/** Draft and language parameters in the URL fragment. */
 const PREFILL = ['lang', 'text'];
 
 /**
- * Ziel-URL beim Sprachwechsel auf einer Landingpage.
+ * Destination URL when changing a landing page's language.
  *
- * Vorbelegungs-Parameter werden entfernt: Der aktuelle (ggf. bearbeitete) Entwurf ist bereits
- * gespeichert und darf auf der Zielseite nicht vom ursprünglichen `text` überschrieben werden.
- * Normale Sprungmarken (#faq) und andere Parameter bleiben erhalten.
+ * Drop the original draft parameters because the current editor draft is
+ * already stored and must stay intact after navigation.
+ * Preserve anchors such as #faq and unrelated parameters.
  */
 export function langSwitchUrl(code: string, hash: string): string {
   const h = hash.replace(/^#/, '');

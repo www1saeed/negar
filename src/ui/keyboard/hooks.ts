@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
-/** Kurzes Aufleuchten einer Taste (Klick oder physischer Tastendruck). */
+/** Briefly highlight a key after a click or physical keypress. */
 export function useKeyFlash(ms = 140) {
   const [flash, setFlash] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -19,10 +19,10 @@ export function useKeyFlash(ms = 140) {
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
 /**
- * Einfügen/Löschen an der Schreibmarke eines kontrollierten Text-Felds.
- * `onChange(next, caret)` übernimmt den neuen Wert; die Schreibmarke wird nach
- * dem Rendern wiederhergestellt. `transform` passt eingefügte Zeichen an
- * (z. B. ZWNJ als sichtbares „·“).
+ * Insert and delete at the caret in a controlled input.
+ * onChange receives the new value and caret, which is restored after rendering.
+ * The optional transform can substitute display characters
+ * such as the visible ZWNJ marker.
  */
 export function useTextInsertion(
   ref: RefObject<TextField | null>,
@@ -66,13 +66,13 @@ export function useTextInsertion(
       edit((v, s, e) => {
         if (s !== e) return [v.slice(0, s) + v.slice(e), s];
         if (s === 0) return [v, 0];
-        const cut = Array.from(v.slice(0, s)).slice(0, -1).join(''); // ganzer Codepoint
+        const cut = Array.from(v.slice(0, s)).slice(0, -1).join(''); // Remove one whole code point.
         return [cut + v.slice(s), cut.length];
       }),
     [edit],
   );
 
-  /** Schreibmarke nach dem nächsten Rendern setzen (z. B. nach Neuvorbelegung). */
+  /** Place the caret after the next render, for example after replacing a draft. */
   const placeCaret = useCallback((pos: number) => {
     caret.current = pos;
   }, []);

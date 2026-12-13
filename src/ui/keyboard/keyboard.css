@@ -1,5 +1,5 @@
-/* Persische Bildschirmtastatur – wiederverwendbar (VirtualKeyboard.tsx).
-   Farben über --kb-* anpassbar; Akzent über --accent / --accent-soft / --accent-ink. */
+/* Shared styles for the Persian on-screen keyboard.
+      Set colors with the --kb-* and --accent variables. */
 
 .vkb {
   --kb-case-1: #e9ece9;
@@ -43,9 +43,9 @@
   --kb-shadow: rgb(0 0 0 / 0.55);
 }
 
-/* Gehäuse */
+/* Keyboard frame */
 .vkb__deck {
-  /* 13,5 Tastenbreiten + 12 Abstände + Innenrand passen in die Bereichsbreite */
+  /* Fit 13.5 key widths, 12 gaps and padding inside the container. */
   --kb-unit: clamp(20px, calc((100cqw - 12 * var(--kb-gap) - 22px) / 13.5), 46px);
   display: flex;
   flex-direction: column;
@@ -69,7 +69,7 @@
 .vkb__row--2 { padding-inline-start: calc(var(--kb-unit) * 0.35); }
 .vkb__row--4 { justify-content: center; }
 
-/* Taste */
+/* Character key */
 .key {
   position: relative;
   flex: none;
@@ -121,7 +121,7 @@
   pointer-events: none;
 }
 
-/* Funktionstasten */
+/* Function keys */
 .key--fn {
   background: linear-gradient(180deg, var(--kb-fn-1), var(--kb-fn-2));
   color: var(--muted);
@@ -157,7 +157,7 @@
   .vkb { --kb-gap: 4px; }
 }
 
-/* Mobil (wie Gboard): volle Breite, flexible Tasten, große Touch-Ziele */
+/* Mobile layout with flexible widths and larger touch targets. */
 .vkb--compact { --kb-gap: 3px; }
 .vkb--compact .vkb__deck {
   width: 100%;
@@ -186,11 +186,11 @@
 .vkb--compact .key--zwnj .key__cap { font-size: 11px; }
 .vkb--compact .key--enter { flex-grow: 1.5; }
 .vkb--compact .key--enter .key__cap { font-size: 20px; }
-/* Kein Hover-Wechsel auf Touch-Geräten; Akzent- und Umschaltzustände bleiben erhalten */
+/* Preserve pressed and shifted states on devices without hover. */
 .vkb--compact .key:not(.key--enter-apply, .is-on):hover { background: linear-gradient(180deg, var(--kb-key-1) 0%, var(--kb-key-2) 100%); }
 .vkb--compact .key--fn:not(.key--enter-apply, .is-on):hover { background: linear-gradient(180deg, var(--kb-fn-1), var(--kb-fn-2)); }
 
-/* Tastenvorschau beim Antippen (nur Zeichentasten) */
+/* Touch preview for character keys. */
 .vkb--compact .key[data-cap]:active::before {
   content: attr(data-cap);
   position: absolute;

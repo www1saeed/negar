@@ -9,23 +9,27 @@ import { sitePages } from './tools/site-plugin';
 const root = fileURLToPath(new URL('.', import.meta.url));
 
 /**
- * Lizenzhinweise eingebetteter Daten (hazm-Wortliste, MIT) als Kommentar am Anfang jedes
- * JS-Chunks – damit stehen sie in der Desktop-Einzeldatei und im Web-Bundle. Läuft nach der
- * Minifizierung (die Kommentare entfernt) und vor dem Einbetten durch singleFile.
+ * Carry the data and font notices in both builds. Include them in the chunk hash
+ * before the desktop plugin inlines the entry chunk.
  */
 function licenseBanner(): Plugin {
-  const banner = `/*!\n${readFileSync(`${root}licenses/hazm.txt`, 'utf8').replace(/\*\//g, '* /').trimEnd()}\n*/\n`;
+  const notices = ['hazm.txt', 'common-voice.txt', 'vazirmatn.txt']
+    .map((file) => readFileSync(`${root}licenses/${file}`, 'utf8').replace(/\*\//g, '* /').trimEnd());
+  const banner = `/*!\n${notices.join('\n\n')}\n*/\n`;
   return {
     name: 'negar-license-banner',
     apply: 'build',
     enforce: 'post',
+    augmentChunkHash() {
+      return banner;
+    },
     generateBundle(_opts, bundle) {
       for (const file of Object.values(bundle)) if (file.type === 'chunk') file.code = banner + file.code;
     },
   };
 }
 
-/** Optionale <head>-Ergänzungen der Web-Version – nur gesetzt, wenn die Variablen existieren. */
+/** Optional web page head tags supplied by deployment variables. */
 function extraHead(): string {
   const e = process.env;
   const tags: string[] = [];
@@ -39,16 +43,13 @@ function extraHead(): string {
 }
 
 /**
- * Zwei Betriebsarten aus demselben Quellcode:
- *
- * - Desktop (`vite build`, Standard): dist/index.html – EINE Datei mit eingebettetem JS, CSS
- *   und Schriften. Läuft per Doppelklick (file://), ohne Server, ohne Service Worker.
- * - Web (`vite build --mode web`): dist-web/ – statische, mehrsprachige Landingpages,
- *   gemeinsame gehashte Assets, Service Worker, Sitemap. Wird auf GitHub Pages veröffentlicht.
+ * The default build produces dist/index.html with inline JavaScript, CSS, and fonts
+ * for file://. Web mode produces dist-web/ with localized static pages, shared
+ * content-hashed assets, a service worker, and a sitemap for GitHub Pages.
  */
 export default defineConfig(({ mode, command }) => {
   const web = mode === 'web';
-  /** Dev-Server: rendert dieselben Seiten wie der Web-Build (/, /fa/, /en/ …). */
+  // The dev server renders the same routes as the web build.
   const site = web || command === 'serve';
   return {
     base: site ? '/' : './',
@@ -65,7 +66,7 @@ export default defineConfig(({ mode, command }) => {
       : {
           outDir: 'dist',
           emptyOutDir: true,
-          assetsInlineLimit: 100_000_000, // Schriften als Base64 einbetten
+          assetsInlineLimit: 100_000_000, // Inline the fonts as base64.
           cssCodeSplit: false,
         },
     test: {

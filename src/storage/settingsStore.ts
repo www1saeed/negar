@@ -2,17 +2,17 @@ import type { AstMode } from '../engine';
 import type { KeyValueStore } from './kv';
 
 export interface Settings {
-  /** نیم‌فاصله im Ausgabefeld als sichtbares Symbol anzeigen. */
+  /** Display the ZWNJ in the output field as a visible marker. */
   showZwnj: boolean;
-  /** رفته‌است (zwnj) oder رفته است (space). */
+  /** رفته‌است with a ZWNJ, or رفته است with a space. */
   astMode: AstMode;
   persianDigits: boolean;
   fontSize: number;
-  /** Pinglish (Umwandlung, zwei Felder) oder Tastatur (ein persischer Editor, eigener Text). */
+  /** Two-field Pinglish conversion or the separate direct Persian editor. */
   inputMode: 'pinglish' | 'keyboard';
-  /** UI-Sprache (fa/en/de/fr/es/it); leer = Systemsprache. */
+  /** UI locale. An unset value follows the system language. */
   lang?: string;
-  /** Farbschema: wie das System, hell oder dunkel. */
+  /** Theme preference, including the system default. */
   theme: 'system' | 'light' | 'dark';
 }
 
@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const SETTINGS_KEY = 'pinglish.settings.v1';
 const DRAFT_KEY = 'pinglish.draft.v1';
-/** Entwurf des Tastaturmodus (persisch), getrennt vom Pinglish-Entwurf. */
+/** The direct Persian editor has its own draft key. */
 const DRAFT_KEY_FA = 'pinglish.draft-fa.v1';
 
 export type DraftKind = 'pinglish' | 'persian';

@@ -53,7 +53,7 @@ for (const f of readdirSync(dir).filter((n) => n.endsWith('.txt'))) {
 
 const counts = new Map();
 for (const s of sentences) {
-  // nur persische Wörter; Satzzeichen, Ziffern und lateinische Wörter trennen Paare
+  // Punctuation, numbers and Latin words separate Persian word pairs.
   for (const part of s.split(/[^؀-ۿ‌\s]+|[،؛؟]/)) {
     const words = part.split(/\s+/).map((w) => w.replace(/^‌+|‌+$/g, '')).filter(Boolean);
     for (let i = 0; i + 1 < words.length; i++) {

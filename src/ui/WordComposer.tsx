@@ -5,9 +5,9 @@ import type { Dict } from './i18n';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
 
 /**
- * Wort selbst schreiben: das aktive Wort Buchstabe für Buchstabe auf der
- * persischen Bildschirmtastatur zusammensetzen – für Wörter, die in der
- * Vorschlagsliste fehlen (z. B. tarahi → طراحی). Enter übernimmt und lernt.
+ * Spell the active word with the Persian keyboard when the suggestion list
+ * lacks the intended spelling, for example tarahi → طراحی.
+ * Enter applies and learns the correction.
  */
 
 const ZWNJ_VISIBLE = '·';
@@ -16,13 +16,13 @@ const visibleZwnj = (ch: string) => (ch === ZWNJ ? ZWNJ_VISIBLE : ch);
 
 interface Props {
   t: Dict;
-  /** Pinglish-Quelle des aktiven Worts (nur Anzeige) */
+  /** Source Pinglish spelling, displayed for context. */
   src: string | null;
-  /** Wert, mit dem das Eingabefeld vorbelegt wird */
+  /** Initial text in the correction field. */
   initial: string;
-  /** wechselt, sobald ein anderes Wort aktiv wird → Feld neu vorbelegen */
+  /** Reset the correction field when the active word changes. */
   resetKey: string;
-  /** Stamm-Option anbieten (einzelnes Wort) und ihr Anfangszustand */
+  /** Availability and initial value of the stem option. */
   stemAvailable: boolean;
   stemInitial: boolean;
   onApply: (value: string, stem: boolean) => void;
@@ -37,7 +37,7 @@ export function WordComposer({ t, src, initial, resetKey, stemAvailable, stemIni
   const onChange = useCallback((next: string) => setValue(next), []);
   const { insert, backspace, placeCaret } = useTextInsertion(inputRef, value, onChange, visibleZwnj);
 
-  // anderes Wort aktiv → neu vorbelegen
+  // Reset the field when the active word changes.
   const lastKey = useRef(resetKey);
   useEffect(() => {
     if (lastKey.current === resetKey) return;
@@ -73,7 +73,7 @@ export function WordComposer({ t, src, initial, resetKey, stemAvailable, stemIni
     handlePhysicalKey(e, { insert, pulse });
   };
 
-  const keep = (e: React.MouseEvent) => e.preventDefault(); // Fokus im Feld behalten
+  const keep = (e: React.MouseEvent) => e.preventDefault(); // Keep focus in the field.
 
   return (
     <div className="kb" role="group" aria-label={t.kb.title}>

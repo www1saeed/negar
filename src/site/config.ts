@@ -7,23 +7,23 @@ import { fa } from './content/fa';
 import { fr } from './content/fr';
 import { it } from './content/it';
 
-/** Öffentliche Adresse der Website (ohne abschließenden Schrägstrich). */
+/** Public website URL without a trailing slash. */
 export const SITE_URL = 'https://negar.1irani.com';
 
-/** Reihenfolge der Sprachversionen = Reihenfolge in LANGS (Persisch zuerst). */
+/** Locale order follows LANGS, with Persian first. */
 export const SITE_LANGS: Lang[] = LANGS.map((l) => l.code);
 
 export const CONTENT: Record<Lang, SiteContent> = { fa, en, de, fr, es, it };
 
-/** Pfad einer Sprachversion, z. B. "/de/". */
+/** Path to a localized page, such as /de/. */
 export const langPath = (lang: Lang) => `/${lang}/`;
 
-/** Social-Media-Vorschaubild (1200 × 630, liegt in public/). */
+/** Social preview image in public/ (1200 × 630). */
 export const OG_IMAGE = { path: '/og-image.png', width: 1200, height: 630 };
 
 /**
- * Beispielsätze für die Landingpages. Die persische Spalte wird beim Build mit der
- * echten Engine erzeugt – Beispiele und Konverter können also nie auseinanderlaufen.
+ * Example sentences for the landing pages. The build uses the same engine as
+ * the interactive converter to generate the Persian column.
  */
 export const EXAMPLES = [
   'salam, chetori?',

@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** „Über Negar“: was Negar kann und woher die Daten stammen. */
+/** About dialog with features and data sources. */
 export function AboutDialog({ t, dir, open, onClose }: Props) {
   const ref = useModal(open);
   const a = t.about;

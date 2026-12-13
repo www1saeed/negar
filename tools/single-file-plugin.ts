@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 /**
- * Desktop-Build: bündelt JS und CSS (inkl. Schriften als Base64) direkt in index.html.
- * Ergebnis: dist/index.html läuft per Doppelklick bzw. file:// – ohne Server, ohne Internet,
- * ohne Service Worker.
+ * Inline JavaScript, CSS and base64 fonts in the standalone HTML.
+ * The result opens via file:// without a server or a service worker.
+ * All assets needed by the app are embedded.
  *
- * - Favicon wird als data:-URI eingebettet (keine Verweise auf fehlende Dateien).
- * - WOFF-Fallbacks der Schriften werden entfernt: alle Browser mit ES-Modulen können WOFF2,
- *   die Datei wird dadurch deutlich kleiner.
+ * Embed the favicon as a data URI.
+ * Keep WOFF2 and omit larger WOFF fallbacks because module-capable browsers
+ * already support WOFF2.
  */
 export function singleFile(faviconPath: string): Plugin {
   return {

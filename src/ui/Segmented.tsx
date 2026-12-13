@@ -9,8 +9,8 @@ interface Props<T extends string> {
 }
 
 /**
- * Segmentierte Auswahl mit Radio-Semantik nach dem WAI-ARIA-Muster: ein Tab-Stopp,
- * Pfeiltasten (in Leserichtung), Pos1/Ende wählen und fokussieren die Option.
+ * Segmented control with radio-group semantics and one tab stop.
+ * Arrow keys follow reading order. Home and End select and focus an option.
  */
 export function Segmented<T extends string>({ label, value, options, onChange, dir }: Props<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);

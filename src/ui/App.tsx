@@ -28,19 +28,19 @@ import { OfflineStatus } from './OfflineStatus';
 import { APP_NAME, APP_NAME_FA, AUTHOR, DICT, detectLang, LANGS, type Lang } from './i18n';
 import logoUrl from './logo.svg';
 
-/** Sichtbarer Platzhalter für نیم‌فاصله (1:1 → Cursor-Offsets bleiben gleich). */
+/** Visible ZWNJ placeholder that preserves caret offsets. */
 const ZWNJ_VISIBLE = '·';
 const LEARN_DELAY_MS = 1200;
-/** Id eines Wortes samt Kontext für die entprellte Lern-Warteschlange. */
+/** Word and context ID for queued learning events. */
 const learnId = (key: string, prev?: string, next?: string) => `${prev ?? ''}\u241f${key}\u241f${next ?? ''}`;
 
 const kv = browserKV();
 const store = new CorrectionsStore(kv);
 
-/** Optionale Vorbelegung per Link: #lang=en&text=salam (Hash wird nie an einen Server gesendet). */
+/** Optional draft in the URL fragment, such as #lang=en&text=salam. */
 const hashParams = new URLSearchParams(typeof location !== 'undefined' ? location.hash.slice(1) : '');
 
-/** Chromium-Ereignis für "App installieren" (nicht in lib.dom enthalten). */
+/** Chromium install prompt event, absent from lib.dom. */
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -52,13 +52,13 @@ interface OvState {
 }
 
 /**
- * Statische Web-Seiten (Startseite und Landingpages) bringen Titel, Sprache und Metadaten
- * selbst mit – die App überschreibt sie dort nicht (wichtig für Suchmaschinen).
+ * The root and localized pages supply their own title, language and metadata.
+ * Keep those values when mounting the app on a static page.
  */
 const staticHead = typeof document !== 'undefined' && !!document.documentElement.dataset.page;
 
 export interface AppProps {
-  /** Eingebettet in eine Landingpage (/fa/, /en/ …): feste Seitensprache. */
+  /** Fixed locale when mounted on a localized landing page. */
   page?: { lang: Lang };
 }
 
@@ -69,7 +69,7 @@ export function App({ page }: AppProps = {}) {
     return lang ? { ...s, lang } : s;
   });
   const [input, setInput] = useState(() => hashParams.get('text') ?? loadDraft(kv));
-  /** Text des Tastaturmodus – eigenständig, unabhängig vom Pinglish-Text. */
+  /** Independent draft for the direct Persian keyboard mode. */
   const [faText, setFaText] = useState(() => loadDraft(kv, 'persian'));
   const [ovState, setOvState] = useState<OvState>({ segs: [], ov: [] });
   const [active, setActive] = useState<{ field: 'in' | 'out'; pos: number }>({ field: 'in', pos: 0 });
@@ -123,10 +123,10 @@ export function App({ page }: AppProps = {}) {
   const pendingLearn = useRef(new Map<string, LearnEvent>());
   const learnTimer = useRef<number | undefined>(undefined);
 
-  // --- Persistenz von Einstellungen & Entwurf ---------------------------------
+  // Persist settings and drafts.
   useEffect(() => saveSettings(kv, settings), [settings]);
-  // Handy-Tastatur: iOS verkleinert nur den visuellen Viewport (interactive-widget fehlt).
-  // Sichtbare Höhe als --vvh und .kb-open, damit Felder und Kandidaten erreichbar bleiben.
+  // On iOS, the virtual keyboard shrinks only the visual viewport.
+  // Track its height so the fields and suggestions remain reachable.
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
@@ -146,7 +146,7 @@ export function App({ page }: AppProps = {}) {
     };
   }, []);
 
-  // Farbschema: "system" folgt prefers-color-scheme (CSS), sonst fest hell/dunkel
+  // The system theme follows prefers-color-scheme.
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'system') delete root.dataset.theme;
@@ -182,7 +182,7 @@ export function App({ page }: AppProps = {}) {
   const outputText = useMemo(() => segmentsToText(segments, overrides), [segments, overrides]);
   const display = settings.showZwnj ? outputText.replaceAll(ZWNJ, ZWNJ_VISIBLE) : outputText;
 
-  // Cursor nach kontrolliertem Re-Render wiederherstellen
+  // Restore the caret after the controlled field renders.
   useLayoutEffect(() => {
     const pos = pendingSelection.current;
     if (pos !== null && outRef.current) {
@@ -191,7 +191,7 @@ export function App({ page }: AppProps = {}) {
     }
   });
 
-  // --- Lernen (entprellt, damit Zwischenstände beim Tippen nicht gespeichert werden) ---
+  // Debounce learning so interim spelling edits are discarded.
   const flushLearn = useCallback(() => {
     window.clearTimeout(learnTimer.current);
     const events = [...pendingLearn.current.values()];
@@ -214,15 +214,15 @@ export function App({ page }: AppProps = {}) {
     return () => window.removeEventListener('beforeunload', flushLearn);
   }, [flushLearn]);
 
-  // --- Ausgabe bearbeiten -------------------------------------------------------
+  // Editable Persian output.
   const applyEdit = useCallback(
     (raw: string, caret: number) => {
-      let next = normalizeChars(raw); // längenerhaltend (ي→ی, ك→ک)
+      let next = normalizeChars(raw); // This preserves offsets (ي→ی, ك→ک).
       if (settings.showZwnj) next = next.replaceAll(ZWNJ_VISIBLE, ZWNJ);
       const res = applyOutputEdit(segments, overrides, outputText, next, caret);
       setOvState({ segs: segments, ov: res.overrides });
       pendingSelection.current = caret;
-      // Zwischenstände dieser Wörter verwerfen (z. B. Buchstabe getippt und wieder gelöscht)
+      // Drop intermediate corrections for these words.
       for (const i of res.touched) {
         const s = segments[i];
         if (s.key) pendingLearn.current.delete(learnId(s.key, s.prevKey, s.nextKey));
@@ -234,7 +234,7 @@ export function App({ page }: AppProps = {}) {
 
   const activeIndex = useMemo(() => {
     if (active.field === 'out') return segmentAt(segments, overrides, active.pos);
-    // Cursor im Pinglish-Feld → Segment über Quell-Offsets finden
+    // Find the segment at the Pinglish caret by source offset.
     let acc = 0;
     let fallback = -1;
     for (let i = 0; i < segments.length; i++) {
@@ -255,7 +255,7 @@ export function App({ page }: AppProps = {}) {
     const list = [activeSeg.auto, activeSeg.base, ...activeSeg.candidates];
     const ov = overrides[activeIndex];
     if (ov !== undefined && ov !== '') list.unshift(ov);
-    // die lateinische Form hat einen eigenen Chip (Alt+0)
+    // The original Latin spelling has its own button (Alt+0).
     return [...new Set(list.filter((v) => v && v !== activeSeg.latin))].slice(0, 9);
   }, [activeSeg, activeIndex, overrides]);
 
@@ -300,17 +300,17 @@ export function App({ page }: AppProps = {}) {
     }
   }, [activeSeg, activeIndex, segments, overrides, active.field]);
 
-  // --- Wortstamm: Korrektur auch für längere Wörter mit gleichem Anfang (optional) ---
+  // Optional correction for longer words sharing the same stem.
   const stemAvailable = !!activeSeg?.key && !/[\s\-_]/.test(activeSeg.src.trim());
   const stemOn = stemAvailable && store.isStem(activeSeg!.key!);
 
   const toggleStem = useCallback(() => {
     if (!activeSeg?.key || activeValue === null) return;
-    flushLearn(); // eben getippte Korrektur zuerst speichern
+    flushLearn(); // Save the current correction before setting its stem flag.
     store.setStem(activeSeg.key, !store.isStem(activeSeg.key), activeValue);
   }, [activeSeg, activeValue, flushLearn]);
 
-  /** Wort von der Bildschirmtastatur übernehmen, lernen und Fokus zurückgeben. */
+  /** Apply the on-screen spelling, learn it, and restore focus. */
   const applyKeyboard = useCallback(
     (value: string, stem: boolean) => {
       pickCandidate(value);
@@ -325,17 +325,17 @@ export function App({ page }: AppProps = {}) {
     (active.field === 'out' ? outRef : inRef).current?.focus({ preventScroll: true });
   }, [active.field]);
 
-  // --- Aktionen -----------------------------------------------------------------
+  // Editor actions.
   const kbMode = settings.inputMode === 'keyboard';
 
   const copy = useCallback(async () => {
     flushLearn();
-    const text = normalizePersian(kbMode ? faText : outputText); // echter Unicode-Text mit ‌
+    const text = normalizePersian(kbMode ? faText : outputText); // Copy the actual Unicode text, including ZWNJ.
     try {
       await navigator.clipboard.writeText(text);
       setCopied('ok');
     } catch {
-      // Fallback für Umgebungen ohne Clipboard-API
+      // Fallback when the Clipboard API is unavailable.
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
@@ -362,7 +362,7 @@ export function App({ page }: AppProps = {}) {
 
   const update = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
-  /** Sprache wechseln – auf Landingpages durch Wechsel zur Seite der anderen Sprache. */
+  /** Navigate to the corresponding landing page when changing its language. */
   const changeLang = (code: string) => {
     if (!page) return update('lang', code);
     flushLearn();
@@ -372,9 +372,9 @@ export function App({ page }: AppProps = {}) {
     location.assign(langSwitchUrl(code, location.hash));
   };
 
-  // --- Tastaturmodus: eigener persischer Editor --------------------------------------
-  // Getrennter Text: Pinglish-Text und -Ausgabe bleiben unberührt. Beim Umschalten wird
-  // der umgewandelte persische Text übernommen – aber nie über eigene Änderungen hinweg.
+  // Direct Persian editor.
+  // Keep the Pinglish input and output separate from the Persian draft.
+  // Copy the conversion on mode switch when it will preserve manual edits.
   const takenOver = useRef<string | null>(null);
   const convertedFa = useMemo(() => normalizePersian(outputText).trim(), [outputText]);
 
@@ -395,7 +395,7 @@ export function App({ page }: AppProps = {}) {
       setKbOpen(false);
       setSettings((s) => ({ ...s, inputMode: mode }));
       if (mode === 'keyboard') {
-        // leer oder seit der letzten Übernahme unverändert → aktuellen Text übernehmen
+        // Refresh an empty draft or an unedited copy of the previous conversion.
         const untouched = !faText.trim() || faText === takenOver.current;
         if (convertedFa && untouched && faText !== convertedFa) takeOver();
         else requestAnimationFrame(() => faRef.current?.focus({ preventScroll: true }));
@@ -410,14 +410,14 @@ export function App({ page }: AppProps = {}) {
     [kbMode, setInputMode],
   );
 
-  /** Schaltfläche „Aus Pinglish übernehmen“: ersetzt den Text (mit Rückfrage bei eigenen Änderungen). */
+  /** Replace the Persian draft, with confirmation if it has manual edits. */
   const canTakeOver = kbMode && !!convertedFa && convertedFa !== faText;
   const confirmTakeOver = () => {
     const edited = faText.trim() && faText !== takenOver.current;
     if (!edited || window.confirm(t.mode.confirmTakeover)) takeOver();
   };
 
-  // Anzeige mit sichtbarem نیم‌فاصله (1:1, Schreibmarken bleiben gültig)
+  // Preserve caret offsets when showing a visible ZWNJ.
   const faDisplay = settings.showZwnj ? faText.replaceAll(ZWNJ, ZWNJ_VISIBLE) : faText;
   const fromDisplay = useCallback(
     (v: string) => (settings.showZwnj ? v.replaceAll(ZWNJ_VISIBLE, ZWNJ) : v),
@@ -429,7 +429,7 @@ export function App({ page }: AppProps = {}) {
   const faTyping = useTextInsertion(faRef, faDisplay, onFaEdit, zwnjShown);
   const faWords = faText.split(/[\s\u200C]+/u).filter((w) => /[\u0600-\u06FF]/.test(w)).length;
 
-  // --- Tastenkürzel ---------------------------------------------------------------
+  // Keyboard shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'F1') {
@@ -474,7 +474,7 @@ export function App({ page }: AppProps = {}) {
   }, [copy, clearAll, resetActive, pickCandidate, activeOptions, activeSeg, toggleInputMode, kbMode]);
 
   const onOutputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Shift+Leertaste → نیم‌فاصله (wie im persischen Standard-Tastaturlayout)
+    // Shift+Space inserts a ZWNJ as on the standard Persian layout.
     if (e.shiftKey && !e.ctrlKey && !e.altKey && (e.key === ' ' || e.code === 'Space')) {
       e.preventDefault();
       const ta = e.currentTarget;
@@ -489,7 +489,7 @@ export function App({ page }: AppProps = {}) {
   const trackIn = (e: React.SyntheticEvent<HTMLTextAreaElement>) =>
     setActive({ field: 'in', pos: e.currentTarget.selectionStart });
 
-  // direkt persisch getippte Wörter sind Rohsegmente – mitzählen
+  // Include words entered directly in Persian in the word count.
   const wordCount = segments.filter((s) => s.kind === 'word' || (s.kind === 'raw' && /[\u0600-\u06FF]/.test(s.src))).length;
   const manualCount = overrides.filter((v) => v !== undefined).length;
 
@@ -761,8 +761,8 @@ export function App({ page }: AppProps = {}) {
         onLang={changeLang}
         corrections={store.size}
         onCorrections={() => {
-          // erst Einstellungen schließen (Fokus kehrt zum ⚙-Knopf zurück), dann Korrekturen
-          // öffnen – so gibt deren Dialog den Fokus beim Schließen an einen sichtbaren Knopf
+          // Close Settings first so it can return focus to the visible toolbar button
+          // before the Corrections dialog takes focus.
           setPrefsOpen(false);
           window.setTimeout(() => setDialogOpen(true), 0);
         }}

@@ -37,10 +37,10 @@ punctuation. The Persian output is directly editable, and every correction you m
   - Possessive and indefinite suffixes, ezafe, verb clitics (`mibinamet` → می‌بینمت)
 - **Editable output**: fix letters or words directly in the Persian text. Your edits survive
   while you keep typing in the Pinglish field.
-- **Built-in dictionary of ~27,000 Persian words**: words are matched by their consonants, so `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه work without correction
-- **Understands context**: ~13,500 frequent word pairs and the Ezafe rules pick the right reading – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
+- **Built-in dictionary of 27,123 Persian words**: words are matched by their consonants, so `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه work without correction
+- **Understands context**: 13,537 frequent word pairs and the Ezafe rules pick the right reading – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
 - **Alternatives for ambiguous letters** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) via click or `Alt+1…9`, ordered by likelihood, with dictionary words that share the same consonants first
-- **Learns your corrections** permanently, also context-sensitively (by previous word), and
+- **Learns your corrections** locally, including context from the previous and following words, and
   you can search, delete, export or import them as JSON
 - **Keep English words** in Latin letters with one click (`Alt+0`), e.g. *WhatsApp*
 - **Write a word yourself** on the Persian on-screen keyboard (`Alt+T`) when the right spelling
@@ -61,12 +61,12 @@ punctuation. The Persian output is directly editable, and every correction you m
 
 ## Quick start
 
-Requirements: [Node.js](https://nodejs.org) 20.19+ or 22+.
+Local builds use [Node.js](https://nodejs.org) 24, as in CI.
 
 ```bash
 git clone https://github.com/www1saeed/negar.git
 cd negar
-npm install
+npm ci
 npm run dev          # http://localhost:5173
 ```
 
@@ -98,6 +98,15 @@ background; **Update** in the toolbar applies one immediately, otherwise it is u
 you open Negar. Your corrections stay in that browser; use *Settings → Corrections → Export JSON / Import JSON*
 to back them up or move them.
 
+### Use Negar in other sites
+
+The Chrome, Edge and Firefox extension converts a selection or the whole field from the
+right-click menu. The same menu opens a Persian keyboard. After conversion, place the caret
+on a converted word to see suggestions or learn a correction. See the
+[extension guide](docs/EXTENSION.md#install) for local builds and store installation.
+The extension stores its corrections separately from the app. See
+[privacy and offline storage](docs/PRIVACY.md).
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
@@ -128,8 +137,8 @@ src/
 │  ├─ lexiconData.ts       ~370 common words (formal + colloquial) with alternatives
 │  ├─ morphology.ts        verbs (prefix + stem + ending + clitic, perfect), noun suffixes
 │  ├─ dictionary.ts        consonant-skeleton index over the word list, vowel-aware ranking
-│  ├─ dictionaryData.ts    ~27,000 words by frequency + verb stems (generated, from hazm)
-│  ├─ pairs.ts / pairData.ts  ~13,500 frequent word pairs as a tie-breaker (generated, from Common Voice)
+│  ├─ dictionaryData.ts    27,123 words + 690 verb stem pairs (generated from hazm)
+│  ├─ pairs.ts / pairData.ts  13,537 word pairs as a tie-breaker (generated from Common Voice)
 │  ├─ frequencyData.ts     word frequencies that correct the dictionary ranking (generated, from Common Voice)
 │  ├─ translit.ts          position-aware rule fallback + n-best candidates for ambiguous letters
 │  ├─ orthography.ts       Persian character normalization, ZWNJ cleanup, digits, punctuation
@@ -148,6 +157,9 @@ exactly what you typed, so the caret never jumps. Single-word edits are learned 
 under the canonical key, so `mirawam`, `mi rawam` and `mi-rawam` share one correction.
 
 ## Development
+
+See the [benchmark guide](docs/BENCHMARK.md), [data and licenses](docs/DATA_SOURCES.md), and
+[build, QA and release guide](docs/RELEASING.md).
 
 ```bash
 npm test             # Vitest unit tests (engine, sync, storage, keyboard, SEO pages)

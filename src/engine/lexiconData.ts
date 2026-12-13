@@ -1,13 +1,13 @@
 /**
- * Basis-Lexikon: häufige persische Wörter (Hochsprache + Umgangssprache).
+ * Core lexicon of common formal and colloquial Persian words.
  *
- * Format pro Zeile:  schreibweise1,schreibweise2 = persisch | alternative1 | alternative2
- * Schreibweisen werden beim Laden kanonisiert (w→v, oo→u, q→gh, …),
- * daher reicht meist eine Variante. "a" und "aa" werden NICHT vereinheitlicht.
- * Halbleerzeichen (ZWNJ) in Einträgen als ‌ schreiben.
+ * One entry per line: spelling1,spelling2 = Persian | alternative1 | alternative2
+ * The loader canonicalizes equivalent spelling variants such as w/v, oo/u,
+ * and q/gh. A and aa remain distinct.
+ * Write ZWNJ directly in entries.
  */
 export const LEXICON_SOURCE = String.raw`
-# --- Pronomen ---
+# Pronouns
 man = من
 to, tu = تو
 u, oo = او
@@ -29,7 +29,7 @@ un = اون
 hamin = همین
 haman = همان
 hamun = همون
-# --- Präpositionen & Konjunktionen ---
+# Prepositions and conjunctions
 be = به
 az = از
 ba = با
@@ -65,7 +65,7 @@ ro = رو
 ru = رو | روی
 ha = ها
 hata = حتی
-# --- Fragewörter ---
+# Question words
 chi = چی
 chera = چرا
 koja = کجا
@@ -77,7 +77,7 @@ chand = چند
 kodum = کدوم
 kodam = کدام
 aya = آیا
-# --- Zeit ---
+# Time
 alan, al'an = الان
 hala = حالا
 emruz = امروز
@@ -109,7 +109,7 @@ baad, ba'd = بعد | باد
 ghabl = قبل
 akhar, aakhar = آخر
 avval, aval = اول
-# --- Adverbien & Partikeln ---
+# Adverbs and particles
 kheili, kheyli, khaili = خیلی
 besyar = بسیار
 faghat = فقط
@@ -136,7 +136,7 @@ kamtar = کمتر
 behtar = بهتر
 bishtarin = بیشترین
 behtarin = بهترین
-# --- Antworten & Höflichkeit ---
+# Answers and polite expressions
 na = نه
 are, aare = آره
 bale = بله
@@ -153,7 +153,7 @@ befarma = بفرما | بفرمایید
 befarmaid, befarmayid = بفرمایید | بفرما
 mobarak = مبارک
 tabrik = تبریک
-# --- Zahlen ---
+# Numbers
 yek = یک
 ye = یه
 do = دو
@@ -174,7 +174,7 @@ panjah = پنجاه
 sad = صد | سد
 hezar = هزار
 milyun = میلیون
-# --- Familie & Menschen ---
+# Family and people
 madar = مادر
 pedar = پدر
 maman = مامان
@@ -198,7 +198,7 @@ kas = کس
 kasi = کسی
 hamsar = همسر
 shohar = شوهر
-# --- Alltag ---
+# Everyday vocabulary
 khane = خانه
 khune = خونه
 ketab = کتاب
@@ -217,7 +217,7 @@ ghahve = قهوه
 shir = شیر | سیر
 mive = میوه
 gusht, gosht = گوشت | گشت
-# häufige Wörter, bei denen das Wörterbuch ein ähnlich geschriebenes wählt (#30)
+# Common words whose dictionary lookup favors a similar spelling (#30).
 rais, raees, rayis = رئیس | رایس
 hafez = حافظ | حفظ
 jome, jomee = جمعه | جمع
@@ -225,9 +225,9 @@ asal = عسل | اصل
 gozashte = گذاشته | گذشته
 kamputer, kampiuter, kompiuter, computer = کامپیوتر
 cheshman = چشمان
-# umgangssprachlicher Plural auf -a (dostaye man → دوستای من)
+# Colloquial plurals ending in -a (dostaye man → دوستای من).
 dosta, dusta = دوستا
-# getipptes o: دوست/گوشت, nicht دست/گشت; mit Ezafe nicht دسته/گشته (doste man → دوست من)
+# Typed o favors دوست/گوشت, including with Ezafe (doste man → دوست من).
 goshte = گوشت | گشته
 dost = دوست | دست
 doste = دوست | دسته | دوسته
@@ -300,7 +300,7 @@ miad = میاد
 miam = میام
 miyad = میاد
 miyam = میام
-# --- Lehnwörter ---
+# Loanwords
 whatsapp, watsap, vatsap = واتساپ
 instagram, insta = اینستاگرام | اینستا
 telegram = تلگرام
@@ -351,7 +351,7 @@ metro = مترو
 hotel = هتل
 bank = بانک
 futbal = فوتبال
-# --- Adjektive ---
+# Adjectives
 khub = خوب
 khubi = خوبی
 bozorg = بزرگ
@@ -377,7 +377,7 @@ bidar = بیدار
 mohem = مهم
 dorost = درست
 ghalat = غلط
-# --- Hilfsverben & häufige Verbformen ---
+# Auxiliaries and frequent verb forms
 ast = است
 hast = هست
 hastam = هستم

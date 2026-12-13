@@ -1,4 +1,4 @@
-/** UI-Texte & Anleitung in 6 Sprachen. Neue Sprache: Eintrag in LANGS + DICT ergänzen. */
+/** Interface and help copy. Register a new language in LANGS and DICT. */
 
 export const APP_NAME = 'Negar';
 export const APP_NAME_FA = 'نگار';
@@ -37,13 +37,13 @@ export interface Dict {
   persianDigits: string;
   astLabel: string;
   fontSize: string;
-  /** Einstellungsmenü (Mobilansicht) */
+  /** Settings menu on mobile. */
   settings: string;
   corrections: (n: number) => string;
   help: string;
   install: string;
   installTitle: string;
-  /** Offline-/Update-Status der Web-Version. */
+  /** Web offline and update status. */
   pwa: {
     ready: string;
     readyTitle: string;

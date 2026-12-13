@@ -1,75 +1,83 @@
-# Browser extension feasibility study
+# Browser extension
 
-## Decision
+Negar converts Finglish to Persian in supported text fields in Chrome, Edge, and Firefox.
+Select a span to convert it or leave the caret in the field to convert the whole field.
+The user invokes each conversion or opens the keyboard.
 
-**Go for an on-demand Manifest V3 extension for Chrome, Edge, and Firefox.** On an enabled site, the context menu or shortcut converts the selection in the focused field. With a collapsed selection, it converts the whole field. This gives the engine sentence context and lets the user trigger one undoable edit at a time.
+## Install
 
-A toolbar control and a separate shortcut toggle availability for the current site. New sites are available on demand. A local list of disabled origins takes precedence over conversion. The extension adds no page-level typing listener. The two commands apply to the active tab and are configurable in the browser. The suggested key bindings must be checked for conflicts, including on macOS and under Persian keyboard layouts. [Chrome commands API](https://developer.chrome.com/docs/extensions/reference/api/commands)
+When the listing is available, open the Negar listing in your browser’s official store and
+use its install button. Check the listing links in the [project’s release notes](https://github.com/www1saeed/negar/releases).
 
-| Interaction | Trade-off |
+| Browser | Store install |
 |---|---|
-| Convert on space or punctuation | Fast for continuous typing. It has less context for each conversion and must handle IME composition, ordinary English typing, repeated edits, and undo on every supported editor. Automatic activation across websites would require persistent access. |
-| Convert on shortcut | Retains context within the selection or field and only edits on request. The shortcut must be discoverable and the field focused. **Chosen for the prototype.** |
-| Open a small editor near the field | Allows preview and correction before insertion. It adds focus, positioning, accessibility, and another editing surface to maintain. |
+| Chrome | Open the Chrome Web Store listing and choose **Add to Chrome**. [Chrome Help](https://support.google.com/chrome/answer/2664769) |
+| Edge | Open the Microsoft Edge Add-ons listing and choose **Get**. [Microsoft Support](https://support.microsoft.com/en-gb/edge/microsoft-edge-extensions-frequently-asked-questions) |
+| Firefox | Open the signed listing on Firefox Add-ons and choose **Add to Firefox**. [Mozilla Support](https://support.mozilla.org/en-US/kb/find-and-install-add-ons-add-features-to-firefox) |
 
-## Engine and startup
+For a local build, run `npm ci` and `npm run build:extension`.
 
-A temporary Vite library build imported only `pinglishToPersian` from `src/engine/index.ts`. It produced one self-contained IIFE without changes to the engine. The source dictionary was 393,381 bytes. The minified engine was **532,033 bytes**, or **194,980 bytes gzip**. These measurements exclude the extension adapter and license notices.
+- **Chrome / Edge** — Open `chrome://extensions` or `edge://extensions`, enable
+  developer mode, choose **Load unpacked**, and select `dist-extension/unpacked`.
+  The package for both stores is `dist-extension/negar-extension.zip`.
+- **Firefox** — In Firefox 140 or later, open `about:debugging#/runtime/this-firefox` and
+  choose **Load Temporary Add-on**, then select `dist-extension/negar-firefox.zip`.
+  A temporary add-on is removed on restart. A regular installation requires a signed package.
+  [Firefox Extension Workshop](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
 
-Across 15 fresh Node 24 VM contexts, median script evaluation was **4.9 ms**, first conversion **134.4 ms**, and repeat conversion of the same short sentence **0.23 ms**. All runs produced the expected Persian output. This is a local engine measurement. Browser injection, worker startup, and messaging still need separate timings.
+## Use it
 
-- **Per-page content script**: one bundle and no messaging, but each injected document initializes its own dictionary. On-demand injection avoids the cost on unused pages. A persistent content script would pay the cost again on navigation.
-- **MV3 service worker**: a small injected adapter owns the selection and native edit. The worker bundles the engine and initializes its dictionary on the first conversion. Chrome can terminate the worker after inactivity, so the first conversion after a restart can be cold. Only settings persist across worker starts. [Extension service worker lifecycle](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle)
-- **Offscreen document**: adds a permission, document lifecycle, and a message hop for an engine that already runs without the DOM. Reserve the DOM work for the adapter in the target document. [Chrome offscreen API](https://developer.chrome.com/docs/extensions/reference/api/offscreen)
+- Right-click an editable field and choose **Convert Finglish to Persian** or **Open Persian
+  keyboard**. The conversion shortcut is **Alt+Shift+Y** (**Control+Shift+Y** on Mac).
+- Place the caret on a converted word to see suggestions. Choosing a suggestion or confirming a
+  custom spelling learns the choice using neighboring words where applicable. **Use as word stem**
+  extends the spelling to related words. **Automatic** restores the computed base and forgets the
+  learned entries for that word.
+- The standalone virtual keyboard types into the page field, including an empty field. The
+  panel’s keyboard edits the draft correction before **Learn**. Both share the app’s Persian
+  layout, half-space key and symbols layer. The Persian comma and question mark are on the
+  letters layer.
+- Native undo and redo apply to the page edit. Use **Automatic** to remove a saved correction.
+- Click the toolbar action or press **Alt+Shift+O** (**Control+Shift+O** on Mac) to toggle the
+  current origin. New origins are enabled on demand. Firefox may clear the **OFF** badge
+  after reload if it does not expose the tab URL. The disabled setting still applies.
+  See the [extension README](../extension/README.md) for shortcut customization.
 
-The prototype uses the worker design. It sends only the selected text, or the field text when there is no selection, via extension messaging.
+## Architecture, permissions and privacy
 
-## Editing and compatibility
+The Manifest V3 background bundle (`worker.ts`) registers the menu and shortcuts. Chrome
+and Edge use a service worker. Firefox uses a nonpersistent background script. The background
+loads the on-device engine and uses extension messaging to return converted words, offsets and
+suggestions. The worker may start cold after browser suspension.
 
-| Surface | Prototype behavior |
+The injected adapter reads the focus, selection and text in the top frame. It checks that the
+field still matches the snapshot before making a native edit. The page retains its direction and
+editing history. The keyboard adapter uses the same editing path. A stale response or unsupported
+native edit leaves the field alone.
+
+| Permission | Use |
 |---|---|
-| Text `input` and `textarea` | Read the value and selection in text, search, URL and telephone inputs and textareas. Leave disabled, read-only, password, and sensitive autocomplete fields alone. |
-| Plain `contenteditable` | Support `plaintext-only` and editable roots with plain text and browser-generated line breaks. Require both selection endpoints to be inside the same editable root. Leave widgets, embeds, nested editors, and unsupported markup untouched. |
-| Plain Lexical message composers | Support plain text and paragraph breaks through the editor's `beforeinput` handler. Lexical updates its draft and manages undo. Skip rich formatting and embedded content. |
-| Facebook and Instagram messages, Gmail, WhatsApp Web, Telegram Web, X | Verify the actual compose surfaces and record unsupported modes. Editable markup alone is insufficient to establish compatibility. |
-| Draft.js, ProseMirror and Slate | Their state can diverge from direct DOM mutations. Verify native input and undo in each supported editor. Leave structured editing surfaces out of the first release where there is no reliable browser editing path. |
-| Canvas Google Docs, cross-origin frames, browser-internal pages | Graceful no-op in the prototype. Canvas content has no ordinary selection range to replace. Injection is limited to the top frame of eligible sites. |
+| `activeTab` | Temporary access to the active tab when the user invokes Negar. |
+| `scripting` | Inject the relevant adapter into the eligible tab. |
+| `contextMenus` | Offer conversion and the Persian keyboard in editable fields. |
+| `storage` | Save confirmed corrections and disabled origins in `storage.local`. |
 
-Snapshot focus, text, selection, and selection direction before requesting conversion. Apply the result only when the target is still connected and the snapshot still matches. Leave composing controls and unchanged results alone. A stale response must not overwrite edits typed while the worker was starting.
+There are no persistent host permissions, preinstalled content scripts, analytics or remote
+conversion calls. Full field text stays in memory. Learning is separate from the website.
+See [privacy and offline operation](PRIVACY.md#what-stays-in-the-browser).
 
-Try `document.execCommand('insertText')` with the target range selected. It is deprecated, but it can preserve native edit history. A successful insertion normally places the caret at the end of the inserted text. For an explicit selection, reselect the converted span and retain selection direction where possible. For a collapsed caret within a whole-field conversion, define and test how the caret maps across length-changing edits. Preserve the start/end boundaries and use source spans from the engine where available. UTF-16 offsets and Persian ZWNJ need test coverage. [MDN execCommand](https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand)
+## Compatibility
 
-A local headless Edge 159 probe replaced `salam` with `سلام` inside a text input, a textarea, and a plain editable div. Each insertion emitted a trusted `input` event, placed the caret after the replacement, and restored the original text with one native undo. See the browser checks below for subsequent tests with the installed extension.
-
-`setRangeText` can set or preserve a text control's selection, but programmatic replacement and a synthesized `input` event cannot be assumed to provide native undo or update a framework's state. Use it in a comparison test. If the native edit is unsupported, the first release should restore the original selection and leave the text alone. Test React-controlled inputs by checking the application state after conversion, after undo, and after a subsequent re-render. [MDN setRangeText](https://developer.mozilla.org/en-US/docs/Web/API/HTMLTextAreaElement/setRangeText)
-
-Keep the site's direction and alignment. Test Persian output in both LTR and RTL fields, including fields already using `dir="auto"`. Forcing `dir="auto"` during conversion would change the host page's layout and require tracking and restoring site state.
-
-## Permissions and data
-
-The extension requests `activeTab`, `scripting`, `storage`, and `contextMenus`. A keyboard command or a native context-menu selection grants temporary access to the active tab for injection. The conversion and keyboard adapters run in the isolated world. The extension uses no declared host permissions, preinstalled content scripts, remote code, or analytics. [Chrome activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) · [Chrome scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting) · [Chrome context menus](https://developer.chrome.com/docs/extensions/reference/api/contextMenus)
-
-Full field text stays in memory in the browser and moves only between the injected adapter and the extension worker for conversion. `storage.local` holds the disabled-origin list and corrections the user confirms. These entries contain the source word key, neighboring word keys where relevant, and the chosen spelling. The extension uses the app's correction store and context rules with its own local storage, separate from the website and desktop app.
-
-## Build and installation
-
-`npm run build:extension` type-checks and builds the background and injected field scripts through a dedicated Vite build. It creates `dist-extension/unpacked` for Chromium and produces `dist-extension/negar-extension.zip` and `dist-extension/negar-firefox.zip`. Both archives include the engine data licenses and a browser-specific `manifest.json` at the root. CI uploads both ZIPs alongside the desktop and web builds.
-
-Chrome and Edge run the shared background bundle as a service worker. Firefox runs it as a nonpersistent background script declared under `background.scripts`. Both use the same local conversion, suggestions, correction storage, and field editor. [MDN background manifest](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background)
-
-See the [extension README](../extension/README.md) for unpacked installation, the conversion and toolbar shortcuts, per-site settings, and privacy.
-
-## Suggestions and learning
-
-The worker returns the app engine's candidates with the word offsets in the converted text. The adapter displays only the word at the caret in a panel next to the field. Choosing a suggestion or confirming a custom spelling uses the same native editing path as the initial conversion. The choice is learned after the edit succeeds. Moving outside the converted selection or editing the field independently dismisses the panel.
-
-Learning is explicit. Choosing a candidate or pressing **Learn** saves the word using the app's previous- and next-word rules. **Use as word stem** applies a spelling to related words. **Automatic** restores the engine's base form and forgets the learned entries for that key. Undo and redo affect the website's text history.
-
-The editable-field context menu opens either conversion or a Persian keyboard next to the field. The standalone keyboard accepts an empty field and uses native edits at the caret or selection. The keyboard in the suggestions panel edits the correction draft before **Learn**. Both share the app's Persian character layout, including the digits and symbols layer and the half-space key.
+Eligible fields include text, search, URL and telephone inputs, textareas and simple text-only
+editable regions on HTTP(S) pages. The adapter supports plain-text Lexical message composers and
+paragraph breaks. Password, disabled, read-only and sensitive autocomplete fields are skipped.
+Email inputs lack the selection API used by Negar. Rich markup, nested or embedded editors,
+iframes, browser-internal pages and canvas editors such as Google Docs are outside the supported
+editing path.
 
 ## Browser checks
 
-The jsdom tests exercise eligibility, backward selections, length limits, stale snapshots, and whole-field caret mapping. The loaded extension was also tested on local fixtures in Chrome 159.0.8154.58, Edge 159.0.4402.55, and Firefox 153.9.0 on Windows.
+The jsdom tests exercise eligibility, backward selections, stale snapshots, and whole-field caret mapping. The loaded extension was also tested on local fixtures in Chrome 159.0.8154.58, Edge 159.0.4402.55, and Firefox 153.9.0 on Windows.
 
 | Surface | Chrome and Edge | Firefox |
 |---|---|---|
@@ -81,13 +89,15 @@ The jsdom tests exercise eligibility, backward selections, length limits, stale 
 | Native context menu and virtual keyboard | Opened both commands through the native menu. Typed into an empty textarea with native undo. Verified digits, half-space and backspace in the correction draft. | Opened both commands through the native menu. Typed letters, half-space and punctuation into an empty textarea and verified Backspace and undo. |
 | Site toggle and offline | Toolbar action shortcut disabled conversion for the origin across reloads. A second origin stayed enabled. Conversion worked with the test page offline. | Verified offline conversion and undo. Site toggle across reloads pending. |
 | Password and rich editable fields | Left both fields untouched. | Pending. |
-| Facebook and Instagram messages | Confirmed in authenticated chats in Chrome by the reporter. Edge pending. | Authenticated compose surfaces pending. |
+| Facebook and Instagram messages | Confirmed in authenticated chats in Chrome by the reporter. Edge pending. | Confirmed in authenticated chats with the regular Firefox package by the reporter. |
 | Gmail, WhatsApp Web, Telegram Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
 
-In one local run, the first shortcut took about 191 ms in Chrome and 254 ms in Edge, with the dictionary still cold. The next conversion took about 57 ms and 72 ms, respectively. These timings include browser automation and polling for the edit.
+The table records prior extension checks, including the authenticated Facebook and Instagram results reported in [PR #45](https://github.com/www1saeed/negar/pull/45) and [issue #38](https://github.com/www1saeed/negar/issues/38). Re-run the matrix on the final release packages.
 
 For the remaining site checks, use a disposable draft on each site and leave send or submit untouched. Convert a backward selection and then the whole draft from a collapsed caret. Test undo, redo, and a subsequent edit. Verify a disabled site leaves text alone, and record editor-specific limitations before claiming support.
 
 ## Distribution
 
-Chrome Web Store requires developer registration and a separate review. Edge Add-ons uses Partner Center enrollment and certification. Firefox Add-ons reviews and signs the Firefox package and requires matching source code and build instructions for the bundled code. The [store submission kit](../extension/store/README.md) lists the artifacts, privacy page, and review instructions for each store. [Chrome registration](https://developer.chrome.com/docs/webstore/register) · [Edge publication](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension) · [Firefox signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) · [Firefox source submission](https://extensionworkshop.com/documentation/publish/source-code-submission/)
+The [store submission kit](../extension/store/README.md) lists the store ZIPs, Firefox source
+archive, listing graphics, reviewer instructions and privacy URL. The
+[release guide](RELEASING.md) puts those builds alongside desktop and web QA.

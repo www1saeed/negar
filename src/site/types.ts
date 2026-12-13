@@ -1,29 +1,29 @@
 import type { Lang } from '../ui/i18n';
 
 /**
- * Inhalt einer statischen Landingpage (eine Sprache).
+ * Content of a localized static landing page.
  *
- * Textfelder dürfen leichtes Inline-Markup enthalten:
+ * Text fields accept a small amount of inline markup:
  *   `code`    → <code>
- *   **fett**  → <strong>
- * Alles andere wird HTML-escaped (siehe render.ts → inline()).
+ *   **bold**  → <strong>
+ * The inline renderer HTML-escapes everything else.
  */
 export interface SiteContent {
   lang: Lang;
-  /** Open-Graph-Locale, z. B. en_US. */
+  /** Open Graph locale, such as en_US. */
   ogLocale: string;
-  /** <title> – ca. 50–60 Zeichen. */
+  /** HTML title, typically 50–60 characters. */
   title: string;
-  /** Meta Description – ca. 120–160 Zeichen. */
+  /** Meta description, typically 120–160 characters. */
   description: string;
-  /** Sprung-Link für Tastatur-/Screenreader-Nutzer. */
+  /** Skip link for keyboard and screen-reader users. */
   skipToTool: string;
   nav: { label: string; tool: string; features: string; offline: string; privacy: string; faq: string };
-  /** Beschriftung der Sprachauswahl (Links zu den anderen Sprachversionen). */
+  /** Label for the links to the other language versions. */
   languages: string;
   hero: {
     h1: string;
-    /** Zweitname in der jeweils anderen Schrift, z. B. "نگار – تبدیل فینگلیش به فارسی". */
+    /** Secondary name in the other script, such as نگار – تبدیل فینگلیش به فارسی. */
     alt: string;
     lead: string;
     benefits: string[];
@@ -31,7 +31,7 @@ export interface SiteContent {
     ctaOffline: string;
   };
   tool: {
-    /** Unsichtbare Überschrift des Werkzeugbereichs (Heading-Hierarchie). */
+    /** Visually hidden heading for the tool area. */
     heading: string;
     loading: string;
     noscript: string;
@@ -51,6 +51,6 @@ export interface SiteContent {
   privacy: { h2: string; intro: string; items: string[] };
   faq: { h2: string; items: { id: string; q: string; a: string }[] };
   footer: { madeBy: string; source: string; license: string; top: string };
-  /** Kurzer Teaser für die sprachneutrale Startseite (/). */
+  /** Short description for the language-neutral home page. */
   hub: { name: string; text: string; cta: string };
 }

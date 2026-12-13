@@ -2,6 +2,11 @@
 
 Use the same Chromium ZIP for Chrome and Edge. The Firefox ZIP has its own manifest. Build from the same working tree or release revision before generating the source archive. A dedicated output directory keeps these files separate from any temporary add-on already loaded for development.
 
+If you are following the [release checklist](../../docs/RELEASING.md#prepare-the-release-revision),
+reuse the verified ZIPs from that release's output directory. In the table below, use that
+directory in place of `dist-extension/store-ready`. The following commands are for preparing
+a standalone store submission kit.
+
 ```sh
 npm ci
 npm run build:extension -- --out-dir dist-extension/store-ready

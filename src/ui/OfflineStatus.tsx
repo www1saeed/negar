@@ -3,11 +3,11 @@ import type { Dict } from './i18n';
 import { applyUpdate, pwaStore } from './pwa';
 
 /**
- * Schlanke Statusanzeige der Web-Version (kein Pop-up):
- * - „Offline“ ohne Netz (Negar arbeitet weiter),
- * - „Offline bereit“, sobald alle Dateien lokal gespeichert sind,
- * - „Aktualisieren“, wenn eine neue Version wartet (lädt die Seite auf Klick neu).
- * In der Desktop-Datei (file://) und im Dev-Server wird nichts angezeigt.
+ * Compact status in the web toolbar.
+ * - Offline when the network is unavailable.
+ * - Ready offline when the application is cached.
+ * - Update when a new version is waiting. Clicking it reloads the app.
+ * The standalone HTML and dev server omit this indicator.
  */
 export function OfflineStatus({ t }: { t: Dict }) {
   const s = useSyncExternalStore(pwaStore.subscribe, pwaStore.getSnapshot, pwaStore.getSnapshot);

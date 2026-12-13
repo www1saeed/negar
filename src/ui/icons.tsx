@@ -1,4 +1,4 @@
-/** Kleine Inline-Icons (stroke = currentColor, passen sich Theme & Textfarbe an). */
+/** Inline icons that inherit the current text color. */
 
 export function InstallIcon({ size = 16 }: { size?: number }) {
   return (

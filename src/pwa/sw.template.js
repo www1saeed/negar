@@ -1,19 +1,19 @@
-// Negar – Service Worker der Web-Version (https://negar.1irani.com).
+// Negar service worker for https://negar.1irani.com.
 //
-// Wird beim Web-Build aus dieser Vorlage erzeugt (tools/site-plugin.ts): __VERSION__ und
-// __PRECACHE__ werden durch den Inhalts-Hash und die vollständige Dateiliste ersetzt.
-// Die eigenständige Desktop-Datei (dist/index.html, file://) nutzt keinen Service Worker.
+// The web build substitutes a content hash and the complete precache list
+// for __VERSION__ and __PRECACHE__ (see tools/site-plugin.ts).
+// The standalone dist/index.html opens via file:// without a service worker.
 //
-// Strategien
-// - Installation: alle Seiten, Skripte, Styles, Schriften und Icons atomar vorab laden
-//   (cache: 'reload' umgeht den HTTP-Cache → keine Mischung alter und neuer Dateien).
-//   Schlägt eine Datei fehl, wird die neue Version verworfen und die alte bleibt aktiv.
-// - Seiten (Navigation): Netzwerk zuerst (immer aktuell), nach 3,5 s oder offline aus dem Cache.
-//   Online geladene Seiten werden nicht gecacht – der Cache bleibt in sich stimmig (Seiten + Assets einer Version).
-// - /assets/* (Dateinamen mit Inhalts-Hash, unveränderlich): Cache zuerst.
-// - Übrige Dateien (Icons, Manifest): aus dem Cache, im Hintergrund aktualisiert.
-// - Updates: die neue Version wartet, bis die Seite „Aktualisieren“ anfordert (SKIP_WAITING)
-//   oder alle Negar-Fenster geschlossen wurden. Danach werden alte Caches gelöscht.
+// Cache strategies
+// - Installation: precache pages, scripts, styles, fonts and icons atomically.
+//   The reload cache mode bypasses the HTTP cache to keep the versions aligned.
+//   If an asset fails, the previous version remains active.
+// - Navigation: use the network first, with a cached fallback after 3.5 s or offline.
+//   Keep only precached pages so their asset versions match.
+// - Content-hashed assets: read from the cache first.
+// - Icons and the manifest: serve from cache and refresh in the background.
+// - Updates: wait for a SKIP_WAITING request or for all Negar windows to close.
+//   Delete outdated caches when the new worker activates.
 
 const VERSION = '__VERSION__';
 const PRECACHE = __PRECACHE__;
@@ -21,8 +21,8 @@ const PREFIX = 'negar-';
 const CACHE = PREFIX + VERSION;
 const NAV_TIMEOUT_MS = 3500;
 const PAGES = new Set(PRECACHE.filter((u) => u.endsWith('/')));
-// Server senden teils „Vary: Origin/Accept-Encoding“; Modul-Skripte (crossorigin) schicken einen
-// Origin-Header, die Vorab-Anfragen nicht → ohne ignoreVary fände der Cache sie offline nicht.
+// Some hosts vary responses by Origin or Accept-Encoding. Module requests can
+// send Origin while precache requests omit it. Ignore Vary for the offline cache.
 const MATCH = { ignoreSearch: true, ignoreVary: true };
 
 self.addEventListener('install', (event) => {
@@ -36,7 +36,7 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)));
-      // ältere Negar-Caches (vor der Versionierung per Inhalts-Hash)
+      // Negar caches from before content-hash versioning.
       await caches.delete('negar-v1');
       await caches.delete('negar-v2');
       if (self.registration.navigationPreload) await self.registration.navigationPreload.enable().catch(() => {});
@@ -49,7 +49,7 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-/** Seiten-Schlüssel: /de, /de/index.html, /de/?x → /de/ (nur bekannte Seiten, sonst /). */
+/** Normalize known locale routes to their cache keys and use / for other paths. */
 function pageKey(url) {
   let path = url.pathname.replace(/index\.html$/, '');
   if (!path.endsWith('/')) path += '/';
@@ -73,13 +73,13 @@ async function fromCache(key) {
 async function handleNavigation(event) {
   const url = new URL(event.request.url);
   const key = pageKey(url);
-  // Die Antwort wird bewusst NICHT in den Cache geschrieben: Die vorab gespeicherten Seiten
-  // gehören zu den Assets DIESER Version. Eine online geladene Seite einer neueren Version
-  // verweist auf JS/CSS mit anderen Hash-Namen; im Cache abgelegt, würde sie offline einen
-  // Konverter ohne passende Skripte liefern. Neue Seiten kommen mit dem Precache der neuen
-  // Version und werden erst mit deren Aktivierung genutzt.
+  // Keep the precached page paired with its own scripts and styles.
+  // An online response may reference assets from a newer release that are
+  // unavailable in this worker's cache. The newer pages are ready offline
+  // once the newer worker precaches its own assets and activates.
+  // Serve the online response without storing it in this cache.
   const network = (async () => (await event.preloadResponse) || (await fetch(event.request)))();
-  network.catch(() => {}); // Fehler wird unten behandelt
+  network.catch(() => {}); // The fallback handles errors below.
 
   const cached = await (key ? fromCache(key) : null);
   if (!cached) {
@@ -89,7 +89,7 @@ async function handleNavigation(event) {
       return (await fromCache('/')) || offlineFallback();
     }
   }
-  // Mit Cache-Kopie: Netzwerk bevorzugen, aber nicht länger als NAV_TIMEOUT_MS warten.
+  // Prefer the network when a cached copy exists, up to NAV_TIMEOUT_MS.
   const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NAV_TIMEOUT_MS));
   return Promise.race([network.catch(() => cached), timeout]);
 }
@@ -121,7 +121,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // keine Fremd-Ressourcen (z. B. optionales Analytics)
+  if (url.origin !== self.location.origin) return; // Leave cross-origin resources to the browser.
 
   if (req.mode === 'navigate') {
     event.respondWith(handleNavigation(event));
