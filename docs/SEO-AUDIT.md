@@ -21,7 +21,7 @@ The seven public pages returned `200` with distinct titles, self-canonicals, and
 
 | Check | Public baseline | Local production build with proposed changes |
 |---|---|---|
-| Link from language page to the root converter | 0 of 6 linked to `/` in the brand header | 6 of 6 |
+| Brand link on each language page | 6 of 6 link to the current language page | 6 of 6, preserving the selected language. The root hub still links to all six language pages. |
 | Per-question FAQ anchors | 0 of 11 per language | 11 of 11 per language, with matching JSON-LD question IDs |
 | `WebApplication.softwareVersion` and `downloadUrl` | Absent | The seven pages declare the build version. Once the matching GitHub release asset is published, the metadata and the six visible download links use its versioned URL. |
 | Screenshot and Open Graph image | Both returned `200` | Same public assets and dimensions |

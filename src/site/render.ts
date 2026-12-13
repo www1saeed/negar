@@ -262,7 +262,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
     <a class="skip" href="#tool">${esc(c.skipToTool)}</a>
     <header class="site-head">
       <div class="wrap site-head__bar">
-        ${brand('/')}
+        ${brand(langPath(lang))}
         ${langNav(lang, c.languages, 'langs')}
       </div>
       <div class="wrap hero">
