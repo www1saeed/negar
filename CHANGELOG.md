@@ -6,6 +6,13 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### Performance
+- Editing a 10,000-word multiline draft dropped from 348 to 8 ms per edit on desktop
+  and from 3,821 to 58 ms with 4× CPU throttling in Chrome. The editor loads before building
+  the dictionary index, and the raw web JavaScript bundle fell from 872 to 817 kB (#40).
+- Added `npm run bench:performance` to reproduce the timings and
+  `npm run test:coverage` to report engine and corrections-store coverage (#40).
+
 ### Quality
 - Quality benchmark: 580 Finglish inputs written for Negar with their correct Persian spelling
   in 11 categories and 4 difficulty levels; `npm run bench` reports exact match, CER, WER,
