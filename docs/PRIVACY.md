@@ -2,10 +2,13 @@
 
 Negar converts text on the device. It uses no remote conversion service or account. The
 website needs ordinary requests for page files during its first online visit and for updates.
-The default build sends no text or correction data and includes no analytics. A self-hosted web
-build can optionally load a separate analytics script through the documented
-[deployment variables](WEBSITE.md#6-deployment-github-pages). The standalone desktop HTML and
-extension do not use that option.
+The default build sends no text or correction data and includes no analytics. As of
+2026-12-13, the official site at [negar.1irani.com](https://negar.1irani.com/) serves no
+analytics script, and its GitHub repository does not set `NEGAR_ANALYTICS_SCRIPT` or
+`NEGAR_ANALYTICS_DOMAIN`. Web deployments, including the official GitHub Pages build, can
+load an optional analytics script through these
+[deployment variables](WEBSITE.md#6-deployment-github-pages). The standalone desktop HTML
+and extension do not use that option.
 
 ## What stays in the browser
 
