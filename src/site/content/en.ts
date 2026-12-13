@@ -116,7 +116,7 @@ export const en: SiteContent = {
         text: 'In Safari, tap the Share button and choose “Add to Home Screen”. Open Negar once from the home screen while online so it is ready offline.',
       },
     ],
-    note: 'There is also a stand-alone desktop version: a single HTML file that opens by double-click in your browser – no server and no internet needed. You can build it from the source code on GitHub.',
+    note: 'The standalone desktop version is a single HTML file. Double-click it to open it in your browser and use Negar offline.',
   },
   privacy: {
     h2: 'Privacy: your text stays on your device',

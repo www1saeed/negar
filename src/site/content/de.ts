@@ -116,7 +116,7 @@ export const de: SiteContent = {
         text: 'In Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Negar einmal online vom Home-Bildschirm öffnen, damit es offline bereitsteht.',
       },
     ],
-    note: 'Zusätzlich gibt es eine eigenständige Desktop-Version: eine einzelne HTML-Datei, die per Doppelklick im Browser startet – ohne Server und ohne Internet. Sie lässt sich aus dem Quellcode auf GitHub erzeugen.',
+    note: 'Die eigenständige Desktop-Version besteht aus einer einzigen HTML-Datei. Öffnen Sie sie per Doppelklick im Browser und nutzen Sie Negar offline.',
   },
   privacy: {
     h2: 'Datenschutz: Dein Text bleibt auf deinem Gerät',

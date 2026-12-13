@@ -116,7 +116,7 @@ export const it: SiteContent = {
         text: 'In Safari, tocca Condividi e scegli «Aggiungi alla schermata Home». Apri Negar una volta dalla schermata Home mentre sei online, così sarà pronto offline.',
       },
     ],
-    note: 'Esiste anche una versione desktop autonoma: un unico file HTML che si apre con un doppio clic nel browser, senza server e senza Internet. Si genera dal codice sorgente su GitHub.',
+    note: 'La versione desktop autonoma è un unico file HTML. Aprilo con un doppio clic nel browser e usa Negar offline.',
   },
   privacy: {
     h2: 'Privacy: il tuo testo resta sul tuo dispositivo',

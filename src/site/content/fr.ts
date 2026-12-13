@@ -116,7 +116,7 @@ export const fr: SiteContent = {
         text: 'Dans Safari, touchez Partager puis « Sur l’écran d’accueil ». Ouvrez Negar une fois depuis l’écran d’accueil avec une connexion pour qu’il soit prêt hors ligne.',
       },
     ],
-    note: 'Il existe aussi une version de bureau autonome : un seul fichier HTML qui s’ouvre par double-clic dans le navigateur – sans serveur ni Internet. Elle se génère à partir du code source sur GitHub.',
+    note: 'La version de bureau autonome tient dans un seul fichier HTML. Double-cliquez sur le fichier pour l’ouvrir dans votre navigateur et utiliser Negar hors ligne.',
   },
   privacy: {
     h2: 'Confidentialité : votre texte reste sur votre appareil',

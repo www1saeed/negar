@@ -116,7 +116,7 @@ export const es: SiteContent = {
         text: 'En Safari, toca Compartir y elige «Añadir a pantalla de inicio». Abre Negar una vez desde la pantalla de inicio con conexión para que quede listo sin conexión.',
       },
     ],
-    note: 'También hay una versión de escritorio independiente: un único archivo HTML que se abre con doble clic en el navegador, sin servidor ni Internet. Se genera a partir del código fuente en GitHub.',
+    note: 'La versión de escritorio independiente consta de un solo archivo HTML. Ábrelo con doble clic en el navegador y usa Negar sin conexión.',
   },
   privacy: {
     h2: 'Privacidad: tu texto se queda en tu dispositivo',
