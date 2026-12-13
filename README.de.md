@@ -30,10 +30,10 @@ Korrektur wird **dauerhaft gelernt**.
   - Possessiv- und Indefinit-Endungen, Ezafe, Objekt-Endungen an Verben (`mibinamet` → می‌بینمت)
 - **Bearbeitbare Ausgabe**: Buchstaben oder Wörter direkt im persischen Text ändern. Die
   Änderungen bleiben erhalten, auch wenn du links weitertippst.
-- **Eingebautes Wörterbuch mit ~27.000 persischen Wörtern**: Wörter werden über ihre Konsonanten gefunden, `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه klappen ohne Korrektur
-- **Versteht den Zusammenhang**: ~13.500 häufige Wortpaare und die Ezafe-Regeln wählen die richtige Lesart – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
+- **Eingebautes Wörterbuch mit 27.123 persischen Wörtern**: Wörter werden über ihre Konsonanten gefunden, `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه klappen ohne Korrektur
+- **Versteht den Zusammenhang**: 13.537 häufige Wortpaare und die Ezafe-Regeln wählen die richtige Lesart – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
 - **Alternativen bei mehrdeutigen Buchstaben** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) per Klick oder `Alt+1…9`, nach Wahrscheinlichkeit sortiert, Wörterbuch-Wörter mit denselben Konsonanten zuerst
-- **Lernt deine Korrekturen** dauerhaft, auch abhängig vom vorherigen Wort. Du kannst sie
+- **Lernt deine Korrekturen** lokal und berücksichtigt das vorherige und folgende Wort. Du kannst sie
   suchen, löschen sowie als JSON exportieren und importieren.
 - **Englische Wörter lateinisch lassen** mit einem Klick (`Alt+0`), z. B. *WhatsApp*
 - **Wort selbst schreiben** auf der persischen Bildschirmtastatur (`Alt+T`), wenn die richtige
@@ -52,12 +52,12 @@ Korrektur wird **dauerhaft gelernt**.
 
 ## Schnellstart
 
-Voraussetzung: [Node.js](https://nodejs.org) 20.19+ oder 22+.
+Für lokale Builds verwenden wir wie in CI [Node.js](https://nodejs.org) 24.
 
 ```bash
 git clone https://github.com/www1saeed/negar.git
 cd negar
-npm install
+npm ci
 npm run dev          # http://localhost:5173
 ```
 
@@ -89,6 +89,15 @@ npm run shortcut
 Sind alle Dateien gespeichert, zeigt die Werkzeugleiste **Offline bereit**. Neue Versionen werden im
 Hintergrund geladen; **Aktualisieren** übernimmt sie sofort, sonst beim nächsten Öffnen. Korrekturen
 bleiben im jeweiligen Browser; mit *Einstellungen → Korrekturen → Export JSON / Import JSON* sicherst oder überträgst du sie.
+
+### Negar auf anderen Websites nutzen
+
+In Chrome, Edge und Firefox wandelst du per Rechtsklick den markierten Text oder das ganze
+Eingabefeld um. Im selben Menü öffnest du die persische Tastatur. Nach der Umwandlung kannst
+du ein Wort auswählen, um Vorschläge zu sehen oder eine Korrektur zu speichern. Die
+[Anleitung zur Erweiterung](docs/EXTENSION.md#install) erklärt die Installation aus dem Store
+und aus einem lokalen Build. Die Erweiterung speichert ihre Korrekturen getrennt von der App.
+Mehr dazu unter [Datenschutz und Offline-Nutzung](docs/PRIVACY.md).
 
 ## Tastenkürzel
 
@@ -123,6 +132,9 @@ belegt Sprache und Text vor. Der Teil nach `#` wird nie an einen Server gesendet
 Details stehen im [englischen README](README.md#how-it-works).
 
 ## Entwicklung
+
+Weitere Details stehen im [Benchmark-Leitfaden](docs/BENCHMARK.md), bei den
+[Datenquellen und Lizenzen](docs/DATA_SOURCES.md) und im [Release-Leitfaden](docs/RELEASING.md).
 
 ```bash
 npm test             # Unit-Tests (Vitest), inkl. SEO-Seiten

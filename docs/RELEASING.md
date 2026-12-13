@@ -1,0 +1,79 @@
+# Release and QA
+
+Use Node.js 24 and `npm ci`, as the GitHub Actions workflows do. Run the checks below on the
+release source revision and record the revision, browser versions, results and any pending
+coverage in the release PR. Keep release publication and browser store submissions separate
+from the preparation and QA work.
+
+## Prepare the release revision
+
+1. Update the version in `package.json` and the lockfile with
+   `npm version 1.1.0 --no-git-tag-version`. Set the matching version in
+   `extension/manifest.json` when shipping the new extension. Release tags are named
+   `v<version>`.
+2. Move the relevant `[Unreleased]` entries in [CHANGELOG.md](../CHANGELOG.md) to a dated
+   release section, leaving an `[Unreleased]` heading for subsequent changes.
+3. Generate and commit the final JSON and Markdown benchmark reports after the version bump.
+   Read the regressions and keep the v1.0.0 reference.
+
+```sh
+npm ci
+npm test
+npm run typecheck
+npm run build
+npm run bench -- --label v1.1.0 --out bench/results/v1.1.0.json --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
+npm run bench:performance -- --offline-check
+npm run build:extension -- --out-dir dist-extension/release-1.1.0
+node extension/store/archive-source.mjs --out-dir dist-extension/release-1.1.0
+```
+
+The [benchmark guide](BENCHMARK.md) explains the metrics and how to interpret the difference.
+The [performance guide](PERFORMANCE.md) covers the separate browser performance measurement.
+
+## Manual smoke matrix
+
+| Artifact | Check on the release revision |
+|---|---|
+| Desktop HTML | Open `dist/index.html` via `file:` with network disabled. Convert `daste rast`, check suggestions, make a manual correction, then reopen the file to check local persistence. |
+| Web/PWA | Serve the production build with `npm run preview`. Open a localized route, wait for **Ready offline**, install, close the app and browser, disable networking, then launch the installed app again. Convert text and verify an existing correction. Test the Update action when a new service-worker version is available. |
+| Phone layout | Test on Android Chrome or iOS Safari. Open the device keyboard in Pinglish mode and make sure fields and suggestions remain reachable. Switch to the Persian keyboard mode and check letters, punctuation, half-space, backspace and scrolling. Test RTL and an LTR interface. |
+| Extension | Load the matching artifacts in Chrome, Edge and Firefox. Check selection and whole-field conversion, both right-click commands, word suggestions, contextual or stem learning after reload, native undo and disabled-site behavior. Cover a textarea, simple `contenteditable`, and disposable Facebook and Instagram drafts where accounts are available. See the [extension checks](EXTENSION.md#browser-checks). |
+
+## Publish and verify
+
+- **GitHub release** — from the approved release revision build with `npm run build`, rename a
+  copy of `dist/index.html` to **`negar.html`**, and attach it to the matching GitHub release.
+  Start with a draft and verify the download by opening it via `file:`. Publish the release
+  when the QA record and release notes are ready. The downloadable desktop release is an
+  explicit upload. The Pages workflow does not create it.
+- **GitHub Pages** — pushes to `main` trigger [the Pages workflow](../.github/workflows/pages.yml),
+  which tests, builds and deploys `dist-web/`. The workflow shows the desktop download when the
+  matching published release has a `negar.html` asset. If the asset goes live after the merge
+  deployment, rerun the Pages workflow on `main`. Confirm the live app, locale routes,
+  `sw.js`, and the [extension privacy page](https://negar.1irani.com/extension-privacy.html).
+- **Extension stores** — use the matching `negar-extension.zip` for Chrome and Edge,
+  `negar-firefox.zip` plus `negar-firefox-source.zip` for Firefox, and the
+  [store submission kit](../extension/store/README.md) for listing assets and reviewer
+  instructions. Each store has its own submission, review and publication state.
+
+CI checks the PR and uploads both browser ZIPs and the standalone build. The Pages workflow
+checks the deployed web build separately. Record the CI and Pages links when available.
+
+## 1.1.0 candidate QA record
+
+The candidate uses the pre-bump source from `fef7d82` with the documentation and packaging
+updates for [issue #41](https://github.com/www1saeed/negar/issues/41). Local checks on Windows
+with Node.js 24 on 2026-12-13:
+
+| Check | Result |
+|---|---|
+| Tests, type-check and production builds | 529 tests passed. Web, standalone and both extension builds completed. |
+| [Benchmark](BENCHMARK.md#110-release-candidate) | 580 items compared with v1.0.0. Exact match rose from 84.8% to 91.9%. No regressions in the comparison. The documentation and packaging updates produced identical item results. |
+| Installed PWA and standalone HTML | Chrome 159 opened the installed PWA in standalone mode with its local HTTP server stopped. Conversion worked from the precache. The single HTML file also converted offline via `file:`. |
+| Phone layout | Chromium emulation at 390 px exercised the compact keyboard in English and Persian, including letters, half-space, punctuation and Backspace. |
+| Browser extension | Chrome 159 and Edge 159 verified the local text, React and Lexical fixtures, suggestions, learning, keyboard and undo. Firefox 153 verified both native menu commands on local fields, including Lexical, and exercised learning, the keyboard and offline undo. |
+| Firefox source archive | An offline rebuild after extracting the archive produced a byte-identical Firefox ZIP. |
+
+CI for the release revision, a physical phone pass, and the final signed store package checks
+remain release gates. The authenticated Chrome and Firefox chat checks in the
+[extension matrix](EXTENSION.md#browser-checks) are from the earlier extension PR.

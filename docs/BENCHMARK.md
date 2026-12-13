@@ -133,6 +133,12 @@ Arabic-Indic digits, no misplaced ZWNJ).
 - If an input is truly ambiguous without context, give it context or explain the intended
   reading in `notes`.
 
+To add an item, choose the category file, allocate a new ID, and write the input,
+reference and difficulty on one JSON line. Add alternatives or provenance when needed.
+Update the dataset version and changelog, run `npm test`, then compare a new benchmark
+report with the previous baseline. The comparison uses shared IDs, so review new items
+directly in the new report.
+
 ### Provenance and license
 
 All items of dataset 1.0.0 were **written for this benchmark** by the Negar maintainers
@@ -171,3 +177,18 @@ What the baseline shows:
   `ye` glued to the previous word (`kardi ye` → کردیی).
 
 These are the starting points of the quality work in #36.
+
+## 1.1.0 release candidate
+
+The [candidate report](../bench/results/v1.1.0-rc.md) and [JSON](../bench/results/v1.1.0-rc.json)
+record the engine at `fef7d82` before the release version bump. Against v1.0.0 on the same
+580 items, exact match rose from 84.8% to 91.9%, CER fell from 3.0% to 1.6%, and WER fell from
+8.6% to 4.4%. The comparison reported 45 improvements and zero regressions. ZWNJ F1 stayed
+at 100%, with zero punctuation errors in both reports.
+
+```sh
+npm run bench -- --no-write --compare bench/results/v1.0.0.json
+```
+
+Follow the [release checklist](RELEASING.md#prepare-the-release-revision) to generate the
+final versioned reports from the release revision.

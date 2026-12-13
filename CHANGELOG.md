@@ -6,6 +6,17 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### Browser extension
+- Chrome, Edge and Firefox builds convert the selection or focused field through the context
+  menu or a shortcut. The extension adds a Persian keyboard, word suggestions, local learning,
+  per-site controls, and native undo on supported fields (#38).
+
+### Documentation and QA
+- Documented the browser extension, local data and licenses, offline behavior, release builds,
+  and the browser QA matrix. Added the 1.1.0 candidate benchmark comparison and updated all three
+  READMEs. The web and desktop builds now carry the Common Voice and Vazirmatn notices alongside
+  the hazm notice (#41).
+
 ### Performance
 - Editing a 10,000-word multiline draft dropped from 348 to 8 ms per edit on desktop
   and from 3,821 to 58 ms with 4× CPU throttling in Chrome. The editor loads before building
