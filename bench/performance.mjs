@@ -12,11 +12,16 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 
+const windowsChrome = [process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
+  .filter(Boolean)
+  .map((directory) => join(directory, 'Google/Chrome/Application/chrome.exe'));
 const chrome = process.env.NEGAR_CHROME ?? [
-  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+  ...windowsChrome,
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
   '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
 ].find((path) => path && existsSync(path));
 assert(chrome, 'Set NEGAR_CHROME to the path to a Chromium executable.');
 const web = resolve('dist-web');
