@@ -31,8 +31,8 @@ const wordsBlock = dictSource.split('DICTIONARY_WORDS = String.raw`')[1].split('
 const index = new Map();
 for (const w of wordsBlock.split('\n').map((l) => l.trim()).filter(Boolean)) if (!index.has(w)) index.set(w, index.size);
 
-// Fingerabdruck der Wortliste: die Engine nutzt die Paare nur, wenn er noch passt
-// (nach einem neuen Lauf von build-dictionary.mjs muss dieses Skript erneut laufen)
+// Match the word-list fingerprint in build-frequencies.mjs and src/engine/dictionary.ts.
+// Rerun this script after regenerating the dictionary so pair IDs stay valid.
 const fnv1a = (text) => {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {

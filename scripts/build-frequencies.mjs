@@ -38,7 +38,7 @@ const wordsBlock = dictSource.split('DICTIONARY_WORDS = String.raw`')[1].split('
 const index = new Map();
 for (const w of wordsBlock.split('\n').map((l) => l.trim()).filter(Boolean)) if (!index.has(w)) index.set(w, index.size);
 
-// fingerprint of the word list (same as in build-pairs.mjs and src/engine/pairs.ts)
+// Match the word-list fingerprint in build-pairs.mjs and src/engine/dictionary.ts.
 const fnv1a = (text) => {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
