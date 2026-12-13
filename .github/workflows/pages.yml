@@ -29,6 +29,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Check for the matching desktop release asset
+        id: desktop-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if available=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq '(.isDraft | not) and any(.assets[]; .name == "negar.html")'); then
+            echo "available=$available" >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo "::notice::Could not verify negar.html for $tag. The website will omit its download link."
+          fi
       # Baut beide Betriebsarten: dist/index.html (Desktop-Datei) und dist-web/ (Website).
       # Optionale Repository-Variablen (Settings → Secrets and variables → Actions → Variables):
       #   NEGAR_GSC_VERIFICATION  Google-Search-Console-Token (nur nötig ohne DNS-Verifizierung)
@@ -39,6 +52,7 @@ jobs:
           NEGAR_GSC_VERIFICATION: ${{ vars.NEGAR_GSC_VERIFICATION }}
           NEGAR_ANALYTICS_SCRIPT: ${{ vars.NEGAR_ANALYTICS_SCRIPT }}
           NEGAR_ANALYTICS_DOMAIN: ${{ vars.NEGAR_ANALYTICS_DOMAIN }}
+          NEGAR_DESKTOP_RELEASE_AVAILABLE: ${{ steps.desktop-release.outputs.available }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

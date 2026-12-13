@@ -86,6 +86,7 @@ export const de: SiteContent = {
     ],
   },
   offline: {
+    download: 'Eigenständige HTML-Datei herunterladen',
     h2: 'Negar überall nutzen – auch ohne Internet',
     intro:
       'Negar ist offline-first gebaut. Die gesamte Umwandlung läuft in deinem Browser. Ist Negar einmal auf deinem Gerät, funktioniert es auch im Flugzeug, im Zug oder überall dort, wo die Verbindung abbricht.',
@@ -115,7 +116,7 @@ export const de: SiteContent = {
         text: 'In Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Negar einmal online vom Home-Bildschirm öffnen, damit es offline bereitsteht.',
       },
     ],
-    note: 'Zusätzlich gibt es eine eigenständige Desktop-Version: eine einzelne HTML-Datei, die per Doppelklick im Browser startet – ohne Server und ohne Internet. Sie lässt sich aus dem Quellcode auf GitHub erzeugen.',
+    note: 'Die eigenständige Desktop-Version besteht aus einer einzigen HTML-Datei. Öffnen Sie sie per Doppelklick im Browser und nutzen Sie Negar offline.',
   },
   privacy: {
     h2: 'Datenschutz: Dein Text bleibt auf deinem Gerät',
@@ -131,46 +132,57 @@ export const de: SiteContent = {
     h2: 'Häufige Fragen',
     items: [
       {
+        id: 'what-is-finglish',
         q: 'Was ist Finglish (Pinglish)?',
         a: 'Finglish, auch Pinglish genannt, ist Persisch in lateinischen Buchstaben – zum Beispiel `salam, chetori?` für سلام، چطوری؟. Viele schreiben so auf Smartphones und Computern ohne persisches Tastaturlayout. Einen festen Standard gibt es nicht, daher wird dasselbe Wort oft unterschiedlich geschrieben.',
       },
       {
+        id: 'convert',
         q: 'Wie wandle ich Finglish in Persisch um?',
         a: 'Tippe deinen Finglish-Text in das linke Feld des Konverters oder füge ihn ein. Der persische Text erscheint sofort rechts. Ist ein Wort nicht so geschrieben, wie du es möchtest, klick darauf und wähle eine Alternative oder bearbeite es direkt. Dann auf „Kopieren“ (oder Strg+Enter) klicken und den Text einfügen, wo du ihn brauchst.',
       },
       {
+        id: 'spelling',
         q: 'Woher weiß Negar die richtige Schreibweise?',
         a: 'Finglish lässt kurze Vokale weg und hat keine feste Schreibweise, deshalb passt ein getipptes Wort oft zu mehreren persischen Wörtern. Negar vergleicht die Eingabe mit einem Wörterbuch aus rund 27.000 persischen Wörtern und Verbstämmen, prüft die Nachbarwörter gegen rund 13.500 häufige Wortpaare und wendet persische Grammatik wie Verbendungen und Ezafe an. Die anderen Kandidaten bleiben einen Klick entfernt.',
       },
       {
+        id: 'accuracy',
         q: 'Ist Negar genauer als ein einfacher Finglish-Umschreiber?',
         a: 'Ja. Eine Umschrift Buchstabe für Buchstabe kann nicht wissen, ob `s` ein س, ص oder ث ist oder wo ein Wort ein ا braucht. Negar wählt echte persische Wörter aus dem Wörterbuch und dem Zusammenhang und lernt aus deinen Korrekturen – je mehr du es nutzt, desto besser wird es.',
       },
       {
+        id: 'offline',
         q: 'Funktioniert Negar ohne Internet?',
         a: 'Ja. Nachdem du Negar einmal online geöffnet hast, sind alle benötigten Dateien auf deinem Gerät gespeichert. Der Konverter öffnet und funktioniert dann auch offline – im Browser und als installierte App. Die Umwandlung selbst braucht nie eine Netzwerkverbindung.',
       },
       {
+        id: 'windows',
         q: 'Kann ich Negar unter Windows installieren?',
         a: 'Ja. In Microsoft Edge oder Google Chrome auf „App installieren“ in Negars Werkzeugleiste oder auf das Installationssymbol in der Adressleiste klicken. Negar läuft dann in einem eigenen Fenster aus dem Startmenü oder der Taskleiste. Entwickler können außerdem eine einzelne Offline-HTML-Datei bauen und eine Desktop-Verknüpfung anlegen.',
       },
       {
+        id: 'mobile',
         q: 'Funktioniert Negar auf Android und iPhone?',
         a: 'Ja. Negar läuft in jedem aktuellen mobilen Browser. Unter Android bietet Chrome „App installieren“ an, auf iPhone und iPad bietet Safari „Zum Home-Bildschirm“. Einmal installiert und online geöffnet, funktioniert es auch offline.',
       },
       {
+        id: 'corrections',
         q: 'Speichert Negar meine Korrekturen?',
         a: 'Ja. Wenn du ein Wort änderst, lernt Negar die neue Schreibweise und verwendet sie beim nächsten Mal automatisch – für jede Finglish-Variante dieses Wortes. Die Korrekturen liegen im Browser auf diesem Gerät. Unter „Korrekturen“ kannst du sie durchsuchen, löschen, exportieren und importieren.',
       },
       {
+        id: 'privacy',
         q: 'Wird mein Text an einen externen Server gesendet?',
         a: 'Nein. Die Umwandlung läuft vollständig in deinem Browser. Negar nutzt keine externe API, und weder dein Text noch deine Korrekturen werden übertragen.',
       },
       {
+        id: 'zwnj',
         q: 'Was ist ZWNJ (نیم‌فاصله)?',
         a: 'ZWNJ (Zero-Width Non-Joiner), persisch نیم‌فاصله, ist ein unsichtbares Zeichen, das Wortteile ohne volles Leerzeichen trennt – wie in می‌روم oder کتاب‌ها. Negar setzt es automatisch, wo die persische Rechtschreibung es verlangt. Im persischen Feld fügt Umschalt+Leertaste eines von Hand ein.',
       },
       {
+        id: 'free',
         q: 'Ist Negar kostenlos?',
         a: 'Ja. Negar ist kostenlos, braucht keine Registrierung und zeigt keine Werbung. Es ist Open Source unter der MIT-Lizenz.',
       },

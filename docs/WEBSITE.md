@@ -68,8 +68,9 @@ Per page (`head()` in `src/site/render.ts`):
   (`summary_large_image`)
 - Favicons (SVG + PNG), Apple touch icon, manifest, theme colour
 - JSON-LD `@graph`: `WebSite`, `Person` (author), `WebPage`, `WebApplication`
-  (free, `offers.price = 0`, OS list, feature list, MIT licence, GitHub as `sameAs`) and
-  `FAQPage` (exactly the visible questions). No ratings, user counts or other invented data.
+  (free, `offers.price = 0`, version from `package.json`, desktop download, screenshot, OS and feature lists,
+  MIT licence, GitHub as `sameAs`) and `FAQPage` (the visible questions with links to their answers).
+  Add ratings, reviews, or user counts only when they reflect real, verifiable data on the page.
 
 `sitemap.xml` lists the seven pages with `xhtml:link` alternates and the build date as
 `lastmod`. `robots.txt` allows everything and names the sitemap.
@@ -130,15 +131,16 @@ Known platform limits:
 
 ## 5. Performance
 
-- Landing pages are ~6 KB gzipped HTML; content is visible before JavaScript runs.
-- One JS bundle (~110 KB gzipped: React, engine, lexicon, 6 UI languages) and one CSS file
-  (~6 KB gzipped), both immutable and cached by the service worker.
+- The six landing pages in the SEO audit are about 6.6–7.6 kB gzipped. The content is visible before JavaScript runs.
+- The audited JS bundle is 872 kB raw and about 302 kB gzipped. It includes React, the engine data,
+  and six UI languages. The audited stylesheet is 32 kB raw and about 7.4 kB gzipped.
+  The service worker caches both files under content-hashed URLs.
 - Fonts: Vazirmatn 400/700 per Unicode subset (arabic, latin, latin-ext) – the browser only
   loads what a page uses; the Persian page preloads `arabic-400`. No remote fonts or CDNs.
 - The converter area reserves its height before the app mounts → no layout shift (CLS 0 measured
   locally). No external requests.
-- Desktop file: WOFF fallbacks are dropped (all browsers with ES modules support WOFF2):
-  642 KB → 490 KB (336 KB → 215 KB gzipped).
+- The current standalone desktop build is about 1.03 MB raw and 411 kB gzipped. It inlines the
+  app and fonts and includes WOFF2 fonts. See the [SEO audit](SEO-AUDIT.md) for the mobile measurements.
 
 ## 6. Deployment (GitHub Pages)
 
@@ -147,6 +149,10 @@ modes) and publishes **`dist-web/`**. Setup once: *Settings → Pages → Source
 and the custom domain `negar.1irani.com` with *Enforce HTTPS*. With Actions-based deployment
 no `CNAME` file is needed. GitHub Pages sets `Cache-Control: max-age=600` on all files; the
 service worker makes repeat visits independent of that.
+
+Pages verifies that the published release for the version in `package.json` includes `negar.html`.
+If the asset is unavailable, the website deploys with the source-code link and omits the download URL.
+After publishing the matching asset, run the Pages workflow again to enable the download.
 
 Optional repository variables (*Settings → Secrets and variables → Actions → Variables*):
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LANGS } from '../ui/i18n';
+import { version } from '../../package.json';
+import { LANGS, REPO_URL } from '../ui/i18n';
 import { CONTENT, SITE_LANGS, SITE_URL } from './config';
 import { exampleRows, inline, renderLangPage, renderPages, renderRobots, renderRootPage, renderSitemap } from './render';
 
@@ -47,12 +48,22 @@ describe('Sprach-Landingpages', () => {
       const graph = ld(html)['@graph'] as { '@type': string; [k: string]: unknown }[];
       const types = graph.map((g) => g['@type']);
       expect(types).toEqual(['WebSite', 'Person', 'WebPage', 'WebApplication', 'FAQPage']);
-      const faq = graph.find((g) => g['@type'] === 'FAQPage') as unknown as { mainEntity: { name: string }[] };
+      const faq = graph.find((g) => g['@type'] === 'FAQPage') as unknown as {
+        mainEntity: { '@id': string; name: string }[];
+      };
       const faqSection = html.slice(html.indexOf('<section id="faq"'), html.indexOf('</section>', html.indexOf('<section id="faq"')));
       const visible = all(faqSection, /<h3>(.*?)<\/h3>/g);
       expect(faq.mainEntity.map((q) => inline(q.name))).toEqual(visible);
+      const anchors = all(faqSection, /class="faq__item" id="(.*?)"/g);
+      expect(new Set(anchors).size).toBe(visible.length);
+      expect(anchors).toEqual(c.faq.items.map(({ id }) => `faq-${id}`));
+      expect(anchors).toContain('faq-zwnj');
+      expect(faq.mainEntity.map((q) => q['@id'])).toEqual(anchors.map((id) => `${SITE_URL}/${lang}/#${id}`));
       const app = graph.find((g) => g['@type'] === 'WebApplication')!;
       expect(app.isAccessibleForFree).toBe(true);
+      expect(app.softwareVersion).toBe(version);
+      expect(app.downloadUrl).toBe(`${REPO_URL}/releases/download/v${version}/negar.html`);
+      expect(html).toContain(`<a href="${app.downloadUrl}">${c.offline.download}</a>`);
       expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|ratingValue|review/i);
     });
 
@@ -62,6 +73,7 @@ describe('Sprach-Landingpages', () => {
       for (const id of ['tool', 'examples', 'features', 'offline', 'privacy', 'faq']) expect(html).toContain(`id="${id}"`);
       for (const l of SITE_LANGS) expect(html).toContain(`href="/${l}/" hreflang="${l}"`);
       expect(html).toContain('aria-current="page"');
+      expect(html).toContain(`<a class="site-brand" href="/${lang}/">`);
       expect(html.match(/<a [^>]*href="#tool"/g)!.length).toBeGreaterThanOrEqual(2);
     });
   }
@@ -76,7 +88,9 @@ describe('Sprach-Landingpages', () => {
       expect(c.offline.steps).toHaveLength(en.offline.steps.length);
       expect(c.offline.platforms).toHaveLength(en.offline.platforms.length);
       expect(c.privacy.items).toHaveLength(en.privacy.items.length);
-      expect(c.faq.items).toHaveLength(en.faq.items.length);
+      const ids = c.faq.items.map(({ id }) => id);
+      expect(ids.every(id => /^[a-z]+(?:-[a-z]+)*$/.test(id))).toBe(true);
+      expect([...ids].sort()).toEqual(en.faq.items.map(({ id }) => id).sort());
     }
   });
 
@@ -94,6 +108,16 @@ describe('Sprach-Landingpages', () => {
 });
 
 describe('Startseite, 404, Sitemap, robots.txt', () => {
+  it('omits the download URL when the matching release asset is unavailable', () => {
+    const unavailable = { ...assets, desktopDownloadAvailable: false };
+    for (const html of [renderRootPage(unavailable), renderLangPage('en', unavailable)]) {
+      const app = ld(html)['@graph'].find((node: { '@type': string }) => node['@type'] === 'WebApplication');
+      expect(app.softwareVersion).toBe(version);
+      expect(app).not.toHaveProperty('downloadUrl');
+      expect(html).not.toContain('/negar.html');
+    }
+  });
+
   it('Startseite ist x-default mit eigener Canonical und Links zu allen Sprachen', () => {
     const html = renderRootPage(assets);
     expect(attr(html, /<link rel="canonical" href="(.*?)">/)).toBe(`${SITE_URL}/`);

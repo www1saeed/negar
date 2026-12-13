@@ -86,6 +86,7 @@ export const it: SiteContent = {
     ],
   },
   offline: {
+    download: 'Scarica il file HTML autonomo',
     h2: 'Usa Negar ovunque, anche senza Internet',
     intro:
       'Negar è progettato per funzionare offline. L’intero motore di conversione gira nel tuo browser: una volta che Negar è sul tuo dispositivo, funziona in aereo, in treno o dovunque manchi la connessione.',
@@ -115,7 +116,7 @@ export const it: SiteContent = {
         text: 'In Safari, tocca Condividi e scegli «Aggiungi alla schermata Home». Apri Negar una volta dalla schermata Home mentre sei online, così sarà pronto offline.',
       },
     ],
-    note: 'Esiste anche una versione desktop autonoma: un unico file HTML che si apre con un doppio clic nel browser, senza server e senza Internet. Si genera dal codice sorgente su GitHub.',
+    note: 'La versione desktop autonoma è un unico file HTML. Aprilo con un doppio clic nel browser e usa Negar offline.',
   },
   privacy: {
     h2: 'Privacy: il tuo testo resta sul tuo dispositivo',
@@ -131,46 +132,57 @@ export const it: SiteContent = {
     h2: 'Domande frequenti',
     items: [
       {
+        id: 'what-is-finglish',
         q: 'Che cos’è il Finglish (Pinglish)?',
         a: 'Il Finglish, detto anche Pinglish, è il persiano scritto con lettere latine, ad esempio `salam, chetori?` per سلام، چطوری؟. Molti lo usano su telefoni e computer senza layout di tastiera persiano. Non esiste uno standard fisso, quindi la stessa parola si scrive spesso in modi diversi.',
       },
       {
+        id: 'convert',
         q: 'Come converto il Finglish in persiano?',
         a: 'Scrivi o incolla il testo in Finglish nel campo sinistro del convertitore. Il testo persiano appare subito a destra. Se una parola non è scritta come vuoi, cliccala e scegli un’alternativa o modificala direttamente. Poi premi «Copia» (o Ctrl+Invio) e incolla il testo dove ti serve.',
       },
       {
+        id: 'spelling',
         q: 'Come fa Negar a conoscere la grafia giusta?',
         a: 'Il finglish omette le vocali brevi e non ha un’ortografia fissa, quindi una parola digitata può corrispondere a più parole persiane. Negar confronta ciò che scrivi con un dizionario di circa 27.000 parole e radici verbali persiane, controlla le parole vicine con circa 13.500 coppie di parole frequenti e applica la grammatica persiana, come le desinenze verbali e l’ezafe. Le altre opzioni restano a un clic.',
       },
       {
+        id: 'accuracy',
         q: 'Negar è più preciso di un semplice traslitteratore finglish?',
         a: 'Sì. Una traslitterazione lettera per lettera non può sapere se `s` è س, ص o ث, né dove una parola ha bisogno di ا. Negar sceglie vere parole persiane dal dizionario e dal contesto, e impara dalle tue correzioni: più lo usi, meglio funziona.',
       },
       {
+        id: 'offline',
         q: 'Negar funziona senza Internet?',
         a: 'Sì. Dopo aver aperto Negar una volta online, tutti i file necessari sono salvati sul tuo dispositivo. Il convertitore si apre e funziona anche offline, sia nel browser sia come app installata. La conversione in sé non richiede mai la rete.',
       },
       {
+        id: 'windows',
         q: 'Posso installare Negar su Windows?',
         a: 'Sì. In Microsoft Edge o Google Chrome, fai clic su «Installa app» nella barra degli strumenti di Negar o sull’icona di installazione nella barra degli indirizzi. Negar si avvierà in una finestra propria dal menu Start o dalla barra delle applicazioni.',
       },
       {
+        id: 'mobile',
         q: 'Negar funziona su Android e iPhone?',
         a: 'Sì. Negar funziona in qualsiasi browser mobile recente. Su Android, Chrome offre «Installa app»; su iPhone e iPad, Safari offre «Aggiungi alla schermata Home». Una volta installato e aperto online, funziona anche offline.',
       },
       {
+        id: 'corrections',
         q: 'Negar salva le mie correzioni?',
         a: 'Sì. Quando modifichi una parola, Negar impara la nuova grafia e la usa automaticamente la volta successiva, per tutte le varianti in Finglish di quella parola. Le correzioni sono salvate nel browser su questo dispositivo. In «Correzioni» puoi cercarle, eliminarle, esportarle e importarle.',
       },
       {
+        id: 'privacy',
         q: 'Il mio testo viene inviato a un server esterno?',
         a: 'No. La conversione avviene interamente nel tuo browser. Negar non usa API esterne, e né il testo né le correzioni vengono trasmessi.',
       },
       {
+        id: 'zwnj',
         q: 'Che cos’è lo ZWNJ (نیم‌فاصله)?',
         a: 'Lo ZWNJ (zero-width non-joiner), in persiano نیم‌فاصله, è un carattere invisibile che separa parti di una parola senza uno spazio intero, come in می‌روم o کتاب‌ها. Negar lo inserisce automaticamente dove l’ortografia persiana lo richiede. Nel campo persiano, Maiusc+Spazio ne inserisce uno a mano.',
       },
       {
+        id: 'free',
         q: 'Negar è gratuito?',
         a: 'Sì. Negar è gratuito, non richiede registrazione e non mostra pubblicità. È software libero con licenza MIT.',
       },

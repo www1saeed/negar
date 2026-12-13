@@ -6,6 +6,7 @@
  * strukturierte Daten), das auch ohne JavaScript les- und indexierbar ist. Die React-App
  * wird in <div id="root"> eingehängt und übernimmt nur die interaktive Umwandlung.
  */
+import { version } from '../../package.json';
 import { pinglishToPersian } from '../engine';
 import { APP_NAME, APP_NAME_FA, AUTHOR, LANGS, REPO_URL, type Lang } from '../ui/i18n';
 import { CONTENT, EXAMPLES, langPath, OG_IMAGE, SITE_LANGS, SITE_URL } from './config';
@@ -18,6 +19,7 @@ export interface PageAssets {
   extraHead?: string;
   /** Pfad der persischen Schrift (Vazirmatn arabic 400, woff2) für <link rel=preload>. */
   fontPreload?: string;
+  desktopDownloadAvailable?: boolean;
 }
 
 export interface Page {
@@ -44,6 +46,8 @@ export const plain = (s: string) => s.replace(/`([^`]+)`/g, '$1').replace(/\*\*(
 const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
 const labelOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.label;
 const abs = (path: string) => SITE_URL + path;
+const desktopDownload = `${REPO_URL}/releases/download/v${version}/negar.html`;
+const faqId = (id: string) => `faq-${id}`;
 
 /** JSON für <script type="application/ld+json"> – "<" maskiert, damit nichts das Tag schließt. */
 const jsonLd = (data: unknown) =>
@@ -129,7 +133,7 @@ const WEBSITE = {
   publisher: { '@id': PERSON['@id'] },
 };
 
-function appLd(url: string, c: SiteContent) {
+function appLd(url: string, c: SiteContent, downloadUrl?: string) {
   return {
     '@type': 'WebApplication',
     '@id': `${url}#app`,
@@ -139,6 +143,8 @@ function appLd(url: string, c: SiteContent) {
     description: c.description,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Windows, macOS, Linux, Android, iOS, iPadOS',
+    softwareVersion: version,
+    downloadUrl,
     browserRequirements: 'Requires JavaScript. Works offline after the first visit.',
     inLanguage: SITE_LANGS,
     isAccessibleForFree: true,
@@ -152,7 +158,7 @@ function appLd(url: string, c: SiteContent) {
   };
 }
 
-function langLd(lang: Lang, c: SiteContent) {
+function langLd(lang: Lang, c: SiteContent, downloadUrl?: string) {
   const url = abs(langPath(lang));
   return {
     '@context': 'https://schema.org',
@@ -168,15 +174,21 @@ function langLd(lang: Lang, c: SiteContent) {
         inLanguage: lang,
         isPartOf: { '@id': WEBSITE['@id'] },
         about: { '@id': `${url}#app` },
-        primaryImageOfPage: abs(OG_IMAGE.path),
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: abs(OG_IMAGE.path),
+          width: OG_IMAGE.width,
+          height: OG_IMAGE.height,
+        },
       },
-      appLd(url, c),
+      appLd(url, c, downloadUrl),
       {
         '@type': 'FAQPage',
         '@id': `${url}#faq`,
         inLanguage: lang,
         mainEntity: c.faq.items.map((f) => ({
           '@type': 'Question',
+          '@id': `${url}#${faqId(f.id)}`,
           name: plain(f.q),
           acceptedAnswer: { '@type': 'Answer', text: plain(f.a) },
         })),
@@ -228,6 +240,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
   const canonical = abs(langPath(lang));
   const otherScript = dir === 'rtl' ? 'en' : 'fa';
   const otherDir = dir === 'rtl' ? 'ltr' : 'rtl';
+  const downloadUrl = assets.desktopDownloadAvailable === false ? undefined : desktopDownload;
   const h = head({
     title: c.title,
     description: c.description,
@@ -235,7 +248,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
     ogLocale: c.ogLocale,
     ogLocaleAlt: SITE_LANGS.filter((l) => l !== lang).map((l) => CONTENT[l].ogLocale),
     ogImageAlt: plain(c.hero.h1),
-    ld: langLd(lang, c),
+    ld: langLd(lang, c, downloadUrl),
     assets,
     preloadFont: lang === 'fa',
   });
@@ -295,7 +308,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
         <ul class="cards cards--platforms">
           ${c.offline.platforms.map((p) => `<li><h4>${inline(p.name)}</h4><p>${inline(p.text)}</p></li>`).join('\n          ')}
         </ul>
-        <p class="note">${inline(c.offline.note)} <a href="${REPO_URL}">${esc(c.footer.source)}</a></p>
+        <p class="note">${inline(c.offline.note)} ${downloadUrl ? `<a href="${downloadUrl}">${esc(c.offline.download)}</a> · ` : ''}<a href="${REPO_URL}">${esc(c.footer.source)}</a></p>
       </section>
       <section id="privacy" class="wrap block" aria-labelledby="privacy-h">
         <h2 id="privacy-h">${inline(c.privacy.h2)}</h2>
@@ -305,7 +318,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
       <section id="faq" class="wrap block" aria-labelledby="faq-h">
         <h2 id="faq-h">${inline(c.faq.h2)}</h2>
         <div class="faq">
-          ${c.faq.items.map((f) => `<div class="faq__item"><h3>${inline(f.q)}</h3><p>${inline(f.a)}</p></div>`).join('\n          ')}
+          ${c.faq.items.map((f) => `<div class="faq__item" id="${esc(faqId(f.id))}"><h3>${inline(f.q)}</h3><p>${inline(f.a)}</p></div>`).join('\n          ')}
         </div>
       </section>
     </main>
@@ -322,9 +335,10 @@ export function renderRootPage(assets: PageAssets): string {
   const title = `${APP_NAME} · ${APP_NAME_FA} – Finglish to Persian Converter (Offline)`;
   const description = `Convert Finglish / Pinglish to Persian (Farsi) – free, private and offline. ${fa.hub.text}`;
   const url = abs('/');
+  const downloadUrl = assets.desktopDownloadAvailable === false ? undefined : desktopDownload;
   const ld = {
     '@context': 'https://schema.org',
-    '@graph': [WEBSITE, PERSON, appLd(url, { ...en, description })],
+    '@graph': [WEBSITE, PERSON, appLd(url, { ...en, description }, downloadUrl)],
   };
   const h = head({
     title,
