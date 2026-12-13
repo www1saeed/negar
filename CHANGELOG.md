@@ -6,6 +6,8 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] – 2026-12-13
+
 ### Browser extension
 - Chrome, Edge and Firefox builds convert the selection or focused field through the context
   menu or a shortcut. The extension adds a Persian keyboard, word suggestions, local learning,
@@ -13,7 +15,7 @@ All notable changes to Negar are listed here. The format follows
 
 ### Documentation and QA
 - Documented the browser extension, local data and licenses, offline behavior, release builds,
-  and the browser QA matrix. Added the 1.1.0 candidate benchmark comparison and updated all three
+  and the browser QA matrix. Added the 1.1.0 benchmark comparison and updated all three
   READMEs. The web and desktop builds now carry the Common Voice and Vazirmatn notices alongside
   the hazm notice (#41).
 
@@ -23,6 +25,10 @@ All notable changes to Negar are listed here. The format follows
   the dictionary index, and the raw web JavaScript bundle fell from 872 to 817 kB (#40).
 - Added `npm run bench:performance` to reproduce the timings and
   `npm run test:coverage` to report engine and corrections-store coverage (#40).
+
+### Website
+- Improved metadata, indexing signals and structured data for the localized landing pages,
+  and documented the website audit (#39).
 
 ### Quality
 - Quality benchmark: 580 Finglish inputs written for Negar with their correct Persian spelling

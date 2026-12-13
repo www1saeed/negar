@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Negar – Finglish to Persian",
   "description": "Convert Finglish in the focused text field to Persian, offline.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
   "background": { "service_worker": "worker.js", "type": "module" },
   "action": {

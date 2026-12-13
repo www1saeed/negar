@@ -190,5 +190,13 @@ at 100%, with zero punctuation errors in both reports.
 npm run bench -- --no-write --compare bench/results/v1.0.0.json
 ```
 
-Follow the [release checklist](RELEASING.md#prepare-the-release-revision) to generate the
-final versioned reports from the release revision.
+## v1.1.0 final report
+
+The [final report](../bench/results/v1.1.0.md) and [JSON](../bench/results/v1.1.0.json)
+were generated after the version bump on `9232454`. All 580 outputs match the candidate
+report. The final comparison with v1.0.0 records 45 improvements, zero regressions, and
+an exact match of 533/580 (91.9%).
+
+```sh
+npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
+```
