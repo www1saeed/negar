@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { version } from '../../package.json';
-import { LANGS } from '../ui/i18n';
+import { LANGS, REPO_URL } from '../ui/i18n';
 import { CONTENT, SITE_LANGS, SITE_URL } from './config';
 import { exampleRows, inline, renderLangPage, renderPages, renderRobots, renderRootPage, renderSitemap } from './render';
 
@@ -60,7 +60,7 @@ describe('Sprach-Landingpages', () => {
       const app = graph.find((g) => g['@type'] === 'WebApplication')!;
       expect(app.isAccessibleForFree).toBe(true);
       expect(app.softwareVersion).toBe(version);
-      expect(typeof app.downloadUrl).toBe('string');
+      expect(app.downloadUrl).toBe(`${REPO_URL}/releases/download/v${version}/negar.html`);
       expect(html).toContain(`<a href="${app.downloadUrl}">${c.offline.download}</a>`);
       expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|ratingValue|review/i);
     });
@@ -104,6 +104,16 @@ describe('Sprach-Landingpages', () => {
 });
 
 describe('Startseite, 404, Sitemap, robots.txt', () => {
+  it('omits the download URL when the matching release asset is unavailable', () => {
+    const unavailable = { ...assets, desktopDownloadAvailable: false };
+    for (const html of [renderRootPage(unavailable), renderLangPage('en', unavailable)]) {
+      const app = ld(html)['@graph'].find((node: { '@type': string }) => node['@type'] === 'WebApplication');
+      expect(app.softwareVersion).toBe(version);
+      expect(app).not.toHaveProperty('downloadUrl');
+      expect(html).not.toContain('/negar.html');
+    }
+  });
+
   it('Startseite ist x-default mit eigener Canonical und Links zu allen Sprachen', () => {
     const html = renderRootPage(assets);
     expect(attr(html, /<link rel="canonical" href="(.*?)">/)).toBe(`${SITE_URL}/`);

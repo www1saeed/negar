@@ -149,6 +149,10 @@ and the custom domain `negar.1irani.com` with *Enforce HTTPS*. With Actions-base
 no `CNAME` file is needed. GitHub Pages sets `Cache-Control: max-age=600` on all files; the
 service worker makes repeat visits independent of that.
 
+Pages verifies that the published release for the version in `package.json` includes `negar.html`.
+If the asset is unavailable, the website deploys with the source-code link and omits the download URL.
+After publishing the matching asset, run the Pages workflow again to enable the download.
+
 Optional repository variables (*Settings → Secrets and variables → Actions → Variables*):
 
 | Variable | Effect |

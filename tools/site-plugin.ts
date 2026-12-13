@@ -62,6 +62,7 @@ export function sitePages(opts: Options): Plugin {
         head: assetTags(String(index.source)),
         extraHead: opts.extraHead,
         fontPreload: font ? `/${font}` : undefined,
+        desktopDownloadAvailable: process.env.NEGAR_DESKTOP_RELEASE_AVAILABLE !== 'false',
       };
 
       const pages = renderPages(assets);
