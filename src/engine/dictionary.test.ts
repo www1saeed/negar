@@ -605,6 +605,53 @@ describe('Colloquial plural with را and Ezafe (#36)', () => {
   });
 });
 
+describe('Final a written as ی (#50)', () => {
+  it.each([
+    ['mostafa', 'مصطفی'],
+    ['mojtaba', 'مجتبی'],
+    ['morteza', 'مرتضی'],
+    ['hatta', 'حتی'],
+    ['hata', 'حتی'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['khoda', 'خدا'],
+    ['darya', 'دریا'],
+    ['tanha', 'تنها'],
+    ['bala', 'بالا'],
+    ['nahai', 'نهایی'],
+  ])('keeps ا and other endings: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
+describe('More tanvin adverbs (#50)', () => {
+  it.each([
+    ['kolan', 'کلاً'],
+    ['takriban', 'تقریباً'],
+    ['maslan', 'مثلاً'],
+    ['tabiatan', 'طبیعتاً'],
+    ['majburan', 'مجبوراً'],
+    ['akhiran', 'اخیراً'],
+    ['haghighatan', 'حقیقتاً'],
+    ['amalan', 'عملاً'],
+    ['ettefaghan', 'اتفاقاً'],
+    ['zemnan', 'ضمناً'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('keeps the plain spelling and کلان as candidates', () => {
+    expect(word('kolan').candidates).toEqual(expect.arrayContaining(['کلا', 'کلان']));
+  });
+  it.each([
+    ['badan', 'بدن'],
+    ['zaman', 'زمان'],
+  ])('does not turn other -an words into adverbs: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
