@@ -35,13 +35,18 @@ function toRun(label: string, r: Report): BenchRun {
   };
 }
 
+/** The committed release reports that exist, each under its own version label. */
+export function loadReleases(root: string): BenchRun[] {
+  return RELEASES.map((version) => ({ version, file: join(root, `bench/results/v${version}.json`) }))
+    .filter(({ file }) => existsSync(file))
+    .map(({ version, file }) => toRun(version, JSON.parse(readFileSync(file, 'utf8')) as Report));
+}
+
 let cached: BenchData | undefined;
 
 export function loadBenchData(root: string): BenchData {
   if (cached) return cached;
-  const releases = RELEASES.map((v) => join(root, `bench/results/v${v}.json`))
-    .filter((f) => existsSync(f))
-    .map((f, i) => toRun(RELEASES[i], JSON.parse(readFileSync(f, 'utf8')) as Report));
+  const releases = loadReleases(root);
   let current: BenchData['current'];
   const dataDir = join(root, 'bench/data');
   if (existsSync(dataDir)) {
