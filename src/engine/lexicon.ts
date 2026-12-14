@@ -6,6 +6,8 @@ import { ZWNJ } from './orthography';
 export interface LexEntry {
   fa: string;
   alts: string[];
+  /** Found only through the dictionary, not in the curated lexicon (noun stem analysis). */
+  fromDict?: boolean;
 }
 
 export type Lexicon = Map<string, LexEntry>;

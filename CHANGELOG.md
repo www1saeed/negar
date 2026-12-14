@@ -35,8 +35,8 @@ All notable changes to Negar are listed here. The format follows
   (daste shoma dard nakone → دست شما درد نکنه) and before a closing dar (poshte dar → پشت در)
   (#50).
 - Colloquial forms of known words: -un for -ān (tabestun → تابستون, baroon → بارون), -st
-  after ā (kojast → کجاست, injast → اینجاست) and possessive + -o (ketabamo → کتابمو,
-  ketabesho → کتابشو) (#50).
+  after ā (kojast → کجاست, injast → اینجاست) and possessive + -o (ketabamo, ketabmo → کتابمو,
+  ketabesho → کتابشو, sedamo → صدامو) (#50).
 
 ### Benchmark
 

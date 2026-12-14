@@ -51,7 +51,7 @@ const dictStemLex = (lex: LexLookup): LexLookup => ({
     const entry = lex.get(key);
     if (entry) return entry;
     const fa = pinglishSkeleton(key).length >= 2 ? dictBest(lex.dict, key) : undefined;
-    return fa ? { fa, alts: [] } : undefined;
+    return fa ? { fa, alts: [], fromDict: true } : undefined;
   },
 });
 

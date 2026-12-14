@@ -253,7 +253,16 @@ const POSS_FA = { shun: 'شون', mun: 'مون', tun: 'تون', m: 'م', t: 'ت'
 /** Stems that are prepositions first, so the word is not split: darham → درهم, barham → برهم. */
 const NOT_PLURAL_STEMS = new Set(['dar', 'bar']);
 
-const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean; after?: StemClass; possessivePlural?: boolean }[] = [
+const NOUN_SUFFIXES: {
+  key: string;
+  fa: SuffixFn;
+  open?: boolean;
+  after?: StemClass;
+  possessivePlural?: boolean;
+  /** Try the stem with the suffix's leading a first, as a vowel stem (sedamo → صدا + مو). */
+  vowelStemFirst?: boolean;
+  minStem?: number;
+}[] = [
   { key: 'hayeshan', fa: z('هایشان') }, { key: 'hayeman', fa: z('هایمان') }, { key: 'hayetan', fa: z('هایتان') },
   { key: 'hayash', fa: z('هایش') }, { key: 'hayam', fa: z('هایم') }, { key: 'hayat', fa: z('هایت') },
   { key: 'haye', fa: z('های'), open: true }, { key: 'hayi', fa: z('هایی'), open: true },
@@ -269,10 +278,16 @@ const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean; after?: StemCl
   { key: 'eshan', fa: poss('شان', ZWNJ + 'شان') }, { key: 'eman', fa: poss('مان', ZWNJ + 'مان') },
   { key: 'etan', fa: poss('تان', ZWNJ + 'تان') }, { key: 'eshun', fa: poss('شون', ZWNJ + 'شون') },
   { key: 'emun', fa: poss('مون', ZWNJ + 'مون') }, { key: 'etun', fa: poss('تون', ZWNJ + 'تون') },
-  // Possessive + colloquial object marker -o: ketabamo → کتابمو, ketabesho → کتابشو (#50).
-  { key: 'amo', fa: poss('مو', ZWNJ + 'امو', 'مو') }, { key: 'ato', fa: poss('تو', ZWNJ + 'اتو', 'تو') },
-  { key: 'eto', fa: poss('تو', ZWNJ + 'اتو', 'تو') }, { key: 'asho', fa: poss('شو', ZWNJ + 'اشو', 'شو') },
+  // Possessive + colloquial object marker -o: ketabamo → کتابمو, ketabesho → کتابشو. A known
+  // vowel stem keeps its final a: sedamo → صدامو, not صد + امو (#50).
+  { key: 'amo', fa: poss('مو', ZWNJ + 'امو', 'مو'), vowelStemFirst: true },
+  { key: 'ato', fa: poss('تو', ZWNJ + 'اتو', 'تو'), vowelStemFirst: true },
+  { key: 'eto', fa: poss('تو', ZWNJ + 'اتو', 'تو') },
+  { key: 'asho', fa: poss('شو', ZWNJ + 'اشو', 'شو'), vowelStemFirst: true },
   { key: 'esho', fa: poss('شو', ZWNJ + 'اشو', 'شو') },
+  // The contracted spelling after a consonant: ketabmo → کتابمو, ketabto → کتابتو.
+  { key: 'mo', fa: () => 'مو', after: 'cons', minStem: 3 }, { key: 'to', fa: () => 'تو', after: 'cons', minStem: 3 },
+  { key: 'sho', fa: () => 'شو', after: 'cons', minStem: 3 },
   { key: 'ash', fa: poss('ش', ZWNJ + 'اش', 'یش') }, { key: 'esh', fa: poss('ش', ZWNJ + 'اش', 'ش') },
   { key: 'am', fa: poss('م', ZWNJ + 'ام', 'یم') }, { key: 'at', fa: poss('ت', ZWNJ + 'ات', 'یت') },
   { key: 'et', fa: poss('ت', ZWNJ + 'ات', 'ت') }, { key: 'i', fa: poss('ی', ZWNJ + 'ای', 'یی') },
@@ -292,7 +307,16 @@ export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => 
   for (const suf of NOUN_SUFFIXES) {
     if (!c.endsWith(suf.key)) continue;
     const stem = c.slice(0, -suf.key.length);
-    if (stem.length < 2) continue;
+    if (stem.length < (suf.minStem ?? 2)) continue;
+    // A vowel stem wins unless the consonant stem is a curated word: sedamo → صدا + مو, kojato →
+    // کجا + تو, but khodamo → خود + مو.
+    if (suf.vowelStemFirst) {
+      const vowelStem = lex.get(stem + 'a');
+      const consStem = lex.get(stem);
+      if (vowelStem && stemClass(vowelStem.fa, stem + 'a') === 'vowel' && (!consStem || consStem.fromDict)) {
+        return vowelStem.fa + suf.fa('vowel');
+      }
+    }
     if (suf.possessivePlural) {
       // Short stems and established whole words keep their reading: raham → راهم, darham → درهم.
       if (stem.length < 3 || NOT_PLURAL_STEMS.has(stem)) continue;

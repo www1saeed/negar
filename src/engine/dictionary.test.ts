@@ -825,6 +825,12 @@ describe('Colloquial -un, -st and possessive -o (#50)', () => {
     ['ketabamo', 'کتابمو'],
     ['ketabeto', 'کتابتو'],
     ['ketabesho', 'کتابشو'],
+    ['sedamo mishnavi?', `صدامو می${Z}شنوی؟`],
+    ['kojato', 'کجاتو'],
+    ['ketabmo gom kardam', 'کتابمو گم کردم'],
+    ['ketabto bede', 'کتابتو بده'],
+    ['ketabsho', 'کتابشو'],
+    ['dastmo', 'دستمو'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
@@ -837,6 +843,8 @@ describe('Colloquial -un, -st and possessive -o (#50)', () => {
     ['rast', 'راست'],
     ['dast', 'دست'],
     ['khast', 'خواست'],
+    ['khodamo', 'خودمو'],
+    ['khodesho', 'خودشو'],
   ])('keeps words that are listed as they are: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
