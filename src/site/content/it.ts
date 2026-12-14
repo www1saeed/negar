@@ -7,7 +7,7 @@ export const it: SiteContent = {
   description:
     'Scrivi il persiano con lettere latine e ottieni subito un testo persiano corretto grazie a un dizionario di 27.000 parole. Gratis, offline e impara le tue correzioni.',
   skipToTool: 'Vai al convertitore',
-  nav: { label: 'Sezioni della pagina', tool: 'Convertitore', features: 'Funzioni', offline: 'Offline', privacy: 'Privacy', faq: 'Domande' },
+  nav: { label: 'Sezioni della pagina', tool: 'Convertitore', features: 'Funzioni', offline: 'Offline', privacy: 'Privacy', more: 'Altro', faq: 'Domande' },
   languages: 'Lingue',
   hero: {
     h1: 'Negar – convertitore da Finglish a persiano',
@@ -128,6 +128,7 @@ export const it: SiteContent = {
       'Decidi tu: esporta le correzioni in un file, importale altrove o eliminale in qualsiasi momento.',
     ],
   },
+  more: { h2: 'Altro su Negar', intro: 'Come funziona l’algoritmo, Negar come estensione del browser, precisione e velocità (pagine in inglese).' },
   faq: {
     h2: 'Domande frequenti',
     items: [

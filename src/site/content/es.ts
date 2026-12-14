@@ -7,7 +7,7 @@ export const es: SiteContent = {
   description:
     'Escribe persa con letras latinas y obtén al instante texto persa correcto gracias a un diccionario de 27 000 palabras. Gratis, sin conexión y aprende tus correcciones.',
   skipToTool: 'Ir al convertidor',
-  nav: { label: 'Secciones de la página', tool: 'Convertidor', features: 'Funciones', offline: 'Sin conexión', privacy: 'Privacidad', faq: 'Preguntas' },
+  nav: { label: 'Secciones de la página', tool: 'Convertidor', features: 'Funciones', offline: 'Sin conexión', privacy: 'Privacidad', more: 'Más', faq: 'Preguntas' },
   languages: 'Idiomas',
   hero: {
     h1: 'Negar – convertidor de Finglish a persa',
@@ -128,6 +128,7 @@ export const es: SiteContent = {
       'Tú decides: exporta tus correcciones a un archivo, impórtalas en otro lugar o bórralas cuando quieras.',
     ],
   },
+  more: { h2: 'Más sobre Negar', intro: 'Cómo funciona el algoritmo, Negar como extensión del navegador y su precisión y velocidad (páginas en inglés).' },
   faq: {
     h2: 'Preguntas frecuentes',
     items: [

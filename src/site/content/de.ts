@@ -7,7 +7,7 @@ export const de: SiteContent = {
   description:
     'Persisch mit lateinischen Buchstaben tippen und sofort korrekte persische Schrift erhalten – mit Wörterbuch aus 27.000 Wörtern. Kostenlos, offline und lernfähig.',
   skipToTool: 'Zum Konverter springen',
-  nav: { label: 'Seitenbereiche', tool: 'Konverter', features: 'Funktionen', offline: 'Offline', privacy: 'Datenschutz', faq: 'FAQ' },
+  nav: { label: 'Seitenbereiche', tool: 'Konverter', features: 'Funktionen', offline: 'Offline', privacy: 'Datenschutz', more: 'Mehr', faq: 'FAQ' },
   languages: 'Sprachen',
   hero: {
     h1: 'Negar – Finglish-zu-Persisch-Konverter',
@@ -128,6 +128,7 @@ export const de: SiteContent = {
       'Du behältst die Kontrolle: Korrekturen als Datei exportieren, woanders importieren oder jederzeit löschen.',
     ],
   },
+  more: { h2: 'Mehr über Negar', intro: 'Wie der Algorithmus arbeitet, Negar als Browser-Erweiterung und wie genau und schnell es ist.' },
   faq: {
     h2: 'Häufige Fragen',
     items: [

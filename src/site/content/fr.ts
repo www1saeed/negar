@@ -7,7 +7,7 @@ export const fr: SiteContent = {
   description:
     'Écrivez le persan en lettres latines et obtenez aussitôt un texte persan correct grâce à un dictionnaire de 27 000 mots. Gratuit, hors ligne et apprend vos corrections.',
   skipToTool: 'Aller au convertisseur',
-  nav: { label: 'Sections de la page', tool: 'Convertisseur', features: 'Fonctions', offline: 'Hors ligne', privacy: 'Confidentialité', faq: 'FAQ' },
+  nav: { label: 'Sections de la page', tool: 'Convertisseur', features: 'Fonctions', offline: 'Hors ligne', privacy: 'Confidentialité', more: 'Plus', faq: 'FAQ' },
   languages: 'Langues',
   hero: {
     h1: 'Negar – convertisseur Finglish vers persan',
@@ -128,6 +128,7 @@ export const fr: SiteContent = {
       'Vous gardez la main : exportez vos corrections dans un fichier, importez-les ailleurs ou supprimez-les à tout moment.',
     ],
   },
+  more: { h2: 'En savoir plus', intro: 'Comment fonctionne l’algorithme, Negar comme extension de navigateur, sa précision et sa vitesse (pages en anglais).' },
   faq: {
     h2: 'Questions fréquentes',
     items: [

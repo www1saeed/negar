@@ -172,6 +172,107 @@ export function alignmentCost(units: string[], fa: string): number {
   return prev[m];
 }
 
+/** Typed units and Persian letters shown in the cost tables of the website's algorithm page. */
+const DOC_UNITS = ['a', 'aa', 'e', 'i', 'o', 'u', 'v', 'y', "'"];
+const DOC_LETTERS = ['ا', 'آ', 'ع', 'ه', 'ی', 'و', 'ئ', 'ء', 'ؤ'];
+
+export interface CostTables {
+  units: string[];
+  letters: string[];
+  /** match[position][unit][letter]; null where the pair cannot match. */
+  match: Record<'initial' | 'medial' | 'final', (number | null)[][]>;
+  /** Cost of a typed unit without a written letter: medial, before another vowel, final. */
+  skipPinglish: { unit: string; medial: number; hiatus: number; final: number }[];
+  /** Cost of a written letter without a typed counterpart (medial position). */
+  skipPersian: { letter: string; cost: number }[];
+}
+
+/** The alignment cost tables, computed from the same functions the dictionary lookup uses. */
+export function costTables(): CostTables {
+  const at = (i: number, n: number, j: number, m: number) =>
+    DOC_UNITS.map((u) => DOC_LETTERS.map((f) => {
+      const c = matchCost(u, f, i, n, j, m);
+      return c >= INF ? null : c;
+    }));
+  return {
+    units: DOC_UNITS,
+    letters: DOC_LETTERS,
+    match: { initial: at(0, 3, 0, 3), medial: at(1, 3, 1, 3), final: at(2, 3, 2, 3) },
+    skipPinglish: DOC_UNITS.map((u) => ({
+      unit: u,
+      medial: skipPinglishCost(u, 1, ['b', u, 'd', 'r']),
+      hiatus: skipPinglishCost(u, 1, ['b', u, 'a', 'r']),
+      final: skipPinglishCost(u, 2, ['b', 'r', u]),
+    })),
+    skipPersian: [...DOC_LETTERS, 'ب'].map((f) => ({ letter: f, cost: skipPersianCost(f, 1, ['د', f, 'ر'], false) })),
+  };
+}
+
+export type AlignStep = 'match' | 'skipPinglish' | 'skipPersian';
+
+export interface AlignmentTrace {
+  units: string[];
+  letters: string[];
+  /** cost[i][j]: best cost of aligning the first i units with the first j letters. */
+  cost: number[][];
+  /** One optimal path from (0, 0) to (n, m). */
+  path: { i: number; j: number; step: AlignStep; cost: number }[];
+  total: number;
+}
+
+/**
+ * The full alignment table behind alignmentCost, with one optimal path. Used by the website's
+ * algorithm page to show the calculation; the engine itself only needs alignmentCost.
+ */
+export function alignmentTrace(units: string[], fa: string): AlignmentTrace {
+  const letters = [...fa].filter((ch) => ch !== ZWNJ);
+  const n = units.length;
+  const m = letters.length;
+  const startsWithVowel = PG_VOWELS.has(units[0]);
+  const skipPersian = letters.map((ch, j) => skipPersianCost(ch, j, letters, startsWithVowel));
+  const cost: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(INF));
+  cost[0][0] = 0;
+  for (let j = 1; j <= m; j++) cost[0][j] = cost[0][j - 1] + skipPersian[j - 1];
+  for (let i = 1; i <= n; i++) {
+    const skipPinglish = skipPinglishCost(units[i - 1], i - 1, units);
+    cost[i][0] = cost[i - 1][0] + skipPinglish;
+    for (let j = 1; j <= m; j++) {
+      cost[i][j] = Math.min(
+        cost[i - 1][j - 1] + matchCost(units[i - 1], letters[j - 1], i - 1, n, j - 1, m),
+        cost[i - 1][j] + skipPinglish,
+        cost[i][j - 1] + skipPersian[j - 1],
+      );
+    }
+  }
+  const path: AlignmentTrace['path'] = [];
+  let i = n;
+  let j = m;
+  const eq = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+  while (i > 0 || j > 0) {
+    const here = cost[i][j];
+    if (i > 0 && j > 0) {
+      const c = matchCost(units[i - 1], letters[j - 1], i - 1, n, j - 1, m);
+      if (c < INF && eq(cost[i - 1][j - 1] + c, here)) {
+        path.unshift({ i, j, step: 'match', cost: c });
+        i--;
+        j--;
+        continue;
+      }
+    }
+    if (i > 0) {
+      const c = skipPinglishCost(units[i - 1], i - 1, units);
+      if (eq(cost[i - 1][j] + c, here)) {
+        path.unshift({ i, j, step: 'skipPinglish', cost: c });
+        i--;
+        continue;
+      }
+    }
+    path.unshift({ i, j, step: 'skipPersian', cost: skipPersian[j - 1] });
+    j--;
+  }
+  return { units, letters, cost, path, total: cost[n][m] };
+}
+
 // ---------------------------------------------------------------------------
 // Dictionary
 // ---------------------------------------------------------------------------
@@ -185,9 +286,9 @@ export interface DictMatch {
 }
 
 /** Ranking penalty per frequency rank: log10(rank + 1) × this factor. */
-const RARITY_WEIGHT = 0.3;
+export const RARITY_WEIGHT = 0.3;
 /** Above this alignment cost a dictionary word is not offered at all. */
-const MAX_COST = 3;
+export const MAX_COST = 3;
 /** Matches kept per lookup. */
 const MAX_RESULTS = 8;
 const CACHE_SIZE = 5000;
@@ -195,13 +296,49 @@ const CACHE_SIZE = 5000;
  * Extra cost when a final consonant + ai is read as -āyi: nahai → نهایی, ebtedai → ابتدایی.
  * Without it, -ai only fits ی (نهی) cheaply, and the -āyi word fell outside the pair margin (#37).
  */
-const FINAL_AI_COST = 0.4;
+export const FINAL_AI_COST = 0.4;
 /**
  * Extra cost when a final a (or aa) is read as ی after a consonant (alef maqsura): mostafa →
  * مصطفی, morteza → مرتضی (#50). Only whole-word lookups ask for this reading, so it never serves
  * as a noun or Ezafe stem (milaha stays میله‌ها, not میلی‌ها).
  */
-const FINAL_A_YEH_COST = 0.6;
+export const FINAL_A_YEH_COST = 0.6;
+
+/** One way to read the typed units against a dictionary word, with its extra cost. */
+export interface Reading {
+  units: string[];
+  surcharge: number;
+  /** Words this reading applies to; the plain reading applies to all. */
+  fits?: RegExp;
+}
+
+/**
+ * The readings a lookup tries: the units as typed, a final consonant + ai as -āyi, and for whole
+ * words a final a/aa as ی. Exported so the algorithm page traces the reading that won.
+ */
+export function lookupReadings(units: string[], wholeWord: boolean): Reading[] {
+  const n = units.length;
+  const out: Reading[] = [{ units, surcharge: 0 }];
+  if (n >= 3 && units[n - 2] === 'a' && units[n - 1] === 'i' && !PG_VOWELS.has(units[n - 3])) {
+    out.push({ units: [...units.slice(0, -1), 'y', 'i'], surcharge: FINAL_AI_COST, fits: /ا[یئ]ی$/ });
+  }
+  if (wholeWord && n >= 2 && (units[n - 1] === 'a' || units[n - 1] === 'aa') && !PG_VOWELS.has(units[n - 2])) {
+    out.push({ units: [...units.slice(0, -1), 'i'], surcharge: FINAL_A_YEH_COST, fits: /[^اوی]ی$/ });
+  }
+  return out;
+}
+
+/** The cheapest reading of a word and its cost including the surcharge; ties keep the earlier reading. */
+export function bestReading(readings: Reading[], fa: string): { reading: Reading; cost: number } {
+  let best = { reading: readings[0], cost: alignmentCost(readings[0].units, fa) };
+  for (let i = 1; i < readings.length; i++) {
+    const r = readings[i];
+    if (!r.fits?.test(fa)) continue;
+    const cost = alignmentCost(r.units, fa) + r.surcharge;
+    if (cost < best.cost) best = { reading: r, cost };
+  }
+  return best;
+}
 
 export class Dictionary {
   private readonly index = new Map<string, number[]>();
@@ -260,20 +397,11 @@ export class Dictionary {
     if (!skeleton) return [];
     const bucket = this.index.get(skeleton);
     if (!bucket) return [];
-    const units = parseUnits(c);
-    const n = units.length;
-    const finalAi = n >= 3 && units[n - 2] === 'a' && units[n - 1] === 'i' && !PG_VOWELS.has(units[n - 3])
-      ? [...units.slice(0, -1), 'y', 'i']
-      : undefined;
-    const finalA = wholeWord && n >= 2 && (units[n - 1] === 'a' || units[n - 1] === 'aa') && !PG_VOWELS.has(units[n - 2])
-      ? [...units.slice(0, -1), 'i']
-      : undefined;
+    const readings = lookupReadings(parseUnits(c), wholeWord);
     const out: DictMatch[] = [];
     for (const r of bucket) {
       const fa = this.words[r];
-      let cost = alignmentCost(units, fa);
-      if (finalAi && /ا[یئ]ی$/.test(fa)) cost = Math.min(cost, alignmentCost(finalAi, fa) + FINAL_AI_COST);
-      if (finalA && /[^اوی]ی$/.test(fa)) cost = Math.min(cost, alignmentCost(finalA, fa) + FINAL_A_YEH_COST);
+      const { cost } = bestReading(readings, fa);
       if (cost > MAX_COST) continue;
       const rank = Math.min(r, this.ranks?.get(fa) ?? Infinity);
       out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(rank + 1) });
