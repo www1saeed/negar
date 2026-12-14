@@ -16,7 +16,7 @@ export interface WordResult {
 }
 
 /** Maximum score gap for a candidate to be considered by the pair pass. */
-const PAIR_MARGIN = 0.35;
+export const PAIR_MARGIN = 0.35;
 
 /** Minimum learned stem length for the general prefix rule. */
 const MIN_PREFIX_STEM = 3;
@@ -220,7 +220,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
 }
 
 /** Extra score for the colloquial -un reading of a word in -ān (baroon → بارون, not برون). */
-const COLLOQUIAL_UN_PENALTY = 0.1;
+export const COLLOQUIAL_UN_PENALTY = 0.1;
 
 /**
  * Colloquial spellings of a known word that the dictionary does not list:

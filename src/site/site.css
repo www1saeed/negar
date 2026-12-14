@@ -268,3 +268,11 @@ html[lang='fa'] .cards p { font-size: 15px; }
 @media (prefers-reduced-motion: no-preference) {
   html:has(body.site) { scroll-behavior: smooth; }
 }
+
+/* Links to the information pages (algorithm, extension, benchmark) */
+.more-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); list-style: none; padding: 0; margin: 14px 0 0; }
+.more-cards a { display: block; height: 100%; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); text-decoration: none; color: var(--ink); transition: transform .15s, border-color .15s; }
+.more-cards a:hover { transform: translateY(-2px); border-color: var(--accent); }
+.more-cards h3 { margin: 0 0 6px; font-size: 16px; color: var(--accent); }
+.more-cards p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+.more-cards[lang='fa'] { font-family: var(--fa-font); }

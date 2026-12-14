@@ -757,7 +757,7 @@ export function App({ page }: AppProps = {}) {
 
       <CorrectionsDialog t={t} dir={langDir} open={dialogOpen} store={store} version={version} onClose={() => setDialogOpen(false)} />
       <GuideDialog t={t} dir={langDir} open={guideOpen} onClose={() => setGuideOpen(false)} />
-      <AboutDialog t={t} dir={langDir} open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <AboutDialog t={t} lang={lang} dir={langDir} open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <SettingsDialog
         t={t}
         dir={langDir}

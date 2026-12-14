@@ -7,7 +7,7 @@ export const en: SiteContent = {
   description:
     'Type Persian with English letters and get correct Persian (Farsi) script instantly, backed by a 27,000-word dictionary. Free, works offline and learns your corrections.',
   skipToTool: 'Skip to the converter',
-  nav: { label: 'Page sections', tool: 'Converter', features: 'Features', offline: 'Offline', privacy: 'Privacy', faq: 'FAQ' },
+  nav: { label: 'Page sections', tool: 'Converter', features: 'Features', offline: 'Offline', privacy: 'Privacy', more: 'More', faq: 'FAQ' },
   languages: 'Languages',
   hero: {
     h1: 'Negar – Finglish to Persian Converter',
@@ -128,6 +128,7 @@ export const en: SiteContent = {
       'You decide what happens with your corrections: export them as a file, import them elsewhere or delete them at any time.',
     ],
   },
+  more: { h2: 'More about Negar', intro: 'How the algorithm works, Negar as a browser extension, and how accurate and fast it is.' },
   faq: {
     h2: 'Frequently asked questions',
     items: [

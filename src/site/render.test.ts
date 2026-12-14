@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { version } from '../../package.json';
 import { LANGS, REPO_URL } from '../ui/i18n';
 import { CONTENT, SITE_LANGS, SITE_URL } from './config';
+import { INFO_LANGS, INFO_PAGES } from './info/config';
 import { exampleRows, inline, renderLangPage, renderPages, renderRobots, renderRootPage, renderSitemap } from './render';
 
 const assets = { head: '<script type="module" src="/assets/app.js"></script>', fontPreload: '/assets/font.woff2' };
@@ -134,14 +135,24 @@ describe('Startseite, 404, Sitemap, robots.txt', () => {
     expect(page.html).not.toContain('app.js');
   });
 
-  it('renderPages liefert Startseite, sechs Sprachen und 404', () => {
-    expect(renderPages(assets).map((p) => p.file)).toEqual(['index.html', ...SITE_LANGS.map((l) => `${l}/index.html`), '404.html']);
+  it('renderPages liefert Startseite, sechs Sprachen, Infoseiten und 404', () => {
+    expect(renderPages(assets).map((p) => p.file)).toEqual([
+      'index.html',
+      ...SITE_LANGS.map((l) => `${l}/index.html`),
+      ...INFO_LANGS.flatMap((l) => INFO_PAGES.map((p) => `${l}/${p}/index.html`)),
+      '404.html',
+    ]);
   });
 
   it('Sitemap enthält alle Seiten mit hreflang-Alternativen', () => {
     const xml = renderSitemap('2026-12-10');
-    expect(all(xml, /<loc>(.*?)<\/loc>/g)).toEqual([`${SITE_URL}/`, ...SITE_LANGS.map((l) => `${SITE_URL}/${l}/`)]);
-    expect(xml.match(/<xhtml:link /g)).toHaveLength(7 * 7);
+    expect(all(xml, /<loc>(.*?)<\/loc>/g)).toEqual([
+      `${SITE_URL}/`,
+      ...SITE_LANGS.map((l) => `${SITE_URL}/${l}/`),
+      ...INFO_PAGES.flatMap((p) => INFO_LANGS.map((l) => `${SITE_URL}/${l}/${p}/`)),
+    ]);
+    // 7 landing URLs × 7 alternates, 9 info URLs × 4 alternates (fa, en, de, x-default).
+    expect(xml.match(/<xhtml:link /g)).toHaveLength(7 * 7 + 9 * 4);
     expect(xml).toContain('<lastmod>2026-12-10</lastmod>');
   });
 

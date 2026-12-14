@@ -3,6 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { SITE_LANGS } from '../src/site/config';
+import { isInfoLang, isInfoPage } from '../src/site/info/config';
+import { renderInfoPage } from '../src/site/info/render';
+import { loadBenchData } from './bench-data';
 import { renderLangPage, renderPages, renderRootPage, renderRobots, renderSitemap, type PageAssets } from '../src/site/render';
 import type { Lang } from '../src/ui/i18n';
 
@@ -26,6 +29,7 @@ function assetTags(html: string): string {
  * Web mode emits the following from the shared app source:
  *   /index.html             language-neutral home page with the full app
  *   /{fa,en,de,fr,es,it}/   localized static pages with the embedded converter
+ *   /{fa,en,de}/{algorithm,extension,benchmark}/  information pages
  *   /404.html, /sitemap.xml, /robots.txt
  *   /sw.js                  service worker with a versioned precache list
  * The dev server renders the same routes on request.
@@ -39,6 +43,18 @@ export function sitePages(opts: Options): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '/').split(/[?#]/)[0];
+        const info = /^\/([a-z]{2})\/([a-z]+)\/?$/.exec(path);
+        if (info && isInfoLang(info[1]) && isInfoPage(info[2])) {
+          if (!path.endsWith('/')) {
+            res.statusCode = 301;
+            res.setHeader('Location', `${path}/`);
+            return res.end();
+          }
+          const raw = renderInfoPage(info[1], info[2], { head: '', bench: loadBenchData(opts.root) });
+          const html = await server.transformIndexHtml(path, raw);
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          return res.end(html);
+        }
         const lang = /^\/([a-z]{2})\/?$/.exec(path)?.[1] as Lang | undefined;
         if (path !== '/' && path !== '/index.html' && !(lang && SITE_LANGS.includes(lang))) return next();
         if (lang && !path.endsWith('/')) {
@@ -63,6 +79,7 @@ export function sitePages(opts: Options): Plugin {
         extraHead: opts.extraHead,
         fontPreload: font ? `/${font}` : undefined,
         desktopDownloadAvailable: process.env.NEGAR_DESKTOP_RELEASE_AVAILABLE !== 'false',
+        bench: loadBenchData(opts.root),
       };
 
       const pages = renderPages(assets);

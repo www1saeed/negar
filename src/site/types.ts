@@ -18,7 +18,7 @@ export interface SiteContent {
   description: string;
   /** Skip link for keyboard and screen-reader users. */
   skipToTool: string;
-  nav: { label: string; tool: string; features: string; offline: string; privacy: string; faq: string };
+  nav: { label: string; tool: string; features: string; offline: string; privacy: string; more: string; faq: string };
   /** Label for the links to the other language versions. */
   languages: string;
   hero: {
@@ -49,6 +49,8 @@ export interface SiteContent {
     download: string;
   };
   privacy: { h2: string; intro: string; items: string[] };
+  /** Links to the information pages (algorithm, extension, benchmark). */
+  more: { h2: string; intro: string };
   faq: { h2: string; items: { id: string; q: string; a: string }[] };
   footer: { madeBy: string; source: string; license: string; top: string };
   /** Short description for the language-neutral home page. */

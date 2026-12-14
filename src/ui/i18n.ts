@@ -152,6 +152,8 @@ export interface Dict {
     points: { title: string; text: string }[];
     sources: string;
     version: string;
+    more: string;
+    pages: { algorithm: string; extension: string; benchmark: string };
   };
   guideTitle: string;
   guide: GuideSection[];
@@ -287,6 +289,8 @@ const en: Dict = {
     ],
     sources: 'Word list and verb stems: hazm (MIT). Word pairs: Mozilla Common Voice (CC0) and Leipzig Corpora Collection (CC BY 4.0).',
     version: 'Version',
+    more: 'Learn more',
+    pages: { algorithm: 'How the algorithm works', extension: 'Browser extension', benchmark: 'Benchmark & performance' },
   },
   guideTitle: 'How to use Negar',
   guide: [
@@ -480,6 +484,8 @@ const de: Dict = {
     ],
     sources: 'Wortliste und Verbstämme: hazm (MIT). Wortpaare: Mozilla Common Voice (CC0) und Leipzig Corpora Collection (CC BY 4.0).',
     version: 'Version',
+    more: 'Mehr erfahren',
+    pages: { algorithm: 'So funktioniert der Algorithmus', extension: 'Browser-Erweiterung', benchmark: 'Benchmark & Performance' },
   },
   guideTitle: 'So funktioniert Negar',
   guide: [
@@ -673,6 +679,8 @@ const fa: Dict = {
     ],
     sources: 'فهرست واژه‌ها و بن‌های فعل: hazm (MIT). جفت‌واژه‌ها: Mozilla Common Voice (CC0) و Leipzig Corpora Collection (CC BY 4.0).',
     version: 'نسخه',
+    more: 'بیشتر بدانید',
+    pages: { algorithm: 'الگوریتم نگار چطور کار می‌کند', extension: 'افزونهٔ مرورگر', benchmark: 'بنچمارک و کارایی' },
   },
   guideTitle: 'راهنمای نگار',
   guide: [
@@ -866,6 +874,8 @@ const fr: Dict = {
     ],
     sources: 'Liste de mots et radicaux verbaux : hazm (MIT). Paires de mots : Mozilla Common Voice (CC0) et Leipzig Corpora Collection (CC BY 4.0).',
     version: 'Version',
+    more: 'En savoir plus (en anglais)',
+    pages: { algorithm: 'Comment fonctionne l’algorithme', extension: 'Extension de navigateur', benchmark: 'Benchmark et performances' },
   },
   guideTitle: 'Utiliser Negar',
   guide: [
@@ -1059,6 +1069,8 @@ const es: Dict = {
     ],
     sources: 'Lista de palabras y raíces verbales: hazm (MIT). Pares de palabras: Mozilla Common Voice (CC0) y Leipzig Corpora Collection (CC BY 4.0).',
     version: 'Versión',
+    more: 'Más información (en inglés)',
+    pages: { algorithm: 'Cómo funciona el algoritmo', extension: 'Extensión del navegador', benchmark: 'Benchmark y rendimiento' },
   },
   guideTitle: 'Cómo usar Negar',
   guide: [
@@ -1252,6 +1264,8 @@ const it: Dict = {
     ],
     sources: 'Elenco di parole e radici verbali: hazm (MIT). Coppie di parole: Mozilla Common Voice (CC0) e Leipzig Corpora Collection (CC BY 4.0).',
     version: 'Versione',
+    more: 'Scopri di più (in inglese)',
+    pages: { algorithm: 'Come funziona l’algoritmo', extension: 'Estensione del browser', benchmark: 'Benchmark e prestazioni' },
   },
   guideTitle: 'Come usare Negar',
   guide: [

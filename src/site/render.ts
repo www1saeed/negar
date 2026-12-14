@@ -11,6 +11,9 @@ import { pinglishToPersian } from '../engine';
 import { addLeipzigPairs } from '../engine/leipzigPairsStatic';
 import { APP_NAME, APP_NAME_FA, AUTHOR, LANGS, REPO_URL, type Lang } from '../ui/i18n';
 import { CONTENT, EXAMPLES, langPath, OG_IMAGE, SITE_LANGS, SITE_URL } from './config';
+import { INFO_LANGS, INFO_PAGES, infoLangFor, infoPath } from './info/config';
+import { infoTeaser, renderInfoPage } from './info/render';
+import type { BenchData } from './info/config';
 import type { SiteContent } from './types';
 
 export interface PageAssets {
@@ -21,6 +24,8 @@ export interface PageAssets {
   /** Path to the preloaded Vazirmatn Arabic 400 WOFF2 font. */
   fontPreload?: string;
   desktopDownloadAvailable?: boolean;
+  /** Benchmark results for the benchmark page (computed by the site plugin). */
+  bench?: BenchData;
 }
 
 export interface Page {
@@ -44,7 +49,7 @@ export function inline(s: string): string {
 /** Plain text for meta tags and JSON-LD. */
 export const plain = (s: string) => s.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
 
-const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
+export const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
 const labelOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.label;
 const abs = (path: string) => SITE_URL + path;
 const desktopDownload = `${REPO_URL}/releases/download/v${version}/negar.html`;
@@ -63,7 +68,7 @@ export function exampleRows(): { src: string; fa: string }[] {
 
 // --- <head> --------------------------------------------------------------------------
 
-const googleTagManager = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TRKPTBG2"></script>
+export const googleTagManager = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TRKPTBG2"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -218,7 +223,7 @@ function langNav(current: Lang | null, label: string, cls: string): string {
   return `<nav class="${cls}" aria-label="${esc(label)}"><ul>${links}</ul></nav>`;
 }
 
-function brand(href: string): string {
+export function brand(href: string): string {
   return `<a class="site-brand" href="${href}"><img src="/logo.svg" width="28" height="28" alt=""><span>${APP_NAME}</span><span class="fa" lang="fa">${APP_NAME_FA}</span></a>`;
 }
 
@@ -295,6 +300,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
           <li><a href="#features">${esc(c.nav.features)}</a></li>
           <li><a href="#offline">${esc(c.nav.offline)}</a></li>
           <li><a href="#privacy">${esc(c.nav.privacy)}</a></li>
+          <li><a href="#more">${esc(c.nav.more)}</a></li>
           <li><a href="#faq">${esc(c.nav.faq)}</a></li>
         </ul>
       </nav>
@@ -325,6 +331,11 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
         <h2 id="privacy-h">${inline(c.privacy.h2)}</h2>
         <p>${inline(c.privacy.intro)}</p>
         <ul class="checks">${c.privacy.items.map((s) => `<li>${inline(s)}</li>`).join('')}</ul>
+      </section>
+      <section id="more" class="wrap block" aria-labelledby="more-h">
+        <h2 id="more-h">${inline(c.more.h2)}</h2>
+        <p>${inline(c.more.intro)}</p>
+        ${infoTeaser(infoLangFor(lang))}
       </section>
       <section id="faq" class="wrap block" aria-labelledby="faq-h">
         <h2 id="faq-h">${inline(c.faq.h2)}</h2>
@@ -425,13 +436,14 @@ export function render404(assets: Pick<PageAssets, 'head'>): string {
 `;
 }
 
-const stylesheetsOnly = (head: string) =>
+export const stylesheetsOnly = (head: string) =>
   (head.match(/<link rel="stylesheet"[^>]*>/g) ?? []).join('\n    ');
 
 export function renderPages(assets: PageAssets): Page[] {
   return [
     { file: 'index.html', html: renderRootPage(assets) },
     ...SITE_LANGS.map((l) => ({ file: `${l}/index.html`, html: renderLangPage(l, assets) })),
+    ...INFO_LANGS.flatMap((l) => INFO_PAGES.map((p) => ({ file: `${l}/${p}/index.html`, html: renderInfoPage(l, p, assets) }))),
     // The 404 page loads styles and has no app root.
     { file: '404.html', html: render404({ head: stylesheetsOnly(assets.head) }) },
   ];
@@ -448,9 +460,20 @@ export function renderSitemap(lastmod: string): string {
     `  <url>\n    <loc>${abs(path)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${priority}</priority>\n${alt}\n  </url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${[url('/', '1.0'), ...SITE_LANGS.map((l) => url(langPath(l), l === 'fa' || l === 'en' ? '0.9' : '0.8'))].join('\n')}
+${[url('/', '1.0'), ...SITE_LANGS.map((l) => url(langPath(l), l === 'fa' || l === 'en' ? '0.9' : '0.8')), ...infoUrls(lastmod)].join('\n')}
 </urlset>
 `;
+}
+
+/** Sitemap entries of the information pages, with their fa / en / de alternates. */
+function infoUrls(lastmod: string): string[] {
+  return INFO_PAGES.flatMap((p) => {
+    const alt = [
+      ...INFO_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${abs(infoPath(l, p))}"/>`),
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${abs(infoPath('en', p))}"/>`,
+    ].join('\n');
+    return INFO_LANGS.map((l) => `  <url>\n    <loc>${abs(infoPath(l, p))}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>0.7</priority>\n${alt}\n  </url>`);
+  });
 }
 
 export function renderRobots(): string {
