@@ -43,3 +43,7 @@
 {"id":"sentences-043","difficulty":3,"input":"pishnahade shoma ra ghabul daram","reference":"پیشنهاد شما را قبول دارم"}
 {"id":"sentences-044","difficulty":3,"input":"bad az nahar kami estrahat kardam","reference":"بعد از ناهار کمی استراحت کردم","accept":["بعد از نهار کمی استراحت کردم"]}
 {"id":"sentences-045","difficulty":3,"input":"sale no mobarak","reference":"سال نو مبارک"}
+{"id":"sentences-046","difficulty":3,"input":"ma har sal be shomal safar mikonim","reference":"ما هر سال به شمال سفر می‌کنیم","since":"1.1.0"}
+{"id":"sentences-047","difficulty":3,"input":"in ketab ra dustam be man dad","reference":"این کتاب را دوستم به من داد","since":"1.1.0"}
+{"id":"sentences-048","difficulty":3,"input":"baran tamame ruz barid","reference":"باران تمام روز بارید","since":"1.1.0"}
+{"id":"sentences-049","difficulty":3,"input":"u dar daneshgah dars mikhanad","reference":"او در دانشگاه درس می‌خواند","since":"1.1.0"}

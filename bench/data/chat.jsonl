@@ -33,3 +33,22 @@
 {"id":"chat-033","difficulty":4,"input":"eyb nadare, dafe ye bad","reference":"عیب نداره، دفعه‌ی بعد","accept":["عیب نداره، دفعهٔ بعد","عیب نداره، دفعه بعد"]}
 {"id":"chat-034","difficulty":4,"input":"aval salam, dovom inke kojaei to?","reference":"اول سلام، دوم اینکه کجایی تو؟","accept":["اول سلام، دوم این‌که کجایی تو؟"]}
 {"id":"chat-035","difficulty":4,"input":"nooshe jan, ghazat kheili khoshmaze bud","reference":"نوش جان، غذات خیلی خوشمزه بود","accept":["نوش جان، غذات خیلی خوش\u200cمزه بود"]}
+{"id":"chat-036","difficulty":4,"input":"salam azizam, emruz chetori? dirooz kheili nagaran budam","reference":"سلام عزیزم، امروز چطوری؟ دیروز خیلی نگران بودم","since":"1.1.0"}
+{"id":"chat-037","difficulty":4,"input":"man daram miam, ye rob dige oonjam","reference":"من دارم میام، یه ربع دیگه اونجام","since":"1.1.0"}
+{"id":"chat-038","difficulty":4,"input":"kojaei? chera javab nemidi?","reference":"کجایی؟ چرا جواب نمی‌دی؟","since":"1.1.0"}
+{"id":"chat-039","difficulty":4,"input":"farda shab mehmuni darim, to ham biya","reference":"فردا شب مهمونی داریم، تو هم بیا","since":"1.1.0"}
+{"id":"chat-040","difficulty":4,"input":"mamnun ke komakam kardi, kheili lotf kardi","reference":"ممنون که کمکم کردی، خیلی لطف کردی","since":"1.1.0"}
+{"id":"chat-041","difficulty":4,"input":"tavalodet mobarak! hamishe shad bashi","reference":"تولدت مبارک! همیشه شاد باشی","since":"1.1.0"}
+{"id":"chat-042","difficulty":4,"input":"film ro didi? be nazaram kheili ghashang bud","reference":"فیلم رو دیدی؟ به نظرم خیلی قشنگ بود","since":"1.1.0"}
+{"id":"chat-043","difficulty":4,"input":"hava kheili sard shode, lebase garm bepush","reference":"هوا خیلی سرد شده، لباس گرم بپوش","since":"1.1.0"}
+{"id":"chat-044","difficulty":4,"input":"man ghaza dorost kardam, zud biya khune","reference":"من غذا درست کردم، زود بیا خونه","since":"1.1.0"}
+{"id":"chat-045","difficulty":4,"input":"emtehanam ro khub dadam, kheili khoshhalam","reference":"امتحانم رو خوب دادم، خیلی خوشحالم","since":"1.1.0"}
+{"id":"chat-046","difficulty":4,"input":"age vaght dashti behem zang bezan","reference":"اگه وقت داشتی بهم زنگ بزن","since":"1.1.0"}
+{"id":"chat-047","difficulty":4,"input":"dorost mishe, negaran nabash","reference":"درست می‌شه، نگران نباش","since":"1.1.0"}
+{"id":"chat-048","difficulty":4,"input":"shomarat ro baram befrest lotfan","reference":"شماره‌ت رو برام بفرست لطفاً","accept":["شمارت رو برام بفرست لطفاً","شماره‌ت رو برام بفرست لطفا"],"since":"1.1.0"}
+{"id":"chat-049","difficulty":4,"input":"khaste nabashi, emruz kheili kar kardi","reference":"خسته نباشی، امروز خیلی کار کردی","since":"1.1.0"}
+{"id":"chat-050","difficulty":4,"input":"man hanuz sare karam, shab mibinamet","reference":"من هنوز سر کارم، شب می‌بینمت","since":"1.1.0"}
+{"id":"chat-051","difficulty":4,"input":"in akhar hafte barnamat chie?","reference":"این آخر هفته برنامه‌ت چیه؟","accept":["این آخر هفته برنامت چیه؟"],"since":"1.1.0"}
+{"id":"chat-052","difficulty":4,"input":"ghorbunet beram, merci baraye hame chiz","reference":"قربونت برم، مرسی برای همه چیز","accept":["قربونت برم، مرسی برای همه‌چیز"],"since":"1.1.0"}
+{"id":"chat-053","difficulty":4,"input":"ye soal dashtam, alan vaght dari?","reference":"یه سؤال داشتم، الان وقت داری؟","accept":["یه سوال داشتم، الان وقت داری؟"],"since":"1.1.0"}
+{"id":"chat-054","difficulty":4,"input":"oon ketabi ke gofti ro kharidam","reference":"اون کتابی که گفتی رو خریدم","since":"1.1.0"}

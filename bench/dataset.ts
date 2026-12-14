@@ -12,6 +12,7 @@
  *   reference   correct Persian text (ZWNJ written as ‌)
  *   accept      optional further correct spellings (e.g. خانهٔ / خانه‌ی)
  *   source      optional; defaults to the manifest's defaultSource
+ *   since       optional dataset version that added the item; defaults to "1.0.0"
  *   notes       optional free text (why the item is there, what it tests)
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -26,6 +27,8 @@ export interface BenchItem {
   reference: string;
   accept: string[];
   source: string;
+  /** Dataset version that added the item, so original and new items can be reported apart. */
+  since: string;
   notes?: string;
 }
 
@@ -45,7 +48,18 @@ export interface Dataset {
   items: BenchItem[];
 }
 
-const ALLOWED_KEYS = new Set(['id', 'difficulty', 'input', 'reference', 'accept', 'source', 'notes']);
+const ALLOWED_KEYS = new Set(['id', 'difficulty', 'input', 'reference', 'accept', 'source', 'since', 'notes']);
+
+/** Version of the first dataset; items without `since` belong to it. */
+export const FIRST_VERSION = '1.0.0';
+
+const semver = (v: string) => v.split('.').map(Number);
+/** a ≤ b for MAJOR.MINOR.PATCH strings. */
+function versionAtMost(a: string, b: string): boolean {
+  const [x, y] = [semver(a), semver(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return true;
+}
 
 /** Problems in a Persian reference text; an empty list means it is well-formed. */
 export function referenceProblems(text: string): string[] {
@@ -83,6 +97,9 @@ export function parseItems(category: string, text: string, manifest: Manifest, f
     if (!Array.isArray(accept) || accept.some((a) => typeof a !== 'string')) throw new Error(`${where}: accept must be a string list`);
     const source = raw.source === undefined ? manifest.defaultSource : raw.source;
     if (typeof source !== 'string' || !(source in manifest.sources)) throw new Error(`${where}: unknown source "${String(source)}"`);
+    const since = raw.since === undefined ? FIRST_VERSION : raw.since;
+    if (typeof since !== 'string' || !/^\d+\.\d+\.\d+$/.test(since) || !versionAtMost(since, manifest.version))
+      throw new Error(`${where}: since must be a dataset version up to ${manifest.version}`);
     for (const r of [reference, ...(accept as string[])]) {
       const p = referenceProblems(r);
       if (p.length) throw new Error(`${where}: reference "${r}": ${p.join(', ')}`);
@@ -95,6 +112,7 @@ export function parseItems(category: string, text: string, manifest: Manifest, f
       reference,
       accept: accept as string[],
       source,
+      since,
       ...(typeof raw.notes === 'string' ? { notes: raw.notes } : {}),
     });
   });

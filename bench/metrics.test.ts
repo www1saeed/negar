@@ -98,7 +98,7 @@ describe('punctuation', () => {
 
 const manifest: Manifest = {
   name: 'test',
-  version: '0',
+  version: '1.1.0',
   license: 'MIT',
   defaultSource: 'negar-authored',
   sources: { 'negar-authored': 'test' },
@@ -109,8 +109,14 @@ describe('dataset parsing', () => {
   it('reads items and fills defaults', () => {
     const items = parseItems('words', '{"id":"w-1","difficulty":1,"input":"ketab","reference":"کتاب"}\n\n', manifest);
     expect(items).toEqual([
-      { id: 'w-1', category: 'words', difficulty: 1, input: 'ketab', reference: 'کتاب', accept: [], source: 'negar-authored' },
+      { id: 'w-1', category: 'words', difficulty: 1, input: 'ketab', reference: 'کتاب', accept: [], source: 'negar-authored', since: '1.0.0' },
     ]);
+  });
+  it('reads the dataset version that added an item', () => {
+    const line = (since: string) => `{"id":"w-1","difficulty":1,"input":"ketab","reference":"کتاب","since":"${since}"}`;
+    expect(parseItems('words', line('1.0.0'), manifest)[0].since).toBe('1.0.0');
+    expect(() => parseItems('words', line('9.0.0'), manifest)).toThrow(/since/);
+    expect(() => parseItems('words', line('next'), manifest)).toThrow(/since/);
   });
   it('rejects malformed items', () => {
     const bad = [
@@ -134,9 +140,9 @@ describe('evaluate and compare', () => {
   const dataset = {
     manifest: { ...manifest, categories: { words: 'test', verbs: 'test' } },
     items: [
-      { id: 'a', category: 'words', difficulty: 1 as const, input: 'ketab', reference: 'کتاب', accept: [], source: 'negar-authored' },
-      { id: 'b', category: 'verbs', difficulty: 1 as const, input: 'miravam', reference: `می${Z}روم`, accept: [], source: 'negar-authored' },
-      { id: 'c', category: 'words', difficulty: 2 as const, input: 'khaneye man', reference: `خانه${Z}ی من`, accept: ['خانهٔ من'], source: 'negar-authored' },
+      { id: 'a', category: 'words', difficulty: 1 as const, input: 'ketab', reference: 'کتاب', accept: [], source: 'negar-authored', since: '1.0.0' },
+      { id: 'b', category: 'verbs', difficulty: 1 as const, input: 'miravam', reference: `می${Z}روم`, accept: [], source: 'negar-authored', since: '1.0.0' },
+      { id: 'c', category: 'words', difficulty: 2 as const, input: 'khaneye man', reference: `خانه${Z}ی من`, accept: ['خانهٔ من'], source: 'negar-authored', since: '1.0.0' },
     ],
   };
   const meta = { label: 't', engine: { version: '0', commit: 'x' }, options: {} };

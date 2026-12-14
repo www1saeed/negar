@@ -12,6 +12,10 @@ describe('benchmark dataset', () => {
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it('keeps the 580 original items of dataset 1.0.0', () => {
+    expect(items.filter((i) => i.since === '1.0.0')).toHaveLength(580);
+  });
+
   it('marks the source of every item', () => {
     for (const i of items) expect(Object.keys(manifest.sources)).toContain(i.source);
   });
