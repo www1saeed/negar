@@ -555,6 +555,30 @@ describe('Word pairs as a tie-breaker (#21)', () => {
   });
 });
 
+describe('Final -ai read as -āyi (#37)', () => {
+  it.each([
+    ['nahai', 'نهایی'],
+    ['emtehane nahai', 'امتحان نهایی'],
+    ['tamashai', 'تماشایی'],
+    ['rahnamai', 'راهنمایی'],
+    ['ebtedai', 'ابتدایی'],
+    ['kojai', 'کجایی'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['chai', 'چای'],
+    ['jai', 'جای'],
+    ['pai', 'پای'],
+    ['sai', 'سعی'],
+  ])('keeps words that end in ای or ی: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it('still offers the ی reading as a candidate', () => {
+    expect(word('nahai').candidates).toContain('نهی');
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);

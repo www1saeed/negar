@@ -11,6 +11,9 @@ All notable changes to Negar are listed here. The format follows
   Collection (CC BY 4.0) complement the Common Voice pairs as a tie-breaker, for example
   fasle bahar → فصل بهار and eyde noruz → عید نوروز. The web app loads them after startup as a
   separate, precached file; the desktop HTML and the extension include them (#37).
+- A final -ai after a consonant can now be read as -āyi: nahai → نهایی, tamashai → تماشایی,
+  rahnamai → راهنمایی. Previously only the ی reading (نهی) fit cheaply, so the word pair
+  امتحان نهایی could not decide emtehane nahai (#37).
 
 ## [1.1.0] – 2026-12-13
 
