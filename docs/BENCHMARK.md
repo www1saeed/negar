@@ -147,7 +147,13 @@ third-party text. They are licensed with the repository under the MIT license.
 
 External material may only be added with a license that allows redistribution, recorded as a
 new entry in `manifest.json` → `sources` (provenance and license) and in `licenses/`. Text
-under non-commercial or unclear licenses (e.g. Leipzig Corpora, CC BY-NC) must not be added.
+under non-commercial or unclear licenses (e.g. CC BY-NC) must not be added.
+
+The downloadable [Leipzig Corpora](https://wortschatz.uni-leipzig.de/en/download) are licensed
+under CC BY 4.0, not CC BY-NC (see their [usage page](https://wortschatz.uni-leipzig.de/en/usage)).
+The Wortschatz Leipzig team confirmed by email in December 2026 that data derived from them may be
+published under MIT, provided the corpus is attributed. Such data needs a `sources` entry and a
+`licenses/` file with the CC BY 4.0 attribution, like any other external source.
 
 ### Versioning
 

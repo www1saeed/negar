@@ -19,11 +19,13 @@
  *   --category <name>          only items of this category (repeatable)
  *   --ast-mode zwnj|space      perfect ending رفته‌است / رفته است (default: zwnj, as in the app)
  *   --latin-digits             keep 0–9 (default: Persian digits, as in the app)
+ *   --no-leipzig               without the lazily loaded Leipzig word pairs (default: with them, as in the app)
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pinglishToPersian, type AstMode } from '../src/engine';
+import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 import { loadDataset } from './dataset';
 import { compare, comparisonMarkdown, evaluate, type Report, reportMarkdown } from './evaluate';
 
@@ -38,10 +40,11 @@ interface Args {
   categories: string[];
   astMode: AstMode;
   persianDigits: boolean;
+  leipzig: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
-  const a: Args = { out: 'bench/results/latest.json', write: true, failures: 0, categories: [], astMode: 'zwnj', persianDigits: true };
+  const a: Args = { out: 'bench/results/latest.json', write: true, failures: 0, categories: [], astMode: 'zwnj', persianDigits: true, leipzig: true };
   const num = (v: string | undefined, name: string) => {
     const n = Number(v);
     if (v === undefined || !Number.isFinite(n)) throw new Error(`${name} needs a number`);
@@ -70,6 +73,7 @@ function parseArgs(argv: string[]): Args {
         break;
       }
       case '--latin-digits': a.persianDigits = false; break;
+      case '--no-leipzig': a.leipzig = false; break;
       default: throw new Error(`unknown option ${k}`);
     }
   }
@@ -93,6 +97,7 @@ function reportJson(report: Report): string {
 
 export function main(argv: string[], root: string): number {
   const args = parseArgs(argv);
+  if (args.leipzig) addLeipzigPairs();
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };
   let commit = git(root, 'rev-parse', '--short', 'HEAD') || 'unknown';
   if (git(root, 'status', '--porcelain', '--', 'src/engine')) commit += '+dirty';

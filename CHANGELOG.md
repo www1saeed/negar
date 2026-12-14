@@ -6,6 +6,12 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### Conversion
+- About 109,000 additional word pairs from the Persian news corpus of the Leipzig Corpora
+  Collection (CC BY 4.0) complement the Common Voice pairs as a tie-breaker, for example
+  fasle bahar → فصل بهار and eyde noruz → عید نوروز. The web app loads them after startup as a
+  separate, precached file; the desktop HTML and the extension include them (#37).
+
 ## [1.1.0] – 2026-12-13
 
 ### Browser extension

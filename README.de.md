@@ -200,3 +200,4 @@ Entwickelt von **[Saeed Hatami](https://1saeed.com)**. Issues und Pull Requests 
 [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font License 1.1).
 Wortliste und Verbstämme stammen aus [hazm](https://github.com/roshan-research/hazm) (MIT).
 Wortpaare und Worthäufigkeiten sind aus den persischen Sätzen von [Mozilla Common Voice](https://github.com/common-voice/common-voice/tree/main/server/data/fa) gezählt (CC0 1.0).
+Zusätzliche, bei Bedarf nachgeladene Wortpaare sind aus dem persischen Nachrichtenkorpus 2024 der [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download) gezählt (CC BY 4.0, [Quellenangabe](licenses/leipzig-corpora.txt)).

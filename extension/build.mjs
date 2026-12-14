@@ -18,6 +18,8 @@ async function bundle(name, format, emptyOutDir) {
     build: {
       outDir,
       emptyOutDir,
+      // Extension scripts are single files; inline any dynamic import.
+      rolldownOptions: { output: { codeSplitting: false } },
       lib: {
         entry: join(root, 'extension', `${name}.ts`),
         name: 'Negar',
@@ -40,6 +42,7 @@ const files = [
   ['LICENSE', 'LICENSE'],
   ['licenses/hazm.txt', 'licenses/hazm.txt'],
   ['licenses/common-voice.txt', 'licenses/common-voice.txt'],
+  ['licenses/leipzig-corpora.txt', 'licenses/leipzig-corpora.txt'],
 ];
 await mkdir(join(outDir, 'licenses'), { recursive: true });
 await Promise.all(files.map(([source, destination]) => copyFile(join(root, source), join(outDir, destination))));

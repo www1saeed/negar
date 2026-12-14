@@ -12,6 +12,7 @@ import {
   type Segment,
 } from '../engine';
 import { createLineConverter } from '../engine/lineConverter';
+import { loadLeipzigPairs } from '../engine/leipzigPairs';
 import { CorrectionsStore } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
@@ -80,6 +81,8 @@ export function App({ page }: AppProps = {}) {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [kbOpen, setKbOpen] = useState(false);
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
+  // Becomes true once the lazily loaded Leipzig word pairs are available (#37).
+  const [morePairs, setMorePairs] = useState(false);
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -162,6 +165,11 @@ export function App({ page }: AppProps = {}) {
   }, [faText]);
 
   // --- Pipeline ---------------------------------------------------------------
+  useEffect(() => {
+    let live = true;
+    loadLeipzigPairs().then((ok) => { if (live && ok) setMorePairs(true); }, () => {});
+    return () => { live = false; };
+  }, []);
   const convertInput = useMemo(
     () => createLineConverter({
       lookup: store.lookup,
@@ -169,8 +177,8 @@ export function App({ page }: AppProps = {}) {
       astMode: settings.astMode,
       persianDigits: settings.persianDigits,
     }),
-    // Discard cached lines whenever learned corrections or conversion settings change.
-    [version, settings.astMode, settings.persianDigits],
+    // Discard cached lines whenever learned corrections, conversion settings or word pairs change.
+    [version, settings.astMode, settings.persianDigits, morePairs],
   );
   const segments = useMemo(() => convertInput(input), [convertInput, input]);
 

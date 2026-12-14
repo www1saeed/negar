@@ -18,6 +18,7 @@ const files = [
   'LICENSE',
   'licenses/common-voice.txt',
   'licenses/hazm.txt',
+  'licenses/leipzig-corpora.txt',
   'package-lock.json',
   'package.json',
   'public/icon-192.png',

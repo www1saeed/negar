@@ -1,25 +1,33 @@
 import { dictionaryFingerprint, getDictionaryWords } from './dictionary';
 import { WORD_PAIRS, WORD_PAIRS_COUNT, WORD_PAIRS_DICTIONARY } from './pairData';
 
-let index: { words: Map<string, number>; ids: Uint32Array } | undefined;
-
-/** Whether the generated pair IDs still point to the correct dictionary words. */
-export function pairsMatchDictionary(): boolean {
-  return dictionaryFingerprint([...new Set(getDictionaryWords())]) === WORD_PAIRS_DICTIONARY;
+/** Packed word pairs: delta-encoded IDs derived from the dictionary word list. */
+export interface WordPairData {
+  /** Fingerprint of the word list the IDs were built from. */
+  dictionary: string;
+  count: number;
+  /** Base64 of unsigned, variable-length deltas of sorted pair IDs. */
+  pairs: string;
 }
 
-function buildIndex() {
-  const words = [...new Set(getDictionaryWords())];
-  if (dictionaryFingerprint(words) !== WORD_PAIRS_DICTIONARY) {
-    return { words: new Map<string, number>(), ids: new Uint32Array() };
-  }
+const extra: WordPairData[] = [];
+let index: { words: Map<string, number>; ids: Uint32Array } | undefined;
 
-  const ids = new Uint32Array(WORD_PAIRS_COUNT);
-  const bytes = atob(WORD_PAIRS);
+function uniqueWords(): string[] {
+  return [...new Set(getDictionaryWords())];
+}
+
+/** Whether the generated pair IDs still point to the correct dictionary words. */
+export function pairsMatchDictionary(data: Pick<WordPairData, 'dictionary'> = { dictionary: WORD_PAIRS_DICTIONARY }): boolean {
+  return dictionaryFingerprint(uniqueWords()) === data.dictionary;
+}
+
+function decode(data: WordPairData, into: Uint32Array, offset: number): number {
+  const bytes = atob(data.pairs);
   let id = 0;
   let delta = 0;
   let shift = 0;
-  let pos = 0;
+  let pos = offset;
   for (let i = 0; i < bytes.length; i++) {
     const byte = bytes.charCodeAt(i);
     delta += (byte & 127) * 2 ** shift;
@@ -27,11 +35,55 @@ function buildIndex() {
       shift += 7;
     } else {
       id += delta;
-      ids[pos++] = id;
+      into[pos++] = id;
       delta = shift = 0;
     }
   }
+  return pos;
+}
+
+function buildIndex() {
+  const words = uniqueWords();
+  const fingerprint = dictionaryFingerprint(words);
+  const sources = [{ dictionary: WORD_PAIRS_DICTIONARY, count: WORD_PAIRS_COUNT, pairs: WORD_PAIRS }, ...extra]
+    .filter((data) => data.dictionary === fingerprint);
+  let ids: Uint32Array = new Uint32Array();
+  for (const data of sources) {
+    const next = new Uint32Array(data.count);
+    ids = ids.length ? merge(ids, next.subarray(0, decode(data, next, 0))) : next.subarray(0, decode(data, next, 0));
+  }
   return { words: new Map(words.map((word, i) => [word, i])), ids };
+}
+
+/** Merge two sorted ID lists, keeping pairs listed by both sources once. */
+function merge(a: Uint32Array, b: Uint32Array): Uint32Array {
+  const out = new Uint32Array(a.length + b.length);
+  let i = 0;
+  let j = 0;
+  let n = 0;
+  while (i < a.length || j < b.length) {
+    const next = j >= b.length || (i < a.length && a[i] <= b[j]) ? a[i++] : b[j++];
+    if (n === 0 || out[n - 1] !== next) out[n++] = next;
+  }
+  return out.slice(0, n);
+}
+
+/**
+ * Add another pair list, such as the lazily loaded Leipzig pairs (#37). The lookup index is rebuilt
+ * on the next use. Returns false, and ignores the list, if it was built from another word list.
+ */
+export function addWordPairs(data: WordPairData): boolean {
+  if (!pairsMatchDictionary(data)) return false;
+  if (!extra.some((d) => d.pairs === data.pairs)) {
+    extra.push(data);
+    index = undefined;
+  }
+  return true;
+}
+
+/** Number of distinct pairs available for lookups. */
+export function knownPairCount(): number {
+  return (index ??= buildIndex()).ids.length;
 }
 
 /** Look up a directional word pair without allocating a joined string. */
