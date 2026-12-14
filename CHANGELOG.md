@@ -16,6 +16,10 @@ All notable changes to Negar are listed here. The format follows
   امتحان نهایی could not decide emtehane nahai (#37).
 - Colloquial plural forms with را and Ezafe: ketabaro → کتابارو, aksaro → عکسارو,
   cheshmaye siah → چشمای سیاه, khodaro shokr → خدارو شکر, bacheharo → بچه‌هارو (#36).
+- A final a can be read as ی after a consonant: mostafa → مصطفی, mojtaba → مجتبی,
+  morteza → مرتضی, hatta → حتی (#50).
+- About 20 more tanvin adverbs and spellings: kolan → کلاً, takriban → تقریباً,
+  maslan → مثلاً, tabiatan → طبیعتاً, majburan → مجبوراً, akhiran → اخیراً (#50).
 
 ## [1.1.0] – 2026-12-13
 

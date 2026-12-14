@@ -68,7 +68,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (!c) return { fa: '', alts: [], source: 'rule' };
   const t = transliterate(c);
   const dict = lex.dict;
-  const hits = dict ? dict.lookup(c) : [];
+  const hits = dict ? dict.lookup(c, 6, true) : [];
   const hitFa = hits.map((h) => h.fa);
   // Offer the reading without the typed initial vowel as an alternative (abad → ابد or بعد).
   if (dict && /^[aeo][^aeiou']/.test(c)) {
