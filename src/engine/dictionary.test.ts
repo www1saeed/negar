@@ -579,6 +579,29 @@ describe('Final -ai read as -āyi (#37)', () => {
   });
 });
 
+describe('Colloquial plural with را and Ezafe (#36)', () => {
+  it.each([
+    ['ketabaro avordam', 'کتابارو آوردم'],
+    ['aksaro didam', 'عکسارو دیدم'],
+    ['chizaro', 'چیزارو'],
+    ['dustaro', 'دوستارو'],
+    ['cheshmaye siah', 'چشمای سیاه'],
+    ['khodaro shokr', 'خدارو شکر'],
+    ['shomaro', 'شمارو'],
+    ['donyaro', 'دنیارو'],
+    ['bacheharo', `بچه${Z}هارو`],
+    ['ketabharo', `کتاب${Z}هارو`],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['baro', 'برو'],
+    ['daro', 'دارو'],
+  ])('leaves short and known words alone: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);

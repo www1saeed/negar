@@ -234,8 +234,11 @@ const z = (s: string): SuffixFn => () => ZWNJ + s;
 const poss = (afterCons: string, afterE: string, afterVowel = afterCons): SuffixFn => (cls) =>
   cls === 'e' ? afterE : cls === 'vowel' ? afterVowel : afterCons;
 
-/** Longest suffix first. The open flag allows unfamiliar stems. */
-const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean }[] = [
+/**
+ * Longest suffix first. The open flag allows unfamiliar stems; after limits a suffix to stems
+ * of that class.
+ */
+const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean; after?: StemClass }[] = [
   { key: 'hayeshan', fa: z('هایشان') }, { key: 'hayeman', fa: z('هایمان') }, { key: 'hayetan', fa: z('هایتان') },
   { key: 'hayash', fa: z('هایش') }, { key: 'hayam', fa: z('هایم') }, { key: 'hayat', fa: z('هایت') },
   { key: 'haye', fa: z('های'), open: true }, { key: 'hayi', fa: z('هایی'), open: true },
@@ -248,6 +251,10 @@ const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean }[] = [
   { key: 'am', fa: poss('م', ZWNJ + 'ام', 'یم') }, { key: 'at', fa: poss('ت', ZWNJ + 'ات', 'یت') },
   { key: 'et', fa: poss('ت', ZWNJ + 'ات', 'ت') }, { key: 'i', fa: poss('ی', ZWNJ + 'ای', 'یی') },
   { key: 'ye', fa: poss('ی', ZWNJ + 'ی', 'ی') },
+  // Colloquial plural -a with را/Ezafe after a consonant (کتابارو, چشمای) and رو after a vowel
+  // (خدارو) (#36).
+  { key: 'ro', fa: () => 'رو', after: 'vowel' },
+  { key: 'aro', fa: () => 'ارو', after: 'cons' }, { key: 'aye', fa: () => 'ای', after: 'cons' },
 ];
 
 /** Suffixes that may follow the previous word after a space or hyphen. */
@@ -260,8 +267,16 @@ export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => 
     if (!c.endsWith(suf.key)) continue;
     const stem = c.slice(0, -suf.key.length);
     if (stem.length < 2) continue;
+    if (suf.key === 'ro') {
+      // A two-letter stem is too ambiguous (baro is برو, not بارو).
+      if (stem.length < 3) continue;
+      // Plural before رو: bacheharo → بچه‌ها + رو.
+      const plural = stem.endsWith('ha') ? analyzeNoun(stem, lex, translit) : null;
+      if (plural) return plural + suf.fa('vowel');
+    }
     const entry = lex.get(stem);
-    if (entry) return entry.fa + suf.fa(stemClass(entry.fa, stem));
+    if (entry && (!suf.after || stemClass(entry.fa, stem) === suf.after)) return entry.fa + suf.fa(stemClass(entry.fa, stem));
+    if (entry) continue;
     if (suf.open && stem.length >= 3) {
       const fa = translit(stem);
       return fa + suf.fa(stemClass(fa, stem));
