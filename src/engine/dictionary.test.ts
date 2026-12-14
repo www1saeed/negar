@@ -793,6 +793,7 @@ describe('Ezafe before numbers, body cues and a closing dar (#50)', () => {
     ['daste shoma dard nakone', 'دست شما درد نکنه'],
     ['daste man dard mikone', `دست من درد می${Z}کنه`],
     ['poshte dar', 'پشت در'],
+    ['morede 12', 'مورد ۱۲'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
@@ -800,6 +801,11 @@ describe('Ezafe before numbers, body cues and a closing dar (#50)', () => {
     ['daste man', 'دسته من'],
     ['dare khane', 'در خانه'],
     ['khaste 2', 'خسته ۲'],
+    ['dore 2', 'دوره ۲'],
+    ['shobe 2 baz ast', 'شعبه ۲ باز است'],
+    ['pare dar 3 saniye shod', 'پاره در ۳ ثانیه شد'],
+    ['daste ma shekast khord', 'دسته ما شکست خورد'],
+    ['daste ma shekast nakhord', 'دسته ما شکست نخورد'],
     ['paye man dard mikonad', `پای من درد می${Z}کند`],
   ])('keeps the other reading: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);

@@ -22,7 +22,10 @@ const BODY_CONTEXT: ReadonlySet<string> = new Set(
 
 /** A pronoun followed by a body-part cue: paye man dard mikonad, daste shoma dard nakone. */
 export function bodyContext(ctx: WordContext): boolean {
-  return ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa) && ctx.afterNextFa !== undefined && BODY_CONTEXT.has(ctx.afterNextFa);
+  if (ctx.nextFa === undefined || !PRONOUNS.has(ctx.nextFa) || ctx.afterNextFa === undefined) return false;
+  // شکست خوردن is "be defeated", not a broken body part: daste ma shekast khord → دسته ما.
+  if (ctx.afterNextFa === 'شکست' && ctx.thirdKey !== undefined && /^(?:n?e?mi|na|be|bo)?kh[ou]r/.test(ctx.thirdKey)) return false;
+  return BODY_CONTEXT.has(ctx.afterNextFa);
 }
 
 /**

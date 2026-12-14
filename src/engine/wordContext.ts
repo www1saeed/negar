@@ -14,6 +14,8 @@ export interface WordContext {
   nextFa?: string;
   /** Persian spelling of the word after the next word (paye man dard → درد). */
   afterNextFa?: string;
+  /** Pinglish key of the word after afterNextFa, for compound predicates such as shekast khord. */
+  thirdKey?: string;
   /** The preceding noun carries Ezafe, so this word can be attributive. */
   afterNoun?: boolean;
   /** A typed -eh indicates a final ه, as in badeh. */
