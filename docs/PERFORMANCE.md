@@ -94,7 +94,7 @@ and raise the retained heap to 5.9 MiB.
 |---|---|---|
 | Production web JS, main chunk (needed to start) | 821.6 → 831.4 kB | 284.2 → 287.7 kB |
 | Production web JS, Leipzig pairs chunk (loaded after startup, precached) | – → 201.5 kB | – → 131.2 kB |
-| Production web JS, total on a first visit | 821.6 → 1,032.9 kB | 284.2 → 418.9 kB |
+| Production web JS, first-party chunks in total | 821.6 → 1,032.9 kB | 284.2 → 418.9 kB |
 | Standalone desktop HTML | 983.1 → 1,187.6 kB | 390.5 → 524.3 kB |
 
 `npm run bench:performance -- --offline-check` passed: offline PWA navigation and conversion in
@@ -105,18 +105,27 @@ What the measurements show:
 - **Web editor timings** stay close to 1.1.0. With 4× CPU, `main` is consistently a few percent
   slower: editor start +3 %, module import +7 %, first conversion +5 %, edits +1–4 %. On
   desktop the differences are a few milliseconds.
-- **Download size** is above the 1.1.0 baseline in two places. A first visit to the web app
-  downloads 134.7 kB gzip more JavaScript (+47 %), but only 3.5 kB of it is needed before the
-  editor starts; the app imports the Leipzig chunk after mounting and the PWA precaches it.
-  The standalone desktop file grows by 133.8 kB gzip (+34 %).
+- **First-party bundle size** is above the 1.1.0 baseline in two places. The built web JS
+  chunks grow by 134.7 kB gzip (+47 %); the main chunk needed to start the editor grows by
+  3.5 kB, and the app imports the Leipzig chunk after mounting and the PWA precaches it. The
+  standalone desktop file grows by 133.8 kB gzip (+34 %). These are sizes of Negar's own build
+  output, not the full transfer of a first visit: the measured `d1d9550` web pages also load
+  the external Google Tag Manager script (`3e12d20`), which `bench/performance.mjs` does not
+  count and which can load further scripts.
 - **Not measured:** the timing runs open the web editor (`/en/`). The standalone desktop file is
   only opened by the offline check, which verifies conversion but records no startup or edit
   times. These results do not show how the larger inlined file affects desktop startup.
 
-**Decision for 1.2.0:** the larger standalone desktop file is accepted. It is downloaded once
-and works offline, and the Leipzig pairs measurably improve conversion. The release report lists
-it as an accepted deviation from the 1.1.0 baseline and notes that standalone startup was not
-timed.
+**Decision for 1.2.0:** three deviations from the 1.1.0 baseline are accepted:
 
-**Open for the release decision:** the larger first-visit web transfer (+47 %, loaded after the
-editor starts) and the small 4× CPU slowdown (a few percent) have not been decided yet.
+- the larger standalone desktop file (+34 % gzip), which is downloaded once and works offline;
+- the larger first-party web JS (+47 % gzip across all chunks; the main chunk grows by 3.5 kB,
+  the Leipzig chunk loads after startup and is precached);
+- the small slowdown with 4× CPU (editor start +3 %, module import +7 %, first conversion
+  +5 %, edits +1–4 %).
+
+The full first-visit transfer, including external scripts such as Google Tag Manager, was not
+measured and is not part of this decision.
+
+The Leipzig pairs and the 1.2.0 conversion rules measurably improve conversion. The release
+report lists these deviations and notes that standalone startup was not timed.
