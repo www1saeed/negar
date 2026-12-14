@@ -726,7 +726,13 @@ describe('Colloquial words with a written long ā (#50)', () => {
     ['chikare', 'چیکاره'],
     ['pasho', 'پاشو'],
     ['payin', 'پایین'],
-    ['vay', 'وای'],
+    ['vaay', 'وای'],
+    ['vay goft', 'وی گفت'],
+    ['barash bede', 'براش بده'],
+    ['barash khord', 'برش خورد'],
+    ['pashidam', 'پاشیدم'],
+    ['ab pashidam', 'آب پاشیدم'],
+    ['pashin', 'پاشین'],
     ['mobilam', 'موبایلم'],
     ['madarbozorgam', 'مادربزرگم'],
     ['pedarbozorg', 'پدربزرگ'],
@@ -737,8 +743,9 @@ describe('Colloquial words with a written long ā (#50)', () => {
     expect(p2f(input)).toBe(expected);
   });
 
-  it('offers برام for baram', () => {
+  it('offers برام for baram and وای for vay', () => {
     expect(word('baram').candidates).toContain('برام');
+    expect(word('vay').candidates).toContain('وای');
   });
 });
 

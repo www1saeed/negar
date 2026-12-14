@@ -25,7 +25,7 @@ All notable changes to Negar are listed here. The format follows
   gives بی/نی: nayoftad → نیفتاد, beandaz → بینداز, nayumad → نیومد (#50).
 - Pronouns with the colloquial object marker -o (ino → اینو, uno → اونو, mano → منو) and
   plural + possessive (bacheham → بچه‌هام, ketabhat → کتاب‌هات) (#50).
-- Common colloquial words with a long ā: برات, براش, چیکار, پاشو, پایین, وای, موبایل,
+- Common colloquial words with a long ā: برات, براش, چیکار, پاشو, پایین, وای (vaay), موبایل,
   مادربزرگ, and the verb فرستادن (ferestadam → فرستادم). baram stays برم (باید برم) with
   برام as a candidate (#50).
 

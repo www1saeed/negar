@@ -83,9 +83,11 @@ chikar, chikaar = چیکار
 chikara = چیکارا
 chikare = چیکاره
 pasho, paasho = پاشو
-pashin, pashid = پاشین
+pashin = پاشین
 paeen, paein, payin, paiin = پایین
-vay, vaay = وای
+# vay stays the pronoun وی (vay goft); vaay is the interjection
+vay = وی | وای
+vaay = وای
 chera = چرا
 koja = کجا
 key, kei = کی
