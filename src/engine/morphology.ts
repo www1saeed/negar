@@ -87,6 +87,8 @@ function attachPrefix(prefix: Prefix, stemFa: string): string {
   const p = PREFIX_FA[prefix];
   // ب/ن + آ → بیا / نیا (بیایم, نیامد)
   if ((p === 'ب' || p === 'ن') && stemFa.startsWith('آ')) return p + 'یا' + stemFa.slice(1);
+  // ب/ن + ا before a consonant or و → بی / نی (نیفتاد, بینداز, نیومد); ای stays (نایستاد).
+  if ((p === 'ب' || p === 'ن') && stemFa.startsWith('ا') && stemFa[1] !== 'ی') return p + 'ی' + stemFa.slice(1);
   return p + stemFa;
 }
 
@@ -139,9 +141,11 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
     }
 
     if (prefix === 'be' || prefix === 'bi' || prefix === 'bo') continue;
+    // na/ne + y before a vowel-initial past stem: nayamad, nayavardam → نیامد, نیاوردم.
+    const past = (prefix === 'na' || prefix === 'ne') && /^y[aeiou]/.test(rest) ? rest.slice(1) : rest;
     for (const stem of PAST_STEMS) {
-      if (!rest.startsWith(stem.key)) continue;
-      const tail = rest.slice(stem.key.length);
+      if (!past.startsWith(stem.key) || (past !== rest && !/^[aeiou]/.test(stem.key))) continue;
+      const tail = past.slice(stem.key.length);
       const head = attachPrefix(prefix, stem.fa);
       const perfect = perfectEnding(tail, astMode);
       if (perfect) return head + perfect;
