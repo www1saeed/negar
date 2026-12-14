@@ -171,13 +171,23 @@ function neighbourContext(
   idx: number,
   lex: LexLookup,
   astMode: AstMode,
-): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNextFa' | 'afterNoun' | 'typedEh' | 'prevWord'> {
+): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNextFa' | 'thirdKey' | 'afterNoun' | 'typedEh' | 'prevWord'> {
   const nextIndex = adjacent(items, idx, 1);
   const next = items[nextIndex];
-  const afterNext = next ? items[adjacent(items, nextIndex, 1)] : undefined;
+  const afterNextIndex = next ? adjacent(items, nextIndex, 1) : -1;
+  const afterNext = next ? items[afterNextIndex] : undefined;
   const faOf = (it: Group | RawToken | undefined) =>
     !it ? undefined : 'words' in it ? resolve(canonical(it.words[0]), lex) : stripPersianPunct(it.text);
   const afterNextFa = faOf(afterNext);
+  // The next word may sit in the same group (shekast khord) or follow it.
+  const third = afterNext ? items[adjacent(items, afterNextIndex, 1)] : undefined;
+  const thirdKey = !afterNext
+    ? undefined
+    : 'words' in afterNext && afterNext.words.length > 1
+      ? canonical(afterNext.words[1])
+      : third && 'words' in third
+        ? canonical(third.words[0])
+        : undefined;
   const prev = items[adjacent(items, idx, -1)];
   let nextKey: string | undefined;
   let nextFa: string | undefined;
@@ -202,7 +212,7 @@ function neighbourContext(
   const own = items[idx];
   const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
   const prevWord = !prev ? undefined : 'words' in prev ? prev.words.map(canonical).join('') : stripPersianPunct(prev.text);
-  return { nextKey, nextFa, afterNextFa, afterNoun, typedEh, prevWord };
+  return { nextKey, nextFa, afterNextFa, thirdKey, afterNoun, typedEh, prevWord };
 }
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
@@ -247,6 +257,8 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
     const next = items[j];
     if ('words' in next) {
       const key = next.words.map(canonical).join('');
+      // dar closing the phrase is the noun "door": poshte dar → پشت در (#50).
+      if (key === 'dar' && phraseEndsAt(items, j)) return 'word';
       if (NO_EZAFE_BEFORE.has(key)) return 'none';
       // Prefer the lexical adjective over a verb form: kare sakht → کار سخت.
       const lexFa = next.words.length === 1 ? lex.get(key)?.fa : undefined;
@@ -267,9 +279,34 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
       if (NO_EZAFE_BEFORE_FA.has(word)) return 'none';
       return PERSIAN_VERB.test(word) ? 'verb' : ADJECTIVES.has(word) ? 'adjective' : 'word';
     }
+    // A noun that commonly takes a number takes Ezafe before it: sale 1402 → سال ۱۴۰۲, while
+    // dore 2 stays دوره ۲ (#50).
+    if (next.type === 'number') {
+      const own = items[idx];
+      const ownKey = 'words' in own ? own.words.map(canonical).join('') : '';
+      return NUMBERED_NOUNS.has(ownKey) ? 'word' : 'none';
+    }
     if (next.type !== 'space') return 'none';
   }
   return 'none';
+}
+
+/** Nouns with Ezafe that commonly take a number: sale 1402, mahe 3, safheye 10 (#50). */
+const NUMBERED_NOUNS = new Set([
+  'sale', 'mahe', 'ruze', 'saate', 'hafteye', 'safheye', 'shomareye', 'kelase', 'otaghe', 'morede',
+  'darse', 'fasle', 'bakhshe', 'ghesmate', 'marhaleye', 'jalaseye', 'nobate', 'dafeye', 'sathe', 'pelake',
+]);
+
+/** No word or number follows items[idx] before the end of the line or punctuation. */
+function phraseEndsAt(items: (RawToken | Group)[], idx: number): boolean {
+  for (let j = idx + 1; j < items.length; j++) {
+    const t = items[j];
+    if ('words' in t) return false;
+    // A number can start the complement of the preposition: pare dar 3 saniye shod.
+    if (t.type === 'number') return false;
+    if (t.type !== 'space') return t.type !== 'raw' || !PERSIAN_WORD.test(t.text);
+  }
+  return true;
 }
 
 

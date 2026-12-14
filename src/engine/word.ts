@@ -1,7 +1,7 @@
 import { ADJECTIVES } from './adjectives';
 import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton } from './dictionary';
 import type { SegmentSource } from './engine';
-import { ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
+import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
 import { analyzeNoun, analyzeVerb, analyzeVerbWithStems, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
@@ -146,8 +146,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
 
   // Attached Ezafe can change the preferred reading (morede in → مورد این).
   // Keep the usual penalty when the full word is an adjective (zende bad → زنده بد).
+  // A pronoun with a body-part cue also favors the noun stem (daste shoma dard nakone → دست شما) (#50).
   const penalty =
-    ctx.beforeAdjective && !(hits[0] && ADJECTIVES.has(hits[0].fa)) ? EZAFE_PENALTY_BEFORE_ADJECTIVE : EZAFE_PENALTY;
+    (ctx.beforeAdjective || bodyContext(ctx)) && !(hits[0] && ADJECTIVES.has(hits[0].fa))
+      ? EZAFE_PENALTY_BEFORE_ADJECTIVE
+      : EZAFE_PENALTY;
   const ezafe = ctx.ezafeNext || ctx.ezafeCandidateOnly ? ezafeStem(c, lex, hits[0], penalty, ctx) : null;
   if (ezafe?.wins && ctx.ezafeNext) return { fa: ezafe.fa, alts: [...(ezafe.alts ?? []), ...extra], source: 'morph' };
   if (ezafe) for (const list of [hitFa, extra]) list.splice(1, 0, ezafe.fa, ...(ezafe.alts ?? []));

@@ -172,7 +172,8 @@ describe('Glued Ezafe (#10)', () => {
     expect(p2f('dar morede این')).toBe('در مورد این');
     expect(p2f('pare شد')).toBe('پاره شد');
     expect(p2f('dar morede ، in')).toBe('در مرده ، این');
-    expect(p2f('morede 12')).toBe('مرده ۱۲');
+    // A number is Ezafe context too (#50).
+    expect(p2f('morede 12')).toBe('مورد ۱۲');
   });
   it('allows short stems that pass the same comparison', () => {
     expect(p2f('abe sard')).toBe('آب سرد');
@@ -307,7 +308,7 @@ describe('Written Ezafe after a vowel (#18)', () => {
     ['aghaye ahmadi', 'آقای احمدی'],
     ['ahuye vahshi', 'آهوی وحشی'],
     ['âvâye boland', 'آوای بلند'],
-    ['paye man dard mikonad', 'پای من درد می‌کند'],
+    ['paye man dard mikonad', `پای من درد می${Z}کند`],
     ['paye to dard gerefte', 'پای تو درد گرفته'],
     ['paye man shekast', 'پای من شکست'],
     ['ruyaye man', 'رؤیای من'],
@@ -783,6 +784,34 @@ describe('Homographs بد/بعد and خسته/خواسته (#50)', () => {
   });
 });
 
+describe('Ezafe before numbers, body cues and a closing dar (#50)', () => {
+  it.each([
+    ['sale 1402', 'سال ۱۴۰۲'],
+    ['mahe 3', 'ماه ۳'],
+    ['ruze 5', 'روز ۵'],
+    ['safheye 10', `صفحه${Z}ی ۱۰`],
+    ['daste shoma dard nakone', 'دست شما درد نکنه'],
+    ['daste man dard mikone', `دست من درد می${Z}کنه`],
+    ['poshte dar', 'پشت در'],
+    ['morede 12', 'مورد ۱۲'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['daste man', 'دسته من'],
+    ['dare khane', 'در خانه'],
+    ['khaste 2', 'خسته ۲'],
+    ['dore 2', 'دوره ۲'],
+    ['shobe 2 baz ast', 'شعبه ۲ باز است'],
+    ['pare dar 3 saniye shod', 'پاره در ۳ ثانیه شد'],
+    ['daste ma shekast khord', 'دسته ما شکست خورد'],
+    ['daste ma shekast nakhord', 'دسته ما شکست نخورد'],
+    ['paye man dard mikonad', `پای من درد می${Z}کند`],
+  ])('keeps the other reading: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
@@ -815,7 +844,7 @@ const CORPUS: [string, string][] = [
   ['ahmad', 'احمد'], ['mohammad', 'محمد'], ['hossein', 'حسین'], ['fatemeh', 'فاطمه'], ['reza', 'رضا'],
   ['tehran', 'تهران'], ['iran', 'ایران'], ['shiraz', 'شیراز'], ['esfahan', 'اصفهان'], ['tabriz', 'تبریز'],
   ['ghazal', 'غزل'], ['sher', 'شعر'], ['tasadof', 'تصادف'], ['ali', 'علی'], ['ketabkhane', 'کتابخانه'], ['bimarestan', 'بیمارستان'], ['doctor', 'دکتر'],
-  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', 'پای من درد می‌کند'], ['abr', 'ابر'], ['anar', 'انار'], ['doste man', 'دوست من'], ['goshte gav', 'گوشت گاو'], ['lebase abie man', 'لباس آبی من'], ['dokhtare kuchike man', 'دختر کوچیک من'], ['dare khane', 'در خانه'], ['dare dars mikhune', `داره درس می${Z}خونه`], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
+  ['mikonam', `می${Z}کنم`], ['dar morede in', 'در مورد این'], ['esme man', 'اسم من'], ['shahre ma', 'شهر ما'], ['abe sard', 'آب سرد'], ['gole sorkh', 'گل سرخ'], ['kare khub', 'کار خوب'], ['kase bozorg ra shostam', 'کاسه بزرگ را شستم'], ['gole sorkhe man', 'گل سرخ من'], ['zarde ra joda kardam', 'زرده را جدا کردم'], ['bade saba', 'باد صبا'], ['bade az nahar', 'بعد از ناهار'], ['bade nahar', 'بعد ناهار'], ['havaye bad', 'هوای بد'], ['jaye khali', 'جای خالی'], ['paye man dard mikonad', `پای من درد می${Z}کند`], ['abr', 'ابر'], ['anar', 'انار'], ['doste man', 'دوست من'], ['goshte gav', 'گوشت گاو'], ['lebase abie man', 'لباس آبی من'], ['dokhtare kuchike man', 'دختر کوچیک من'], ['dare khane', 'در خانه'], ['dare dars mikhune', `داره درس می${Z}خونه`], ['chaye dagh', 'چای داغ'], ['pare shod', 'پاره شد'], ['raftam', 'رفتم'], ['nazaram', 'نظرم'], ['ketabha', `کتاب${Z}ها`],
 ];
 
 describe('Regression corpus', () => {
