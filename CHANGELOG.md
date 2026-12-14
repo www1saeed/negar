@@ -31,6 +31,9 @@ All notable changes to Negar are listed here. The format follows
 - بعد after nouns that mean "next" (hafteye bad → هفته‌ی بعد, sale bad → سال بعد), while
   ruze bad stays روز بد; khasteam, khaste-i → خسته‌ام, خسته‌ای instead of خواسته‌ام; dafe →
   دفعه (#50).
+- Ezafe before a number (sale 1402 → سال ۱۴۰۲), before a pronoun with a body cue
+  (daste shoma dard nakone → دست شما درد نکنه) and before a closing dar (poshte dar → پشت در)
+  (#50).
 
 ## [1.1.0] – 2026-12-13
 

@@ -20,6 +20,11 @@ const BODY_CONTEXT: ReadonlySet<string> = new Set(
   `درد دردم دردش شکست شکسته زخم زخمی ورم پیچ پیچید خواب سرد گرم لرزید لرزه خسته خون`.split(/\s+/),
 );
 
+/** A pronoun followed by a body-part cue: paye man dard mikonad, daste shoma dard nakone. */
+export function bodyContext(ctx: WordContext): boolean {
+  return ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa) && ctx.afterNextFa !== undefined && BODY_CONTEXT.has(ctx.afterNextFa);
+}
+
 /**
   * Remove -ye after a vowel stem ending in ا or و and append ی
   * (hava → هوا → هوای). Use the same scoring rules as for consonant stems.
@@ -56,9 +61,7 @@ function vowelEzafeStem(
   const adjectiveStem = ADJECTIVES.has(hit.fa) && !(whole && ADJECTIVES.has(whole.fa));
   // A pronoun followed by a body-part cue favors پای من in paye man dard mikonad.
   // Without the cue, a pronoun alone can preserve پایه, as in paye man az felz ast.
-  const bodyContext =
-    ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa) && ctx.afterNextFa !== undefined && BODY_CONTEXT.has(ctx.afterNextFa);
-  const p = adjectiveStem || bodyContext ? EZAFE_PENALTY_BEFORE_ADJECTIVE : Math.max(penalty, EZAFE_PENALTY);
+  const p = adjectiveStem || bodyContext(ctx) ? EZAFE_PENALTY_BEFORE_ADJECTIVE : Math.max(penalty, EZAFE_PENALTY);
   // Include other stems with their Ezafe: abruye gives آبروی and ابروی.
   const alts = dict
     .lookup(stem)

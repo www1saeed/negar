@@ -247,6 +247,8 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
     const next = items[j];
     if ('words' in next) {
       const key = next.words.map(canonical).join('');
+      // dar closing the phrase is the noun "door": poshte dar → پشت در (#50).
+      if (key === 'dar' && phraseEndsAt(items, j)) return 'word';
       if (NO_EZAFE_BEFORE.has(key)) return 'none';
       // Prefer the lexical adjective over a verb form: kare sakht → کار سخت.
       const lexFa = next.words.length === 1 ? lex.get(key)?.fa : undefined;
@@ -267,9 +269,21 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
       if (NO_EZAFE_BEFORE_FA.has(word)) return 'none';
       return PERSIAN_VERB.test(word) ? 'verb' : ADJECTIVES.has(word) ? 'adjective' : 'word';
     }
+    // A noun before a number takes Ezafe: sale 1402 → سال ۱۴۰۲ (#50).
+    if (next.type === 'number') return 'word';
     if (next.type !== 'space') return 'none';
   }
   return 'none';
+}
+
+/** No word follows items[idx] before the end of the line or punctuation. */
+function phraseEndsAt(items: (RawToken | Group)[], idx: number): boolean {
+  for (let j = idx + 1; j < items.length; j++) {
+    const t = items[j];
+    if ('words' in t) return false;
+    if (t.type !== 'space') return t.type !== 'raw' || !PERSIAN_WORD.test(t.text);
+  }
+  return true;
 }
 
 
