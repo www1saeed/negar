@@ -65,3 +65,40 @@ engine, including override synchronization, and the corrections store. The HTML 
 opens from `coverage/index.html`. The offline check
 loads a precached web route with networking disabled and exercises conversion from the
 single desktop file. Both checks use the built-in dictionary and pair data.
+
+## 1.2.0 check against 1.1.0
+
+Release plan #50, step 4. Both versions were measured on 14 December 2026 on the same Windows
+machine with Chrome 159, using production builds and the same `bench/performance.mjs` runs:
+`v1.1.0` in a temporary worktree and `main` at `d1d9550`. Medians. Times measured with 4× CPU
+throttling vary by several percent between runs; one run of `main` gave a 3,236 ms editor
+start, and the repeated run gave the value below.
+
+| Median | Desktop 1.1.0 | Desktop `d1d9550` | 4× CPU 1.1.0 | 4× CPU `d1d9550` |
+|---|---:|---:|---:|---:|
+| Editor rendered after navigation | 357 ms | 322 ms | 2,621 ms | 2,691 ms |
+| Engine module import | 53 ms | 57 ms | 120 ms | 124 ms |
+| Dictionary and verb index setup | 43 ms | 44 ms | 373 ms | 329 ms |
+| First conversion after index setup | 28 ms | 29 ms | 280 ms | 305 ms |
+| Leipzig word pairs, loaded after startup | – | 54 ms | – | 254 ms |
+| Retained JS heap after the first conversion | 5.7 MiB | 5.7 MiB | 5.7 MiB | 5.7 MiB |
+| Retained JS heap with Leipzig pairs | – | 5.9 MiB | – | 5.9 MiB |
+| Edit, 100 words | 3.4 ms | 3.5 ms | 41.5 ms | 41.3 ms |
+| Edit, 1,000 words | 3.2 ms | 2.8 ms | 36.4 ms | 34.8 ms |
+| Edit, 10,000 words | 8.1 ms | 7.5 ms | 67.0 ms | 66.0 ms |
+
+| Artifact | Raw 1.1.0 → `d1d9550` | Gzip 1.1.0 → `d1d9550` |
+|---|---|---|
+| Production web JS, main chunk | 821.6 → 831.4 kB | 284.2 → 287.7 kB |
+| Production web JS, Leipzig pairs chunk (loaded after startup) | – → 201.5 kB | – → 131.2 kB |
+| Standalone desktop HTML | 983.1 → 1,187.6 kB | 390.5 → 524.3 kB |
+
+`npm run bench:performance -- --offline-check` passed: offline PWA navigation and conversion in
+the standalone file.
+
+Startup, conversion, edit times and retained heap stay at the 1.1.0 level within run-to-run
+variation. The main web chunk grows by 3.4 kB gzip. The Leipzig word pairs (#37, #51) add a
+separate 131 kB gzip chunk that the web app loads after startup. The standalone desktop file
+has to contain everything, so it grows by 134 kB gzip (+34 %). This is the one result above the
+1.1.0 baseline, and the 1.2.0 release has to accept or change it explicitly.
+
