@@ -26,6 +26,11 @@ khodemun, khodeman = خودمون | خودمان
 in = این
 an, aan = آن
 un = اون
+# Pronoun + colloquial object marker -o (#50)
+ino = اینو
+uno, oono = اونو
+mano = منو
+toro = تورو
 hamin = همین
 haman = همان
 hamun = همون
