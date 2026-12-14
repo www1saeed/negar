@@ -113,10 +113,12 @@ What the measurements show:
   only opened by the offline check, which verifies conversion but records no startup or edit
   times. These results do not show how the larger inlined file affects desktop startup.
 
-**Decision for 1.2.0:** the larger standalone desktop file is accepted. It is downloaded once
-and works offline, and the Leipzig pairs measurably improve conversion. The release report lists
-it as an accepted deviation from the 1.1.0 baseline and notes that standalone startup was not
-timed.
+**Decision for 1.2.0:** three deviations from the 1.1.0 baseline are accepted:
 
-**Open for the release decision:** the larger first-visit web transfer (+47 %, loaded after the
-editor starts) and the small 4× CPU slowdown (a few percent) have not been decided yet.
+- the larger standalone desktop file (+34 % gzip), which is downloaded once and works offline;
+- the larger first-visit web transfer (+47 % gzip), of which only 3.5 kB are needed before the
+  editor starts, while the Leipzig chunk loads afterwards and is precached;
+- the small slowdown with 4× CPU (editor start +3 %, first conversion +5 %, edits +1–4 %).
+
+The Leipzig pairs and the 1.2.0 conversion rules measurably improve conversion. The release
+report lists these deviations and notes that standalone startup was not timed.
