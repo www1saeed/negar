@@ -697,11 +697,17 @@ describe('Object marker -o on pronouns and plural + possessive (#50)', () => {
     ['bachehamun', `بچه${Z}هامون`],
     ['ketabhat', `کتاب${Z}هات`],
     ['dastham', `دست${Z}هام`],
+    ['bachehaam', `بچه${Z}هام`],
+    ['ketabhaatun ro avordam', `کتاب${Z}هاتون رو آوردم`],
+    ['ketabhatun ro avordam', `کتاب${Z}هاتون رو آوردم`],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
   it.each([
     ['raham', 'راهم'],
+    ['darham', 'درهم'],
+    ['barham', 'برهم'],
+    ['sad darham dadam', 'صد درهم دادم'],
     ['moham', 'مهم'],
     ['elham', 'الهام'],
   ])('keeps short stems and other words: %s → %s', (input, expected) => {

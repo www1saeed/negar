@@ -4,7 +4,7 @@
  * Expects canonical Pinglish keys.
  */
 import { ZWNJ } from './orthography';
-import { pinglishSkeleton, type Dictionary, type VerbStems } from './dictionary';
+import { DICT_CONFIDENT, pinglishSkeleton, type Dictionary, type VerbStems } from './dictionary';
 import type { LexLookup } from './lexicon';
 
 export type AstMode = 'zwnj' | 'space';
@@ -243,14 +243,23 @@ const poss = (afterCons: string, afterE: string, afterVowel = afterCons): Suffix
  * Longest suffix first. The open flag allows unfamiliar stems; after limits a suffix to stems
  * of that class.
  */
-const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean; after?: StemClass; minStem?: number }[] = [
+const POSS_FA = { shun: 'شون', mun: 'مون', tun: 'تون', m: 'م', t: 'ت' } as const;
+
+/** Stems that are prepositions first, so the word is not split: darham → درهم, barham → برهم. */
+const NOT_PLURAL_STEMS = new Set(['dar', 'bar']);
+
+const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean; after?: StemClass; possessivePlural?: boolean }[] = [
   { key: 'hayeshan', fa: z('هایشان') }, { key: 'hayeman', fa: z('هایمان') }, { key: 'hayetan', fa: z('هایتان') },
   { key: 'hayash', fa: z('هایش') }, { key: 'hayam', fa: z('هایم') }, { key: 'hayat', fa: z('هایت') },
   { key: 'haye', fa: z('های'), open: true }, { key: 'hayi', fa: z('هایی'), open: true },
   { key: 'hay', fa: z('های'), open: true }, { key: 'hash', fa: z('هاش') },
-  // Colloquial plural + possessive, known stems only (bacheham → بچه‌هام) (#50).
-  { key: 'hashun', fa: z('هاشون'), minStem: 3 }, { key: 'hamun', fa: z('هامون'), minStem: 3 },
-  { key: 'hatun', fa: z('هاتون'), minStem: 3 }, { key: 'ham', fa: z('هام'), minStem: 3 }, { key: 'hat', fa: z('هات'), minStem: 3 }, { key: 'ha', fa: z('ها'), open: true },
+  // Colloquial plural + possessive, known stems only, also spelled haa (bacheham, bachehaam →
+  // بچه‌هام) (#50).
+  ...(['shun', 'mun', 'tun', 'm', 't'] as const).flatMap((p) => [
+    { key: 'haa' + p, fa: z('ها' + POSS_FA[p]), possessivePlural: true },
+    { key: 'ha' + p, fa: z('ها' + POSS_FA[p]), possessivePlural: true },
+  ]),
+  { key: 'ha', fa: z('ها'), open: true },
   { key: 'tarin', fa: z('ترین') }, { key: 'tar', fa: z('تر') },
   { key: 'eshan', fa: poss('شان', ZWNJ + 'شان') }, { key: 'eman', fa: poss('مان', ZWNJ + 'مان') },
   { key: 'etan', fa: poss('تان', ZWNJ + 'تان') }, { key: 'eshun', fa: poss('شون', ZWNJ + 'شون') },
@@ -274,8 +283,13 @@ export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => 
   for (const suf of NOUN_SUFFIXES) {
     if (!c.endsWith(suf.key)) continue;
     const stem = c.slice(0, -suf.key.length);
-    // Short stems are too ambiguous for some suffixes (raham is راهم, not را + هام).
-    if (stem.length < (suf.minStem ?? 2)) continue;
+    if (stem.length < 2) continue;
+    if (suf.possessivePlural) {
+      // Short stems and established whole words keep their reading: raham → راهم, darham → درهم.
+      if (stem.length < 3 || NOT_PLURAL_STEMS.has(stem)) continue;
+      const whole = lex.dict?.lookup(c, 1)[0];
+      if (whole && whole.cost <= DICT_CONFIDENT) continue;
+    }
     if (suf.key === 'ro') {
       // A two-letter stem is too ambiguous (baro is برو, not بارو).
       if (stem.length < 3) continue;
