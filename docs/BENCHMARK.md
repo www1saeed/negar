@@ -210,16 +210,28 @@ npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop
 
 ## Dataset 1.1.0
 
-Dataset 1.1.0 adds 94 items (`since: "1.1.0"`), written after the 1.2.0 engine work, mainly
+Dataset 1.1.0 adds 92 items (`since: "1.1.0"`), written after the 1.2.0 engine work, mainly
 for chat, colloquial, Ezafe, verbs and ZWNJ. The 580 original items and their ids are
 unchanged. Reports list the two sets apart (*By dataset version*), because most 1.2.0 fixes
 were found through failures of the original items. The new items are the fairer measure of
 how far the fixes generalise.
 
-| Engine | Original 580 items | New 94 items |
+| Engine | Original 580 items | New 92 items |
 |---|---:|---:|
-| v1.1.0 (`bb712b0`) | 91.9 % | 74.5 % |
-| 1.2.0 work (`cc6ec3f`) | 97.2 % | 77.7 % |
+| v1.1.0 (`bb712b0`) | 91.9 % | 73.9 % |
+| 1.2.0 work (`cc6ec3f` + dataset 1.1.0) | 97.2 % | 77.2 % |
 
-Exact match. The v1.1.0 row was measured with the 1.1.0 engine and benchmark runner on the
-1.1.0 dataset, without the Leipzig word pairs, which 1.1.0 does not have.
+Exact match. The parser of the 1.1.0 runner rejects the `since` field, so the v1.1.0 row uses
+the 1.1.0 engine and CLI with the current parser, scoring and dataset. The 1.1.0 CLI does not
+load the Leipzig word pairs, which 1.1.0 does not have. To reproduce it in Git Bash from the
+repository root:
+
+```sh
+git worktree add --detach ../negar-v110 bb712b0
+cp bench/dataset.ts bench/evaluate.ts bench/metrics.ts ../negar-v110/bench/
+rm ../negar-v110/bench/data/*.jsonl && cp bench/data/* ../negar-v110/bench/data/
+cd ../negar-v110 && npm ci && node bench/run.mjs --no-write
+```
+
+The report's *By dataset version* table gives both rows. Remove the worktree afterwards with
+`git worktree remove ../negar-v110`.

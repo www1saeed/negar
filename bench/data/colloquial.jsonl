@@ -42,7 +42,7 @@
 {"id":"colloquial-042","difficulty":1,"input":"ino","reference":"اینو"}
 {"id":"colloquial-043","difficulty":1,"input":"uno","reference":"اونو"}
 {"id":"colloquial-044","difficulty":1,"input":"un","reference":"اون"}
-{"id":"colloquial-045","difficulty":1,"input":"una","reference":"اونا","accept":["اون\u200cها"]}
+{"id":"colloquial-045","difficulty":1,"input":"una","reference":"اونا","accept":["اون‌ها"]}
 {"id":"colloquial-046","difficulty":1,"input":"ina","reference":"اینا"}
 {"id":"colloquial-047","difficulty":1,"input":"hamash","reference":"همش","accept":["همه‌ش"]}
 {"id":"colloquial-048","difficulty":1,"input":"khune","reference":"خونه"}
@@ -68,23 +68,22 @@
 {"id":"colloquial-068","difficulty":1,"input":"chon ke","reference":"چون که","accept":["چونکه"]}
 {"id":"colloquial-069","difficulty":1,"input":"vaghan","reference":"واقعاً","accept":["واقعا"]}
 {"id":"colloquial-070","difficulty":2,"input":"kheili khoshhal shodam","reference":"خیلی خوشحال شدم"}
-{"id":"colloquial-071","difficulty":1,"input":"mikhastam","reference":"می‌خواستم","since":"1.1.0"}
-{"id":"colloquial-072","difficulty":1,"input":"nemishnavam","reference":"نمی‌شنوم","since":"1.1.0"}
-{"id":"colloquial-073","difficulty":1,"input":"midoonestam","reference":"می‌دونستم","since":"1.1.0"}
-{"id":"colloquial-074","difficulty":1,"input":"begu","reference":"بگو","since":"1.1.0"}
-{"id":"colloquial-075","difficulty":1,"input":"nagu","reference":"نگو","since":"1.1.0"}
-{"id":"colloquial-076","difficulty":1,"input":"bezar","reference":"بذار","since":"1.1.0"}
-{"id":"colloquial-077","difficulty":2,"input":"chera nayumadi?","reference":"چرا نیومدی؟","since":"1.1.0"}
-{"id":"colloquial-078","difficulty":2,"input":"dastet dard nakone","reference":"دستت درد نکنه","since":"1.1.0"}
-{"id":"colloquial-079","difficulty":2,"input":"kheili bahali","reference":"خیلی باحالی","since":"1.1.0"}
-{"id":"colloquial-080","difficulty":2,"input":"ino nadidam","reference":"اینو ندیدم","since":"1.1.0"}
-{"id":"colloquial-081","difficulty":2,"input":"ketabamo gom kardam","reference":"کتابمو گم کردم","since":"1.1.0"}
-{"id":"colloquial-082","difficulty":2,"input":"dooset daram","reference":"دوستت دارم","since":"1.1.0"}
-{"id":"colloquial-083","difficulty":2,"input":"hamash tamum shod","reference":"همه‌ش تموم شد","accept":["همش تموم شد"],"since":"1.1.0"}
-{"id":"colloquial-084","difficulty":2,"input":"khodet midooni","reference":"خودت می‌دونی","since":"1.1.0"}
-{"id":"colloquial-085","difficulty":3,"input":"harchi to begi hamun mishe","reference":"هرچی تو بگی همون می‌شه","accept":["هر چی تو بگی همون می‌شه"],"since":"1.1.0"}
-{"id":"colloquial-086","difficulty":3,"input":"in chie dige?","reference":"این چیه دیگه؟","since":"1.1.0"}
-{"id":"colloquial-087","difficulty":3,"input":"bebin chi shode","reference":"ببین چی شده","since":"1.1.0"}
-{"id":"colloquial-088","difficulty":3,"input":"fekr konam baroon miad","reference":"فکر کنم بارون میاد","since":"1.1.0"}
-{"id":"colloquial-089","difficulty":3,"input":"unam mikhad biad","reference":"اونم می‌خواد بیاد","since":"1.1.0"}
-{"id":"colloquial-090","difficulty":3,"input":"kasi khune nist","reference":"کسی خونه نیست","since":"1.1.0"}
+{"id":"colloquial-071","difficulty":1,"input":"nemishnavam","reference":"نمی‌شنوم","since":"1.1.0"}
+{"id":"colloquial-072","difficulty":1,"input":"midoonestam","reference":"می‌دونستم","since":"1.1.0"}
+{"id":"colloquial-073","difficulty":1,"input":"begu","reference":"بگو","since":"1.1.0"}
+{"id":"colloquial-074","difficulty":1,"input":"nagu","reference":"نگو","since":"1.1.0"}
+{"id":"colloquial-075","difficulty":1,"input":"bezar","reference":"بذار","since":"1.1.0"}
+{"id":"colloquial-076","difficulty":2,"input":"chera nayumadi?","reference":"چرا نیومدی؟","since":"1.1.0"}
+{"id":"colloquial-077","difficulty":2,"input":"dastet dard nakone","reference":"دستت درد نکنه","since":"1.1.0"}
+{"id":"colloquial-078","difficulty":2,"input":"kheili bahali","reference":"خیلی باحالی","since":"1.1.0"}
+{"id":"colloquial-079","difficulty":2,"input":"ino nadidam","reference":"اینو ندیدم","since":"1.1.0"}
+{"id":"colloquial-080","difficulty":2,"input":"ketabamo gom kardam","reference":"کتابمو گم کردم","since":"1.1.0"}
+{"id":"colloquial-081","difficulty":2,"input":"dooset daram","reference":"دوستت دارم","since":"1.1.0"}
+{"id":"colloquial-082","difficulty":2,"input":"hamash tamum shod","reference":"همه‌ش تموم شد","accept":["همش تموم شد"],"since":"1.1.0"}
+{"id":"colloquial-083","difficulty":2,"input":"khodet midooni","reference":"خودت می‌دونی","since":"1.1.0"}
+{"id":"colloquial-084","difficulty":3,"input":"harchi to begi hamun mishe","reference":"هرچی تو بگی همون می‌شه","accept":["هر چی تو بگی همون می‌شه"],"since":"1.1.0"}
+{"id":"colloquial-085","difficulty":3,"input":"in chie dige?","reference":"این چیه دیگه؟","since":"1.1.0"}
+{"id":"colloquial-086","difficulty":3,"input":"bebin chi shode","reference":"ببین چی شده","since":"1.1.0"}
+{"id":"colloquial-087","difficulty":3,"input":"fekr konam baroon miad","reference":"فکر کنم بارون میاد","since":"1.1.0"}
+{"id":"colloquial-088","difficulty":3,"input":"unam mikhad biad","reference":"اونم می‌خواد بیاد","since":"1.1.0"}
+{"id":"colloquial-089","difficulty":3,"input":"kasi khune nist","reference":"کسی خونه نیست","since":"1.1.0"}

@@ -117,6 +117,8 @@ describe('dataset parsing', () => {
     expect(parseItems('words', line('1.0.0'), manifest)[0].since).toBe('1.0.0');
     expect(() => parseItems('words', line('9.0.0'), manifest)).toThrow(/since/);
     expect(() => parseItems('words', line('next'), manifest)).toThrow(/since/);
+    expect(() => parseItems('words', line('0.9.0'), manifest)).toThrow(/since/);
+    expect(() => parseItems('words', line('1.00.0'), manifest)).toThrow(/since/);
   });
   it('rejects malformed items', () => {
     const bad = [

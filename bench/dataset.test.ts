@@ -16,6 +16,15 @@ describe('benchmark dataset', () => {
     expect(items.filter((i) => i.since === '1.0.0')).toHaveLength(580);
   });
 
+  it('adds no item whose input an earlier dataset version already has', () => {
+    const key = (s: string) => s.trim().toLowerCase();
+    for (const i of items) {
+      const older = (o: typeof i) => o.since.localeCompare(i.since, 'en', { numeric: true }) < 0;
+      const earlier = items.find((o) => older(o) && key(o.input) === key(i.input));
+      expect(earlier?.id, `${i.id} repeats an earlier input`).toBeUndefined();
+    }
+  });
+
   it('marks the source of every item', () => {
     for (const i of items) expect(Object.keys(manifest.sources)).toContain(i.source);
   });

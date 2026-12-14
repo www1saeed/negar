@@ -78,15 +78,14 @@
 {"id":"verbs-078","difficulty":2,"input":"dustet daram","reference":"دوستت دارم"}
 {"id":"verbs-079","difficulty":1,"input":"mipazam","reference":"می‌پزم"}
 {"id":"verbs-080","difficulty":1,"input":"pokhtam","reference":"پختم"}
-{"id":"verbs-081","difficulty":1,"input":"mikhunam","reference":"می‌خونم","since":"1.1.0"}
-{"id":"verbs-082","difficulty":1,"input":"pursidam","reference":"پرسیدم","since":"1.1.0"}
-{"id":"verbs-083","difficulty":1,"input":"beshinin","reference":"بشینین","since":"1.1.0"}
-{"id":"verbs-084","difficulty":1,"input":"gereftand","reference":"گرفتند","since":"1.1.0"}
-{"id":"verbs-085","difficulty":1,"input":"mibarim","reference":"می‌بریم","since":"1.1.0"}
-{"id":"verbs-086","difficulty":1,"input":"nashenidam","reference":"نشنیدم","since":"1.1.0"}
-{"id":"verbs-087","difficulty":2,"input":"khahad raft","reference":"خواهد رفت","since":"1.1.0"}
-{"id":"verbs-088","difficulty":2,"input":"raftam khune","reference":"رفتم خونه","since":"1.1.0"}
-{"id":"verbs-089","difficulty":2,"input":"bayad bekhabam","reference":"باید بخوابم","since":"1.1.0"}
-{"id":"verbs-090","difficulty":2,"input":"nemitunam biam","reference":"نمی‌تونم بیام","since":"1.1.0"}
-{"id":"verbs-091","difficulty":2,"input":"emza kardam","reference":"امضا کردم","since":"1.1.0"}
-{"id":"verbs-092","difficulty":3,"input":"u diruz be madrese naraft","reference":"او دیروز به مدرسه نرفت","since":"1.1.0"}
+{"id":"verbs-081","difficulty":1,"input":"pursidam","reference":"پرسیدم","since":"1.1.0"}
+{"id":"verbs-082","difficulty":1,"input":"beshinin","reference":"بشینین","since":"1.1.0"}
+{"id":"verbs-083","difficulty":1,"input":"gereftand","reference":"گرفتند","since":"1.1.0"}
+{"id":"verbs-084","difficulty":1,"input":"mibarim","reference":"می‌بریم","since":"1.1.0"}
+{"id":"verbs-085","difficulty":1,"input":"nashenidam","reference":"نشنیدم","since":"1.1.0"}
+{"id":"verbs-086","difficulty":2,"input":"khahad raft","reference":"خواهد رفت","since":"1.1.0"}
+{"id":"verbs-087","difficulty":2,"input":"raftam khune","reference":"رفتم خونه","since":"1.1.0"}
+{"id":"verbs-088","difficulty":2,"input":"bayad bekhabam","reference":"باید بخوابم","since":"1.1.0"}
+{"id":"verbs-089","difficulty":2,"input":"nemitunam biam","reference":"نمی‌تونم بیام","since":"1.1.0"}
+{"id":"verbs-090","difficulty":2,"input":"emza kardam","reference":"امضا کردم","since":"1.1.0"}
+{"id":"verbs-091","difficulty":3,"input":"u diruz be madrese naraft","reference":"او دیروز به مدرسه نرفت","since":"1.1.0"}

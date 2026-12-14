@@ -98,8 +98,15 @@ export function parseItems(category: string, text: string, manifest: Manifest, f
     const source = raw.source === undefined ? manifest.defaultSource : raw.source;
     if (typeof source !== 'string' || !(source in manifest.sources)) throw new Error(`${where}: unknown source "${String(source)}"`);
     const since = raw.since === undefined ? FIRST_VERSION : raw.since;
-    if (typeof since !== 'string' || !/^\d+\.\d+\.\d+$/.test(since) || !versionAtMost(since, manifest.version))
-      throw new Error(`${where}: since must be a dataset version up to ${manifest.version}`);
+    // Canonical MAJOR.MINOR.PATCH between the first dataset and the manifest version, so that
+    // grouping by the raw string cannot split a cohort (1.00.0, 0.9.0).
+    if (
+      typeof since !== 'string' ||
+      !/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(since) ||
+      !versionAtMost(FIRST_VERSION, since) ||
+      !versionAtMost(since, manifest.version)
+    )
+      throw new Error(`${where}: since must be a dataset version from ${FIRST_VERSION} to ${manifest.version}`);
     for (const r of [reference, ...(accept as string[])]) {
       const p = referenceProblems(r);
       if (p.length) throw new Error(`${where}: reference "${r}": ${p.join(', ')}`);
