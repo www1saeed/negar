@@ -173,6 +173,7 @@ html[lang='fa'] .isec > h2 { letter-spacing:0; }
 .steps li { font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:color-mix(in srgb, var(--bg) 60%, var(--panel)); }
 .steps .m { border-color:color-mix(in srgb, var(--s1) 50%, var(--line)); }
 .steps .sp { border-color:color-mix(in srgb, var(--s2) 50%, var(--line)); }
+.steps .sc { border-style:dashed; border-color:var(--accent); }
 .steps .sf { border-color:color-mix(in srgb, var(--s3) 60%, var(--line)); }
 
 /* Score scale and explorer */

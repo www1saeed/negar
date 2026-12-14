@@ -5,6 +5,7 @@
 import { canonical } from '../../engine/canonical';
 import {
   alignmentTrace,
+  bestReading,
   costTables,
   DICT_CONFIDENT,
   DICT_FALLBACK,
@@ -13,6 +14,7 @@ import {
   getDictionary,
   getDictionaryWords,
   getVerbStems,
+  lookupReadings,
   MAX_COST,
   pinglishSkeleton,
   RARITY_WEIGHT,
@@ -34,7 +36,17 @@ export interface TraceHit {
   score: number;
   /** Effective frequency rank derived from the rarity penalty (0 = most frequent). */
   rank: number;
-  matrix: { cost: number[][]; path: { i: number; j: number; step: AlignStep; cost: number }[]; letters: string[] };
+  /**
+   * Alignment of the reading that won the lookup: its units (the typed ones, or the -āyi / final ی
+   * rewrite) and the surcharge that reading adds on top of the table's total.
+   */
+  matrix: {
+    units: string[];
+    surcharge: number;
+    cost: number[][];
+    path: { i: number; j: number; step: AlignStep; cost: number }[];
+    letters: string[];
+  };
 }
 
 export interface WordTrace {
@@ -104,8 +116,10 @@ export function traceWord(input: string): WordTrace {
   const key = canonical(input);
   const units = parseUnits(key);
   const dict = getDictionary();
+  const readings = lookupReadings(units, true);
   const hits = dict.lookup(key, 5, true).map((h): TraceHit => {
-    const t = alignmentTrace(units, h.fa);
+    const { reading } = bestReading(readings, h.fa);
+    const t = alignmentTrace(reading.units, h.fa);
     const rarity = h.score - h.cost;
     return {
       fa: h.fa,
@@ -113,7 +127,13 @@ export function traceWord(input: string): WordTrace {
       rarity: round(rarity),
       score: round(h.score),
       rank: Math.max(0, Math.round(10 ** (rarity / RARITY_WEIGHT) - 1)),
-      matrix: { cost: t.cost.map((r) => r.map((c) => (c >= 1e8 ? -1 : round(c)))), path: t.path, letters: t.letters },
+      matrix: {
+        units: reading.units,
+        surcharge: reading.surcharge,
+        cost: t.cost.map((r) => r.map((c) => (c >= 1e8 ? -1 : round(c)))),
+        path: t.path,
+        letters: t.letters,
+      },
     };
   });
   const seg = convertText(input).find((s) => s.kind === 'word');

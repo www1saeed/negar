@@ -3,7 +3,7 @@ import { alignmentCost, alignmentTrace, costTables } from '../../engine/dictiona
 import { parseUnits } from '../../engine/translit';
 import { SITE_URL } from '../config';
 import { renderPages } from '../render';
-import { INFO_LANGS, INFO_PAGES, infoLangFor, infoPath, type BenchData, type BenchRun } from './config';
+import { INFO_LANGS, INFO_PAGES, infoLangFor, infoPath, TRACE_WORDS, type BenchData, type BenchRun } from './config';
 import { infoClient } from './client';
 import { renderInfoPage } from './render';
 import { convert, engineFacts, ezafeCompare, traceWord } from './trace';
@@ -129,6 +129,20 @@ describe('Rechnungen der Algorithmus-Seite', () => {
     expect(t.hits[0].score).toBeCloseTo(t.hits[0].cost + t.hits[0].rarity, 2);
     expect(t.steps.at(-1)?.[1]).toBe('fateme');
     expect(convert('fasle bahar')).toBe('فصل بهار');
+  });
+
+  it('die Tabelle erklärt die angezeigten Kosten, auch bei umgelesener Endung', () => {
+    for (const word of TRACE_WORDS) {
+      for (const h of traceWord(word).hits) {
+        const end = h.matrix.cost.at(-1)!.at(-1)!;
+        expect(end + h.matrix.surcharge, `${word} → ${h.fa}`).toBeCloseTo(h.cost, 2);
+      }
+    }
+    const mostafa = traceWord('mostafa').hits.find((h) => h.fa === 'مصطفی')!;
+    expect(mostafa.matrix.surcharge).toBeGreaterThan(0);
+    expect(mostafa.matrix.units.at(-1)).toBe('i');
+    const nahai = traceWord('nahai').hits.find((h) => h.fa === 'نهایی')!;
+    expect(nahai.matrix.units.slice(-2)).toEqual(['y', 'i']);
   });
 
   it('Kostentabellen und Konstanten kommen aus dem Code', () => {

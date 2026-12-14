@@ -329,16 +329,19 @@ const section = (id: string, h2: string, body: string) =>
 // ---------------------------------------------------------------------------------------------
 // Algorithm page
 
-function matrixTable(t: WordTrace, hitIndex: number, f: Fmt): string {
+function matrixTable(t: WordTrace, hitIndex: number, c: InfoContent, f: Fmt): string {
   const h = t.hits[hitIndex];
   const m = h.matrix;
+  const reading = m.surcharge
+    ? `<p class="hint">${esc(c.algorithm.trace.reading).replace('{units}', `<code dir="ltr">${esc(m.units.join(' '))}</code>`)}</p>`
+    : '';
   const max = Math.max(...m.cost.flat().filter((v) => v >= 0), 1);
   const onPath = new Set(m.path.map((p) => `${p.i},${p.j}`));
   onPath.add('0,0');
   const head = `<tr><th></th><th>∅</th>${m.letters.map((l) => `<th>${esc(l)}</th>`).join('')}</tr>`;
   const rows = m.cost
     .map((row, i) => {
-      const label = i === 0 ? '∅' : esc(t.units[i - 1]);
+      const label = i === 0 ? '∅' : esc(m.units[i - 1]);
       const cells = row
         .map((v, j) => {
           if (v < 0) return '<td class="inf">∞</td>';
@@ -352,7 +355,7 @@ function matrixTable(t: WordTrace, hitIndex: number, f: Fmt): string {
       return `<tr><th scope="row">${label}</th>${cells}</tr>`;
     })
     .join('');
-  return `<div class="matrix-wrap"><table class="matrix"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
+  return `${reading}<div class="matrix-wrap"><table class="matrix"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function stepChips(t: WordTrace, hitIndex: number, c: InfoContent, f: Fmt): string {
@@ -361,12 +364,12 @@ function stepChips(t: WordTrace, hitIndex: number, c: InfoContent, f: Fmt): stri
   const cls = { match: 'm', skipPinglish: 'sp', skipPersian: 'sf' } as const;
   return `<ul class="steps">${h.matrix.path
     .map((p) => {
-      const u = p.i > 0 && p.step !== 'skipPersian' ? t.units[p.i - 1] : '–';
+      const u = p.i > 0 && p.step !== 'skipPersian' ? h.matrix.units[p.i - 1] : '–';
       const l = p.j > 0 && p.step !== 'skipPinglish' ? h.matrix.letters[p.j - 1] : '–';
       const what = p.step === 'match' ? a.match : p.step === 'skipPinglish' ? a.skipPinglish : a.skipPersian;
       return `<li class="${cls[p.step]}" title="${esc(what)}"><bdi>${esc(u)}</bdi> ↔ <bdi class="fa">${esc(l)}</bdi> <b dir="ltr">+${f.fix(p.cost, 1)}</b></li>`;
     })
-    .join('')}</ul>`;
+    .join('')}${h.matrix.surcharge ? `<li class="sc"><bdi>${esc(c.algorithm.trace.surcharge)}</bdi> <b dir="ltr">+${f.fix(h.matrix.surcharge, 1)}</b></li>` : ''}</ul>`;
 }
 
 function tracePanel(t: WordTrace, idx: number, c: InfoContent, f: Fmt): string {
@@ -386,7 +389,7 @@ function tracePanel(t: WordTrace, idx: number, c: InfoContent, f: Fmt): string {
         .join('')}</tbody></table></div>`
     : `<p class="hint">${esc(a.noHits)}</p>`;
   const matrices = shown
-    .map((_, i) => `<div data-matrix-id="${idx}-${i}"${i ? ' hidden' : ''}>${matrixTable(t, i, f)}${stepChips(t, i, c, f)}</div>`)
+    .map((_, i) => `<div data-matrix-id="${idx}-${i}"${i ? ' hidden' : ''}>${matrixTable(t, i, c, f)}${stepChips(t, i, c, f)}</div>`)
     .join('');
   const alts = t.candidates.length ? `<p class="hint">${esc(a.alternatives)}: ${t.candidates.map(faSpan).join(' · ')}</p>` : '';
   return `<div class="trace__panel" role="tabpanel" id="trace-${idx}" aria-labelledby="trace-tab-${idx}"${idx ? ' hidden' : ''}>

@@ -135,6 +135,8 @@ export const de: InfoContent = {
       matrix: 'Alignment-Tabelle',
       matrixHint: 'Zeilen: getippte Einheiten. Spalten: Buchstaben des persischen Wortes. Jede Zelle enthält die günstigsten Kosten, um alles bis dorthin zuzuordnen.',
       legend: { match: 'Einheit passt zu Buchstabe', skipPinglish: 'getippt, nicht geschrieben', skipPersian: 'geschrieben, nicht getippt' },
+      reading: 'Für dieses Wort liest die Suche die Endung als {units}; die Tabelle ordnet diese Lesart zu.',
+      surcharge: 'Aufschlag für die Endung',
       sources: {
         learned: 'gelernte Korrektur',
         stem: 'gelernter Stamm',

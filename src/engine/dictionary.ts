@@ -304,6 +304,42 @@ export const FINAL_AI_COST = 0.4;
  */
 export const FINAL_A_YEH_COST = 0.6;
 
+/** One way to read the typed units against a dictionary word, with its extra cost. */
+export interface Reading {
+  units: string[];
+  surcharge: number;
+  /** Words this reading applies to; the plain reading applies to all. */
+  fits?: RegExp;
+}
+
+/**
+ * The readings a lookup tries: the units as typed, a final consonant + ai as -āyi, and for whole
+ * words a final a/aa as ی. Exported so the algorithm page traces the reading that won.
+ */
+export function lookupReadings(units: string[], wholeWord: boolean): Reading[] {
+  const n = units.length;
+  const out: Reading[] = [{ units, surcharge: 0 }];
+  if (n >= 3 && units[n - 2] === 'a' && units[n - 1] === 'i' && !PG_VOWELS.has(units[n - 3])) {
+    out.push({ units: [...units.slice(0, -1), 'y', 'i'], surcharge: FINAL_AI_COST, fits: /ا[یئ]ی$/ });
+  }
+  if (wholeWord && n >= 2 && (units[n - 1] === 'a' || units[n - 1] === 'aa') && !PG_VOWELS.has(units[n - 2])) {
+    out.push({ units: [...units.slice(0, -1), 'i'], surcharge: FINAL_A_YEH_COST, fits: /[^اوی]ی$/ });
+  }
+  return out;
+}
+
+/** The cheapest reading of a word and its cost including the surcharge; ties keep the earlier reading. */
+export function bestReading(readings: Reading[], fa: string): { reading: Reading; cost: number } {
+  let best = { reading: readings[0], cost: alignmentCost(readings[0].units, fa) };
+  for (let i = 1; i < readings.length; i++) {
+    const r = readings[i];
+    if (!r.fits?.test(fa)) continue;
+    const cost = alignmentCost(r.units, fa) + r.surcharge;
+    if (cost < best.cost) best = { reading: r, cost };
+  }
+  return best;
+}
+
 export class Dictionary {
   private readonly index = new Map<string, number[]>();
   private readonly rank = new Map<string, number>();
@@ -361,20 +397,11 @@ export class Dictionary {
     if (!skeleton) return [];
     const bucket = this.index.get(skeleton);
     if (!bucket) return [];
-    const units = parseUnits(c);
-    const n = units.length;
-    const finalAi = n >= 3 && units[n - 2] === 'a' && units[n - 1] === 'i' && !PG_VOWELS.has(units[n - 3])
-      ? [...units.slice(0, -1), 'y', 'i']
-      : undefined;
-    const finalA = wholeWord && n >= 2 && (units[n - 1] === 'a' || units[n - 1] === 'aa') && !PG_VOWELS.has(units[n - 2])
-      ? [...units.slice(0, -1), 'i']
-      : undefined;
+    const readings = lookupReadings(parseUnits(c), wholeWord);
     const out: DictMatch[] = [];
     for (const r of bucket) {
       const fa = this.words[r];
-      let cost = alignmentCost(units, fa);
-      if (finalAi && /ا[یئ]ی$/.test(fa)) cost = Math.min(cost, alignmentCost(finalAi, fa) + FINAL_AI_COST);
-      if (finalA && /[^اوی]ی$/.test(fa)) cost = Math.min(cost, alignmentCost(finalA, fa) + FINAL_A_YEH_COST);
+      const { cost } = bestReading(readings, fa);
       if (cost > MAX_COST) continue;
       const rank = Math.min(r, this.ranks?.get(fa) ?? Infinity);
       out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(rank + 1) });

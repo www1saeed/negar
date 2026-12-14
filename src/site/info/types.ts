@@ -71,6 +71,9 @@ export interface AlgorithmContent extends PageHead {
     matrix: string;
     matrixHint: string;
     legend: { match: string; skipPinglish: string; skipPersian: string };
+    /** Shown when the lookup read the ending differently (-āyi, final ی); {units} is that reading. */
+    reading: string;
+    surcharge: string;
     sources: Record<'learned' | 'stem' | 'lexicon' | 'dictionary' | 'morph' | 'rule' | 'raw', string>;
     alternatives: string;
   };

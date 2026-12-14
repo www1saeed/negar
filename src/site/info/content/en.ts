@@ -136,6 +136,8 @@ export const en: InfoContent = {
       matrix: 'Alignment table',
       matrixHint: 'Rows: typed units. Columns: letters of the Persian word. Each cell holds the cheapest cost to align everything up to there.',
       legend: { match: 'unit matches letter', skipPinglish: 'typed, not written', skipPersian: 'written, not typed' },
+      reading: 'For this word the lookup reads the ending as {units}; the table aligns that reading.',
+      surcharge: 'ending surcharge',
       sources: {
         learned: 'learned correction',
         stem: 'learned stem',
