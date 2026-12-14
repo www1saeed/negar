@@ -123,7 +123,7 @@ export const fr: SiteContent = {
     intro: 'Negar n’a ni conversion côté serveur ni comptes utilisateur. C’est un choix délibéré.',
     items: [
       'Tout ce que vous tapez est converti localement dans votre navigateur. Votre texte n’est jamais envoyé à un serveur.',
-      'Negar n’utilise aucune API externe de conversion ou de traduction, ni aucun pistage dans le convertisseur.',
+      'Negar n’utilise aucune API externe de conversion ou de traduction. Le site charge Google Tag Manager pour mesurer son audience.',
       'Les corrections apprises et vos réglages sont stockés uniquement dans le stockage local de votre navigateur, sur cet appareil.',
       'Vous gardez la main : exportez vos corrections dans un fichier, importez-les ailleurs ou supprimez-les à tout moment.',
     ],

@@ -163,8 +163,8 @@ Optional repository variables (*Settings → Secrets and variables → Actions �
 | `NEGAR_ANALYTICS_SCRIPT` | adds `<script defer src="…">` of a cookieless analytics service |
 | `NEGAR_ANALYTICS_DOMAIN` | `data-domain` attribute for that script (Plausible-style) |
 
-Without these variables, no verification tag and **no analytics** are included. The desktop
-file never contains them.
+The web build includes Google Tag Manager (`GTM-TRKPTBG2`). The variables above add
+verification or an optional analytics script. The desktop file contains neither.
 
 ## 7. Search Console and measuring success
 
@@ -181,12 +181,9 @@ file never contains them.
    are only shown by Google for a few authoritative sites; the markup is still valid).
 7. Bing Webmaster Tools can import the Search Console property.
 
-**Analytics (optional, privacy-friendly):** use a cookieless service (e.g. Plausible, Umami,
-GoatCounter) via the variables above. It counts page views (entry pages, referrers, countries)
-– it never sees typed text: the converter sends nothing, and prefill links put text only in the
-URL hash (`#text=…`), which such scripts do not transmit unless hash tracking is enabled
-(keep it disabled). The service worker does not cache or proxy the analytics script; if it is
-blocked or offline, Negar is unaffected.
+The Google Tag Manager container controls which analytics tags run and which events are sent.
+Prefill links store text in the URL fragment (`#text=…`), so analytics tags should omit URL
+fragments and editor contents. The service worker does not cache or proxy external analytics scripts.
 
 ## 8. Testing
 

@@ -123,7 +123,7 @@ export const es: SiteContent = {
     intro: 'Negar no tiene conversión en el servidor ni cuentas de usuario. Es una decisión deliberada.',
     items: [
       'Todo lo que escribes se convierte localmente en tu navegador. Tu texto nunca se envía a un servidor.',
-      'Negar no usa ninguna API externa de conversión o traducción ni ningún rastreo en el convertidor.',
+      'Negar no usa ninguna API externa de conversión o traducción. El sitio web carga Google Tag Manager para la analítica web.',
       'Las correcciones aprendidas y tus ajustes se guardan solo en el almacenamiento local de tu navegador, en este dispositivo.',
       'Tú decides: exporta tus correcciones a un archivo, impórtalas en otro lugar o bórralas cuando quieras.',
     ],
