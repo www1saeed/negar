@@ -612,6 +612,8 @@ describe('Final a written as ی (#50)', () => {
     ['morteza', 'مرتضی'],
     ['hatta', 'حتی'],
     ['hata', 'حتی'],
+    ['mostafaa', 'مصطفی'],
+    ['mojtabaa', 'مجتبی'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
@@ -621,7 +623,11 @@ describe('Final a written as ی (#50)', () => {
     ['tanha', 'تنها'],
     ['bala', 'بالا'],
     ['nahai', 'نهایی'],
-  ])('keeps ا and other endings: %s → %s', (input, expected) => {
+    ['khodaa', 'خدا'],
+    ['daryaa', 'دریا'],
+    ['milaha ra didam', `میله${Z}ها را دیدم`],
+    ['eynan ra didam', 'اینان را دیدم'],
+  ])('keeps ا, other endings and suffixed stems: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
 });

@@ -487,7 +487,6 @@ ghaedatan, gha'edatan = قاعدتاً | قاعدتا
 sarihan = صریحاً | صریحا
 ejbaran = اجباراً | اجبارا
 zaruratan = ضرورتاً | ضرورتا
-eynan = عیناً | عینا | اینان
 dafatan, daf'atan = دفعتاً | دفعتا
 khodaya = خدایا
 khoda = خدا
