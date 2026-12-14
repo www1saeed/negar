@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { pinglishToPersian as p2f } from './engine';
 import { LEIPZIG_PAIRS_COUNT, LEIPZIG_PAIRS_DICTIONARY } from './leipzigPairData';
 import { loadLeipzigPairs } from './leipzigPairs';
@@ -30,11 +30,17 @@ describe('Leipzig word pairs (#37)', () => {
   it('ignore a pair list built from another word list', () => {
     expect(addWordPairs({ dictionary: '1:x', count: 1, pairs: 'AQ==' })).toBe(false);
   });
-  it.each([
-    ['fasle bahar', 'فصل بهار'],
-    ['eyde noruz', 'عید نوروز'],
-    ['chera esrar mikoni', `چرا اصرار می${Z}کنی`],
-  ])('decide between close readings: %s → %s', (input, expected) => {
-    expect(p2f(input)).toBe(expected);
+  // Last in the file, so the unloaded-state check above still runs first (and alone).
+  describe('once loaded', () => {
+    beforeAll(async () => {
+      expect(await loadLeipzigPairs()).toBe(true);
+    });
+    it.each([
+      ['fasle bahar', 'فصل بهار'],
+      ['eyde noruz', 'عید نوروز'],
+      ['chera esrar mikoni', `چرا اصرار می${Z}کنی`],
+    ])('decide between close readings: %s → %s', (input, expected) => {
+      expect(p2f(input)).toBe(expected);
+    });
   });
 });

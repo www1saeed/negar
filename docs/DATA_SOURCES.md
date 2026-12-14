@@ -4,7 +4,7 @@
 |---|---|---|
 | [hazm](https://github.com/roshan-research/hazm/tree/master/hazm/data) | 27,123 normalized Persian words in frequency order and 690 past/present verb stem pairs in `dictionaryData.ts` | [MIT and copyright notice](../licenses/hazm.txt) |
 | [Common Voice Persian sentence collection](https://github.com/common-voice/common-voice/tree/main/server/data/fa) | 13,537 frequent directional word pairs in `pairData.ts` and frequency ranks for 2,507 dictionary words in `frequencyData.ts` | [CC0 1.0 and source attribution](../licenses/common-voice.txt) |
-| [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), Persian news corpus 2024 (`fas_news_2024_1M`) | 109,127 frequent directional word pairs (count ≥ 10) in `leipzigPairData.ts`, loaded on demand and merged with the Common Voice pairs | [CC BY 4.0 and source attribution](../licenses/leipzig-corpora.txt) |
+| [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), Persian news corpus 2024 (`fas_news_2024_1M`) | 109,391 frequent directional word pairs (count ≥ 10) in `leipzigPairData.ts`, loaded on demand and merged with the Common Voice pairs | [CC BY 4.0 and source attribution](../licenses/leipzig-corpora.txt) |
 | Negar contributors | Curated lexicon, rules, examples and the authored quality benchmark | [MIT](../LICENSE) |
 | [Vazirmatn](https://github.com/rastikerdar/vazirmatn), packaged by [Fontsource](https://fontsource.org/fonts/vazirmatn) | App and website font files. The desktop HTML embeds WOFF2. | [SIL Open Font License 1.1 and copyright notice](../licenses/vazirmatn.txt) |
 

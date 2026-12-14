@@ -34,7 +34,17 @@ if (!arg) {
 }
 const file = statSync(arg).isDirectory() ? join(arg, `${basename(arg.replace(/[\\/]+$/, ''))}-sentences.txt`) : arg;
 
-const normalize = (w) => w.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
+// Diacritics and tatweel inside a word are dropped so that they neither split nor hide it; a
+// standalone tatweel line (ـــ) still separates words.
+const normalize = (w) => w.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه')
+  .replace(/[\u064B-\u065F\u0670]/g, '')
+  .replace(/(?<=\p{L})\u0640+(?=\p{L})/gu, '');
+
+/**
+ * Anything but Arabic-script letters, ZWNJ and whitespace separates word pairs: Latin words,
+ * digits (also Persian ۱۴۰۳) and all punctuation (also ۔ « » ٪).
+ */
+const BOUNDARY = /(?:[^\p{Script=Arabic}\u200C\s]|[\p{N}\p{P}\p{S}])+/u;
 
 // dictionary words in the order of dictionaryData.ts: the index is the position
 const dictSource = readFileSync(new URL('../src/engine/dictionaryData.ts', import.meta.url), 'utf8');
@@ -76,8 +86,7 @@ for (const line of readFileSync(file, 'utf8').split('\n')) {
 
 const counts = new Map();
 for (const s of sentences) {
-  // Punctuation, numbers and Latin words separate Persian word pairs.
-  for (const part of s.split(/[^؀-ۿ‌\s]+|[،؛؟]/)) {
+  for (const part of s.split(BOUNDARY)) {
     const ids = part.split(/\s+/).map((w) => w.replace(/^‌+|‌+$/g, '')).filter(Boolean).map(lookup);
     for (let i = 0; i + 1 < ids.length; i++) {
       const a = ids[i];
