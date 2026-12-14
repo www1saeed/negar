@@ -100,5 +100,10 @@ Startup, conversion, edit times and retained heap stay at the 1.1.0 level within
 variation. The main web chunk grows by 3.4 kB gzip. The Leipzig word pairs (#37, #51) add a
 separate 131 kB gzip chunk that the web app loads after startup. The standalone desktop file
 has to contain everything, so it grows by 134 kB gzip (+34 %). This is the one result above the
-1.1.0 baseline, and the 1.2.0 release has to accept or change it explicitly.
+1.1.0 baseline.
+
+**Decision for 1.2.0:** the larger desktop file is accepted. The file is downloaded once and
+works offline, the Leipzig pairs measurably improve conversion, and startup, conversion, edit
+times and memory stay at the 1.1.0 level. The release report lists this as an accepted
+deviation from the bundle baseline.
 
