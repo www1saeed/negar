@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { SITE_LANGS } from '../src/site/config';
-import { isInfoLang, isInfoPage } from '../src/site/info/config';
+import { INFO_LANGS, INFO_PAGES, isInfoLang, isInfoPage } from '../src/site/info/config';
 import { renderInfoPage } from '../src/site/info/render';
 import { loadBenchData } from './bench-data';
 import { renderLangPage, renderPages, renderRootPage, renderRobots, renderSitemap, type PageAssets } from '../src/site/render';
@@ -98,9 +98,20 @@ export function sitePages(opts: Options): Plugin {
         precache.push(url);
         hash.update(url).update(content);
       };
+      // Info pages are cached on first visit, not installed: the converter does not need them
+      // offline, and they would add about 185 kB gzip to every first visit. They still count
+      // towards the version, so a changed page gets a fresh cache.
+      const infoRoutes = new Set(INFO_LANGS.flatMap((l) => INFO_PAGES.map((p) => `/${l}/${p}/`)));
+      const runtimePages: string[] = [];
       for (const p of pages) {
-        if (p.file.endsWith('index.html')) add(`/${p.file.replace(/index\.html$/, '')}`, p.html);
+        if (!p.file.endsWith('index.html')) continue;
+        const route = `/${p.file.replace(/index\.html$/, '')}`;
+        if (infoRoutes.has(route)) {
+          runtimePages.push(route);
+          hash.update(route).update(p.html);
+        } else add(route, p.html);
       }
+      if (runtimePages.length !== infoRoutes.size) throw new Error('site-plugin: Infoseiten fehlen in der Ausgabe');
       for (const f of Object.values(bundle)) {
         if (!f.fileName.startsWith('assets/')) continue;
         if (f.type === 'asset' && f.fileName.endsWith('.woff')) continue; // WOFF2 is sufficient for offline use.
@@ -116,8 +127,9 @@ export function sitePages(opts: Options): Plugin {
       const version = hash.digest('hex').slice(0, 12);
       const sw = template
         .replace("const VERSION = '__VERSION__';", () => `const VERSION = ${JSON.stringify(version)};`)
-        .replace('const PRECACHE = __PRECACHE__;', () => `const PRECACHE = ${JSON.stringify(precache, null, 2)};`);
-      if (sw.includes('= __PRECACHE__') || sw.includes("= '__VERSION__'")) throw new Error('site-plugin: Platzhalter in sw.template.js nicht ersetzt');
+        .replace('const PRECACHE = __PRECACHE__;', () => `const PRECACHE = ${JSON.stringify(precache, null, 2)};`)
+        .replace('new Set(__RUNTIME_PAGES__)', () => `new Set(${JSON.stringify(runtimePages)})`);
+      if (sw.includes('= __PRECACHE__') || sw.includes('Set(__RUNTIME_PAGES__)') || sw.includes("= '__VERSION__'")) throw new Error('site-plugin: Platzhalter in sw.template.js nicht ersetzt');
       new Function(sw); // Fail the build on invalid worker syntax.
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: sw });
     },

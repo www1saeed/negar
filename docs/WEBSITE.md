@@ -80,13 +80,15 @@ with `npm run og-image` (renders `scripts/og-image.mjs` with headless Edge/Chrom
 
 ## 4. PWA and service worker
 
-Source: `src/pwa/sw.template.js`. The build fills in `VERSION` (SHA-256 over all precached files
-and the template) and `PRECACHE` (complete file list) and checks the syntax of the result.
+Source: `src/pwa/sw.template.js`. The build fills in `VERSION` (SHA-256 over all pages, precached
+files and the template), `PRECACHE` (complete file list) and `RUNTIME_PAGES` (the info pages) and
+checks the syntax of the result.
 
 | Request | Strategy |
 |---|---|
-| Install | Precache **all** pages, JS, CSS, WOFF2 fonts, icons, manifest atomically, bypassing the HTTP cache (`cache: 'reload'`). If one file fails, the new version is discarded and the old one stays. |
+| Install | Precache the converter pages (`/` and the six language pages), JS, CSS, WOFF2 fonts, icons, manifest atomically, bypassing the HTTP cache (`cache: 'reload'`). If one file fails, the new version is discarded and the old one stays. |
 | Navigation | Network first (with navigation preload), cached copy after 3.5 s or when offline; unknown URLs fall back to `/` offline. Online responses are **not** written to the cache: cached pages always belong to the assets of the same version, so a newer page can never point to scripts missing from the cache. |
+| Info pages (`/{fa,en,de}/{algorithm,extension,benchmark}/`) | Not installed (about 180 kB gzip that a converter visitor does not need). Network first like other pages; the first successful online visit stores the page, but only if every `/assets/` file it links is in this version's precache. Offline, a page never visited falls back to `/`. |
 | `/assets/*` (content-hashed) | Cache first |
 | Icons, manifest, other static files | Stale-while-revalidate |
 | Other origins (e.g. optional analytics) | Not intercepted |
