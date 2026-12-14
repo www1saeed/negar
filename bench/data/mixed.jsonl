@@ -23,3 +23,7 @@
 {"id":"mixed-023","difficulty":3,"input":"video ro dide budi?","reference":"ویدیو رو دیده بودی؟","accept":["ویدئو رو دیده بودی؟"]}
 {"id":"mixed-024","difficulty":3,"input":"ba metro miam","reference":"با مترو میام","accept":["با مترو می‌آم"]}
 {"id":"mixed-025","difficulty":3,"input":"restoran ro reserve kardam","reference":"رستوران رو رزرو کردم"}
+{"id":"mixed-026","difficulty":3,"input":"meeting ro cancel kardan","reference":"میتینگ رو کنسل کردن","since":"1.1.0"}
+{"id":"mixed-027","difficulty":3,"input":"aks ro too instagram gozashtam","reference":"عکس رو تو اینستاگرام گذاشتم","since":"1.1.0"}
+{"id":"mixed-028","difficulty":3,"input":"wifi ghat shode","reference":"وای‌فای قطع شده","accept":["وای فای قطع شده"],"since":"1.1.0"}
+{"id":"mixed-029","difficulty":3,"input":"update ro nasb kon","reference":"آپدیت رو نصب کن","since":"1.1.0"}

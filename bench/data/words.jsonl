@@ -98,3 +98,9 @@
 {"id":"words-098","difficulty":1,"input":"sedaa","reference":"صدا"}
 {"id":"words-099","difficulty":1,"input":"tamrin","reference":"تمرین"}
 {"id":"words-100","difficulty":1,"input":"emtehan","reference":"امتحان"}
+{"id":"words-101","difficulty":1,"input":"khiabun","reference":"خیابون","since":"1.1.0"}
+{"id":"words-102","difficulty":1,"input":"bimarestan","reference":"بیمارستان","since":"1.1.0"}
+{"id":"words-103","difficulty":1,"input":"tabestun","reference":"تابستون","since":"1.1.0"}
+{"id":"words-104","difficulty":1,"input":"hamsaye","reference":"همسایه","since":"1.1.0"}
+{"id":"words-105","difficulty":1,"input":"sobhune","reference":"صبحونه","since":"1.1.0"}
+{"id":"words-106","difficulty":1,"input":"shirini","reference":"شیرینی","since":"1.1.0"}

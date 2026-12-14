@@ -26,6 +26,8 @@ export const REPORT_SCHEMA = 2;
 export interface ItemResult {
   id: string;
   category: string;
+  /** Dataset version that added the item (missing in reports before dataset 1.1.0). */
+  since?: string;
   difficulty: number;
   input: string;
   output: string;
@@ -71,6 +73,8 @@ export interface Report {
   };
   byCategory: Record<string, Summary>;
   byDifficulty: Record<string, Summary>;
+  /** By the dataset version that added the items (original 1.0.0 items apart from new ones). */
+  bySince?: Record<string, Summary>;
   items: ItemResult[];
 }
 
@@ -85,7 +89,7 @@ export function scoreItem(item: BenchItem, rawOutput: string): ItemResult {
 
 /** Scores an output against a given set of normalized accepted references. */
 export function scoreAgainst(
-  item: Pick<ItemResult, 'id' | 'category' | 'difficulty' | 'input'>,
+  item: Pick<ItemResult, 'id' | 'category' | 'difficulty' | 'input'> & { since?: string },
   rawOutput: string,
   refs: string[],
 ): ItemResult {
@@ -102,6 +106,7 @@ export function scoreAgainst(
   return {
     id: item.id,
     category: item.category,
+    ...(item.since !== undefined ? { since: item.since } : {}),
     difficulty: item.difficulty,
     input: item.input,
     output,
@@ -181,6 +186,7 @@ export function buildReport(dataset: Dataset, items: ItemResult[], meta: Evaluat
     },
     byCategory: groupBy(items, (r) => r.category),
     byDifficulty: groupBy(items, (r) => String(r.difficulty)),
+    bySince: groupBy(items, (r) => r.since ?? '1.0.0'),
     items,
   };
 }
@@ -301,6 +307,20 @@ export function reportMarkdown(r: Report): string {
     '|---|---:|---:|---:|---:|',
     ...Object.entries(r.byDifficulty).map(([c, s]) => `| ${c} | ${s.items} | ${pct(s.exactMatch)} | ${pct(s.cer)} | ${pct(s.wer)} |`),
     '',
+    ...(r.bySince && Object.keys(r.bySince).length > 1
+      ? [
+          '## By dataset version',
+          '',
+          'Items added in later dataset versions are reported apart from the original items.',
+          '',
+          '| Added in | Items | Exact | CER | WER |',
+          '|---|---:|---:|---:|---:|',
+          ...Object.entries(r.bySince)
+            .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+            .map(([c, s]) => `| ${c} | ${s.items} | ${pct(s.exactMatch)} | ${pct(s.cer)} | ${pct(s.wer)} |`),
+          '',
+        ]
+      : []),
   ];
   return lines.join('\n');
 }

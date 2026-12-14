@@ -116,10 +116,11 @@ One item per line:
 | `reference` | correct Persian; write ZWNJ as `‌` so it is visible in reviews |
 | `accept` | optional further correct spellings |
 | `source` | optional; default from the manifest |
+| `since` | optional dataset version that added the item; default `1.0.0` |
 | `notes` | optional: why the item is there, which reading is meant |
 
-`npm test` validates the dataset (`bench/dataset.test.ts`): valid fields, unique ids, at least
-500 items, every category and difficulty present, references in Persian characters (no ي/ك, no
+`npm test` validates the dataset (`bench/dataset.test.ts`): valid fields, unique ids, the 580
+original items unchanged in number, at least 500 items, every category and difficulty present, references in Persian characters (no ي/ك, no
 Arabic-Indic digits, no misplaced ZWNJ).
 
 ### Rules for references
@@ -206,3 +207,31 @@ an exact match of 533/580 (91.9%).
 ```sh
 npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
 ```
+
+## Dataset 1.1.0
+
+Dataset 1.1.0 adds 92 items (`since: "1.1.0"`), written after the 1.2.0 engine work, mainly
+for chat, colloquial, Ezafe, verbs and ZWNJ. The 580 original items and their ids are
+unchanged. Reports list the two sets apart (*By dataset version*), because most 1.2.0 fixes
+were found through failures of the original items. The new items are the fairer measure of
+how far the fixes generalise.
+
+| Engine | Original 580 items | New 92 items |
+|---|---:|---:|
+| v1.1.0 (`bb712b0`) | 91.9 % | 73.9 % |
+| 1.2.0 work (`cc6ec3f` + dataset 1.1.0) | 97.2 % | 77.2 % |
+
+Exact match. The parser of the 1.1.0 runner rejects the `since` field, so the v1.1.0 row uses
+the 1.1.0 engine and CLI with the current parser, scoring and dataset. The 1.1.0 CLI does not
+load the Leipzig word pairs, which 1.1.0 does not have. To reproduce it in Git Bash from the
+repository root:
+
+```sh
+git worktree add --detach ../negar-v110 bb712b0
+cp bench/dataset.ts bench/evaluate.ts bench/metrics.ts ../negar-v110/bench/
+rm ../negar-v110/bench/data/*.jsonl && cp bench/data/* ../negar-v110/bench/data/
+cd ../negar-v110 && npm ci && node bench/run.mjs --no-write
+```
+
+The report's *By dataset version* table gives both rows. Remove the worktree afterwards with
+`git worktree remove ../negar-v110`.

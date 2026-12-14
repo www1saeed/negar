@@ -58,3 +58,16 @@
 {"id":"ezafe-058","difficulty":3,"input":"hafteye bad mibinamet","reference":"هفته\u200cی بعد می\u200cبینمت","accept":["هفتهٔ بعد می\u200cبینمت","هفته بعد می\u200cبینمت"],"notes":"bad = next (بعد) here"}
 {"id":"ezafe-059","difficulty":2,"input":"mahe ramezan","reference":"ماه رمضان"}
 {"id":"ezafe-060","difficulty":3,"input":"khaneye madarbozorgam","reference":"خانه‌ی مادربزرگم","accept":["خانهٔ مادربزرگم","خانه مادربزرگم"]}
+{"id":"ezafe-061","difficulty":2,"input":"shahre kuchak","reference":"شهر کوچک","since":"1.1.0"}
+{"id":"ezafe-062","difficulty":2,"input":"ghahveye dagh","reference":"قهوه‌ی داغ","accept":["قهوهٔ داغ","قهوه داغ"],"since":"1.1.0"}
+{"id":"ezafe-063","difficulty":2,"input":"mashine ghermez","reference":"ماشین قرمز","since":"1.1.0"}
+{"id":"ezafe-064","difficulty":2,"input":"chaye sabz","reference":"چای سبز","since":"1.1.0"}
+{"id":"ezafe-065","difficulty":2,"input":"barnameye emruz","reference":"برنامه‌ی امروز","accept":["برنامهٔ امروز","برنامه امروز"],"since":"1.1.0"}
+{"id":"ezafe-066","difficulty":2,"input":"dustaye ghadimi","reference":"دوستای قدیمی","since":"1.1.0"}
+{"id":"ezafe-067","difficulty":2,"input":"daneshjuye jadid","reference":"دانشجوی جدید","since":"1.1.0"}
+{"id":"ezafe-068","difficulty":2,"input":"khiabane asli","reference":"خیابان اصلی","since":"1.1.0"}
+{"id":"ezafe-069","difficulty":3,"input":"dar e khune baz bud","reference":"در خونه باز بود","since":"1.1.0"}
+{"id":"ezafe-070","difficulty":3,"input":"sedaye ahang kheili boland bud","reference":"صدای آهنگ خیلی بلند بود","since":"1.1.0"}
+{"id":"ezafe-071","difficulty":3,"input":"rang e divar ro avaz kardim","reference":"رنگ دیوار رو عوض کردیم","since":"1.1.0"}
+{"id":"ezafe-072","difficulty":3,"input":"mize kar shologhe","reference":"میز کار شلوغه","since":"1.1.0"}
+{"id":"ezafe-073","difficulty":3,"input":"ab e garm nadarim","reference":"آب گرم نداریم","since":"1.1.0"}

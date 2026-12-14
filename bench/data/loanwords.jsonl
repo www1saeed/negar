@@ -38,3 +38,4 @@
 {"id":"loanwords-038","difficulty":1,"input":"ketabkhaneh","reference":"کتابخانه","accept":["کتاب‌خانه"]}
 {"id":"loanwords-039","difficulty":1,"input":"masalan","reference":"مثلاً","accept":["مثلا"]}
 {"id":"loanwords-040","difficulty":1,"input":"ehtemalan","reference":"احتمالاً","accept":["احتمالا"]}
+{"id":"loanwords-041","difficulty":1,"input":"kampyuter","reference":"کامپیوتر","since":"1.1.0"}

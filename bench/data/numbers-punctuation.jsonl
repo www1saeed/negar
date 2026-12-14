@@ -28,3 +28,8 @@
 {"id":"numpunct-028","difficulty":2,"input":"vay!","reference":"وای!"}
 {"id":"numpunct-029","difficulty":3,"input":"... va baad?","reference":"... و بعد؟"}
 {"id":"numpunct-030","difficulty":3,"input":"tavalodam 21 farvardine","reference":"تولدم ۲۱ فروردینه"}
+{"id":"numpunct-031","difficulty":2,"input":"saate 10 mibinamet","reference":"ساعت ۱۰ می‌بینمت","since":"1.1.0"}
+{"id":"numpunct-032","difficulty":2,"input":"2 ta chaee lotfan","reference":"۲ تا چایی لطفاً","accept":["۲ تا چایی لطفا"],"since":"1.1.0"}
+{"id":"numpunct-033","difficulty":3,"input":"kelase 5 kojast?","reference":"کلاس ۵ کجاست؟","since":"1.1.0"}
+{"id":"numpunct-034","difficulty":3,"input":"ghatar saate 7:30 harekat mikone","reference":"قطار ساعت ۷:۳۰ حرکت می‌کنه","since":"1.1.0"}
+{"id":"numpunct-035","difficulty":2,"input":"are, hatman!","reference":"آره، حتماً!","accept":["آره، حتما!"],"since":"1.1.0"}

@@ -1,6 +1,6 @@
 {
   "name": "negar-bench",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT (same as the repository)",
   "defaultSource": "negar-authored",
   "sources": {

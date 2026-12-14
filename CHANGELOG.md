@@ -35,6 +35,13 @@ All notable changes to Negar are listed here. The format follows
   (daste shoma dard nakone → دست شما درد نکنه) and before a closing dar (poshte dar → پشت در)
   (#50).
 
+### Benchmark
+
+- Dataset 1.1.0: 92 new items, mainly chat, colloquial, Ezafe, verbs and ZWNJ. The 580 original
+  items are unchanged. Items carry the dataset version that added them (`since`), and reports
+  list original and new items apart. On the new items, exact match is 73.9 % for v1.1.0 and
+  77.2 % for the current engine (#50).
+
 ## [1.1.0] – 2026-12-13
 
 ### Browser extension

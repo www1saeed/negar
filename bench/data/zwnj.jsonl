@@ -48,3 +48,12 @@
 {"id":"zwnj-048","difficulty":1,"input":"bishtar","reference":"بیشتر"}
 {"id":"zwnj-049","difficulty":1,"input":"kamtar","reference":"کم‌تر","accept":["کمتر"]}
 {"id":"zwnj-050","difficulty":1,"input":"mikhoridesh","reference":"می‌خوریدش"}
+{"id":"zwnj-051","difficulty":1,"input":"khastegi","reference":"خستگی","since":"1.1.0"}
+{"id":"zwnj-052","difficulty":1,"input":"kuchiktarin","reference":"کوچیک‌ترین","since":"1.1.0"}
+{"id":"zwnj-053","difficulty":1,"input":"name ha","reference":"نامه‌ها","since":"1.1.0"}
+{"id":"zwnj-054","difficulty":1,"input":"bacheam","reference":"بچه‌ام","since":"1.1.0"}
+{"id":"zwnj-055","difficulty":1,"input":"pishnahadha","reference":"پیشنهاد‌ها","since":"1.1.0"}
+{"id":"zwnj-056","difficulty":2,"input":"har ruz","reference":"هر روز","accept":["هرروز"],"since":"1.1.0"}
+{"id":"zwnj-057","difficulty":2,"input":"hamin alan","reference":"همین الان","since":"1.1.0"}
+{"id":"zwnj-058","difficulty":2,"input":"ketabhaye jadid","reference":"کتاب‌های جدید","since":"1.1.0"}
+{"id":"zwnj-059","difficulty":2,"input":"nemidunestam","reference":"نمی‌دونستم","since":"1.1.0"}

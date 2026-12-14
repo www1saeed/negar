@@ -43,3 +43,4 @@
 {"id":"names-043","difficulty":3,"input":"hafez dar shiraz be donya amad","reference":"حافظ در شیراز به دنیا آمد"}
 {"id":"names-044","difficulty":1,"input":"keivan","reference":"کیوان"}
 {"id":"names-045","difficulty":1,"input":"golnar","reference":"گلنار"}
+{"id":"names-046","difficulty":1,"input":"ingilis","reference":"انگلیس","since":"1.1.0"}
