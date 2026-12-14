@@ -269,6 +269,10 @@ const NOUN_SUFFIXES: { key: string; fa: SuffixFn; open?: boolean; after?: StemCl
   { key: 'eshan', fa: poss('شان', ZWNJ + 'شان') }, { key: 'eman', fa: poss('مان', ZWNJ + 'مان') },
   { key: 'etan', fa: poss('تان', ZWNJ + 'تان') }, { key: 'eshun', fa: poss('شون', ZWNJ + 'شون') },
   { key: 'emun', fa: poss('مون', ZWNJ + 'مون') }, { key: 'etun', fa: poss('تون', ZWNJ + 'تون') },
+  // Possessive + colloquial object marker -o: ketabamo → کتابمو, ketabesho → کتابشو (#50).
+  { key: 'amo', fa: poss('مو', ZWNJ + 'امو', 'مو') }, { key: 'ato', fa: poss('تو', ZWNJ + 'اتو', 'تو') },
+  { key: 'eto', fa: poss('تو', ZWNJ + 'اتو', 'تو') }, { key: 'asho', fa: poss('شو', ZWNJ + 'اشو', 'شو') },
+  { key: 'esho', fa: poss('شو', ZWNJ + 'اشو', 'شو') },
   { key: 'ash', fa: poss('ش', ZWNJ + 'اش', 'یش') }, { key: 'esh', fa: poss('ش', ZWNJ + 'اش', 'ش') },
   { key: 'am', fa: poss('م', ZWNJ + 'ام', 'یم') }, { key: 'at', fa: poss('ت', ZWNJ + 'ات', 'یت') },
   { key: 'et', fa: poss('ت', ZWNJ + 'ات', 'ت') }, { key: 'i', fa: poss('ی', ZWNJ + 'ای', 'یی') },

@@ -175,6 +175,10 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const stem = applyStemPrefix(c, lex.stems);
   if (stem) return { fa: stem, alts: extra, source: 'morph' };
 
+  // Colloquial forms of a known word: -un for -ān, -st after a final ā (#50).
+  const spoken = dict ? colloquialReading(c, lex, hits[0]) : undefined;
+  if (spoken) return { fa: spoken, alts: extra, source: 'morph' };
+
   // Whole-word dictionary reading (nazar → نظر, fatemeh → فاطمه).
   const best = hits[0];
   if (best && best.cost <= DICT_CONFIDENT) {
@@ -213,6 +217,37 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     };
   }
   return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };
+}
+
+/** Extra score for the colloquial -un reading of a word in -ān (baroon → بارون, not برون). */
+const COLLOQUIAL_UN_PENALTY = 0.1;
+
+/**
+ * Colloquial spellings of a known word that the dictionary does not list:
+ * - -un/-oon for -ān: tabestun → تابستون, baroon → بارون, when the -ān word scores better than
+ *   any whole-word match;
+ * - -st after a stem in ā: kojast → کجاست, injast → اینجاست, when the whole word has no
+ *   confident match.
+ */
+function colloquialReading(c: string, lex: LexLookup, whole: { score: number; cost: number } | undefined): string | undefined {
+  const dict = lex.dict!;
+  const un = /^(.{2,})(?:un|oon)$/.exec(c);
+  if (un) {
+    // -un stands for a long ā, so also look the stem up with aa (tabestun → tabestaan).
+    const base = [un[1] + 'aan', un[1] + 'an']
+      .map((k) => dict.lookup(k, 1, true)[0])
+      .filter((h) => h !== undefined)
+      .sort((a, b) => a.score - b.score)[0];
+    if (base && base.cost <= DICT_CONFIDENT && base.fa.endsWith('ان') && base.score + COLLOQUIAL_UN_PENALTY < (whole?.score ?? Infinity)) {
+      return base.fa.slice(0, -2) + 'ون';
+    }
+  }
+  const st = /^(.{2,}a)st$/.exec(c);
+  if (st && !(whole && whole.cost <= DICT_CONFIDENT)) {
+    const stem = lex.get(st[1])?.fa ?? dictBest(dict, st[1]);
+    if (stem?.endsWith('ا')) return stem + 'ست';
+  }
+  return undefined;
 }
 
 /** Near-best dictionary matches plus any eligible Ezafe stem. */
