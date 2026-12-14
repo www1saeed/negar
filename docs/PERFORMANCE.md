@@ -69,41 +69,52 @@ single desktop file. Both checks use the built-in dictionary and pair data.
 ## 1.2.0 check against 1.1.0
 
 Release plan #50, step 4. Both versions were measured on 14 December 2026 on the same Windows
-machine with Chrome 159, using production builds and the same `bench/performance.mjs` runs:
-`v1.1.0` in a temporary worktree and `main` at `d1d9550`. Medians. Times measured with 4× CPU
-throttling vary by several percent between runs; one run of `main` gave a 3,236 ms editor
-start, and the repeated run gave the value below.
+machine with Chrome 159, using production builds and the same `bench/performance.mjs`:
+`v1.1.0` in a temporary worktree and `main` at `d1d9550`. Each version ran three times,
+alternating (1.1.0, main, 1.1.0, main, …). Each run already reports medians of its page loads
+and edits; the table gives the median of the three run medians, with all three runs in
+brackets. Two earlier single runs of `main` (4× CPU editor start 3,236 and 2,691 ms) are not
+used, because 1.1.0 was not sampled the same way then.
 
-| Median | Desktop 1.1.0 | Desktop `d1d9550` | 4× CPU 1.1.0 | 4× CPU `d1d9550` |
+| Median of 3 runs | Desktop 1.1.0 | Desktop `d1d9550` | 4× CPU 1.1.0 | 4× CPU `d1d9550` |
 |---|---:|---:|---:|---:|
-| Editor rendered after navigation | 357 ms | 322 ms | 2,621 ms | 2,691 ms |
-| Engine module import | 53 ms | 57 ms | 120 ms | 124 ms |
-| Dictionary and verb index setup | 43 ms | 44 ms | 373 ms | 329 ms |
-| First conversion after index setup | 28 ms | 29 ms | 280 ms | 305 ms |
-| Leipzig word pairs, loaded after startup | – | 54 ms | – | 254 ms |
+| Editor rendered after navigation | 320 ms (283–344) | 317 ms (306–379) | 2,767 ms (2,724–3,038) | 2,846 ms (2,816–2,908) |
+| Engine module import | 52 ms (51–54) | 56 ms (52–60) | 119 ms (110–122) | 127 ms (127–128) |
+| Dictionary and verb index setup | 45 ms (43–46) | 46 ms (44–46) | 344 ms (342–356) | 347 ms (314–358) |
+| First conversion after index setup | 27 ms (27–30) | 30 ms (29–31) | 277 ms (275–289) | 290 ms (290–299) |
 | Retained JS heap after the first conversion | 5.7 MiB | 5.7 MiB | 5.7 MiB | 5.7 MiB |
-| Retained JS heap with Leipzig pairs | – | 5.9 MiB | – | 5.9 MiB |
-| Edit, 100 words | 3.4 ms | 3.5 ms | 41.5 ms | 41.3 ms |
-| Edit, 1,000 words | 3.2 ms | 2.8 ms | 36.4 ms | 34.8 ms |
-| Edit, 10,000 words | 8.1 ms | 7.5 ms | 67.0 ms | 66.0 ms |
+| Edit, 100 words | 3.7 ms | 3.8 ms | 43.7 ms | 44.0 ms |
+| Edit, 1,000 words | 3.2 ms | 3.4 ms | 36.5 ms | 37.8 ms |
+| Edit, 10,000 words | 7.4 ms | 7.5 ms | 68.5 ms | 69.9 ms |
+
+The Leipzig word pairs load after startup in about 55 ms on desktop and 235–255 ms with 4× CPU,
+and raise the retained heap to 5.9 MiB.
 
 | Artifact | Raw 1.1.0 → `d1d9550` | Gzip 1.1.0 → `d1d9550` |
 |---|---|---|
-| Production web JS, main chunk | 821.6 → 831.4 kB | 284.2 → 287.7 kB |
-| Production web JS, Leipzig pairs chunk (loaded after startup) | – → 201.5 kB | – → 131.2 kB |
+| Production web JS, main chunk (needed to start) | 821.6 → 831.4 kB | 284.2 → 287.7 kB |
+| Production web JS, Leipzig pairs chunk (loaded after startup, precached) | – → 201.5 kB | – → 131.2 kB |
+| Production web JS, total on a first visit | 821.6 → 1,032.9 kB | 284.2 → 418.9 kB |
 | Standalone desktop HTML | 983.1 → 1,187.6 kB | 390.5 → 524.3 kB |
 
 `npm run bench:performance -- --offline-check` passed: offline PWA navigation and conversion in
 the standalone file.
 
-Startup, conversion, edit times and retained heap stay at the 1.1.0 level within run-to-run
-variation. The main web chunk grows by 3.4 kB gzip. The Leipzig word pairs (#37, #51) add a
-separate 131 kB gzip chunk that the web app loads after startup. The standalone desktop file
-has to contain everything, so it grows by 134 kB gzip (+34 %). This is the one result above the
-1.1.0 baseline.
+What the measurements show:
 
-**Decision for 1.2.0:** the larger desktop file is accepted. The file is downloaded once and
-works offline, the Leipzig pairs measurably improve conversion, and startup, conversion, edit
-times and memory stay at the 1.1.0 level. The release report lists this as an accepted
-deviation from the bundle baseline.
+- **Web editor timings** stay close to 1.1.0. With 4× CPU, `main` is consistently a few percent
+  slower: editor start +3 %, module import +7 %, first conversion +5 %, edits +1–4 %. On
+  desktop the differences are a few milliseconds.
+- **Download size** is above the 1.1.0 baseline in two places. A first visit to the web app
+  downloads 134.7 kB gzip more JavaScript (+47 %), but only 3.5 kB of it is needed before the
+  editor starts; the app imports the Leipzig chunk after mounting and the PWA precaches it.
+  The standalone desktop file grows by 133.8 kB gzip (+34 %).
+- **Not measured:** the timing runs open the web editor (`/en/`). The standalone desktop file is
+  only opened by the offline check, which verifies conversion but records no startup or edit
+  times. These results do not show how the larger inlined file affects desktop startup.
 
+**Decision for 1.2.0:** the larger download sizes are accepted. The Leipzig pairs measurably
+improve conversion, the web app loads them after startup, and both files are downloaded once
+and then work offline. The release report lists the web transfer, the desktop file size and the
+small 4× CPU slowdown as accepted deviations from the 1.1.0 baseline, and notes that standalone
+startup was not timed.
