@@ -26,7 +26,7 @@ const PRESENT_STEMS: Stem[] = [
   { key: 'pors', fa: 'پرس' }, { key: 'shenav', fa: 'شنو' }, { key: 'ras', fa: 'رس' },
   { key: 'neshin', fa: 'نشین' }, { key: 'gozar', fa: 'گذار' }, { key: 'bar', fa: 'بر' },
   { key: 'avar', fa: 'آور' }, { key: 'dah', fa: 'ده' }, { key: 'resan', fa: 'رسان' },
-  { key: 'kesh', fa: 'کش' }, { key: 'pazir', fa: 'پذیر' }, { key: 'fahm', fa: 'فهم' },
+  { key: 'kesh', fa: 'کش' }, { key: 'pazir', fa: 'پذیر' }, { key: 'fahm', fa: 'فهم' }, { key: 'ferest', fa: 'فرست' },
   { key: 'forush', fa: 'فروش' }, { key: 'khar', fa: 'خر' }, { key: 'saz', fa: 'ساز' },
   { key: 'push', fa: 'پوش' }, { key: 'khab', fa: 'خواب' }, { key: 'shuy', fa: 'شوی' },
   { key: 'raghs', fa: 'رقص' }, { key: 'dav', fa: 'دو' }, { key: 'shenas', fa: 'شناس' },
@@ -54,6 +54,7 @@ const PAST_STEMS: Stem[] = [
   { key: 'raghsid', fa: 'رقصید' }, { key: 'david', fa: 'دوید' }, { key: 'mord', fa: 'مرد' },
   { key: 'shost', fa: 'شست' }, { key: 'shenakht', fa: 'شناخت' }, { key: 'andakht', fa: 'انداخت' },
   { key: 'pazireft', fa: 'پذیرفت' }, { key: 'zist', fa: 'زیست' }, { key: 'gardid', fa: 'گردید' },
+  { key: 'ferestad', fa: 'فرستاد' },
 ];
 
 const byLengthDesc = (a: Stem, b: Stem) => b.key.length - a.key.length;
