@@ -113,8 +113,10 @@ What the measurements show:
   only opened by the offline check, which verifies conversion but records no startup or edit
   times. These results do not show how the larger inlined file affects desktop startup.
 
-**Decision for 1.2.0:** the larger download sizes are accepted. The Leipzig pairs measurably
-improve conversion, the web app loads them after startup, and both files are downloaded once
-and then work offline. The release report lists the web transfer, the desktop file size and the
-small 4× CPU slowdown as accepted deviations from the 1.1.0 baseline, and notes that standalone
-startup was not timed.
+**Decision for 1.2.0:** the larger standalone desktop file is accepted. It is downloaded once
+and works offline, and the Leipzig pairs measurably improve conversion. The release report lists
+it as an accepted deviation from the 1.1.0 baseline and notes that standalone startup was not
+timed.
+
+**Open for the release decision:** the larger first-visit web transfer (+47 %, loaded after the
+editor starts) and the small 4× CPU slowdown (a few percent) have not been decided yet.
