@@ -686,6 +686,35 @@ describe('Verb forms of آمدن and خواستن (#50)', () => {
   });
 });
 
+describe('Object marker -o on pronouns and plural + possessive (#50)', () => {
+  it.each([
+    ['ino', 'اینو'],
+    ['uno', 'اونو'],
+    ['oono', 'اونو'],
+    ['mano', 'منو'],
+    ['ino bede', 'اینو بده'],
+    ['bacheham', `بچه${Z}هام`],
+    ['bachehamun', `بچه${Z}هامون`],
+    ['ketabhat', `کتاب${Z}هات`],
+    ['dastham', `دست${Z}هام`],
+    ['bachehaam', `بچه${Z}هام`],
+    ['ketabhaatun ro avordam', `کتاب${Z}هاتون رو آوردم`],
+    ['ketabhatun ro avordam', `کتاب${Z}هاتون رو آوردم`],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['raham', 'راهم'],
+    ['darham', 'درهم'],
+    ['barham', 'برهم'],
+    ['sad darham dadam', 'صد درهم دادم'],
+    ['moham', 'مهم'],
+    ['elham', 'الهام'],
+  ])('keeps short stems and other words: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);

@@ -23,6 +23,8 @@ All notable changes to Negar are listed here. The format follows
 - Verb forms of آمدن and خواستن: nayamad → نیامد, miay → میای, miaei → می‌آیی,
   biyain → بیاین, nemikhad → نمی‌خواد, bekhad → بخواد. ب/ن before a stem with ا now
   gives بی/نی: nayoftad → نیفتاد, beandaz → بینداز, nayumad → نیومد (#50).
+- Pronouns with the colloquial object marker -o (ino → اینو, uno → اونو, mano → منو) and
+  plural + possessive (bacheham → بچه‌هام, ketabhat → کتاب‌هات) (#50).
 
 ## [1.1.0] – 2026-12-13
 
