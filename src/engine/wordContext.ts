@@ -71,10 +71,17 @@ const LEXICON_AFTER_NOUN: ReadonlyMap<string, string> = new Map([['gozashte', '�
 const NEXT_NOUNS = new Set(['hafteye', 'mahe', 'sale', 'dafeye', 'nobate', 'jalaseye', 'marhaleye', 'safheye']);
 const AFTER_NEXT_NOUN: ReadonlyMap<string, string> = new Map([['bad', 'بعد'], ['baad', 'بعد']]);
 
-/** The attributive reading of a word after an Ezafe noun, if that noun selects one. */
-export function afterNounReading(word: string, noun: string): string | undefined {
-  if (TIME_NOUNS_EZAFE.has(noun) && LEXICON_AFTER_NOUN.has(word)) return LEXICON_AFTER_NOUN.get(word);
-  if (NEXT_NOUNS.has(noun)) return AFTER_NEXT_NOUN.get(word);
+/** A following داشتن or بودن describes the noun: hafteye bad dashtam → هفته‌ی بد داشتم. */
+const DESCRIBING_VERB = /^(?:na)?(?:dasht|bud)/;
+
+/**
+ * The attributive reading of a word after an Ezafe noun, if that noun selects one. Apostrophes in
+ * the noun are ignored (daf'eye = dafeye).
+ */
+export function afterNounReading(word: string, noun: string, nextKey?: string): string | undefined {
+  const n = noun.replace(/'/g, '');
+  if (TIME_NOUNS_EZAFE.has(n) && LEXICON_AFTER_NOUN.has(word)) return LEXICON_AFTER_NOUN.get(word);
+  if (NEXT_NOUNS.has(n) && !(nextKey !== undefined && DESCRIBING_VERB.test(nextKey))) return AFTER_NEXT_NOUN.get(word);
   return undefined;
 }
 

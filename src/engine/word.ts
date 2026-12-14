@@ -96,7 +96,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       (ctx.nextKey !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextKey) : undefined) ??
       (ctx.nextFa !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextFa) : undefined) ??
       (ctx.prevWord !== undefined ? LEXICON_AFTER.get(ctx.prevWord + ' ' + c) : undefined) ??
-      (ctx.afterNoun && ctx.prevWord !== undefined ? afterNounReading(c, ctx.prevWord) : undefined);
+      (ctx.afterNoun && ctx.prevWord !== undefined ? afterNounReading(c, ctx.prevWord, ctx.nextKey) : undefined);
     if (pair) return { fa: pair, alts: [entry.fa, ...entry.alts.filter((a) => a !== pair), ...extra], source: 'lexicon' };
     // Prefer a participle reading before an auxiliary (goshte budam → گشته بودم).
     if ((preferVerb || ctx.ezafeCandidateOnly) && dict) {

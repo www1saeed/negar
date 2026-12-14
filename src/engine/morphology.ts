@@ -14,7 +14,7 @@ interface Stem {
   fa: string;
   /** Insert ی between a stem-final vowel and an ending that begins with a vowel (گو → گویم). */
   glide?: boolean;
-  /** No perfect or participle forms: khaste(am) is خسته(‌ام) (tired), not خواسته(‌ام) (#50). */
+  /** No unprefixed perfect or participle: khaste(am) is خسته(‌ام) (tired), nakhasteam stays نخواسته‌ام (#50). */
   noPerfect?: boolean;
 }
 
@@ -151,10 +151,11 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
       if (!past.startsWith(stem.key) || (past !== rest && !/^[aeiou]/.test(stem.key))) continue;
       const tail = past.slice(stem.key.length);
       const head = attachPrefix(prefix, stem.fa);
-      const perfect = stem.noPerfect ? null : perfectEnding(tail, astMode);
+      const adjective = stem.noPerfect && prefix === '';
+      const perfect = adjective ? null : perfectEnding(tail, astMode);
       if (perfect) return head + perfect;
       const m = matchEnding(tail, PAST_ENDINGS);
-      if (m && stem.noPerfect && (m.ending === 'e' || m.ending === 'eh')) continue;
+      if (m && adjective && (m.ending === 'e' || m.ending === 'eh')) continue;
       if (m) return head + m.fa;
     }
   }

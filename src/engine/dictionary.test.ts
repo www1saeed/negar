@@ -756,6 +756,8 @@ describe('Homographs بد/بعد and خسته/خواسته (#50)', () => {
     ['mahe bad', 'ماه بعد'],
     ['sale bad', 'سال بعد'],
     ['dafeye bad', `دفعه${Z}ی بعد`],
+    ["daf'e ye bad", `دفعه${Z}ی بعد`],
+    ['hafteye bad miam', `هفته${Z}ی بعد میام`],
     ['in dafe', 'این دفعه'],
     ['khasteam', `خسته${Z}ام`],
     ['khaste am', `خسته${Z}ام`],
@@ -772,6 +774,10 @@ describe('Homographs بد/بعد and خسته/خواسته (#50)', () => {
     ['khastam', 'خواستم'],
     ['khastand', 'خواستند'],
     ['mikhastam', `می${Z}خواستم`],
+    ['nakhasteam', `نخواسته${Z}ام`],
+    ['nakhasteand', `نخواسته${Z}اند`],
+    ['hafteye bad dashtam', `هفته${Z}ی بد داشتم`],
+    ['hafteye bad bud', `هفته${Z}ی بد بود`],
   ])('keeps the other reading: %s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
