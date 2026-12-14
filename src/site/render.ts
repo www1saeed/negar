@@ -8,6 +8,7 @@
  */
 import { version } from '../../package.json';
 import { pinglishToPersian } from '../engine';
+import { addLeipzigPairs } from '../engine/leipzigPairsStatic';
 import { APP_NAME, APP_NAME_FA, AUTHOR, LANGS, REPO_URL, type Lang } from '../ui/i18n';
 import { CONTENT, EXAMPLES, langPath, OG_IMAGE, SITE_LANGS, SITE_URL } from './config';
 import type { SiteContent } from './types';
@@ -55,6 +56,8 @@ const jsonLd = (data: unknown) =>
 
 /** Example table populated by the conversion engine. */
 export function exampleRows(): { src: string; fa: string }[] {
+  // Match the app once its lazily loaded word pairs are available.
+  addLeipzigPairs();
   return EXAMPLES.map((src) => ({ src, fa: pinglishToPersian(src) }));
 }
 

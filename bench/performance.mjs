@@ -38,6 +38,8 @@ const [{ output }] = await build({
   build: { write: false, lib: { entry: resolve('bench/performance-engine.ts'), formats: ['es'], fileName: 'engine' } },
 });
 const engine = output.find((entry) => entry.isEntry).code;
+// Lazily loaded chunks, such as the Leipzig word pairs, served next to the engine.
+const engineChunks = new Map(output.filter((entry) => entry.type === 'chunk' && !entry.isEntry).map((entry) => [`/${entry.fileName}`, entry.code]));
 const smokeOnly = process.argv.includes('--offline-check');
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
 const server = createServer(async (req, res) => {
@@ -47,6 +49,10 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/_engine.mjs') {
       res.setHeader('Content-Type', 'text/javascript');
       return res.end(engine);
+    }
+    if (engineChunks.has(url.pathname)) {
+      res.setHeader('Content-Type', 'text/javascript');
+      return res.end(engineChunks.get(url.pathname));
     }
     if (url.pathname === '/_bench') {
       res.setHeader('Content-Type', 'text/html');
@@ -153,7 +159,17 @@ async function setup(rate) {
     })()`);
     await call('HeapProfiler.collectGarbage');
     const { usedSize } = await call('Runtime.getHeapUsage');
-    return [...time, usedSize / 1024 / 1024];
+    // Load the lazy Leipzig pairs and build the merged pair index with the next conversion.
+    const pairsMs = await evaluate(`(async () => {
+      const engine = await import('/_engine.mjs');
+      const start = performance.now();
+      if (!(await engine.loadLeipzigPairs())) throw new Error('Leipzig pairs do not match the dictionary');
+      engine.pinglishToPersian(${JSON.stringify(coldSample)});
+      return performance.now() - start;
+    })()`);
+    await call('HeapProfiler.collectGarbage');
+    const after = await call('Runtime.getHeapUsage');
+    return [...time, usedSize / 1024 / 1024, pairsMs, after.usedSize / 1024 / 1024];
   });
 }
 
@@ -208,11 +224,16 @@ async function checkOffline() {
       if (navigator.onLine) throw new Error('Offline emulation did not apply');
       const input = document.querySelector('.editor--in');
       const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
-      setValue.call(input, 'daste rast\\nfatemeh 25');
+      setValue.call(input, 'daste rast\\nfatemeh 25\\nfasle bahar');
       input.dispatchEvent(new InputEvent('input', { bubbles: true }));
-      return document.querySelector('.editor--out').value;
+      // fasle bahar needs the lazily loaded Leipzig pairs, which update the output once loaded.
+      const output = document.querySelector('.editor--out');
+      for (let i = 0; i < 100 && !output.value.endsWith('فصل بهار'); i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      return output.value;
     })()`);
-    assert.equal(converted, 'دست راست\nفاطمه ۲۵');
+    assert.equal(converted, 'دست راست\nفاطمه ۲۵\nفصل بهار');
   };
   await open('/en/', 1, async (evaluate, call) => {
     await evaluate(`(async () => {
@@ -252,6 +273,7 @@ async function measure() {
     profiles[name] = {
       cpuThrottle: rate, moduleMs: metric(0), indexesMs: metric(1),
       firstConversionMs: metric(2), heapMiB: metric(3),
+      leipzigPairsMs: metric(4), heapWithLeipzigPairsMiB: metric(5),
       editorReadyMs: round(median(editors.map(({ ready }) => ready))),
       editMs: Object.fromEntries([100, 1000, 10000].map((count) =>
         [count, round(median(editors.flatMap(({ edits }) => edits[count])))],

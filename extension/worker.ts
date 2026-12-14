@@ -1,6 +1,10 @@
 import { extensionApi } from './api';
 import { convertField, type Correction, type FieldConversion } from './convert';
 import { ExtensionCorrections } from './corrections';
+import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
+
+// Service workers cannot import modules on demand, so the Leipzig pairs are bundled (#37).
+addLeipzigPairs();
 
 const corrections = new ExtensionCorrections(extensionApi.storage.local);
 const CONVERT_MENU = 'negar-convert';

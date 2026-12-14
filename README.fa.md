@@ -186,5 +186,6 @@ Service Worker (`src/pwa/sw.template.js`) همهٔ فایل‌ها را با ن�
 [وزیرمتن](https://github.com/rastikerdar/vazirmatn) هستند (SIL Open Font License 1.1).
 فهرست واژه‌ها و بن‌های فعل از [هضم](https://github.com/roshan-research/hazm) (MIT) گرفته شده‌اند.
 جفت‌واژه‌ها و بسامد واژه‌ها از جمله‌های فارسی [Mozilla Common Voice](https://github.com/common-voice/common-voice/tree/main/server/data/fa) شمرده شده‌اند (CC0 1.0).
+جفت‌واژه‌های افزوده، که هنگام نیاز بارگیری می‌شوند، از پیکرهٔ خبری فارسی ۲۰۲۴ در [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download) شمرده شده‌اند (CC BY 4.0، [ارجاع](licenses/leipzig-corpora.txt)).
 
 </div>

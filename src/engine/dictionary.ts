@@ -191,6 +191,11 @@ const MAX_COST = 3;
 /** Matches kept per lookup. */
 const MAX_RESULTS = 8;
 const CACHE_SIZE = 5000;
+/**
+ * Extra cost when a final consonant + ai is read as -āyi: nahai → نهایی, ebtedai → ابتدایی.
+ * Without it, -ai only fits ی (نهی) cheaply, and the -āyi word fell outside the pair margin (#37).
+ */
+const FINAL_AI_COST = 0.4;
 
 export class Dictionary {
   private readonly index = new Map<string, number[]>();
@@ -246,10 +251,15 @@ export class Dictionary {
     const bucket = this.index.get(skeleton);
     if (!bucket) return [];
     const units = parseUnits(c);
+    const n = units.length;
+    const finalAi = n >= 3 && units[n - 2] === 'a' && units[n - 1] === 'i' && !PG_VOWELS.has(units[n - 3])
+      ? [...units.slice(0, -1), 'y', 'i']
+      : undefined;
     const out: DictMatch[] = [];
     for (const r of bucket) {
       const fa = this.words[r];
-      const cost = alignmentCost(units, fa);
+      let cost = alignmentCost(units, fa);
+      if (finalAi && /ا[یئ]ی$/.test(fa)) cost = Math.min(cost, alignmentCost(finalAi, fa) + FINAL_AI_COST);
       if (cost > MAX_COST) continue;
       const rank = Math.min(r, this.ranks?.get(fa) ?? Infinity);
       out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(rank + 1) });

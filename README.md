@@ -245,3 +245,5 @@ The word list and verb stems come from [hazm](https://github.com/roshan-research
 The word pairs and word frequencies are counted in the Persian sentences of [Mozilla Common Voice](https://github.com/common-voice/common-voice/tree/main/server/data/fa) (CC0 1.0). Regenerate them with
 `node scripts/build-pairs.mjs <folder with the fa/*.txt files>` and
 `node scripts/build-frequencies.mjs <same folder>` (both after every run of `build-dictionary.mjs`).
+Additional word pairs, loaded on demand, are counted in the Persian news corpus 2024 of the [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download) (CC BY 4.0, [attribution](licenses/leipzig-corpora.txt)). Regenerate them with
+`node scripts/build-leipzig-pairs.mjs <fas_news_2024_1M folder>`.

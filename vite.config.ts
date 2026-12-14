@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
  * before the desktop plugin inlines the entry chunk.
  */
 function licenseBanner(): Plugin {
-  const notices = ['hazm.txt', 'common-voice.txt', 'vazirmatn.txt']
+  const notices = ['hazm.txt', 'common-voice.txt', 'leipzig-corpora.txt', 'vazirmatn.txt']
     .map((file) => readFileSync(`${root}licenses/${file}`, 'utf8').replace(/\*\//g, '* /').trimEnd());
   const banner = `/*!\n${notices.join('\n\n')}\n*/\n`;
   return {
@@ -68,6 +68,8 @@ export default defineConfig(({ mode, command }) => {
           emptyOutDir: true,
           assetsInlineLimit: 100_000_000, // Inline the fonts as base64.
           cssCodeSplit: false,
+          // One file for file://: inline the lazily loaded word pairs as well.
+          rolldownOptions: { output: { codeSplitting: false } },
         },
     test: {
       include: ['src/**/*.test.ts', 'bench/**/*.test.ts', 'extension/**/*.test.ts'],
