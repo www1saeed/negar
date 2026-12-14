@@ -119,7 +119,8 @@ const niceMax = (v: number) => {
 /** Horizontal grouped bars as HTML (logical properties, so they mirror on RTL pages). */
 function bars(o: BarOpts): string {
   const all = o.groups.flatMap((g) => [...g.values, ...(g.ranges ?? []).flatMap((r) => r ?? [])]).filter((v): v is number => v !== null && v > 0);
-  const max = o.max ?? niceMax(Math.max(...all));
+  // A log axis spans whole decades, so every tick lands inside the track.
+  const max = o.max ?? (o.log ? 10 ** Math.ceil(Math.log10(Math.max(...all))) : niceMax(Math.max(...all)));
   const min = o.log ? 10 ** Math.floor(Math.log10(Math.min(...all))) : 0;
   const pos = (v: number) => (o.log ? (Math.log10(Math.max(v, min)) - Math.log10(min)) / (Math.log10(max) - Math.log10(min)) : v / max) * 100;
   const ticks = o.ticks ?? (o.log

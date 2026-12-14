@@ -89,6 +89,16 @@ describe('Informationsseiten', () => {
     expect(bare).toContain('/src/site/info/styles-entry.ts');
   });
 
+  it('Balken, Gitterlinien und Achsenbeschriftungen bleiben innerhalb des Diagramms', () => {
+    const html = renderInfoPage('de', 'benchmark', assets);
+    const positions = [...html.matchAll(/(?:inset-inline-start:|--w:\s?)(-?[\d.]+)%/g)].map((m) => Number(m[1]));
+    expect(positions.length).toBeGreaterThan(100);
+    for (const p of positions) {
+      expect(p).toBeGreaterThanOrEqual(0);
+      expect(p).toBeLessThanOrEqual(100);
+    }
+  });
+
   it('die Erweiterungsseite verlinkt die Stores und markiert Edge als in Prüfung', () => {
     const html = renderInfoPage('de', 'extension', assets);
     expect(html).toContain('https://addons.mozilla.org/de/firefox/addon/negar/');
