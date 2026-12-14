@@ -37,6 +37,10 @@ const FELAN_NOUNS = [
 
 export const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([
   ['doste gol', 'دسته'],
+  // barash khord → برش خورد (was cut), while barash on its own is colloquial براش (#50).
+  ['barash khord', 'برش'],
+  ['barash khorde', 'برش'],
+  ['barash khordeh', 'برش'],
   // nane barbari → نان بربری, while nane on its own remains ننه.
   ['nane barbari', 'نان'],
   ['nane sangak', 'نان'],

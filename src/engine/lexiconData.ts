@@ -43,6 +43,13 @@ bar = بر | بار
 ta = تا
 baraye = برای
 bara = برا
+# Colloquial برا + clitic; baram stays برم (باید برم) with برام as a candidate (#50)
+baram = برم | برام
+barat = برات | برت
+barash = براش | برش
+baramun = برامون
+baratun = براتون
+barashun = براشون
 bedune = بدون
 beyn, bein = بین
 ruye = روی
@@ -72,6 +79,15 @@ ha = ها
 hata = حتی
 # Question words
 chi = چی
+chikar, chikaar = چیکار
+chikara = چیکارا
+chikare = چیکاره
+pasho, paasho = پاشو
+pashin = پاشین
+paeen, paein, payin, paiin = پایین
+# vay stays the pronoun وی (vay goft); vaay is the interjection
+vay = وی | وای
+vaay = وای
 chera = چرا
 koja = کجا
 key, kei = کی
@@ -182,6 +198,8 @@ milyun = میلیون
 # Family and people
 madar = مادر
 pedar = پدر
+madarbozorg = مادربزرگ
+pedarbozorg = پدربزرگ
 maman = مامان
 baba = بابا
 baradar = برادر
@@ -321,7 +339,7 @@ instagram, insta = اینستاگرام | اینستا
 telegram = تلگرام
 internet = اینترنت
 google = گوگل
-mobile, mobail = موبایل
+mobile, mobail, mobil = موبایل
 laptop, laptap = لپ‌تاپ
 email, imeil = ایمیل
 ok, oke, okey = اوکی

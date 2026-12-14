@@ -715,6 +715,40 @@ describe('Object marker -o on pronouns and plural + possessive (#50)', () => {
   });
 });
 
+describe('Colloquial words with a written long ā (#50)', () => {
+  it.each([
+    ['barat', 'برات'],
+    ['barash', 'براش'],
+    ['baratun', 'براتون'],
+    ['bayad baram', 'باید برم'],
+    ['chikar', 'چیکار'],
+    ['chikara mikoni', `چیکارا می${Z}کنی`],
+    ['chikare', 'چیکاره'],
+    ['pasho', 'پاشو'],
+    ['payin', 'پایین'],
+    ['vaay', 'وای'],
+    ['vay goft', 'وی گفت'],
+    ['barash bede', 'براش بده'],
+    ['barash khord', 'برش خورد'],
+    ['pashidam', 'پاشیدم'],
+    ['ab pashidam', 'آب پاشیدم'],
+    ['pashin', 'پاشین'],
+    ['mobilam', 'موبایلم'],
+    ['madarbozorgam', 'مادربزرگم'],
+    ['pedarbozorg', 'پدربزرگ'],
+    ['ferestadam', 'فرستادم'],
+    ['nafrestad', 'نفرستاد'],
+    ['mifrestam', `می${Z}فرستم`],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+
+  it('offers برام for baram and وای for vay', () => {
+    expect(word('baram').candidates).toContain('برام');
+    expect(word('vay').candidates).toContain('وای');
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
