@@ -270,8 +270,11 @@ export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => 
     if (suf.key === 'ro') {
       // A two-letter stem is too ambiguous (baro is برو, not بارو).
       if (stem.length < 3) continue;
-      // Plural before رو: bacheharo → بچه‌ها + رو.
-      const plural = stem.endsWith('ha') ? analyzeNoun(stem, lex, translit) : null;
+      // A known vowel stem comes first (tanharo → تنها + رو), then a plural before رو, also
+      // spelled haa (bacheharo, bachehaaro → بچه‌ها + رو).
+      const known = lex.get(stem);
+      if (known && stemClass(known.fa, stem) === 'vowel') return known.fa + suf.fa('vowel');
+      const plural = /haa?$/.test(stem) ? analyzeNoun(stem.replace(/haa$/, 'ha'), lex, translit) : null;
       if (plural) return plural + suf.fa('vowel');
     }
     const entry = lex.get(stem);

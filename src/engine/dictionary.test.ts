@@ -591,6 +591,9 @@ describe('Colloquial plural with را and Ezafe (#36)', () => {
     ['donyaro', 'دنیارو'],
     ['bacheharo', `بچه${Z}هارو`],
     ['ketabharo', `کتاب${Z}هارو`],
+    ['bachehaaro', `بچه${Z}هارو`],
+    ['ketabhaaro', `کتاب${Z}هارو`],
+    ['chera tanharo gozashti', 'چرا تنهارو گذاشتی'],
   ])('%s → %s', (input, expected) => {
     expect(p2f(input)).toBe(expected);
   });
