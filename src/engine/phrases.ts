@@ -110,7 +110,10 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
     }
     if (pending) {
       const joined = pending + c;
+      // A lexicon form of the joined verb wins, as for the attached spelling (mi aei → می‌آیی).
+      const entry = lex.get(joined);
       fa =
+        (entry?.fa.startsWith(pending === 'mi' ? 'می' : 'نمی') ? entry.fa : null) ??
         analyzeVerb(joined, astMode) ??
         (lex.dict ? analyzeVerbWithStems(joined, getVerbStems(), astMode, true) : null) ??
         PREFIX_FA[pending] + convertWord(c, lex, astMode).fa;

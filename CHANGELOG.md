@@ -20,6 +20,9 @@ All notable changes to Negar are listed here. The format follows
   morteza → مرتضی, hatta → حتی (#50).
 - About 20 more tanvin adverbs and spellings: kolan → کلاً, takriban → تقریباً,
   maslan → مثلاً, tabiatan → طبیعتاً, majburan → مجبوراً, akhiran → اخیراً (#50).
+- Verb forms of آمدن and خواستن: nayamad → نیامد, miay → میای, miaei → می‌آیی,
+  biyain → بیاین, nemikhad → نمی‌خواد, bekhad → بخواد. ب/ن before a stem with ا now
+  gives بی/نی: nayoftad → نیفتاد, beandaz → بینداز, nayumad → نیومد (#50).
 
 ## [1.1.0] – 2026-12-13
 

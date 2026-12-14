@@ -658,6 +658,34 @@ describe('More tanvin adverbs (#50)', () => {
   });
 });
 
+describe('Verb forms of آمدن and خواستن (#50)', () => {
+  it.each([
+    ['miay', 'میای'],
+    ['nemiad', 'نمیاد'],
+    ['miaei', `می${Z}آیی`],
+    ['nayamad', 'نیامد'],
+    ['nayamadam', 'نیامدم'],
+    ['nayavardam', 'نیاوردم'],
+    ['nayoftad', 'نیفتاد'],
+    ['nayumad', 'نیومد'],
+    ['beoft', 'بیفت'],
+    ['bioft', 'بیفت'],
+    ['mi aei', `می${Z}آیی`],
+    ['mi-aei', `می${Z}آیی`],
+    ['nemiayn', 'نمیاین'],
+    ['nemian', 'نمیان'],
+    ['nemiaim', 'نمیایم'],
+    ['beandaz', 'بینداز'],
+    ['biyain', 'بیاین'],
+    ['nemikhad', `نمی${Z}خواد`],
+    ['nemikhay', `نمی${Z}خوای`],
+    ['bekhad', 'بخواد'],
+    ['nakhad', 'نخواد'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);

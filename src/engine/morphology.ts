@@ -87,6 +87,8 @@ function attachPrefix(prefix: Prefix, stemFa: string): string {
   const p = PREFIX_FA[prefix];
   // ب/ن + آ → بیا / نیا (بیایم, نیامد)
   if ((p === 'ب' || p === 'ن') && stemFa.startsWith('آ')) return p + 'یا' + stemFa.slice(1);
+  // ب/ن + ا before a consonant or و → بی / نی (نیفتاد, بینداز, نیومد); ای stays (نایستاد).
+  if ((p === 'ب' || p === 'ن') && stemFa.startsWith('ا') && stemFa[1] !== 'ی') return p + 'ی' + stemFa.slice(1);
   return p + stemFa;
 }
 
@@ -127,7 +129,8 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
       for (const stem of PRESENT_STEMS) {
         if (!rest.startsWith(stem.key)) continue;
         if (stem.key.length === 1 && !withMi && prefix !== 'be' && prefix !== 'bi') continue; // short colloquial stems need می or ب
-        if (prefix === 'bi' && !stem.fa.startsWith('آ')) continue;
+        // bi is ب + ی before آ or ا (biar, bioft → بیار, بیفت), as attachPrefix writes it.
+        if (prefix === 'bi' && !(stem.fa.startsWith('آ') || (stem.fa.startsWith('ا') && stem.fa[1] !== 'ی'))) continue;
         let tail = rest.slice(stem.key.length);
         if (stem.glide && tail.startsWith('y') && tail.length > 1) tail = tail.slice(1);
         const m = matchEnding(tail, PRESENT_ENDINGS);
@@ -139,9 +142,11 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
     }
 
     if (prefix === 'be' || prefix === 'bi' || prefix === 'bo') continue;
+    // na/ne + y before a vowel-initial past stem: nayamad, nayavardam → نیامد, نیاوردم.
+    const past = (prefix === 'na' || prefix === 'ne') && /^y[aeiou]/.test(rest) ? rest.slice(1) : rest;
     for (const stem of PAST_STEMS) {
-      if (!rest.startsWith(stem.key)) continue;
-      const tail = rest.slice(stem.key.length);
+      if (!past.startsWith(stem.key) || (past !== rest && !/^[aeiou]/.test(stem.key))) continue;
+      const tail = past.slice(stem.key.length);
       const head = attachPrefix(prefix, stem.fa);
       const perfect = perfectEnding(tail, astMode);
       if (perfect) return head + perfect;
