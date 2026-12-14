@@ -305,6 +305,9 @@ mian = میان
 miaei = می‌آیی
 nemiay = نمیای
 nemiad = نمیاد
+nemiaym, nemiaim = نمیایم
+nemiayn, nemiain = نمیاین
+nemian = نمیان
 miyad = میاد
 miyam = میام
 # Loanwords

@@ -129,7 +129,8 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
       for (const stem of PRESENT_STEMS) {
         if (!rest.startsWith(stem.key)) continue;
         if (stem.key.length === 1 && !withMi && prefix !== 'be' && prefix !== 'bi') continue; // short colloquial stems need می or ب
-        if (prefix === 'bi' && !stem.fa.startsWith('آ')) continue;
+        // bi is ب + ی before آ or ا (biar, bioft → بیار, بیفت), as attachPrefix writes it.
+        if (prefix === 'bi' && !(stem.fa.startsWith('آ') || (stem.fa.startsWith('ا') && stem.fa[1] !== 'ی'))) continue;
         let tail = rest.slice(stem.key.length);
         if (stem.glide && tail.startsWith('y') && tail.length > 1) tail = tail.slice(1);
         const m = matchEnding(tail, PRESENT_ENDINGS);
