@@ -14,6 +14,8 @@ interface Stem {
   fa: string;
   /** Insert ی between a stem-final vowel and an ending that begins with a vowel (گو → گویم). */
   glide?: boolean;
+  /** No perfect or participle forms: khaste(am) is خسته(‌ام) (tired), not خواسته(‌ام) (#50). */
+  noPerfect?: boolean;
 }
 
 const PRESENT_STEMS: Stem[] = [
@@ -41,7 +43,7 @@ const PAST_STEMS: Stem[] = [
   { key: 'raft', fa: 'رفت' }, { key: 'khord', fa: 'خورد' }, { key: 'goft', fa: 'گفت' },
   { key: 'danest', fa: 'دانست' }, { key: 'kard', fa: 'کرد' }, { key: 'shod', fa: 'شد' },
   { key: 'amad', fa: 'آمد' }, { key: 'umad', fa: 'اومد' }, { key: 'did', fa: 'دید' },
-  { key: 'khast', fa: 'خواست' }, { key: 'tavanest', fa: 'توانست' }, { key: 'tunest', fa: 'تونست' },
+  { key: 'khast', fa: 'خواست', noPerfect: true }, { key: 'tavanest', fa: 'توانست' }, { key: 'tunest', fa: 'تونست' },
   { key: 'dasht', fa: 'داشت' }, { key: 'gereft', fa: 'گرفت' }, { key: 'zad', fa: 'زد' },
   { key: 'nevesht', fa: 'نوشت' }, { key: 'khand', fa: 'خواند' }, { key: 'khund', fa: 'خوند' },
   { key: 'porsid', fa: 'پرسید' }, { key: 'shenid', fa: 'شنید' }, { key: 'resid', fa: 'رسید' },
@@ -149,9 +151,10 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
       if (!past.startsWith(stem.key) || (past !== rest && !/^[aeiou]/.test(stem.key))) continue;
       const tail = past.slice(stem.key.length);
       const head = attachPrefix(prefix, stem.fa);
-      const perfect = perfectEnding(tail, astMode);
+      const perfect = stem.noPerfect ? null : perfectEnding(tail, astMode);
       if (perfect) return head + perfect;
       const m = matchEnding(tail, PAST_ENDINGS);
+      if (m && stem.noPerfect && (m.ending === 'e' || m.ending === 'eh')) continue;
       if (m) return head + m.fa;
     }
   }

@@ -5,7 +5,7 @@ import { ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } 
 import type { LexLookup } from './lexicon';
 import { analyzeNoun, analyzeVerb, analyzeVerbWithStems, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
-import { copulaNext, endOfClause, LEXICON_AFTER, LEXICON_AFTER_NOUN, LEXICON_PAIRS, PROGRESSIVE_AUX, temporalBeforeAz, TIME_NOUNS_EZAFE, type WordContext } from './wordContext';
+import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
 
 export interface WordResult {
   fa: string;
@@ -96,9 +96,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       (ctx.nextKey !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextKey) : undefined) ??
       (ctx.nextFa !== undefined ? LEXICON_PAIRS.get(c + ' ' + ctx.nextFa) : undefined) ??
       (ctx.prevWord !== undefined ? LEXICON_AFTER.get(ctx.prevWord + ' ' + c) : undefined) ??
-      (ctx.afterNoun && ctx.prevWord !== undefined && TIME_NOUNS_EZAFE.has(ctx.prevWord)
-        ? LEXICON_AFTER_NOUN.get(c)
-        : undefined);
+      (ctx.afterNoun && ctx.prevWord !== undefined ? afterNounReading(c, ctx.prevWord) : undefined);
     if (pair) return { fa: pair, alts: [entry.fa, ...entry.alts.filter((a) => a !== pair), ...extra], source: 'lexicon' };
     // Prefer a participle reading before an auxiliary (goshte budam → گشته بودم).
     if ((preferVerb || ctx.ezafeCandidateOnly) && dict) {
