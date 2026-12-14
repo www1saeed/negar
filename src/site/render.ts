@@ -63,6 +63,13 @@ export function exampleRows(): { src: string; fa: string }[] {
 
 // --- <head> --------------------------------------------------------------------------
 
+const googleTagManager = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TRKPTBG2"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>`;
+
 function alternates(): string {
   return [
     ...SITE_LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${abs(langPath(l))}">`),
@@ -119,6 +126,7 @@ function head(o: HeadOpts): string {
     <meta name="twitter:image:alt" content="${esc(o.ogImageAlt)}">
     ${o.preloadFont && o.assets.fontPreload ? `<link rel="preload" href="${o.assets.fontPreload}" as="font" type="font/woff2" crossorigin>` : ''}
     ${o.assets.head}
+    ${googleTagManager}
     ${o.assets.extraHead ?? ''}
     ${jsonLd(o.ld)}`;
 }
@@ -402,6 +410,7 @@ export function render404(assets: Pick<PageAssets, 'head'>): string {
     <title>Page not found · ${APP_NAME}</title>
     <meta name="robots" content="noindex">
     <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    ${googleTagManager}
     ${assets.head}
   </head>
   <body class="site">

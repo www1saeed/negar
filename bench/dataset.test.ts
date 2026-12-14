@@ -17,11 +17,14 @@ describe('benchmark dataset', () => {
   });
 
   it('adds no item whose input an earlier dataset version already has', () => {
+    // The first item (by dataset version) with each input; later versions must not repeat it.
     const key = (s: string) => s.trim().toLowerCase();
-    for (const i of items) {
-      const older = (o: typeof i) => o.since.localeCompare(i.since, 'en', { numeric: true }) < 0;
-      const earlier = items.find((o) => older(o) && key(o.input) === key(i.input));
-      expect(earlier?.id, `${i.id} repeats an earlier input`).toBeUndefined();
+    const byVersion = [...items].sort((a, b) => a.since.localeCompare(b.since, 'en', { numeric: true }));
+    const first = new Map<string, (typeof items)[number]>();
+    for (const i of byVersion) {
+      const earlier = first.get(key(i.input));
+      if (earlier === undefined) first.set(key(i.input), i);
+      else expect(earlier.since === i.since, `${i.id} repeats ${earlier.id}`).toBe(true);
     }
   });
 

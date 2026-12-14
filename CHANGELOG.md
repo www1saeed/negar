@@ -34,6 +34,9 @@ All notable changes to Negar are listed here. The format follows
 - Ezafe before a number (sale 1402 → سال ۱۴۰۲), before a pronoun with a body cue
   (daste shoma dard nakone → دست شما درد نکنه) and before a closing dar (poshte dar → پشت در)
   (#50).
+- Colloquial forms of known words: -un for -ān (tabestun → تابستون, baroon → بارون), -st
+  after ā (kojast → کجاست, injast → اینجاست) and possessive + -o (ketabamo, ketabmo → کتابمو,
+  ketabesho → کتابشو, sedamo → صدامو) (#50).
 
 ### Benchmark
 

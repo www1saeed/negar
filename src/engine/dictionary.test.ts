@@ -812,6 +812,44 @@ describe('Ezafe before numbers, body cues and a closing dar (#50)', () => {
   });
 });
 
+describe('Colloquial -un, -st and possessive -o (#50)', () => {
+  it.each([
+    ['tabestun', 'تابستون'],
+    ['baroon', 'بارون'],
+    ['fekr konam barun miad', 'فکر کنم بارون میاد'],
+    ['mehmun', 'مهمون'],
+    ['tehrun', 'تهرون'],
+    ['kojast', 'کجاست'],
+    ['injast', 'اینجاست'],
+    ['unjast', 'اونجاست'],
+    ['ketabamo', 'کتابمو'],
+    ['ketabeto', 'کتابتو'],
+    ['ketabesho', 'کتابشو'],
+    ['sedamo mishnavi?', `صدامو می${Z}شنوی؟`],
+    ['kojato', 'کجاتو'],
+    ['ketabmo gom kardam', 'کتابمو گم کردم'],
+    ['ketabto bede', 'کتابتو بده'],
+    ['ketabsho', 'کتابشو'],
+    ['dastmo', 'دستمو'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['ghanun', 'قانون'],
+    ['birun', 'بیرون'],
+    ['mamnun', 'ممنون'],
+    ['sabun', 'صابون'],
+    ['zeytun', 'زیتون'],
+    ['rast', 'راست'],
+    ['dast', 'دست'],
+    ['khast', 'خواست'],
+    ['khodamo', 'خودمو'],
+    ['khodesho', 'خودشو'],
+  ])('keeps words that are listed as they are: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);

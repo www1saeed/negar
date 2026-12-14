@@ -123,7 +123,7 @@ export const de: SiteContent = {
     intro: 'Negar hat keine serverseitige Umwandlung und keine Benutzerkonten. Das ist eine bewusste Entscheidung.',
     items: [
       'Alles, was du tippst, wird lokal in deinem Browser umgewandelt. Dein Text wird nie an einen Server gesendet.',
-      'Negar nutzt keine externe Umwandlungs- oder Übersetzungs-API und kein Tracking im Konverter.',
+      'Negar nutzt keine externe Umwandlungs- oder Übersetzungs-API. Die Website lädt Google Tag Manager für die Besucherstatistik.',
       'Gelernte Korrekturen und Einstellungen werden ausschließlich im lokalen Speicher deines Browsers auf diesem Gerät abgelegt.',
       'Du behältst die Kontrolle: Korrekturen als Datei exportieren, woanders importieren oder jederzeit löschen.',
     ],
