@@ -8,7 +8,7 @@ import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, type AstM
 import { normalizeChars, ZWNJ } from './orthography';
 import type { RawToken } from './tokenizer';
 import { convertWord, type WordResult } from './word';
-import { LEXICON_AFTER_NOUN, PROGRESSIVE_AUX, TIME_NOUNS_EZAFE, type WordContext } from './wordContext';
+import { afterNounReading, PROGRESSIVE_AUX, type WordContext } from './wordContext';
 
 const PREFIX_FA: Record<string, string> = { mi: 'می' + ZWNJ, nemi: 'نمی' + ZWNJ };
 /** Words ending in -e that cannot be followed by the auxiliaries am, i or ast. */
@@ -254,7 +254,7 @@ function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, ast
       // Prefer the attributive reading after a noun: sale gozashte → سال گذشته.
       const own = items[idx];
       const ownKey = 'words' in own ? own.words.map(canonical).join('') : '';
-      if (next.words.length === 1 && LEXICON_AFTER_NOUN.has(key) && TIME_NOUNS_EZAFE.has(ownKey)) return 'adjective';
+      if (next.words.length === 1 && afterNounReading(key, ownKey) !== undefined) return 'adjective';
       if (VERB_WORDS.has(key) || analyzeVerb(key, astMode)) return 'verb';
       // For an adjective with its own Ezafe (sorkh e man), inspect the first part.
       const parts = next.words.map(canonical);

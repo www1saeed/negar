@@ -28,6 +28,9 @@ All notable changes to Negar are listed here. The format follows
 - Common colloquial words with a long ā: برات, براش, چیکار, پاشو, پایین, وای (vaay), موبایل,
   مادربزرگ, and the verb فرستادن (ferestadam → فرستادم). baram stays برم (باید برم) with
   برام as a candidate (#50).
+- بعد after nouns that mean "next" (hafteye bad → هفته‌ی بعد, sale bad → سال بعد), while
+  ruze bad stays روز بد; khasteam, khaste-i → خسته‌ام, خسته‌ای instead of خواسته‌ام; dafe →
+  دفعه (#50).
 
 ## [1.1.0] – 2026-12-13
 

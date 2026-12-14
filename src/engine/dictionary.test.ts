@@ -749,6 +749,40 @@ describe('Colloquial words with a written long ā (#50)', () => {
   });
 });
 
+describe('Homographs بد/بعد and خسته/خواسته (#50)', () => {
+  it.each([
+    ['hafteye bad', `هفته${Z}ی بعد`],
+    ['hafte ye bad', `هفته${Z}ی بعد`],
+    ['mahe bad', 'ماه بعد'],
+    ['sale bad', 'سال بعد'],
+    ['dafeye bad', `دفعه${Z}ی بعد`],
+    ["daf'e ye bad", `دفعه${Z}ی بعد`],
+    ['hafteye bad miam', `هفته${Z}ی بعد میام`],
+    ['in dafe', 'این دفعه'],
+    ['khasteam', `خسته${Z}ام`],
+    ['khaste am', `خسته${Z}ام`],
+    ['khaste-i', `خسته${Z}ای`],
+    ['khasteid', `خسته${Z}اید`],
+    ['khaste shodam', 'خسته شدم'],
+  ])('%s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+  it.each([
+    ['ruze bad', 'روز بد'],
+    ['adame bad', 'آدم بد'],
+    ['sale gozashte', 'سال گذشته'],
+    ['khastam', 'خواستم'],
+    ['khastand', 'خواستند'],
+    ['mikhastam', `می${Z}خواستم`],
+    ['nakhasteam', `نخواسته${Z}ام`],
+    ['nakhasteand', `نخواسته${Z}اند`],
+    ['hafteye bad dashtam', `هفته${Z}ی بد داشتم`],
+    ['hafteye bad bud', `هفته${Z}ی بد بود`],
+  ])('keeps the other reading: %s → %s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('N-best candidates', () => {
   it('include variants that change several letters', () => {
     const t = transliterate('fateme', 40);
