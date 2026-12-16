@@ -68,14 +68,16 @@ committed benchmark reports. Local checks on Windows with Node.js 24 on 2026-12-
 
 | Check | Result |
 |---|---|
-| Tests, type-check and production builds | 763 tests passed. Type-check and the web build passed. Both extension packages and the Firefox source archive were built into `dist-extension/release-1.2.0/`; both manifests carry 1.2.0, the four 1.1.0 permissions and `homepage_url`. |
+| Tests, type-check and production builds | 768 tests passed. Type-check and the web build passed. Both extension packages and the Firefox source archive were built into `dist-extension/release-1.2.0/`; both manifests carry 1.2.0, the four 1.1.0 permissions and `homepage_url`. |
 | [Benchmark](BENCHMARK.md#v120-final-report) | 580 common items compared with v1.1.0: 32 improvements, no regressions, exact match 91.9 % → 97.2 %. Dataset 1.1.0 adds 92 items at 81.5 %. |
 | [Performance](PERFORMANCE.md#120-check-against-110) | Checked against 1.1.0 before the bump. Three deviations are accepted there. `npm run bench:performance -- --offline-check` passed for the PWA navigation and the standalone file. |
 
-Open release gates: CI on the release PR, the manual smoke matrix above (including **About
-Negar** in Chrome, Edge and Firefox, which is covered only by unit tests so far), the
-authenticated compose surfaces in the [extension matrix](EXTENSION.md#browser-checks), a
-physical phone pass, and the signed store packages. Record the results here before publishing.
+| [Extension matrix](EXTENSION.md#browser-checks) | The release packages passed the local fixture matrix in Chrome 159, Edge 159 and Firefox 153: inputs, textarea, multiline `contenteditable`, React, Lexical and the new ProseMirror composer, suggestions and learning, keyboard, undo, site toggle and offline. The Negar link in the suggestions and the keyboard was checked in all three. |
+
+Open release gates: CI on the release PR; **About Negar** on the toolbar button by hand (the
+menu is not reachable from the automated checks); the signed-in compose surfaces in the
+[extension matrix](EXTENSION.md#browser-checks), first of all Telegram Web; a physical phone
+pass; and the signed store packages. Record the results here before publishing.
 
 ## 1.1.0 candidate QA record
 

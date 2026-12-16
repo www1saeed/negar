@@ -48,6 +48,13 @@ All notable changes to Negar are listed here. The format follows
   81.5 % (75 of 92) for v1.2.0 (#50).
 
 ### Browser extension
+- The 1.2.0 conversion improvements above apply to the extension too.
+- Plain-text ProseMirror/Tiptap composers are supported, for example in Telegram Web, which the
+  extension skipped before. Multiline drafts keep their paragraphs and undo in one step.
+- The caret is placed inside an empty editor line instead of before it, so the Persian keyboard
+  no longer adds an empty line in Firefox.
+- The suggestions and the Persian keyboard show the Negar logo and name, linked to the extension
+  page on negar.1irani.com.
 - Right-clicking the toolbar button offers **About Negar**, which opens the extension page on
   negar.1irani.com in Persian, German or English. The manifest names the page as the
   extension's homepage. No permission is added.

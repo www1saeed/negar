@@ -73,27 +73,32 @@ See [privacy and offline operation](PRIVACY.md#what-stays-in-the-browser).
 
 Eligible fields include text, search, URL and telephone inputs, textareas and simple text-only
 editable regions on HTTP(S) pages. The adapter supports plain-text Lexical message composers and
-paragraph breaks. Password, disabled, read-only and sensitive autocomplete fields are skipped.
+plain-text ProseMirror/Tiptap composers (for example Telegram Web A), with paragraph breaks.
+Multiline ProseMirror conversions replace each line in place, so the editor keeps its
+paragraphs and records one undo step. Formatted text (bold, links, custom emoji) in these
+composers is skipped. Password, disabled, read-only and sensitive autocomplete fields are skipped.
 Email inputs lack the selection API used by Negar. Rich markup, nested or embedded editors,
 iframes, browser-internal pages and canvas editors such as Google Docs are outside the supported
 editing path.
 
 ## Browser checks
 
-The jsdom tests exercise eligibility, backward selections, stale snapshots, and whole-field caret mapping. The loaded extension was also tested on local fixtures in Chrome 159.0.8154.58, Edge 159.0.4402.55, and Firefox 153.9.0 on Windows.
+The jsdom tests exercise eligibility, backward selections, stale snapshots, and whole-field caret mapping. The loaded extension was also tested on local fixtures in Chrome 159.0.8154.58, Edge 159.0.4402.55, and Firefox 153.9.0 on Windows. For 1.2.0 the whole local matrix was repeated on 2026-12-16 with the release packages from `dist-extension/release-1.2.0/` in all three browsers, including Edge for every row marked Chrome and Edge.
 
 | Surface | Chrome and Edge | Firefox |
 |---|---|---|
 | Plain text input and textarea | Converted selection and whole field. Preserved backward selection, caret position, and RTL direction. Native undo and redo worked. | Converted selected and whole input text, preserved a backward selection, and verified native undo. |
 | Plain multiline `contenteditable` | Converted across lines and restored the original text with native undo. | Converted across lines offline and verified native undo. |
 | Local Lexical message composer | Converted plain-text and multiline drafts, learned a correction, typed into an empty composer and verified editor undo. | Opened both native menu commands. Converted multiline drafts, applied a correction that persisted after reload, used the virtual keyboard and Backspace, and verified editor undo. |
+| Local ProseMirror composer (1.2.0) | Converted a draft, showed the Negar link in the suggestions and the keyboard, learned a correction, converted two paragraphs and undid them in one step, and typed into an empty composer with the keyboard. | Same checks through the native menu: conversion, Negar link, two paragraphs, keyboard into an empty composer, and editor undo. |
 | React-controlled textarea | React state followed conversion and undo. A separate React re-render kept the converted value. | Pending. |
 | Suggestions and learning | Applied candidates and custom corrections, including in multiline editable and React-controlled fields. Verified undo, reload persistence, offline contextual and stem learning, reset, and panel dismissal when the origin was disabled. | Applied a candidate and a custom correction, then verified reload persistence, reset, and native undo. |
 | Native context menu and virtual keyboard | Opened both commands through the native menu. Typed into an empty textarea with native undo. Verified digits, half-space and backspace in the correction draft. | Opened both commands through the native menu. Typed letters, half-space and punctuation into an empty textarea and verified Backspace and undo. |
 | Site toggle and offline | Toolbar action shortcut disabled conversion for the origin across reloads. A second origin stayed enabled. Conversion worked with the test page offline. | Verified offline conversion and undo. Site toggle across reloads pending. |
 | Password and rich editable fields | Left both fields untouched. | Pending. |
 | Facebook and Instagram messages | Confirmed in authenticated chats in Chrome by the reporter. Edge pending. | Confirmed in authenticated chats with the regular Firefox package by the reporter. |
-| Gmail, WhatsApp Web, Telegram Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
+| Telegram Web | The composer of Telegram Web A is a Tiptap/ProseMirror editor, which 1.1.0 skipped. 1.2.0 supports it; verified on the local ProseMirror fixture, the signed-in Telegram composer is pending. | Same as Chrome and Edge. |
+| Gmail, WhatsApp Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
 
 The table records prior extension checks, including the authenticated Facebook and Instagram results reported in [PR #45](https://github.com/www1saeed/negar/pull/45) and [issue #38](https://github.com/www1saeed/negar/issues/38). Re-run the matrix on the final release packages.
 
