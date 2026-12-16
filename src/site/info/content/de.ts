@@ -453,7 +453,7 @@ export const de: InfoContent = {
         { q: 'Sendet die Erweiterung meinen Text irgendwohin?', a: 'Nein. Die Engine ist Teil der Erweiterung, die Umwandlung läuft auf deinem Gerät. Es gibt keine Analyse.' },
         { q: 'Werden Korrekturen mit der Website oder App geteilt?', a: 'Nein, jede hat ihren eigenen Speicher. In der Web-App kannst du Korrekturen als JSON exportieren und importieren.' },
         { q: 'Warum ist Edge „in Prüfung“?', a: 'Microsoft prüft jeden Eintrag, bevor er erscheint. Bis dahin kann Edge die Version aus dem Chrome Web Store installieren.' },
-        { q: 'Auf einer Seite passiert nichts – warum?', a: 'Das Feld wird vielleicht nicht unterstützt (siehe oben), oder Negar ist für diese Seite aus: Das Symbol zeigt OFF. Alt+Umschalt+O schaltet es ein.' },
+        { q: 'Auf einer Seite passiert nichts – warum?', a: 'Das Feld wird vielleicht nicht unterstützt (siehe oben), oder Negar ist für diese Seite aus: Das Symbol zeigt OFF, und Negar blendet beim Aufruf einen Hinweis ein. Auf das Negar-Symbol klicken und „Turn on for this site“ wählen oder Alt+Umschalt+O drücken.' },
       ],
     },
   },

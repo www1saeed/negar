@@ -7,7 +7,8 @@ const api = vi.hoisted(() => {
     tabs: { onUpdated: event(), get: vi.fn(), query: vi.fn(), create: vi.fn() },
     commands: { onCommand: event() },
     contextMenus: { onClicked: event() },
-    runtime: { onInstalled: event(), onMessage: event() },
+    runtime: { id: 'negar', getURL: (path: string) => 'chrome-extension://negar/' + path, onInstalled: event(), onMessage: event() },
+    scripting: { executeScript: vi.fn() },
     i18n: { getUILanguage: vi.fn(() => 'de-DE') },
     storage: { local: { get: vi.fn(), remove: vi.fn(), set: vi.fn() } },
   };
@@ -17,7 +18,9 @@ vi.mock('./api', () => ({ extensionApi: api }));
 await import('./worker');
 const { infoPageUrl } = await import('./info');
 
-const toggle = api.action.onClicked.addListener.mock.calls[0][0];
+const command = api.commands.onCommand.addListener.mock.calls[0][0];
+const toggle = (tab: unknown) => command('toggle-site', tab);
+const messages = api.runtime.onMessage.addListener.mock.calls.map((call) => call[0]);
 const update = api.tabs.onUpdated.addListener.mock.calls[0][0];
 const menuClick = api.contextMenus.onClicked.addListener.mock.calls[0][0];
 const disabledOrigin = 'https://example.test';
@@ -90,5 +93,38 @@ describe('about menu', () => {
     api.tabs.create.mockReset().mockResolvedValue({});
     menuClick({ menuItemId: 'negar-about' }, { id: 1, url: 'https://example.test' });
     await vi.waitFor(() => expect(api.tabs.create).toHaveBeenCalledWith({ url: 'https://negar.1irani.com/de/extension/' }));
+  });
+});
+
+describe('popup and disabled sites', () => {
+  const popup = { id: 'negar', url: 'chrome-extension://negar/popup.html' };
+  const ask = (message: unknown, sender: unknown = popup) => new Promise((resolve) => {
+    const handled = messages.map((listener) => listener(message, sender, resolve));
+    if (!handled.includes(true)) resolve('ignored');
+  });
+
+  it('reports and changes the state of the active site for the popup', async () => {
+    api.tabs.get.mockResolvedValue({ id: 7, url: disabledOrigin + '/chat' });
+    expect(await ask({ type: 'site-state', tabId: 7 })).toEqual({ origin: disabledOrigin, disabled: false });
+    api.storage.local.set.mockImplementation(async () => { api.storage.local.get.mockResolvedValue({ ['disabled:' + disabledOrigin]: true }); });
+    expect(await ask({ type: 'set-site', tabId: 7, disabled: true })).toEqual({ origin: disabledOrigin, disabled: true });
+    expect(api.storage.local.set).toHaveBeenCalledWith({ ['disabled:' + disabledOrigin]: true });
+    expect(api.action.setBadgeText).toHaveBeenCalledWith({ tabId: 7, text: 'OFF' });
+  });
+
+  it('ignores popup requests from pages', async () => {
+    expect(await ask({ type: 'set-site', tabId: 7, disabled: true }, { id: 'negar', tab: { id: 7 }, url: disabledOrigin })).toBe('ignored');
+    expect(api.storage.local.set).not.toHaveBeenCalled();
+  });
+
+  it('shows a notice instead of converting on a disabled site', async () => {
+    api.storage.local.get.mockResolvedValue({ ['disabled:' + disabledOrigin]: true });
+    api.scripting.executeScript.mockReset().mockResolvedValue([]);
+    command('convert-field', { id: 3, url: disabledOrigin + '/page' });
+    await vi.waitFor(() => expect(api.scripting.executeScript).toHaveBeenCalledOnce());
+    const [{ target, func, files }] = api.scripting.executeScript.mock.calls[0];
+    expect(target).toEqual({ tabId: 3 });
+    expect(files).toBeUndefined();
+    expect(func.name).toBe('showDisabledNotice');
   });
 });

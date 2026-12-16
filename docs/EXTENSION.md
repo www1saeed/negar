@@ -38,8 +38,10 @@ For a local build, run `npm ci` and `npm run build:extension`.
   layout, half-space key and symbols layer. The Persian comma and question mark are on the
   letters layer.
 - Native undo and redo apply to the page edit. Use **Automatic** to remove a saved correction.
-- Click the toolbar action or press **Alt+Shift+O** (**Control+Shift+O** on Mac) to toggle the
-  current origin. New origins are enabled on demand. Firefox may clear the **OFF** badge
+- Click the toolbar action to open the popup: site state with an on/off button, a short guide
+  and links to the website. **Alt+Shift+O** (**Control+Shift+O** on Mac) toggles the current
+  origin directly. A command on a disabled origin shows a short notice instead of doing nothing.
+  The toolbar action used to toggle the origin silently, which looked like Negar was broken. New origins are enabled on demand. Firefox may clear the **OFF** badge
   after reload if it does not expose the tab URL. The disabled setting still applies.
   See the [extension README](../extension/README.md) for shortcut customization.
 - Right-click the toolbar action and choose **About Negar** to open the extension page on
@@ -91,6 +93,7 @@ The jsdom tests exercise eligibility, backward selections, stale snapshots, and 
 | Plain multiline `contenteditable` | Converted across lines and restored the original text with native undo. | Converted across lines offline and verified native undo. |
 | Local Lexical message composer | Converted plain-text and multiline drafts, learned a correction, typed into an empty composer and verified editor undo. | Opened both native menu commands. Converted multiline drafts, applied a correction that persisted after reload, used the virtual keyboard and Backspace, and verified editor undo. |
 | Local ProseMirror composer (1.2.0) | Converted a draft, showed the Negar link in the suggestions and the keyboard, learned a correction, converted two paragraphs and undid them in one step, and typed into an empty composer with the keyboard. | Same checks through the native menu: conversion, Negar link, two paragraphs, keyboard into an empty composer, and editor undo. |
+| Toolbar popup and disabled sites (1.2.0) | The popup showed the site, turned it off and on, a command on the disabled site showed a notice and left the text alone, and conversion worked after re-enabling. | Popup pending; the `toggle-site` shortcut and the disabled notice share the Chrome code. |
 | React-controlled textarea | React state followed conversion and undo. A separate React re-render kept the converted value. | Pending. |
 | Suggestions and learning | Applied candidates and custom corrections, including in multiline editable and React-controlled fields. Verified undo, reload persistence, offline contextual and stem learning, reset, and panel dismissal when the origin was disabled. | Applied a candidate and a custom correction, then verified reload persistence, reset, and native undo. |
 | Native context menu and virtual keyboard | Opened both commands through the native menu. Typed into an empty textarea with native undo. Verified digits, half-space and backspace in the correction draft. | Opened both commands through the native menu. Typed letters, half-space and punctuation into an empty textarea and verified Backspace and undo. |

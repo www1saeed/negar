@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Negar</title>
+  <style>
+    body { margin: 0; width: 320px; font: 14px/1.45 system-ui, sans-serif; color: light-dark(#1a251c, #eaf3eb); background: light-dark(#fcfefb, #1d2722); }
+    main { padding: 14px 16px 12px; display: grid; gap: 12px; }
+    header { display: flex; align-items: center; gap: 10px; }
+    header svg { flex: none; border-radius: 8px; }
+    h1 { margin: 0; font-size: 17px; line-height: 1.2; }
+    .tagline { margin: 0; font-size: 12px; color: light-dark(#506056, #b9cbbd); }
+    section { padding: 10px 12px; border: 1px solid light-dark(#cbd5cb, #52665a); border-radius: 10px; }
+    .site { display: grid; gap: 8px; }
+    .origin { font-weight: 600; overflow-wrap: anywhere; }
+    .state[data-on="true"] { color: light-dark(#1e7a45, #7fd19c); }
+    .state[data-on="false"] { color: light-dark(#a13a2a, #f19a8a); }
+    button { font: inherit; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: inherit;
+      background: light-dark(#d5ebd9, #345542); border: 1px solid light-dark(#7cae8c, #739480); }
+    button:focus-visible, a:focus-visible { outline: 2px solid #38895e; outline-offset: 2px; }
+    h2 { margin: 0 0 6px; font-size: 13px; }
+    ol { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; font-size: 13px; }
+    kbd { font: 12px ui-monospace, monospace; padding: 0 4px; border: 1px solid light-dark(#cbd5cb, #52665a); border-radius: 4px; }
+    footer { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+    a { color: light-dark(#11705d, #7fd1b8); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span id="logo"></span>
+      <div>
+        <h1>Negar <span id="version" class="tagline"></span></h1>
+        <p class="tagline">Finglish to Persian, offline in your browser</p>
+      </div>
+    </header>
+    <section class="site" aria-live="polite">
+      <div><span class="origin" id="origin"></span> <span class="state" id="state"></span></div>
+      <button type="button" id="toggle" hidden></button>
+    </section>
+    <section>
+      <h2>How to use</h2>
+      <ol>
+        <li>Type Finglish in a text field, for example <i>salam khubi</i>.</li>
+        <li>Right-click the field and choose <b>Negar → Convert Finglish to Persian</b>, or press <kbd id="convert-key">Alt+Shift+Y</kbd>.</li>
+        <li>Pick a different spelling in the suggestions below the field, or teach Negar your own.</li>
+        <li>For Persian letters, right-click and choose <b>Open Persian keyboard</b>.</li>
+      </ol>
+    </section>
+    <footer>
+      <a id="info" href="https://negar.1irani.com/en/extension/" target="_blank" rel="noopener noreferrer">Help and about Negar</a>
+      <a href="https://negar.1irani.com/" target="_blank" rel="noopener noreferrer">negar.1irani.com</a>
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

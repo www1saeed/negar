@@ -33,9 +33,11 @@ async function bundle(name, format, emptyOutDir) {
 await bundle('worker', 'es', true);
 await bundle('adapter', 'iife', false);
 await bundle('keyboard-entry', 'iife', false);
+await bundle('popup', 'iife', false);
 
 const files = [
   ['extension/manifest.json', 'manifest.json'],
+  ['extension/popup.html', 'popup.html'],
   ['extension/README.md', 'README.md'],
   ['extension/icon-128.png', 'icon-128.png'],
   ['public/icon-192.png', 'icon-192.png'],

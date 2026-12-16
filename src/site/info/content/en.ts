@@ -457,7 +457,7 @@ export const en: InfoContent = {
         { q: 'Does the extension send my text anywhere?', a: 'No. The engine is part of the extension, and conversion runs on your device. There are no analytics.' },
         { q: 'Are corrections shared with the website or app?', a: 'No, each has its own storage. You can export and import corrections as JSON in the web app.' },
         { q: 'Why is Edge marked "in review"?', a: 'Microsoft reviews every listing before it appears. Until then, Edge can install the Chrome Web Store version.' },
-        { q: 'Nothing happens on a site – why?', a: 'The field may be unsupported (see above), or Negar is off for this site: the toolbar icon shows OFF. Press Alt+Shift+O to turn it on.' },
+        { q: 'Nothing happens on a site – why?', a: 'The field may be unsupported (see above), or Negar is off for this site: the toolbar icon shows OFF and Negar shows a notice when you call it. Click the Negar icon and choose Turn on for this site, or press Alt+Shift+O.' },
       ],
     },
   },

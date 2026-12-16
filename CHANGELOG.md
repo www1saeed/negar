@@ -53,6 +53,10 @@ All notable changes to Negar are listed here. The format follows
   extension skipped before. Multiline drafts keep their paragraphs and undo in one step.
 - The caret is placed inside an empty editor line instead of before it, so the Persian keyboard
   no longer adds an empty line in Firefox.
+- The toolbar button opens a popup instead of silently turning Negar off for the site. The popup
+  shows the site's state with an on/off button, a short guide and links to negar.1irani.com.
+  **Alt+Shift+O** still toggles the site directly. On a site where Negar is off, its commands
+  show a short notice instead of doing nothing.
 - The suggestions and the Persian keyboard show the Negar logo and name, linked to the extension
   page on negar.1irani.com.
 - Right-clicking the toolbar button offers **About Negar**, which opens the extension page on
