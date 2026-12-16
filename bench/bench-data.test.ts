@@ -14,7 +14,18 @@ afterEach(() => {
 
 describe('Benchmark-Daten der Website', () => {
   it('liest die Releases mit ihrer eigenen Version', () => {
-    expect(loadReleases(resolve(__dirname, '..')).map((r) => r.label)).toEqual(['1.0.0', '1.1.0']);
+    expect(loadReleases(resolve(__dirname, '..')).map((r) => r.label)).toEqual(['1.0.0', '1.1.0', '1.2.0']);
+  });
+
+  it('vergleicht Kategorien und Schwierigkeit auf den Originalfällen, Gesamtwerte auf allen', () => {
+    const v120 = loadReleases(resolve(__dirname, '..')).find((r) => r.label === '1.2.0')!;
+    expect(v120.overall.items).toBe(672);
+    expect(v120.byCategory.chat.items).toBe(35);
+    expect(v120.byCategory.chat.exactMatch).toBeCloseTo(29 / 35);
+    expect(v120.byCategoryAll?.chat.items).toBe(54);
+    const sum = (rows: Record<string, { items: number }>) => Object.values(rows).reduce((n, s) => n + s.items, 0);
+    expect(sum(v120.byCategory)).toBe(580);
+    expect(sum(v120.byDifficulty)).toBe(580);
   });
 
   it('behält das Label, wenn ein älterer Bericht fehlt', () => {

@@ -235,3 +235,16 @@ cd ../negar-v110 && npm ci && node bench/run.mjs --no-write
 
 The report's *By dataset version* table gives both rows. Remove the worktree afterwards with
 `git worktree remove ../negar-v110`.
+
+## v1.2.0 final report
+
+The [final report](../bench/results/v1.2.0.md) and [JSON](../bench/results/v1.2.0.json) were
+generated after the version bump on `9a1365b`, with dataset 1.1.0 (672 items). Compared with
+v1.1.0 on the 580 common items: 32 improvements, zero regressions, exact match
+91.9 % → 97.2 %, CER 1.6 % → 0.6 %, WER 4.4 % → 1.5 %. Chat rose from 57.1 % to 82.9 %,
+Ezafe from 88.3 % to 100 % and ZWNJ from 88.0 % to 96.0 %. The 92 items of dataset 1.1.0
+reach 81.5 % (73.9 % with v1.1.0, see above).
+
+```sh
+npm run bench -- --no-write --compare bench/results/v1.1.0.json --max-exact-drop 0 --max-cer-increase 0
+```

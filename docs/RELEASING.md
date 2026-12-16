@@ -8,23 +8,23 @@ from the preparation and QA work.
 ## Prepare the release revision
 
 1. Update the version in `package.json` and the lockfile with
-   `npm version 1.1.0 --no-git-tag-version`. Set the matching version in
+   `npm version 1.2.0 --no-git-tag-version`. Set the matching version in
    `extension/manifest.json` when shipping the new extension. Release tags are named
    `v<version>`.
 2. Move the relevant `[Unreleased]` entries in [CHANGELOG.md](../CHANGELOG.md) to a dated
    release section, leaving an `[Unreleased]` heading for subsequent changes.
 3. Generate and commit the final JSON and Markdown benchmark reports after the version bump.
-   Read the regressions and keep the v1.0.0 reference.
+   Read the regressions and keep the earlier release reports as references.
 
 ```sh
 npm ci
 npm test
 npm run typecheck
 npm run build
-npm run bench -- --label v1.1.0 --out bench/results/v1.1.0.json --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
+npm run bench -- --label v1.2.0 --out bench/results/v1.2.0.json --compare bench/results/v1.1.0.json --max-exact-drop 0 --max-cer-increase 0
 npm run bench:performance -- --offline-check
-npm run build:extension -- --out-dir dist-extension/release-1.1.0
-node extension/store/archive-source.mjs --out-dir dist-extension/release-1.1.0
+npm run build:extension -- --out-dir dist-extension/release-1.2.0
+node extension/store/archive-source.mjs --out-dir dist-extension/release-1.2.0
 ```
 
 The [benchmark guide](BENCHMARK.md) explains the metrics and how to interpret the difference.
@@ -37,7 +37,7 @@ The [performance guide](PERFORMANCE.md) covers the separate browser performance 
 | Desktop HTML | Open `dist/index.html` via `file:` with network disabled. Convert `daste rast`, check suggestions, make a manual correction, then reopen the file to check local persistence. |
 | Web/PWA | Serve the production build with `npm run preview`. Open a localized route, wait for **Ready offline**, install, close the app and browser, disable networking, then launch the installed app again. Convert text and verify an existing correction. Test the Update action when a new service-worker version is available. |
 | Phone layout | Test on Android Chrome or iOS Safari. Open the device keyboard in Pinglish mode and make sure fields and suggestions remain reachable. Switch to the Persian keyboard mode and check letters, punctuation, half-space, backspace and scrolling. Test RTL and an LTR interface. |
-| Extension | Load the matching artifacts in Chrome, Edge and Firefox. Check selection and whole-field conversion, both right-click commands, word suggestions, contextual or stem learning after reload, native undo and disabled-site behavior. Cover a textarea, simple `contenteditable`, and disposable Facebook and Instagram drafts where accounts are available. See the [extension checks](EXTENSION.md#browser-checks). |
+| Extension | Load the matching artifacts in Chrome, Edge and Firefox. Check selection and whole-field conversion, both right-click commands, the toolbar popup with its site switch, **About Negar** on the toolbar button, word suggestions, contextual or stem learning after reload, native undo and disabled-site behavior. Cover a textarea, simple `contenteditable`, and disposable Facebook and Instagram drafts where accounts are available. See the [extension checks](EXTENSION.md#browser-checks). |
 
 ## Publish and verify
 
@@ -51,7 +51,7 @@ The [performance guide](PERFORMANCE.md) covers the separate browser performance 
   matching published release has a `negar.html` asset. If the asset goes live after the merge
   deployment, rerun the Pages workflow on `main`. Confirm the live app, locale routes,
   `sw.js`, and the [extension privacy page](https://negar.1irani.com/extension-privacy.html).
-- **Extension stores** — submit the verified packages from `dist-extension/release-1.1.0/`.
+- **Extension stores** — submit the verified packages from `dist-extension/release-1.2.0/`.
   Use `negar-extension.zip` for Chrome and Edge, and `negar-firefox.zip` with
   `negar-firefox-source.zip` for Firefox. Use the
   [store submission kit](../extension/store/README.md) for listing assets and reviewer
@@ -60,6 +60,25 @@ The [performance guide](PERFORMANCE.md) covers the separate browser performance 
 
 CI checks the PR and uploads both browser ZIPs and the standalone build. The Pages workflow
 checks the deployed web build separately. Record the CI and Pages links when available.
+
+## 1.2.0 release QA record
+
+The release revision is the `release-1.2.0` branch after the version bump (`9a1365b`) and the
+committed benchmark reports. Local checks on Windows with Node.js 24 on 2026-12-16:
+
+| Check | Result |
+|---|---|
+| Tests, type-check and production builds | 771 tests passed. Type-check and the web build passed. Both extension packages and the Firefox source archive were built into `dist-extension/release-1.2.0/`; both manifests carry 1.2.0, the four 1.1.0 permissions and `homepage_url`. |
+| [Benchmark](BENCHMARK.md#v120-final-report) | 580 common items compared with v1.1.0: 32 improvements, no regressions, exact match 91.9 % → 97.2 %. Dataset 1.1.0 adds 92 items at 81.5 %. |
+| [Performance](PERFORMANCE.md#120-check-against-110) | Checked against 1.1.0 before the bump. Three deviations are accepted there. `npm run bench:performance -- --offline-check` passed for the PWA navigation and the standalone file. |
+
+| [Extension matrix](EXTENSION.md#browser-checks) | The release packages passed the local fixture matrix in Chrome 159, Edge 159 and Firefox 153: inputs, textarea, multiline `contenteditable`, React, Lexical and the new ProseMirror composer, suggestions and learning, keyboard, undo, site toggle and offline. The Negar link in the suggestions and the keyboard was checked in all three. In Chrome and Edge the new toolbar popup reported the site state, turned the site off and on, a command on the disabled site showed the notice and left the text alone, and conversion worked again after re-enabling. |
+
+Open release gates: CI on the release PR; the toolbar popup opened by a real click in Edge (Chrome
+and Firefox confirmed by the reporter), plus **About Negar** on the toolbar button's menu; the signed-in compose surfaces in the
+[extension matrix](EXTENSION.md#browser-checks) (Telegram Web and the Google search box are
+confirmed in Chrome and Firefox by the reporter; Edge and the other sites are open); a physical phone
+pass; and the signed store packages. Record the results here before publishing.
 
 ## 1.1.0 candidate QA record
 

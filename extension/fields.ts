@@ -19,6 +19,8 @@ interface EditableText {
 }
 
 const LEXICAL_EDITOR = '[data-lexical-editor="true"]';
+// ProseMirror and Tiptap, for example the Telegram Web composer.
+const PROSEMIRROR_EDITOR = '.ProseMirror';
 
 function hasOnlyAttributes(element: HTMLElement, allowed: readonly string[]): boolean {
   return element.getAttributeNames().every((name) => allowed.includes(name));
@@ -27,6 +29,7 @@ function hasOnlyAttributes(element: HTMLElement, allowed: readonly string[]): bo
 /** Map plain text and browser-generated line breaks to selection boundary points. */
 function editableText(root: HTMLElement): EditableText | undefined {
   const lexical = root.matches(LEXICAL_EDITOR);
+  const proseMirror = root.matches(PROSEMIRROR_EDITOR);
   const points: Point[] = [];
   const offsets = new Map<Node, number[]>();
   const parts: string[] = [];
@@ -42,14 +45,17 @@ function editableText(root: HTMLElement): EditableText | undefined {
 
   function read(parent: HTMLElement): boolean {
     offsets.set(parent, []);
-    point(parent, 0);
+    // Inside a line, prefer the line's own start over the boundary before it.
+    point(parent, 0, parent !== root);
     let previousBlock = false;
     for (const [index, child] of Array.from(parent.childNodes).entries()) {
       const element = child.nodeType === 1 ? child as HTMLElement : null;
       const bare = element?.attributes.length === 0;
       const lexicalBlock = lexical && element && element.matches('p, div') &&
         hasOnlyAttributes(element, ['class', 'dir', 'style']);
-      const block = parent === root && ((bare && child.nodeName === 'DIV') || !!lexicalBlock);
+      const proseMirrorBlock = proseMirror && element?.tagName === 'P' &&
+        hasOnlyAttributes(element, ['class', 'dir', 'style']);
+      const block = parent === root && ((bare && child.nodeName === 'DIV') || !!lexicalBlock || !!proseMirrorBlock);
       if (index && (block || previousBlock)) append('\n');
       point(parent, index);
       if (child.nodeType === 3) {
@@ -66,9 +72,16 @@ function editableText(root: HTMLElement): EditableText | undefined {
           Array.from(element.childNodes).every((node) => node.nodeType === 3);
         const lexicalBreak = lexical && element.matches('br[data-lexical-managed-linebreak="true"]') &&
           hasOnlyAttributes(element, ['data-lexical-managed-linebreak']);
+        // ProseMirror keeps an empty or trailing line open with a marked BR, and sometimes a separator image.
+        const proseMirrorBreak = proseMirror && element.matches('br.ProseMirror-trailingBreak') &&
+          hasOnlyAttributes(element, ['class']);
+        const proseMirrorSeparator = proseMirror && element.matches('img.ProseMirror-separator') &&
+          hasOnlyAttributes(element, ['class', 'mark-placeholder', 'alt']);
         if (block || lexicalText) {
           if (!read(element)) return false;
-        } else if (element.tagName === 'BR' && (bare || lexicalBreak)) {
+        } else if (proseMirrorSeparator) {
+          // Zero width: no text.
+        } else if (element.tagName === 'BR' && (bare || lexicalBreak || proseMirrorBreak)) {
           // A trailing BR is the browser's placeholder for the current empty line.
           if (child.nextSibling) append('\n');
         } else return false;
@@ -83,7 +96,7 @@ function editableText(root: HTMLElement): EditableText | undefined {
 }
 
 const PRIVATE_AUTOCOMPLETE = /(?:^|\s)(?:current-password|new-password|one-time-code|webauthn|cc-[\w-]+)(?=\s|$)/i;
-const UNSUPPORTED_EDITOR = '[data-slate-editor], .ProseMirror, .DraftEditor-root';
+const UNSUPPORTED_EDITOR = '[data-slate-editor], .DraftEditor-root';
 const SELECTABLE_INPUT_TYPES = new Set(['text', 'search', 'url', 'tel']);
 
 function textControl(element: HTMLInputElement | HTMLTextAreaElement): Field | undefined {
@@ -133,6 +146,25 @@ export function fieldRequest(field: Field) {
   return field.start === field.end
     ? { text: field.text, caret: field.start }
     : { text: field.text.slice(field.start, field.end), caret: 0 };
+}
+
+/** Replace each line of a multiline range in place, last line first, keeping the line breaks. */
+function replaceLines(doc: Document, field: Field, start: number, end: number, text: string): boolean {
+  const before = field.text.slice(start, end).split('\n');
+  const after = text.replace(/\r\n?/g, '\n').split('\n');
+  if (before.length !== after.length) return false;
+  const starts = before.map((_, i) => start + before.slice(0, i).reduce((n, line) => n + line.length + 1, 0));
+  for (let i = before.length - 1; i >= 0; i--) {
+    if (before[i] === after[i]) continue;
+    const current = readField(doc);
+    if (current?.element !== field.element) return false;
+    current.select(starts[i], starts[i] + before[i].length, 'forward');
+    const done = after[i] ? doc.execCommand('insertText', false, after[i]) : doc.execCommand('delete');
+    if (!done) return false;
+  }
+  const updated = readField(doc);
+  return updated?.element === field.element &&
+    updated.text === field.text.slice(0, start) + after.join('\n') + field.text.slice(end);
 }
 
 export function applyConversion(doc: Document, original: Field, result: Conversion): Promise<boolean> {
@@ -190,6 +222,10 @@ export async function replaceFieldRange(
       await Promise.resolve();
       const updated = readField(doc);
       inserted = updated?.element === field.element && updated.text === nextText;
+    } else if (field.element.matches(PROSEMIRROR_EDITOR) && /[\r\n]/.test(text)) {
+      // Typed or pasted line breaks would depend on the editor's schema and paste handling.
+      // Replace line by line from the end instead, so paragraphs stay as they are.
+      inserted = replaceLines(doc, field, start, end, text);
     } else {
       inserted = text ? doc.execCommand('insertText', false, text) : doc.execCommand('delete');
     }

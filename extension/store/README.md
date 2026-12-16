@@ -40,8 +40,8 @@ Negar supports standard text inputs, textareas, and simple editable regions. Use
 | Permission | Explanation for the reviewer |
 |---|---|
 | `activeTab` | Accesses the current tab temporarily after the user invokes a Negar command. |
-| `scripting` | Loads the conversion or keyboard adapter into the current tab and applies edits to the focused field. |
-| `contextMenus` | Adds conversion and Persian keyboard commands to the context menu for editable fields. |
+| `scripting` | Loads the conversion or keyboard adapter into the current tab and applies edits to the focused field. Shows a short notice in the tab when Negar is off for the site. |
+| `contextMenus` | Adds conversion and Persian keyboard commands to the context menu for editable fields, and an **About Negar** entry to the toolbar button's menu that opens negar.1irani.com in a new tab. |
 | `storage` | Stores confirmed spelling corrections and disabled site origins in the extension’s local browser storage. |
 
 The extension bundles its code and dictionaries. It does not collect analytics, transmit user text, or load remote code. Firefox declares `data_collection_permissions.required: ["none"]` for the add-on.

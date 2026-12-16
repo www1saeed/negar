@@ -85,7 +85,7 @@ export function showSuggestions(
 
   function render() {
     const word = words[active];
-    const header = panelHeader('Negar · Word suggestions', () => close(true));
+    const header = panelHeader('Word suggestions', () => close(true));
     const source = document.createElement('span');
     source.className = 'source';
     source.dir = 'ltr';

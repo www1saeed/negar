@@ -1,5 +1,6 @@
 import { extensionApi } from './api';
 import { readField, type Field } from './fields';
+import { infoPageUrl, negarLogo } from './info';
 import panelStyles from './panel.css?inline';
 
 export function panelButton(label: string, run?: () => void): HTMLButtonElement {
@@ -10,10 +11,18 @@ export function panelButton(label: string, run?: () => void): HTMLButtonElement 
   return button;
 }
 
+/** Panel title with the Negar logo and name, which link to the extension page on the website. */
 export function panelHeader(title: string, close: () => void) {
   const header = document.createElement('header');
   const heading = document.createElement('strong');
-  heading.textContent = title;
+  const brand = document.createElement('a');
+  brand.className = 'brand';
+  brand.href = infoPageUrl(navigator.language);
+  brand.target = '_blank';
+  brand.rel = 'noopener noreferrer';
+  brand.title = 'About Negar – negar.1irani.com';
+  brand.append(negarLogo(document, 18), 'Negar');
+  heading.append(brand, ` · ${title}`);
   const dismiss = panelButton('×', close);
   dismiss.className = 'dismiss';
   dismiss.setAttribute('aria-label', 'Close');

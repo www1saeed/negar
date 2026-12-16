@@ -6,6 +6,8 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-16
+
 ### Conversion
 - About 109,000 additional word pairs from the Persian news corpus of the Leipzig Corpora
   Collection (CC BY 4.0) complement the Common Voice pairs as a tie-breaker, for example
@@ -43,7 +45,34 @@ All notable changes to Negar are listed here. The format follows
 - Dataset 1.1.0: 92 new items, mainly chat, colloquial, Ezafe, verbs and ZWNJ. The 580 original
   items are unchanged. Items carry the dataset version that added them (`since`), and reports
   list original and new items apart. On the new items, exact match is 73.9 % for v1.1.0 and
-  77.2 % for the current engine (#50).
+  81.5 % (75 of 92) for v1.2.0 (#50).
+
+### Browser extension
+- The 1.2.0 conversion improvements above apply to the extension too.
+- Plain-text ProseMirror/Tiptap composers are supported, for example in Telegram Web, which the
+  extension skipped before. Multiline drafts keep their paragraphs and undo in one step.
+- The caret is placed inside an empty editor line instead of before it, so the Persian keyboard
+  no longer adds an empty line in Firefox.
+- The toolbar button opens a popup instead of silently turning Negar off for the site. The popup
+  shows the site's state with an on/off button, a short guide and links to negar.1irani.com.
+  **Alt+Shift+O** still toggles the site directly. On a site where Negar is off, its commands
+  show a short notice instead of doing nothing.
+- The suggestions and the Persian keyboard show the Negar logo and name, linked to the extension
+  page on negar.1irani.com.
+- Right-clicking the toolbar button offers **About Negar**, which opens the extension page on
+  negar.1irani.com in Persian, German or English. The manifest names the page as the
+  extension's homepage. No permission is added.
+
+### Website
+- New pages on the algorithm, the browser extension and the benchmark in Persian, English and
+  German, linked from every landing page and the About dialog (#63).
+- The website, including the web app pages, loads Google Tag Manager for site analytics. The
+  desktop HTML file and the browser extension load no analytics. See `docs/PRIVACY.md`.
+
+### Performance
+- Checked against 1.1.0 (`docs/PERFORMANCE.md`). Accepted: a larger desktop HTML file
+  (+34 % gzip), more web JavaScript (+47 % gzip, mostly the Leipzig chunk that loads after
+  startup) and a small slowdown with 4× CPU throttling (+1–7 %) (#61, #62).
 
 ## [1.1.0] – 2026-12-13
 
@@ -126,4 +155,7 @@ written Persian script while you type, fully on your device.
   phone keyboard open (#5, #33).
 - Static landing pages in six languages with SEO metadata and structured data (#1, #33).
 
+[Unreleased]: https://github.com/www1saeed/negar/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/www1saeed/negar/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/www1saeed/negar/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/www1saeed/negar/releases/tag/v1.0.0

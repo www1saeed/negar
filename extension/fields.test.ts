@@ -167,6 +167,29 @@ describe('extension field replacement', () => {
     expect(fieldRequest(original)).toEqual({ text: 'am\nkh', caret: 0 });
   });
 
+  it('reads ProseMirror paragraphs such as the Telegram Web composer', () => {
+    const root = mount<HTMLElement>(`<div contenteditable="true" role="textbox" dir="auto" class="form-control allow-selection ProseMirror ProseMirror-focused"><p>salam</p><p dir="auto">khubi<img class="ProseMirror-separator" mark-placeholder="true" alt=""><br class="ProseMirror-trailingBreak"></p><p><br class="ProseMirror-trailingBreak"></p></div>`);
+    const text = root.children[1].firstChild!;
+    document.getSelection()!.setBaseAndExtent(text, 5, text, 5);
+
+    const field = readField(document)!;
+    expect(field.text).toBe('salam\nkhubi\n');
+    expect(fieldRequest(field)).toEqual({ text: 'salam\nkhubi\n', caret: 11 });
+  });
+
+  it('places the caret inside an empty ProseMirror line, not before it', () => {
+    const root = mount<HTMLElement>('<div contenteditable="true" class="ProseMirror"><p><br class="ProseMirror-trailingBreak"></p></div>');
+    document.getSelection()!.setBaseAndExtent(root, 0, root, 0);
+    readField(document)!.select(0, 0, 'none');
+    expect(document.getSelection()!.anchorNode).toBe(root.firstChild);
+  });
+
+  it('skips formatted ProseMirror text', () => {
+    const root = mount<HTMLElement>('<div contenteditable="true" class="ProseMirror"><p><strong>salam</strong></p></div>');
+    document.getSelection()!.selectAllChildren(root);
+    expect(readField(document)).toBeUndefined();
+  });
+
   it('skips markup and selections outside the editable root', () => {
     const field = mount('<div tabindex="0" contenteditable><b>salam</b></div>');
     document.getSelection()!.selectAllChildren(field);
