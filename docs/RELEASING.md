@@ -77,7 +77,8 @@ committed benchmark reports. Local checks on Windows with Node.js 24 on 2026-12-
 Open release gates: CI on the release PR; the toolbar popup opened by a real click in all three
 browsers, and in Firefox at all (the automated checks open it as a page), plus **About Negar** on
 the toolbar button's menu; the signed-in compose surfaces in the
-[extension matrix](EXTENSION.md#browser-checks), first of all Telegram Web; a physical phone
+[extension matrix](EXTENSION.md#browser-checks) (Telegram Web and the Google search box are
+confirmed in Chrome by the reporter; Edge, Firefox and the other sites are open); a physical phone
 pass; and the signed store packages. Record the results here before publishing.
 
 ## 1.1.0 candidate QA record

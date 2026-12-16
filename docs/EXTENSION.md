@@ -100,7 +100,8 @@ The jsdom tests exercise eligibility, backward selections, stale snapshots, and 
 | Site toggle and offline | Toolbar action shortcut disabled conversion for the origin across reloads. A second origin stayed enabled. Conversion worked with the test page offline. | Verified offline conversion and undo. Site toggle across reloads pending. |
 | Password and rich editable fields | Left both fields untouched. | Pending. |
 | Facebook and Instagram messages | Confirmed in authenticated chats in Chrome by the reporter. Edge pending. | Confirmed in authenticated chats with the regular Firefox package by the reporter. |
-| Telegram Web | The composer of Telegram Web A is a Tiptap/ProseMirror editor, which 1.1.0 skipped. 1.2.0 supports it; verified on the local ProseMirror fixture, the signed-in Telegram composer is pending. | Same as Chrome and Edge. |
+| Telegram Web | The composer of Telegram Web A is a Tiptap/ProseMirror editor, which 1.1.0 skipped. 1.2.0 supports it. Confirmed in the signed-in Telegram composer in Chrome by the reporter on 2026-12-16; Edge pending. | Verified on the local ProseMirror fixture; signed-in Telegram pending. |
+| Google search box | Confirmed in Chrome by the reporter on 2026-12-16. Edge pending. | Pending. |
 | Gmail, WhatsApp Web, X and GitHub | Authenticated compose surfaces pending. | Authenticated compose surfaces pending. |
 
 The table records prior extension checks, including the authenticated Facebook and Instagram results reported in [PR #45](https://github.com/www1saeed/negar/pull/45) and [issue #38](https://github.com/www1saeed/negar/issues/38). Re-run the matrix on the final release packages.
