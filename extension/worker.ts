@@ -9,6 +9,14 @@ addLeipzigPairs();
 const corrections = new ExtensionCorrections(extensionApi.storage.local);
 const CONVERT_MENU = 'negar-convert';
 const KEYBOARD_MENU = 'negar-keyboard';
+const ABOUT_MENU = 'negar-about';
+const INFO_LANGUAGES = ['fa', 'de'];
+
+// The website's extension page in the browser's language, English when it has no page for it.
+export function infoPageUrl(uiLanguage = ''): string {
+  const language = uiLanguage.toLowerCase().split(/[-_]/)[0];
+  return `https://negar.1irani.com/${INFO_LANGUAGES.includes(language) ? language : 'en'}/extension/`;
+}
 
 function siteOrigin(url?: string): string | undefined {
   if (!url || !URL.canParse(url)) return;
@@ -95,10 +103,15 @@ extensionApi.runtime.onInstalled.addListener(() => {
     };
     extensionApi.contextMenus.create({ ...context, id: CONVERT_MENU, title: 'Convert Finglish to Persian' });
     extensionApi.contextMenus.create({ ...context, id: KEYBOARD_MENU, title: 'Open Persian keyboard' });
+    extensionApi.contextMenus.create({ id: ABOUT_MENU, contexts: ['action'], title: 'About Negar' });
   });
 });
 
 extensionApi.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === ABOUT_MENU) {
+    void extensionApi.tabs.create({ url: infoPageUrl(extensionApi.i18n?.getUILanguage()) }).catch(() => {});
+    return;
+  }
   if (!info.editable || (info.frameId ?? 0) !== 0) return;
   if (info.menuItemId === CONVERT_MENU) openFieldTool(tab, 'convert', info.pageUrl);
   if (info.menuItemId === KEYBOARD_MENU) openFieldTool(tab, 'keyboard', info.pageUrl);

@@ -4,19 +4,21 @@ const api = vi.hoisted(() => {
   const event = () => ({ addListener: vi.fn() });
   return {
     action: { onClicked: event(), setBadgeText: vi.fn() },
-    tabs: { onUpdated: event(), get: vi.fn(), query: vi.fn() },
+    tabs: { onUpdated: event(), get: vi.fn(), query: vi.fn(), create: vi.fn() },
     commands: { onCommand: event() },
     contextMenus: { onClicked: event() },
     runtime: { onInstalled: event(), onMessage: event() },
+    i18n: { getUILanguage: vi.fn(() => 'de-DE') },
     storage: { local: { get: vi.fn(), remove: vi.fn(), set: vi.fn() } },
   };
 });
 
 vi.mock('./api', () => ({ extensionApi: api }));
-await import('./worker');
+const { infoPageUrl } = await import('./worker');
 
 const toggle = api.action.onClicked.addListener.mock.calls[0][0];
 const update = api.tabs.onUpdated.addListener.mock.calls[0][0];
+const menuClick = api.contextMenus.onClicked.addListener.mock.calls[0][0];
 const disabledOrigin = 'https://example.test';
 
 beforeEach(() => {
@@ -72,5 +74,20 @@ describe('site badge', () => {
       [{ tabId: 1, text: 'OFF' }],
       [{ tabId: 2, text: 'OFF' }],
     ]));
+  });
+});
+
+describe('about menu', () => {
+  it('links to the extension page in the browser language, else English', () => {
+    expect(infoPageUrl('fa')).toBe('https://negar.1irani.com/fa/extension/');
+    expect(infoPageUrl('de-AT')).toBe('https://negar.1irani.com/de/extension/');
+    expect(infoPageUrl('fr-FR')).toBe('https://negar.1irani.com/en/extension/');
+    expect(infoPageUrl()).toBe('https://negar.1irani.com/en/extension/');
+  });
+
+  it('opens the info page from the toolbar menu without touching the page', async () => {
+    api.tabs.create.mockReset().mockResolvedValue({});
+    menuClick({ menuItemId: 'negar-about' }, { id: 1, url: 'https://example.test' });
+    await vi.waitFor(() => expect(api.tabs.create).toHaveBeenCalledWith({ url: 'https://negar.1irani.com/de/extension/' }));
   });
 });

@@ -42,6 +42,9 @@ For a local build, run `npm ci` and `npm run build:extension`.
   current origin. New origins are enabled on demand. Firefox may clear the **OFF** badge
   after reload if it does not expose the tab URL. The disabled setting still applies.
   See the [extension README](../extension/README.md) for shortcut customization.
+- Right-click the toolbar action and choose **About Negar** to open the extension page on
+  negar.1irani.com (Persian, German or English, after the browser language). The manifest's
+  `homepage_url` points to the English page.
 
 ## Architecture, permissions and privacy
 
