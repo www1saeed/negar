@@ -74,11 +74,10 @@ committed benchmark reports. Local checks on Windows with Node.js 24 on 2026-12-
 
 | [Extension matrix](EXTENSION.md#browser-checks) | The release packages passed the local fixture matrix in Chrome 159, Edge 159 and Firefox 153: inputs, textarea, multiline `contenteditable`, React, Lexical and the new ProseMirror composer, suggestions and learning, keyboard, undo, site toggle and offline. The Negar link in the suggestions and the keyboard was checked in all three. In Chrome and Edge the new toolbar popup reported the site state, turned the site off and on, a command on the disabled site showed the notice and left the text alone, and conversion worked again after re-enabling. |
 
-Open release gates: CI on the release PR; the toolbar popup opened by a real click in all three
-browsers, and in Firefox at all (the automated checks open it as a page), plus **About Negar** on
-the toolbar button's menu; the signed-in compose surfaces in the
+Open release gates: CI on the release PR; the toolbar popup opened by a real click in Edge (Chrome
+and Firefox confirmed by the reporter), plus **About Negar** on the toolbar button's menu; the signed-in compose surfaces in the
 [extension matrix](EXTENSION.md#browser-checks) (Telegram Web and the Google search box are
-confirmed in Chrome by the reporter; Edge, Firefox and the other sites are open); a physical phone
+confirmed in Chrome and Firefox by the reporter; Edge and the other sites are open); a physical phone
 pass; and the signed store packages. Record the results here before publishing.
 
 ## 1.1.0 candidate QA record
