@@ -14,7 +14,8 @@ const api = vi.hoisted(() => {
 });
 
 vi.mock('./api', () => ({ extensionApi: api }));
-const { infoPageUrl } = await import('./worker');
+await import('./worker');
+const { infoPageUrl } = await import('./info');
 
 const toggle = api.action.onClicked.addListener.mock.calls[0][0];
 const update = api.tabs.onUpdated.addListener.mock.calls[0][0];

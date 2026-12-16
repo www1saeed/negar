@@ -93,7 +93,7 @@ export function showFieldKeyboard(initial: Field, session: AbortController): voi
     });
     status.textContent = changed ? '' : 'This field did not accept the key.';
   });
-  region.append(panelHeader('Negar · Persian keyboard', () => close(true)), keyboard, status);
+  region.append(panelHeader('Persian keyboard', () => close(true)), keyboard, status);
   position();
 
   function trackSelection() {

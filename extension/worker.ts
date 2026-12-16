@@ -1,6 +1,7 @@
 import { extensionApi } from './api';
 import { convertField, type Correction, type FieldConversion } from './convert';
 import { ExtensionCorrections } from './corrections';
+import { infoPageUrl } from './info';
 import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 
 // Service workers cannot import modules on demand, so the Leipzig pairs are bundled (#37).
@@ -10,13 +11,6 @@ const corrections = new ExtensionCorrections(extensionApi.storage.local);
 const CONVERT_MENU = 'negar-convert';
 const KEYBOARD_MENU = 'negar-keyboard';
 const ABOUT_MENU = 'negar-about';
-const INFO_LANGUAGES = ['fa', 'de'];
-
-// The website's extension page in the browser's language, English when it has no page for it.
-export function infoPageUrl(uiLanguage = ''): string {
-  const language = uiLanguage.toLowerCase().split(/[-_]/)[0];
-  return `https://negar.1irani.com/${INFO_LANGUAGES.includes(language) ? language : 'en'}/extension/`;
-}
 
 function siteOrigin(url?: string): string | undefined {
   if (!url || !URL.canParse(url)) return;
