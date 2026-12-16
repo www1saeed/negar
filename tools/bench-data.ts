@@ -20,6 +20,8 @@ function groupBy(items: readonly ItemResult[], key: (r: ItemResult) => string): 
   return Object.fromEntries([...groups.keys()].sort().map((k) => [k, summarize(groups.get(k)!)]));
 }
 
+// Categories and difficulty compare every run on the original items of dataset 1.0.0, so a
+// report that includes later items stays comparable. Overall values keep all items.
 function toRun(label: string, r: Report): BenchRun {
   const original = r.items.filter((i) => (i.since ?? '1.0.0') === '1.0.0');
   return {
@@ -27,8 +29,9 @@ function toRun(label: string, r: Report): BenchRun {
     datasetVersion: r.dataset.version,
     overall: { items: r.overall.items, exactMatch: r.overall.exactMatch, cer: r.overall.cer, wer: r.overall.wer },
     original: summarize(original),
-    byCategory: r.byCategory,
-    byDifficulty: r.byDifficulty,
+    byCategory: groupBy(original, (i) => i.category),
+    byDifficulty: groupBy(original, (i) => String(i.difficulty)),
+    byCategoryAll: r.byCategory,
     bySince: r.bySince,
     zwnjF1: r.overall.zwnj.f1,
     punctuationExact: [r.overall.punctuation.exactItems, r.overall.punctuation.items],
@@ -65,17 +68,7 @@ export function loadBenchData(root: string): BenchData {
       options,
     });
     const ms = performance.now() - t0;
-    const run = toRun('main', report);
-    // Compare categories and difficulty on the original items only, like the releases.
-    const originalItems = report.items.filter((i) => (i.since ?? '1.0.0') === '1.0.0');
-    current = {
-      ...run,
-      byCategory: groupBy(originalItems, (r) => r.category),
-      byDifficulty: groupBy(originalItems, (r) => String(r.difficulty)),
-      byCategoryAll: report.byCategory,
-      commit,
-      ms,
-    };
+    current = { ...toRun('main', report), commit, ms };
   }
   return (cached = { releases, current });
 }
