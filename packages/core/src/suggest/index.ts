@@ -271,23 +271,32 @@ function mergedForm(lex: Lexicon, a: string, b: string): string | undefined {
  * Suggestions for every Persian word of the text, in order. Words the analysis is sure about come
  * back with best === text, confidence 1 and no candidates.
  */
+/** Words count as neighbours only with nothing but spaces between them: no sentence end, number or Latin word. */
+const NEIGHBOURS = /^[ \t\u200c]+$/;
+
 export function suggest(text: string, options: SuggestOptions = {}): WordSuggestion[] {
   const lex = getLexicon();
   const opts = { colloquial: 'offer' as const, maxCandidates: 6, ...options };
   const tokens = tokenize(text);
+  const near = (a: Token | undefined, b: Token | undefined) => !!a && !!b && NEIGHBOURS.test(text.slice(a.end, b.start));
+  const prevOf = (i: number) => (near(tokens[i - 1], tokens[i]) ? tokens[i - 1].text : undefined);
+  const nextOf = (i: number) => (near(tokens[i], tokens[i + 1]) ? tokens[i + 1].text : undefined);
   const out: WordSuggestion[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     const n = tokens[i + 1];
-    if (n && text.slice(t.end, n.start) === ' ') {
+    // A learned correction for either word wins over joining them.
+    const learnedHere = (j: number) => opts.learned?.(tokens[j].text, prevOf(j), nextOf(j)) !== undefined;
+    if (n && text.slice(t.end, n.start) === ' ' && !learnedHere(i) && !learnedHere(i + 1)) {
       const merged = mergedForm(lex, t.text, n.text);
       if (merged) {
+        const written = text.slice(t.start, n.end);
         out.push({
           start: t.start,
           end: n.end,
-          text: text.slice(t.start, n.end),
+          text: written,
           best: merged,
-          candidates: [text.slice(t.start, n.end)],
+          candidates: [written].slice(0, opts.maxCandidates),
           confidence: 0.8,
           reasons: ['merge'],
           uncertain: false,
@@ -296,7 +305,7 @@ export function suggest(text: string, options: SuggestOptions = {}): WordSuggest
         continue;
       }
     }
-    out.push(suggestWord(lex, t, tokens[i - 1]?.text, n?.text, opts));
+    out.push(suggestWord(lex, t, prevOf(i), nextOf(i), opts));
   }
   return out;
 }

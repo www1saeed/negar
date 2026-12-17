@@ -41,6 +41,7 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "licenses",
     "src",
     "!src/**/*.test.ts",
     "README.de.md",

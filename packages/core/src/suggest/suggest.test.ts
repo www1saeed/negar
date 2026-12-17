@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applySuggestions, isKnownWord, soundKey, suggest, type WordSuggestion } from './index';
 import { Lexicon, withinOneEdit } from './lexicon';
@@ -143,7 +144,29 @@ describe('suggest', () => {
     expect(words[4].reasons).not.toContain('learned');
   });
 
+  it('lets a learned correction win over joining two words', () => {
+    const learned = (w: string) => (w === 'کتاب' ? 'دفتر' : undefined);
+    const words = suggest('کتاب ها', { learned });
+    expect(words[0]).toMatchObject({ text: 'کتاب', best: 'دفتر', reasons: ['learned'] });
+    expect(words.some((w) => w.reasons.includes('merge'))).toBe(false);
+  });
+
+  it('passes no context across a sentence end, a number or a Latin word', () => {
+    const contextOf = (text: string) => {
+      const seen = new Set<string>();
+      suggest(text, { learned: (w, prev, next) => void (w === 'سد' && seen.add(`${prev}|${next}`)) });
+      return [...seen];
+    };
+    const learned = (w: string, prev?: string) => (w === 'سد' && prev === 'پول' ? 'صد' : undefined);
+    expect(suggest('پول. سد بود', { learned })[1].best).toBe('سد');
+    expect(contextOf('پول. سد بود')).toEqual(['undefined|بود']);
+    expect(contextOf('پول ۱۲ سد test بود')).toEqual(['undefined|undefined']);
+    expect(contextOf(`پول سد${Z} بود`)).toEqual(['پول|بود']);
+    expect(suggest('پول سد بود', { learned })[1].best).toBe('صد');
+  });
+
   it('limits the candidates', () => {
+    expect(suggest('کتاب ها', { maxCandidates: 0 })[0].candidates).toEqual([]);
     expect(of(suggest('منوک', { maxCandidates: 2 }), 'منوک').candidates).toHaveLength(2);
   });
 
@@ -202,5 +225,16 @@ describe('word pairs', () => {
       }
     }
     expect(known).toBeGreaterThan(5);
+  });
+});
+
+describe('licence notices', () => {
+  it('ship with the package and match the repository', () => {
+    for (const file of ['hazm.txt', 'common-voice.txt']) {
+      const shipped = readFileSync(new URL(`../../licenses/${file}`, import.meta.url), 'utf8');
+      expect(shipped).toBe(readFileSync(new URL(`../../../../licenses/${file}`, import.meta.url), 'utf8'));
+    }
+    expect(readFileSync(new URL('../../licenses/hazm.txt', import.meta.url), 'utf8')).toContain('Copyright (c) 2013 Alireza Nourian');
+    expect(JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).files).toContain('licenses');
   });
 });
