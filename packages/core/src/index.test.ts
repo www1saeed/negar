@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as core from './index';
 
-describe('@negar/core public API', () => {
+describe('@1irani/negar public API', () => {
   it('exports the orthography and Virastar functions', () => {
     expect(Object.keys(core).sort()).toEqual(
       [

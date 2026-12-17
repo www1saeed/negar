@@ -1,5 +1,5 @@
 /**
- * @negar/core – Persian text normalization from Negar (https://github.com/www1saeed/negar).
+ * @1irani/negar – Persian text normalization from Negar (https://github.com/www1saeed/negar).
  * Pure functions, no dependencies, no network.
  */
 export {

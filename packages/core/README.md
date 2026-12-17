@@ -1,4 +1,4 @@
-# @negar/core
+# @1irani/negar
 
 **English** · [Deutsch](README.de.md) · [فارسی](README.fa.md)
 
@@ -7,11 +7,11 @@ library: pure functions, no dependencies, no network. Used by Negar itself and b
 [AVA Negar](https://github.com/www1saeed/ava-negar) to clean up speech recognition output.
 
 ```sh
-npm install @negar/core
+npm install @1irani/negar
 ```
 
 ```ts
-import { fixPunctuation, fixSpacing, insertHalfSpaces, normalizePersian } from '@negar/core';
+import { fixPunctuation, fixSpacing, insertHalfSpaces, normalizePersian } from '@1irani/negar';
 
 const raw = 'اين گوشي ها خيلي بزرگ تر از قبلي ها هستند , نه ?';
 fixPunctuation(insertHalfSpaces(fixSpacing(normalizePersian(raw))));
