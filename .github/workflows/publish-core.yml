@@ -21,7 +21,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          # Privileged release job: start from a clean npm cache instead of restoring state from
+          # earlier runs (npm Trusted Publishing recommendation).
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - name: Tag matches package version
         run: |
