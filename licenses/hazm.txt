@@ -1,4 +1,5 @@
-The Persian word list and verb stems bundled with Negar (src/engine/dictionaryData.ts)
+The Persian word list and verb stems bundled with Negar and @1irani/negar
+(packages/core/src/suggest/data/dictionaryData.ts)
 are taken from hazm: https://github.com/roshan-research/hazm
 
 The MIT License (MIT)

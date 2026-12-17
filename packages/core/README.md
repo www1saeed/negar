@@ -35,6 +35,58 @@ fixPunctuation(insertHalfSpaces(fixSpacing(normalizePersian(raw))));
 All functions are idempotent: applying them twice gives the same result as once. ESM only,
 Node 18+ and all current browsers.
 
+## Word suggestions: `@1irani/negar/suggest`
+
+For text that is already Persian, such as speech recognizer output: for every word, the most
+likely spelling, the alternatives, how sure the choice is and why. A separate entry point, because
+it brings a word list (about 27,000 words with frequency ranks, ~430 KB as source) that the
+normalization functions do not need; the list is parsed on first use.
+
+```ts
+import { applySuggestions, suggest } from '@1irani/negar/suggest';
+
+const words = suggest('این موزوع دیگه خیلی مهم است');
+// [{ text: 'این', best: 'این', confidence: 0.99, … },
+//  { text: 'موزوع', best: 'موضوع', candidates: ['موزوع'], reasons: ['unknown', 'homophone'], … },
+//  { text: 'دیگه', best: 'دیگه', candidates: ['دیگر'], reasons: ['colloquial'], … }, …]
+applySuggestions('این موزوع', suggest('این موزوع')); // → 'این موضوع'
+```
+
+What it looks for:
+
+- **Words that sound alike.** Speech recognizers confuse letters with the same sound: ت/ط,
+  س/ص/ث, ز/ذ/ض/ظ, ه/ح, ق/غ and ا/ع/ء. A word outside the dictionary becomes the dictionary word
+  that sounds the same (موزوع → موضوع), endings included (موزوعات → موضوعات). A known word stays,
+  but its sound-alikes are offered, ranked by frequency and by frequent word pairs with its
+  neighbours.
+- **Unknown words** get the frequent words one letter away as candidates and are kept, since
+  they may be names.
+- **Words run together or written apart:** هیچوقت → هیچ وقت / هیچ‌وقت, کتاب ها → کتاب‌ها.
+  A merge suggestion spans both words.
+- **Colloquial words** (دیگه, نیومدی, حقیقتیه, تهرون) get their written form (دیگر, نیامدی,
+  حقیقتی است, تهران). This is not an error, so by default it is only a candidate.
+- **Inflections** are recognized, so they are not taken for errors: کتاب‌هایمان, نرفته‌اند,
+  بزرگ‌ترین, دانشجویان.
+
+| Field        | Meaning                                                                      |
+| ------------ | ---------------------------------------------------------------------------- |
+| `start`, `end` | offsets in the text (end exclusive)                                        |
+| `text`       | the word as written                                                          |
+| `best`       | the most likely spelling (may differ from `text`)                            |
+| `candidates` | other spellings, most likely first; `text` is among them when `best` differs |
+| `confidence` | 0–1                                                                          |
+| `reasons`    | `unknown`, `homophone`, `split`, `merge`, `colloquial`, `learned`            |
+| `uncertain`  | confidence below 0.75 and something to choose from: worth marking            |
+
+Options: `colloquial: 'off' | 'offer' | 'replace'` (default `offer`), `maxCandidates` (default 6)
+and `learned(word, prev, next)`, a lookup of corrections the user made before, with the
+neighbouring words as context as in Negar; the app keeps its own storage. Also exported:
+`applySuggestions(text, words, keep?)`, `isKnownWord(word)` and `soundKey(word)`.
+
+`npm run bench:suggest` in the repository measures how well misheard words are found and fixed.
+
 ## License
 
-MIT
+MIT. The word list comes from [hazm](https://github.com/roshan-research/hazm) (MIT); word
+frequencies and pairs from the [Mozilla Common Voice](https://github.com/common-voice/common-voice)
+Persian sentences (CC0 1.0).

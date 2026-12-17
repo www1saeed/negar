@@ -1,5 +1,6 @@
-The Persian word pairs (src/engine/pairData.ts) and word frequencies (src/engine/frequencyData.ts)
-bundled with Negar are counted in the
+The Persian word pairs (packages/core/src/suggest/data/pairData.ts) and word frequencies
+(packages/core/src/suggest/data/frequencyData.ts) bundled with Negar and @1irani/negar are
+counted in the
 Persian sentence collection of Mozilla Common Voice:
 https://github.com/common-voice/common-voice/tree/main/server/data/fa
 
