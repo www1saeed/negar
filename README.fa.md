@@ -148,6 +148,15 @@ npm run bench        # quality benchmark: exact match, CER, WER, ZWNJ … (docs/
 - **افزودن زبان رابط:** یک مورد به `LANGS` و یک واژه‌نامه به [`src/ui/i18n.ts`](src/ui/i18n.ts)
   بیفزایید. TypeScript بررسی می‌کند که همهٔ متن‌ها ترجمه شده باشند.
 
+## کتابخانهٔ `@negar/core`
+
+قواعد املایی و ویراستاری (حروف و ارقام فارسی، نیم‌فاصله، نشانه‌گذاری، فاصله‌گذاری) به شکل بستهٔ npm
+بدون وابستگی هم منتشر می‌شود: [`@negar/core`](packages/core/README.fa.md)، که
+[آوا نگار](https://github.com/www1saeed/ava-negar) از آن استفاده می‌کند. خود برنامه همان کد را از
+`packages/core/src` می‌خواند. برای انتشار، نسخه را در `packages/core/package.json` بالا ببرید و
+تگ `core-vX.Y.Z` را push کنید ([`publish-core.yml`](.github/workflows/publish-core.yml)، secret
+`NPM_TOKEN`).
+
 ## معماری وب‌سایت، سئو و کار آفلاین
 
 وب‌سایت هنگام ساخت به‌صورت **HTML ایستا و قابل نمایه‌سازی** تولید می‌شود؛ بدون تغییر فریم‌ورک و

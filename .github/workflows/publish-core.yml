@@ -1,0 +1,37 @@
+name: Publish @negar/core
+
+# Push a tag core-vX.Y.Z (matching packages/core/package.json) to publish the package to npm.
+# Required repository secret: NPM_TOKEN (npm automation or granular token with publish rights
+# for @negar/core). After the first release, npm "trusted publishing" can replace the token.
+on:
+  push:
+    tags: ['core-v*']
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches package version
+        run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          if [[ "${GITHUB_REF_NAME}" != "core-v${version}" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package version ${version}"; exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - name: Publish
+        working-directory: packages/core
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish

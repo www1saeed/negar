@@ -23,6 +23,12 @@ jobs:
       - run: npm run bench -- --no-write --compare bench/results/v1.0.0.json --max-exact-drop 0 --max-cer-increase 0
       - run: npm run build   # Type-check and build the desktop and web artifacts.
       - run: npm run build:extension
+      # @negar/core: type-check, build and check what would be published.
+      - run: npx tsc -p packages/core/tsconfig.json
+      # The built package must load as plain ESM in Node (relative imports need .js).
+      - run: node --input-type=module -e "const m = await import('./packages/core/dist/index.js'); if (m.fixPunctuation('سلام ?') !== 'سلام؟') process.exit(1)"
+      - run: npm pack --dry-run
+        working-directory: packages/core
       - uses: actions/upload-artifact@v7
         with:
           name: negar-extension

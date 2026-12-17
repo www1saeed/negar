@@ -72,7 +72,7 @@ export default defineConfig(({ mode, command }) => {
           rolldownOptions: { output: { codeSplitting: false } },
         },
     test: {
-      include: ['src/**/*.test.ts', 'bench/**/*.test.ts', 'extension/**/*.test.ts'],
+      include: ['src/**/*.test.ts', 'packages/*/src/**/*.test.ts', 'bench/**/*.test.ts', 'extension/**/*.test.ts'],
       environment: 'node',
       coverage: {
         include: ['src/engine/**/*.ts', 'src/storage/correctionsStore.ts'],

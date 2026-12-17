@@ -1,0 +1,54 @@
+{
+  "name": "@negar/core",
+  "version": "0.1.0",
+  "description": "Persian (Farsi) text normalization from Negar: Arabic → Persian letters, digits, half-spaces (ZWNJ), punctuation and spacing. No dependencies, works offline.",
+  "license": "MIT",
+  "author": "Saeed Hatami (https://1saeed.com)",
+  "homepage": "https://github.com/www1saeed/negar/tree/main/packages/core#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/www1saeed/negar.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/www1saeed/negar/issues"
+  },
+  "keywords": [
+    "persian",
+    "farsi",
+    "virastar",
+    "zwnj",
+    "half-space",
+    "normalization",
+    "orthography",
+    "offline"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "README.de.md",
+    "README.fa.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
