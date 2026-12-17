@@ -154,8 +154,8 @@ npm run bench        # quality benchmark: exact match, CER, WER, ZWNJ … (docs/
 بدون وابستگی هم منتشر می‌شود: [`@1irani/negar`](packages/core/README.fa.md)، که
 [آوا نگار](https://github.com/www1saeed/ava-negar) از آن استفاده می‌کند. خود برنامه همان کد را از
 `packages/core/src` می‌خواند. برای انتشار، نسخه را در `packages/core/package.json` بالا ببرید و
-تگ `core-vX.Y.Z` را push کنید ([`publish-core.yml`](.github/workflows/publish-core.yml)، secret
-`NPM_TOKEN`).
+تگ `core-vX.Y.Z` را push کنید ([`publish-core.yml`](.github/workflows/publish-core.yml)؛ با Trusted Publishing
+در npm و بدون توکن).
 
 ## معماری وب‌سایت، سئو و کار آفلاین
 
