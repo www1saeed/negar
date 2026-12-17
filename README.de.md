@@ -156,11 +156,11 @@ npm run bench        # Qualitäts-Benchmark: Exact Match, CER, WER, ZWNJ … (do
 - **Neue Sprache:** Eintrag in `LANGS` und ein Wörterbuch in [`src/ui/i18n.ts`](src/ui/i18n.ts)
   hinzufügen. TypeScript prüft, ob alle Texte übersetzt sind.
 
-## Bibliothek: `@negar/core`
+## Bibliothek: `@1irani/negar-core`
 
 Die Orthografie- und Virastar-Regeln (persische Buchstaben und Ziffern, Halbleerzeichen,
 Satzzeichen, Abstände) gibt es auch als npm-Paket ohne Abhängigkeiten:
-[`@negar/core`](packages/core/README.de.md), genutzt von
+[`@1irani/negar-core`](packages/core/README.de.md), genutzt von
 [AVA Negar](https://github.com/www1saeed/ava-negar). Die App importiert denselben Quelltext aus
 `packages/core/src`. Release: Version in `packages/core/package.json` erhöhen, dann einen Tag
 `core-vX.Y.Z` pushen ([`publish-core.yml`](.github/workflows/publish-core.yml), Secret `NPM_TOKEN`).

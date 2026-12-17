@@ -1,5 +1,5 @@
 {
-  "name": "@negar/core",
+  "name": "@1irani/negar-core",
   "version": "0.1.0",
   "description": "Persian (Farsi) text normalization from Negar: Arabic → Persian letters, digits, half-spaces (ZWNJ), punctuation and spacing. No dependencies, works offline.",
   "license": "MIT",

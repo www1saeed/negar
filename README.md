@@ -182,11 +182,11 @@ after a change to the engine and include the result in the pull request. See
 **Adding a UI language:** add an entry to `LANGS` and a dictionary in
 [`src/ui/i18n.ts`](src/ui/i18n.ts). TypeScript checks that every string is translated.
 
-## Library: `@negar/core`
+## Library: `@1irani/negar-core`
 
 The orthography and Virastar rules (Persian letters and digits, half-spaces, punctuation,
 spacing) are also published as the dependency-free npm package
-[`@negar/core`](packages/core/README.md), used by [AVA Negar](https://github.com/www1saeed/ava-negar).
+[`@1irani/negar-core`](packages/core/README.md), used by [AVA Negar](https://github.com/www1saeed/ava-negar).
 The app imports the same source from `packages/core/src`. Release: bump the version in
 `packages/core/package.json`, then push a tag `core-vX.Y.Z`
 ([`publish-core.yml`](.github/workflows/publish-core.yml), secret `NPM_TOKEN`).
