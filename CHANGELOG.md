@@ -6,6 +6,11 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### Library
+- New npm package `@negar/core` (`packages/core`, version 0.1.0): the orthography functions and
+  the Virastar rules for half-spaces, punctuation and spacing, without React or other
+  dependencies. The app uses the same source; a tag `core-vX.Y.Z` publishes the package.
+
 ## [1.2.0] – 2026-12-16
 
 ### Conversion
