@@ -25,6 +25,8 @@ const files = [
   'src/ui/keyboard/layout.ts',
   'tsconfig.json',
   ...await sourceFiles('extension'),
+  // src/engine/orthography.ts re-exports the @negar/core sources.
+  ...await sourceFiles('packages/core/src', true),
   ...await sourceFiles('src/engine', true),
   ...await sourceFiles('src/storage', true),
 ];

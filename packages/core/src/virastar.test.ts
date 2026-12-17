@@ -46,4 +46,33 @@ describe('virastar rules', () => {
   it('fixSpacing collapses spaces and blank lines', () => {
     expect(fixSpacing(' a  \t b \n\n\n c ')).toBe('a b\n\nc');
   });
+
+  describe('insertHalfSpaces edge cases', () => {
+    it('keeps line and paragraph breaks', () => {
+      expect(insertHalfSpaces('می\nروم')).toBe('می\nروم');
+      expect(insertHalfSpaces('کتاب\n\nها')).toBe('کتاب\n\nها');
+      expect(insertHalfSpaces('بزرگ\nتر')).toBe('بزرگ\nتر');
+      expect(insertHalfSpaces('خسته\nام')).toBe('خسته\nام');
+    });
+
+    it('handles suffix chains in one pass', () => {
+      expect(insertHalfSpaces('کتاب ها ها')).toBe(`کتاب${Z}ها${Z}ها`);
+      expect(insertHalfSpaces('بزرگ تر ها')).toBe(`بزرگ${Z}تر${Z}ها`);
+    });
+
+    it('is idempotent', () => {
+      const samples = [
+        'کتاب ها ها',
+        'بزرگ تر ها',
+        'می روم و نمی دانم',
+        'این خانه ها بزرگ تر ین اند',
+        'خسته ام\n\nمی روم',
+        'دیوار ها، کتاب های من؟',
+      ];
+      for (const text of samples) {
+        const once = insertHalfSpaces(text);
+        expect(insertHalfSpaces(once), text).toBe(once);
+      }
+    });
+  });
 });
