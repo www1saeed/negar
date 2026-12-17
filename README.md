@@ -189,7 +189,7 @@ spacing) are also published as the dependency-free npm package
 [`@1irani/negar`](packages/core/README.md), used by [AVA Negar](https://github.com/www1saeed/ava-negar).
 The app imports the same source from `packages/core/src`. Release: bump the version in
 `packages/core/package.json`, then push a tag `core-vX.Y.Z`
-([`publish-core.yml`](.github/workflows/publish-core.yml), secret `NPM_TOKEN`).
+([`publish-core.yml`](.github/workflows/publish-core.yml), npm Trusted Publishing, no token).
 
 ## Website, SEO & offline architecture
 

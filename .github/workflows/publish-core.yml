@@ -1,15 +1,16 @@
 name: Publish @1irani/negar
 
 # Push a tag core-vX.Y.Z (matching packages/core/package.json) to publish the package to npm.
-# Required repository secret: NPM_TOKEN (npm automation or granular token with publish rights
-# for @1irani/negar). After the first release, npm "trusted publishing" can replace the token.
+# Authentication: npm Trusted Publishing (OIDC). On npmjs.com, @1irani/negar trusts this repository
+# and this workflow file; there is no npm token. Renaming this file breaks publishing until the
+# trusted publisher on npmjs.com is updated.
 on:
   push:
     tags: ['core-v*']
 
 permissions:
   contents: read
-  id-token: write # npm provenance
+  id-token: write # npm Trusted Publishing (OIDC) and provenance
 
 jobs:
   publish:
@@ -20,7 +21,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          # Privileged release job: start from a clean npm cache instead of restoring state from
+          # earlier runs (npm Trusted Publishing recommendation).
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - name: Tag matches package version
         run: |
@@ -30,8 +33,7 @@ jobs:
           fi
       - run: npm ci
       - run: npm test
+      # Trusted Publishing needs npm 11.5.1 or newer; Node 24 ships a recent enough npm.
       - name: Publish
         working-directory: packages/core
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish

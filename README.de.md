@@ -163,7 +163,7 @@ Satzzeichen, Abstände) gibt es auch als npm-Paket ohne Abhängigkeiten:
 [`@1irani/negar`](packages/core/README.de.md), genutzt von
 [AVA Negar](https://github.com/www1saeed/ava-negar). Die App importiert denselben Quelltext aus
 `packages/core/src`. Release: Version in `packages/core/package.json` erhöhen, dann einen Tag
-`core-vX.Y.Z` pushen ([`publish-core.yml`](.github/workflows/publish-core.yml), Secret `NPM_TOKEN`).
+`core-vX.Y.Z` pushen ([`publish-core.yml`](.github/workflows/publish-core.yml), npm Trusted Publishing, ohne Token).
 
 ## Website, SEO & Offline-Architektur
 
