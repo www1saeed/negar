@@ -1,6 +1,6 @@
 <div dir="rtl" lang="fa">
 
-# @1irani/negar-core
+# @1irani/negar
 
 [English](README.md) · [Deutsch](README.de.md) · **فارسی**
 
@@ -11,11 +11,11 @@
 </div>
 
 ```sh
-npm install @1irani/negar-core
+npm install @1irani/negar
 ```
 
 ```ts
-import { fixPunctuation, fixSpacing, insertHalfSpaces, normalizePersian } from '@1irani/negar-core';
+import { fixPunctuation, fixSpacing, insertHalfSpaces, normalizePersian } from '@1irani/negar';
 
 const raw = 'اين گوشي ها خيلي بزرگ تر از قبلي ها هستند , نه ?';
 fixPunctuation(insertHalfSpaces(fixSpacing(normalizePersian(raw))));

@@ -1,4 +1,4 @@
-# @1irani/negar-core
+# @1irani/negar
 
 [English](README.md) · **Deutsch** · [فارسی](README.fa.md)
 
@@ -8,11 +8,11 @@ Bibliothek: reine Funktionen, keine Abhängigkeiten, kein Netzwerk. Negar selbst
 Spracherkennung.
 
 ```sh
-npm install @1irani/negar-core
+npm install @1irani/negar
 ```
 
 ```ts
-import { fixPunctuation, fixSpacing, insertHalfSpaces, normalizePersian } from '@1irani/negar-core';
+import { fixPunctuation, fixSpacing, insertHalfSpaces, normalizePersian } from '@1irani/negar';
 
 const raw = 'اين گوشي ها خيلي بزرگ تر از قبلي ها هستند , نه ?';
 fixPunctuation(insertHalfSpaces(fixSpacing(normalizePersian(raw))));
