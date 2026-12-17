@@ -1,5 +1,5 @@
 /**
- * Builds src/engine/pairData.ts: frequent Persian word pairs (bigrams) from the Mozilla
+ * Builds packages/core/src/suggest/data/pairData.ts: frequent Persian word pairs (bigrams) from the Mozilla
  * Common Voice sentence collection for Persian, released under CC0 1.0.
  *
  *   node scripts/build-pairs.mjs <folder with the Persian sentence files>
@@ -7,7 +7,7 @@
  * Source files: https://github.com/common-voice/common-voice/tree/main/server/data/fa
  * (sentence-collector.txt and sentencesNN.txt; license: server/data/LICENSE, CC0 1.0).
  *
- * Only pairs whose two words are both in the dictionary (src/engine/dictionaryData.ts) and that
+ * Only pairs whose two words are both in the dictionary (packages/core/src/suggest/data/dictionaryData.ts) and that
  * occur at least MIN_COUNT times are kept. Sorted numeric IDs are stored as variable-length
  * deltas so they can be decoded into a compact typed array.
  */
@@ -26,7 +26,7 @@ if (!dir) {
 const normalize = (w) => w.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
 
 // dictionary words in the order of dictionaryData.ts: the index is the position
-const dictSource = readFileSync(new URL('../src/engine/dictionaryData.ts', import.meta.url), 'utf8');
+const dictSource = readFileSync(new URL('../packages/core/src/suggest/data/dictionaryData.ts', import.meta.url), 'utf8');
 const wordsBlock = dictSource.split('DICTIONARY_WORDS = String.raw`')[1].split('`')[0];
 const index = new Map();
 for (const w of wordsBlock.split('\n').map((l) => l.trim()).filter(Boolean)) if (!index.has(w)) index.set(w, index.size);
@@ -84,5 +84,5 @@ export const WORD_PAIRS_COUNT = ${pairs.length};
 
 export const WORD_PAIRS = '${packPairs(pairs, index.size)}';
 `;
-writeFileSync(new URL('../src/engine/pairData.ts', import.meta.url), out);
+writeFileSync(new URL('../packages/core/src/suggest/data/pairData.ts', import.meta.url), out);
 console.log(`${sentences.size} sentences, ${counts.size} dictionary pairs, ${pairs.length} kept (count >= ${MIN_COUNT})`);

@@ -39,6 +39,7 @@
     "test:watch": "vitest --configLoader bundle",
     "bench": "node bench/run.mjs",
     "bench:performance": "node bench/performance.mjs",
+    "bench:suggest": "node bench/suggest/run.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "shortcut": "npm run build:desktop && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1",
     "og-image": "node scripts/og-image.mjs"

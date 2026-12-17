@@ -1,7 +1,7 @@
 {
   "name": "@1irani/negar",
-  "version": "0.1.0",
-  "description": "Persian (Farsi) text normalization from Negar: Arabic → Persian letters, digits, half-spaces (ZWNJ), punctuation and spacing. No dependencies, works offline.",
+  "version": "0.2.0",
+  "description": "Persian (Farsi) text normalization and word suggestions from Negar: Arabic → Persian letters, digits, half-spaces (ZWNJ), punctuation and spacing, plus spelling candidates for misheard, run-together and colloquial words. No dependencies, works offline.",
   "license": "MIT",
   "author": "Saeed Hatami (https://1saeed.com)",
   "homepage": "https://github.com/www1saeed/negar/tree/main/packages/core#readme",
@@ -21,6 +21,8 @@
     "half-space",
     "normalization",
     "orthography",
+    "spell-check",
+    "speech-to-text",
     "offline"
   ],
   "type": "module",
@@ -29,6 +31,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./suggest": {
+      "types": "./dist/suggest/index.d.ts",
+      "default": "./dist/suggest/index.js"
     }
   },
   "main": "./dist/index.js",

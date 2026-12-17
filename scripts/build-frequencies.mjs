@@ -1,5 +1,5 @@
 /**
- * Builds src/engine/frequencyData.ts: how often each dictionary word occurs in the Mozilla
+ * Builds packages/core/src/suggest/data/frequencyData.ts: how often each dictionary word occurs in the Mozilla
  * Common Voice sentence collection for Persian (CC0 1.0), as a frequency ranking.
  *
  *   node scripts/build-frequencies.mjs <folder with the Persian sentence files>
@@ -33,7 +33,7 @@ if (!dir) {
 const normalize = (w) => w.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
 
 // dictionary words in the order of dictionaryData.ts: the index is the position
-const dictSource = readFileSync(new URL('../src/engine/dictionaryData.ts', import.meta.url), 'utf8');
+const dictSource = readFileSync(new URL('../packages/core/src/suggest/data/dictionaryData.ts', import.meta.url), 'utf8');
 const wordsBlock = dictSource.split('DICTIONARY_WORDS = String.raw`')[1].split('`')[0];
 const index = new Map();
 for (const w of wordsBlock.split('\n').map((l) => l.trim()).filter(Boolean)) if (!index.has(w)) index.set(w, index.size);
@@ -83,5 +83,5 @@ export const WORD_FREQUENCY_DICTIONARY = '${fingerprint}';
 
 export const WORD_FREQUENCY = '${ranked.join(' ')}';
 `;
-writeFileSync(new URL('../src/engine/frequencyData.ts', import.meta.url), out);
+writeFileSync(new URL('../packages/core/src/suggest/data/frequencyData.ts', import.meta.url), out);
 console.log(`${sentences.size} sentences, ${counts.size} dictionary words seen, ${ranked.length} kept (count >= ${MIN_COUNT})`);

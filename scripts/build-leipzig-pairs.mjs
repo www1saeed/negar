@@ -12,7 +12,7 @@
  * word می‌کنند when exactly one dictionary word has that spelling without ZWNJ and the joined
  * spelling is not a dictionary word itself.
  *
- * Only pairs whose two words are both in the dictionary (src/engine/dictionaryData.ts) and that
+ * Only pairs whose two words are both in the dictionary (packages/core/src/suggest/data/dictionaryData.ts) and that
  * occur at least MIN_COUNT times are kept. The engine loads them on demand and merges them with
  * the Common Voice pairs in pairData.ts (#37). Rerun this script after regenerating the dictionary
  * so pair IDs stay valid.
@@ -47,7 +47,7 @@ const normalize = (w) => w.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة
 const BOUNDARY = /(?:[^\p{Script=Arabic}\u200C\s]|[\p{N}\p{P}\p{S}])+/u;
 
 // dictionary words in the order of dictionaryData.ts: the index is the position
-const dictSource = readFileSync(new URL('../src/engine/dictionaryData.ts', import.meta.url), 'utf8');
+const dictSource = readFileSync(new URL('../packages/core/src/suggest/data/dictionaryData.ts', import.meta.url), 'utf8');
 const wordsBlock = dictSource.split('DICTIONARY_WORDS = String.raw`')[1].split('`')[0];
 const index = new Map();
 for (const w of wordsBlock.split('\n').map((l) => l.trim()).filter(Boolean)) if (!index.has(w)) index.set(w, index.size);

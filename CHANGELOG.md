@@ -10,6 +10,13 @@ All notable changes to Negar are listed here. The format follows
 - New npm package `@1irani/negar` (`packages/core`, version 0.1.0, npm organization
   `1irani`): the orthography functions and the Virastar rules for half-spaces, punctuation and
   spacing, without React or other dependencies. The app uses the same source; a tag `core-vX.Y.Z` publishes the package.
+- `@1irani/negar` 0.2.0: word suggestions for text that is already Persian, such as speech
+  recognizer output, as the new entry point `@1irani/negar/suggest` (#68). For each word it gives
+  the most likely spelling, candidates, a confidence and the reasons: words that sound alike
+  (موزوع → موضوع, سد/صد), unknown words, words run together or written apart (هیچوقت,
+  کتاب ها), colloquial forms with their written form (دیگه → دیگر, حقیقتیه → حقیقتی است) and
+  learned corrections with context. The dictionary, frequency and pair data moved into the package;
+  the app engine re-exports them. `npm run bench:suggest` measures the suggestions.
 
 ## [1.2.0] – 2026-12-16
 

@@ -1,5 +1,5 @@
 /**
- * Builds src/engine/dictionaryData.ts from the hazm word lists (MIT, © Alireza Nourian / Roshan).
+ * Builds packages/core/src/suggest/data/dictionaryData.ts from the hazm word lists (MIT, © Alireza Nourian / Roshan).
  *
  *   node scripts/build-dictionary.mjs <path/to/words.dat> <path/to/verbs.dat>
  *
@@ -50,5 +50,5 @@ export const DICTIONARY_VERBS = String.raw\`
 ${[...verbs].join('\n')}
 \`;
 `;
-writeFileSync(new URL('../src/engine/dictionaryData.ts', import.meta.url), out);
+writeFileSync(new URL('../packages/core/src/suggest/data/dictionaryData.ts', import.meta.url), out);
 console.log(`${words.length} words, ${verbs.size} verb stem pairs`);
