@@ -234,14 +234,21 @@ function examplesTable(c: SiteContent): string {
   return `<table class="examples"><thead><tr><th scope="col">${esc(c.examples.colIn)}</th><th scope="col">${esc(c.examples.colOut)}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-function footer(c: SiteContent, lang: Lang | null): string {
+const AVA_NEGAR_URL = 'https://ava.1irani.com';
+
+function avaNegarLink(lang: Lang): string {
+  const path = lang === 'fa' ? '/' : lang === 'de' ? '/de/' : '/en/';
+  return '<a href="' + AVA_NEGAR_URL + path + '">' + esc(CONTENT[lang].footer.avaNegar) + '</a>';
+}
+
+function footer(c: SiteContent, lang: Lang): string {
   return `<footer class="site-foot">
       <div class="wrap">
         ${langNav(lang, c.languages, 'langs langs--foot')}
         <p>
           ${esc(c.footer.madeBy)} <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
           <a href="${REPO_URL}">${esc(c.footer.source)}</a> · ${esc(c.footer.license)} ·
-          <a href="#tool">${esc(c.footer.top)}</a>
+          <a href="#tool">${esc(c.footer.top)}</a> · ${avaNegarLink(lang)}
         </p>
       </div>
     </footer>`;
@@ -401,7 +408,7 @@ export function renderRootPage(assets: PageAssets): string {
         </ul>
         <p class="hub__foot">
           Developed by <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
-          <a href="${REPO_URL}">Source code on GitHub</a> · Open source (MIT)
+          <a href="${REPO_URL}">Source code on GitHub</a> · Open source (MIT) · ${avaNegarLink('en')} · <span lang="fa" dir="rtl">${avaNegarLink('fa')}</span>
         </p>
       </div>
     </section>

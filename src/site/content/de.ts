@@ -190,6 +190,7 @@ export const de: SiteContent = {
     ],
   },
   footer: {
+    avaNegar: 'Ava Negar: Persische Spracheingabe',
     madeBy: 'Entwickelt von',
     source: 'Quellcode auf GitHub',
     license: 'Open Source (MIT)',

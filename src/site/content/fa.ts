@@ -190,6 +190,7 @@ export const fa: SiteContent = {
     ],
   },
   footer: {
+    avaNegar: 'آوا نگار: تبدیل گفتار فارسی به نوشتار',
     madeBy: 'ساختهٔ',
     source: 'کد منبع در گیت‌هاب',
     license: 'متن‌باز (MIT)',
