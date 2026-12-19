@@ -58,14 +58,19 @@ Worauf es achtet:
   klingenden Wörterbuchwort (موزوع → موضوع), auch mit Endungen (موزوعات → موضوعات). Ein bekanntes
   Wort bleibt, seine gleich klingenden Alternativen werden aber angeboten, gereiht nach Häufigkeit
   und nach häufigen Wortpaaren mit den Nachbarwörtern.
-- **Unbekannte Wörter** bekommen häufige Wörter mit einem Buchstaben Unterschied als Kandidaten
-  und bleiben stehen, denn es können Namen sein.
+- **Unbekannte Wörter** bekommen ähnliche häufige Wörter als Kandidaten: ein Buchstabe anders,
+  ein gleich klingender Buchstabe plus ein verschluckter Vokal oder dieselben Konsonanten ohne die
+  langen Vokale (بیمرستن → بیمارستان, کتبخنه → کتابخانه); bei falsch gehörten Verben und Nomen wird
+  der Stamm korrigiert und die Endung behalten (فهمیتم → فهمیدم). Das Wort selbst bleibt stehen,
+  denn es kann ein Name sein; ein naher Kandidat macht es unsicher. Mit `mark: 'unknown'` ist
+  jedes unbekannte Wort unsicher.
 - **Zusammen- oder getrennt geschriebene Wörter:** هیچوقت → هیچ وقت / هیچ‌وقت, کتاب ها → کتاب‌ها.
   Ein Vorschlag zum Zusammenschreiben umfasst beide Wörter.
 - **Umgangssprache** (دیگه, نیومدی, حقیقتیه, تهرون) bekommt die Schriftform (دیگر, نیامدی,
   حقیقتی است, تهران). Das ist kein Fehler, daher standardmäßig nur ein Kandidat.
 - **Beugungsformen** werden erkannt und nicht für Fehler gehalten: کتاب‌هایمان, نرفته‌اند,
-  بزرگ‌ترین, دانشجویان.
+  بزرگ‌ترین, دانشجویان, بیا, نیامد, حتماً, هیچ‌وقت. Höchstens zwei Nomenendungen folgen
+  aufeinander, damit Buchstabenfolgen wie کشتریم nicht als کش + تر + ی + م durchgehen.
 
 | Feld         | Bedeutung                                                                        |
 | ------------ | -------------------------------------------------------------------------------- |
@@ -75,11 +80,18 @@ Worauf es achtet:
 | `candidates` | andere Schreibungen, die wahrscheinlichste zuerst; `text` ist dabei, wenn `best` abweicht |
 | `confidence` | 0–1                                                                              |
 | `reasons`    | `unknown`, `homophone`, `split`, `merge`, `colloquial`, `learned`                |
-| `uncertain`  | Sicherheit unter 0,75 und etwas zur Auswahl: lohnt eine Markierung               |
+| `known`      | ein Wörterbuchwort, eine bekannte Beugungsform oder eine umgangssprachliche Form |
+| `uncertain`  | Sicherheit unter 0,75 und etwas zur Auswahl: lohnt eine Markierung; mit `mark: 'unknown'` auch jedes unbekannte Wort, das stehen bleibt |
 
 Optionen: `colloquial: 'off' | 'offer' | 'replace'` (Standard `offer`), `maxCandidates`
-(Standard 6) und `learned(word, prev, next)`, eine Abfrage früherer Korrekturen mit den
-Nachbarwörtern als Kontext wie bei Negar; die App speichert sie selbst. Außerdem exportiert:
+(Standard 6), `mark: 'doubtful' | 'unknown'` (Standard `doubtful`; `unknown` markiert zusätzlich
+jedes Wort, das das Wörterbuch nicht kennt, für Erkennerausgabe aus undeutlichem Audio) und
+`learned(word, prev, next)`, eine Abfrage früherer Korrekturen mit den Nachbarwörtern als Kontext
+wie bei Negar; die App speichert sie selbst.
+
+`candidatesFor(word, { prev, next, max, colloquial })` liefert andere Schreibungen für jedes Wort,
+auch eines, das richtig aussieht, die wahrscheinlichste zuerst: für ein Wort, das jemand ändern
+will, obwohl nichts es markiert hat. Außerdem exportiert:
 `applySuggestions(text, words, keep?)`, `isKnownWord(word)` und `soundKey(word)`.
 
 `npm run bench:suggest` im Repository misst, wie gut falsch gehörte Wörter gefunden und

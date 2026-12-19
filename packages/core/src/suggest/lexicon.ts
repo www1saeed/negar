@@ -1,6 +1,6 @@
 /**
  * The word list behind the suggestions: dictionary words with frequency ranks, verb stems, known
- * word pairs, an index of words that sound the same and an index of words one edit apart.
+ * word pairs, an index of words that sound the same and an index of words that sound nearly the same.
  * Everything is built on first use, so importing the module costs nothing.
  */
 import { DICTIONARY_VERBS, DICTIONARY_WORDS } from './data/dictionaryData.js';
@@ -99,9 +99,21 @@ function decodePairs(data: string, count: number): Uint32Array {
  * word is never taken for a recognizer error (و, است, بود via the verb stems).
  */
 const COMMON_WORDS = ['و', 'است', 'هست', 'نیست', 'آن‌ها', 'این‌ها', 'آنها', 'اینها', 'خیلی', 'توی', 'وقتی', 'الان'];
+/**
+ * Everyday words the hazm list lacks, mostly loanwords: without them a recognizer's correct
+ * رستوران or پارک would be taken for a misheard word. Ranked as fairly common words.
+ */
+const EXTRA_WORDS = [
+  'کامپیوتر', 'تاکسی', 'رستوران', 'آپارتمان', 'سایت', 'فایل', 'پسورد', 'پارک', 'مرسی', 'اوکی',
+  'دانلود', 'اپلیکیشن', 'کیبورد', 'ماوس', 'پیامک', 'تبلت', 'لپ‌تاپ', 'لپتاپ', 'اینستاگرام',
+  'یوتیوب', 'گوگل', 'واتساپ', 'کرونا', 'ماسک', 'پاساژ',
+];
+const EXTRA_RANK = 5000;
 /** Verb stems the verb list lacks: هستم, نیستند. */
 const EXTRA_PRESENT_STEMS = ['هست', 'نیست'];
 
+/** Results of similar() kept for repeated words. */
+const SIMILAR_CACHE = 5000;
 /** Words above this rank are left out of the one-edit index: too rare to suggest for a typo. */
 const EDIT_INDEX_MAX_RANK = 20000;
 
@@ -111,6 +123,7 @@ export class Lexicon {
   private readonly ids = new Map<string, number>();
   private readonly bySound = new Map<string, string[]>();
   private deletes?: Map<string, string[]>;
+  private readonly similarCache = new Map<string, { word: string; cost: number }[]>();
   private pairIds?: Uint32Array;
   private readonly unique: string[];
   readonly presentStems = new Set<string>();
@@ -135,7 +148,8 @@ export class Lexicon {
       });
     }
     COMMON_WORDS.forEach((w, i) => this.ranks.set(w, Math.min(i, this.ranks.get(w) ?? Infinity)));
-    for (const w of new Set([...this.unique, ...COMMON_WORDS])) {
+    for (const w of EXTRA_WORDS) if (!this.ranks.has(w)) this.ranks.set(w, EXTRA_RANK);
+    for (const w of new Set([...this.unique, ...COMMON_WORDS, ...EXTRA_WORDS])) {
       const key = soundKey(w);
       const bucket = this.bySound.get(key);
       if (bucket) bucket.push(w);
@@ -188,14 +202,51 @@ export class Lexicon {
 
   /** Frequent dictionary words one edit (insert, delete, replace, swap) away, most frequent first. */
   oneEditAway(word: string): string[] {
-    const index = (this.deletes ??= this.buildDeletes());
-    const found = new Set<string>();
-    for (const variant of [word, ...deletions(word)]) {
-      for (const w of index.get(variant) ?? []) {
-        if (w !== word && withinOneEdit(word, w)) found.add(w);
-      }
+    const found = this.lookup(word, false).filter((w) => w !== word && withinOneEdit(word, w));
+    return found.sort((a, b) => (this.rank(a) ?? Infinity) - (this.rank(b) ?? Infinity));
+  }
+
+  /**
+   * Frequent dictionary words that a recognizer could have misheard as the word, with the cost of
+   * the change (see editCost): sound-alike letters and dropped vowel letters cost little, so
+   * بیمرستن finds بیمارستان. Two edits are searched for words of five letters or more. Cheapest
+   * first, then most frequent.
+   */
+  similar(word: string, maxCost = 1): { word: string; cost: number }[] {
+    // Transcripts repeat words: the last results are kept (they do not depend on context).
+    const key = `${maxCost} ${word}`;
+    const cached = this.similarCache.get(key);
+    if (cached) return cached;
+    if (this.similarCache.size >= SIMILAR_CACHE) this.similarCache.clear();
+    const out: { word: string; cost: number }[] = [];
+    for (const w of this.lookup(word, maxCost > 1 && soundKey(word).length >= 5)) {
+      if (w === word) continue;
+      const cost = editCost(word, w);
+      if (cost <= maxCost) out.push({ word: w, cost });
     }
-    return [...found].sort((a, b) => (this.rank(a) ?? Infinity) - (this.rank(b) ?? Infinity));
+    out.sort((a, b) => a.cost - b.cost || (this.rank(a.word) ?? Infinity) - (this.rank(b.word) ?? Infinity));
+    this.similarCache.set(key, out);
+    return out;
+  }
+
+  /**
+   * Indexed words whose sound key is within reach of the word's: the key and its one-letter
+   * deletions (two with `deep`) against the indexed keys and their one-letter deletions. With
+   * `deep` also words with the same consonants (any long vowels dropped or added, بیمرستن →
+   * بیمارستان), or one consonant fewer.
+   */
+  private lookup(word: string, deep: boolean): string[] {
+    const index = (this.deletes ??= this.buildDeletes());
+    const key = soundKey(word);
+    const variants = new Set([key, ...deletions(key)]);
+    if (deep) {
+      for (const d of deletions(key)) for (const dd of deletions(d)) variants.add(dd);
+      const bones = skeleton(key);
+      if (bones.length >= 3) for (const b of [bones, ...deletions(bones)]) variants.add(SKELETON + b);
+    }
+    const found = new Set<string>();
+    for (const v of variants) for (const w of index.get(v) ?? []) found.add(w);
+    return [...found];
   }
 
   private buildDeletes(): Map<string, string[]> {
@@ -205,13 +256,57 @@ export class Lexicon {
       if (!list) index.set(key, [w]);
       else if (list[list.length - 1] !== w) list.push(w);
     };
-    for (const w of this.unique) {
-      if ((this.rank(w) ?? Infinity) > EDIT_INDEX_MAX_RANK || w.length < 2) continue;
-      add(w, w);
-      for (const d of deletions(w)) add(d, w);
+    const frequent = [...this.unique, ...EXTRA_WORDS].filter((w) => (this.rank(w) ?? Infinity) <= EDIT_INDEX_MAX_RANK);
+    // Verb stems too, so a misheard verb form finds its stem: فهمیت(م) → فهمید(م).
+    for (const w of new Set([...frequent, ...this.pastStems, ...this.presentStems])) {
+      if (w.length < 2) continue;
+      const key = soundKey(w);
+      add(key, w);
+      for (const d of new Set(deletions(key))) add(d, w);
+      const bones = skeleton(key);
+      if (bones.length >= 3) add(SKELETON + bones, w);
     }
     return index;
   }
+}
+
+/** Marks skeleton keys in the delete index (no sound key starts with it). */
+const SKELETON = '#';
+
+/** A sound key without its long vowels and final ه: the consonants a listener is surest of. */
+const skeleton = (key: string) => key.replace(/[aوی]/g, '').replace(/h$/, '');
+
+/** Letters a recognizer drops or adds easily: long vowels, the silent final ه and the half-space. */
+const LIGHT = new Set(['ا', 'و', 'ی', 'ه', ZWNJ]);
+
+const insertCost = (ch: string) => (LIGHT.has(ch) ? 0.6 : 1);
+const replaceCost = (a: string, b: string) => (a === b ? 0 : soundKey(a) === soundKey(b) ? 0.25 : 1);
+
+/**
+ * Weighted Damerau–Levenshtein distance (adjacent swaps count once): a letter that sounds the same
+ * costs 0.25, adding or dropping a long vowel, final ه or half-space 0.6, anything else 1.
+ */
+export function editCost(a: string, b: string): number {
+  const la = a.length;
+  const lb = b.length;
+  let prev2: number[] = [];
+  let prev: number[] = [0];
+  for (let j = 1; j <= lb; j++) prev[j] = prev[j - 1] + insertCost(b[j - 1]);
+  for (let i = 1; i <= la; i++) {
+    const row: number[] = [prev[0] + insertCost(a[i - 1])];
+    for (let j = 1; j <= lb; j++) {
+      let d = Math.min(
+        prev[j] + insertCost(a[i - 1]),
+        row[j - 1] + insertCost(b[j - 1]),
+        prev[j - 1] + replaceCost(a[i - 1], b[j - 1]),
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
+      row[j] = d;
+    }
+    prev2 = prev;
+    prev = row;
+  }
+  return Math.round(prev[lb] * 100) / 100;
 }
 
 /** The word with one character left out, at every position. */

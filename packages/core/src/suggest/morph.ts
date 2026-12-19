@@ -34,7 +34,14 @@ const slotOf = (ending: string) => NOUN_SLOTS[ending.replace(ZWNJ, '')] ?? 0;
 /** Personal endings after a verb stem; ه makes the past participle (رفته). */
 const VERB_ENDINGS = ['ایم', 'اید', 'اند', 'ام', 'ای', 'است', 'یم', 'ید', 'ند', 'ی', 'م', 'د', 'ه', 'ن', 'ین'];
 
-const MAX_ENDINGS = 3;
+/**
+ * Endings in a row on a noun. Two cover the real forms (دوستانمان, بزرگ‌ترینش); a third mostly
+ * explains away letter sequences that are no words (کش + تر + ی + م).
+ */
+const MAX_ENDINGS = 2;
+
+/** Diacritics and tatweel: حتماً is حتما. */
+const MARKS = /[\u064b-\u0670\u0640]/g;
 
 function splitEnding(word: string, endings: readonly string[]): [string, string][] {
   const out: [string, string][] = [];
@@ -95,11 +102,21 @@ function verbStem(lex: Lexicon, word: string): { stem: string; suffix: string } 
 }
 
 /** How a word is built, or null if it is neither a dictionary word nor a known inflection. */
-export function analyze(lex: Lexicon, word: string): Analysis | null {
-  if (lex.has(word)) return { prefix: '', stem: word, suffix: '', verb: false };
+export function analyze(lex: Lexicon, written: string): Analysis | null {
+  if (lex.has(written)) return { prefix: '', stem: written, suffix: '', verb: false };
+  // An adverb with tanwin from an Arabic noun: حتماً, لطفاً, قبلاً, تقریباً.
+  if (written.endsWith('اً') && written.length >= 4 && lex.has(written.slice(0, -2))) {
+    return { prefix: '', stem: written.slice(0, -2), suffix: 'اً', verb: false };
+  }
+  const word = written.replace(MARKS, '');
+  if (!word) return null;
+  if (word !== written && lex.has(word)) return { prefix: '', stem: word, suffix: '', verb: false };
   for (const p of VERB_PREFIXES) {
     if (!word.startsWith(p) || word.length - p.length < 1) continue;
-    const v = verbStem(lex, word.slice(p.length));
+    const rest = word.slice(p.length);
+    // آ after ب or ن is written یا: بیا, نیامد, بیاورید.
+    const glide = (p === 'ب' || p === 'ن') && rest.startsWith('یا') ? 'آ' + rest.slice(2) : undefined;
+    const v = verbStem(lex, rest) ?? (glide ? verbStem(lex, glide) : null);
     if (v) return { prefix: p, stem: v.stem, suffix: v.suffix, verb: true };
   }
   // A bare past stem is the 3rd person past: بود, رفت, شد.
@@ -113,10 +130,20 @@ export function analyze(lex: Lexicon, word: string): Analysis | null {
     const inner = nounStem(lex, word.slice(3), 0);
     if (inner) return { prefix: 'بی' + ZWNJ, stem: inner.stem, suffix: inner.suffix, verb: false };
   }
+  // A compound written with a half-space whose parts are words: هیچ‌وقت, کتاب‌خوان.
+  const parts = word.split(ZWNJ);
+  if (parts.length === 2 && parts.every((part) => part.length >= 2 && lex.has(part))) {
+    return { prefix: '', stem: word, suffix: '', verb: false };
+  }
   return null;
 }
 
 export const isKnown = (lex: Lexicon, word: string) => analyze(lex, word) !== null;
+
+/** Possible personal endings of a verb form, as [rest, ending]: فهمیدم → [فهمید, م]. */
+export function verbEndingSplits(word: string): [string, string][] {
+  return splitEnding(word, VERB_ENDINGS).filter(([, ending]) => !ending.startsWith(ZWNJ));
+}
 
 /** Possible noun endings of a word, as [rest, ending] (ending as written), the word itself first. */
 export function endingSplits(word: string): [string, string][] {

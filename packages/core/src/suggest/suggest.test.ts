@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applySuggestions, isKnownWord, soundKey, suggest, type WordSuggestion } from './index';
-import { Lexicon, withinOneEdit } from './lexicon';
+import { applySuggestions, candidatesFor, isKnownWord, soundKey, suggest, type WordSuggestion } from './index';
+import { editCost, Lexicon, withinOneEdit } from './lexicon';
 
 const Z = '‌';
 /** The suggestion for one word of the text. */
@@ -36,6 +36,33 @@ describe('isKnownWord', () => {
   it('rejects words with endings in an impossible order', () => {
     expect(isKnownWord('قلبشی')).toBe(false);
     expect(isKnownWord('موزوع')).toBe(false);
+  });
+
+  it('rejects letter sequences explained only by three endings in a row', () => {
+    expect(isKnownWord('کشتریم')).toBe(false);
+    expect(isKnownWord('گرمانیش')).toBe(false);
+    for (const w of ['دوستانمان', `بزرگ${Z}ترینش`, 'دانشجویانش']) expect(isKnownWord(w), w).toBe(true);
+  });
+
+  it('accepts tanwin adverbs, the glide after ب and ن, half-space compounds and everyday loanwords', () => {
+    for (const w of ['حتماً', 'لطفاً', 'تقریباً', 'بیا', 'نیامد', 'بیاورید', `هیچ${Z}وقت`, 'رستوران', 'پارک', 'کامپیوتر']) {
+      expect(isKnownWord(w), w).toBe(true);
+    }
+  });
+});
+
+describe('candidatesFor', () => {
+  it('offers other spellings for a word that looks right, sound-alikes first', () => {
+    expect(candidatesFor('سد')[0]).toBe('صد');
+    expect(candidatesFor('خوب')).toEqual(expect.arrayContaining(['خواب', 'خوبی']));
+    expect(candidatesFor('دیگه')[0]).toBe('دیگر');
+  });
+
+  it('finds the intended word for a misheard one and respects the limit', () => {
+    expect(candidatesFor('بیمرستن')).toContain('بیمارستان');
+    expect(candidatesFor('کتاب', { max: 2 })).toHaveLength(2);
+    expect(candidatesFor(' ')).toEqual([]);
+    expect(candidatesFor('سد')).not.toContain('سد');
   });
 });
 
@@ -102,7 +129,46 @@ describe('suggest', () => {
 
   it('leaves an unknown word with nothing close, such as a name', () => {
     const w = of(suggest('کیوشنتر'), 'کیوشنتر');
-    expect(w).toMatchObject({ best: 'کیوشنتر', candidates: [], uncertain: false });
+    expect(w).toMatchObject({ best: 'کیوشنتر', known: false, uncertain: false });
+  });
+
+  it('reports whether a word is known', () => {
+    const words = suggest('این موزوع دیگه کتاب ها کیوشنتر');
+    expect(of(words, 'این').known).toBe(true);
+    expect(of(words, 'موزوع').known).toBe(false);
+    expect(of(words, 'دیگه').known).toBe(true);
+    expect(of(words, 'کتاب ها').known).toBe(false);
+    expect(of(words, 'کیوشنتر').known).toBe(false);
+  });
+
+  it('marks every unknown word kept as written when asked, even with nothing to offer', () => {
+    const text = 'او کیوشنتر و زرتوپ را دید';
+    const strict = suggest(text, { mark: 'unknown' });
+    expect(of(strict, 'کیوشنتر')).toMatchObject({ uncertain: true, known: false });
+    expect(of(strict, 'زرتوپ').uncertain).toBe(true);
+    expect(strict.filter((w) => w.known).every((w) => !w.uncertain)).toBe(true);
+    expect(of(suggest(text), 'کیوشنتر').uncertain).toBe(false);
+    expect(of(suggest(text), 'زرتوپ').uncertain).toBe(false);
+    // A word replaced by its likely spelling is not marked for being unknown: the change shows.
+    expect(of(suggest('این موزوع', { mark: 'unknown' }), 'موزوع')).toMatchObject({ best: 'موضوع' });
+  });
+
+  it('finds words with dropped vowels and two letters off', () => {
+    expect(of(suggest('بیمرستن'), 'بیمرستن').candidates).toContain('بیمارستان');
+    expect(of(suggest('کتبخنه'), 'کتبخنه').candidates).toContain('کتابخانه');
+    expect(of(suggest('اغتصاد'), 'اغتصاد').best).toBe('اقتصاد');
+  });
+
+  it('finds a misheard verb stem and keeps the ending', () => {
+    const w = of(suggest('من فهمیتم'), 'فهمیتم');
+    expect(w.candidates).toContain('فهمیدم');
+    expect(w.uncertain).toBe(true);
+  });
+
+  it('prefers a close frequent word over a weak split', () => {
+    const w = of(suggest('خانه بزرک'), 'بزرک');
+    expect(w.candidates[0]).toBe('بزرگ');
+    expect(w.uncertain).toBe(true);
   });
 
   describe('colloquial words', () => {
@@ -182,6 +248,15 @@ describe('suggest', () => {
     suggest(text);
     expect(performance.now() - t0).toBeLessThan(1500);
   });
+
+  it('is fast enough for a transcript full of unknown words', () => {
+    suggest('زرتوپ'); // builds the index of similar words
+    const words = ['نکتابم', 'سنگشی', 'بلمادی', 'فرسکان', 'پوسکی', 'ترلانی', 'دربشم', 'زرتوپ', 'بیمرستن', 'فهمیتم'];
+    const text = Array.from({ length: 1000 }, (_, i) => `${words[i % 10]}${'ابپتسشکگلمنی'[i % 12]}`).join(' ');
+    const t0 = performance.now();
+    suggest(text, { mark: 'unknown' });
+    expect(performance.now() - t0).toBeLessThan(3000);
+  });
 });
 
 describe('applySuggestions', () => {
@@ -208,6 +283,24 @@ describe('Lexicon', () => {
     expect(withinOneEdit('کتاب', 'کاتب')).toBe(true);
     expect(withinOneEdit('کتاب', 'کباب')).toBe(true);
     expect(withinOneEdit('کتاب', 'باتک')).toBe(false);
+  });
+
+  it('weighs edits by how easily a listener confuses them', () => {
+    expect(editCost('کتاب', 'کتاب')).toBe(0);
+    expect(editCost('صد', 'سد')).toBe(0.25);
+    expect(editCost('کتب', 'کتاب')).toBe(0.6);
+    expect(editCost('کتاب', 'کباب')).toBe(1);
+    expect(editCost('بیمرستن', 'بیمارستان')).toBe(1.2);
+    expect(editCost('کاتب', 'کتاب')).toBe(1);
+  });
+
+  it('finds similar words by sound, cheapest first', () => {
+    const lex = new Lexicon(['بیمارستان', 'کتاب', 'کباب', 'شتاب'], [['رفت', 'رو']]);
+    expect(lex.similar('بیمرستن', 1.5)).toEqual([{ word: 'بیمارستان', cost: 1.2 }]);
+    expect(lex.similar('بیمرستن', 1)).toEqual([]);
+    expect(lex.similar('کطاب').map((s) => s.word)).toEqual(['کتاب', 'کباب']);
+    expect(lex.similar('کطاب', 1.5).map((s) => s.word)).toEqual(['کتاب', 'کباب', 'شتاب']);
+    expect(lex.similar('رفط').map((s) => s.word)).toContain('رفت');
   });
 });
 
