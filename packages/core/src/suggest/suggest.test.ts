@@ -44,6 +44,11 @@ describe('isKnownWord', () => {
     for (const w of ['دوستانمان', `بزرگ${Z}ترینش`, 'دانشجویانش']) expect(isKnownWord(w), w).toBe(true);
   });
 
+  it('accepts a copula as third ending', () => {
+    for (const w of [`همکارانمان${Z}اند`, `نزدیک${Z}ترینمان${Z}اند`, `دوستانمان${Z}ایم`]) expect(isKnownWord(w), w).toBe(true);
+    expect(isKnownWord('کشتریم')).toBe(false);
+  });
+
   it('accepts tanwin adverbs, the glide after ب and ن, half-space compounds and everyday loanwords', () => {
     for (const w of ['حتماً', 'لطفاً', 'تقریباً', 'بیا', 'نیامد', 'بیاورید', `هیچ${Z}وقت`, 'رستوران', 'پارک', 'کامپیوتر']) {
       expect(isKnownWord(w), w).toBe(true);
@@ -52,6 +57,13 @@ describe('isKnownWord', () => {
 });
 
 describe('candidatesFor', () => {
+  it('offers no bare verb stem as a whole word', () => {
+    expect(isKnownWord('آهنج')).toBe(false);
+    const [w] = suggest('ژهنج');
+    expect(w.candidates).not.toContain('آهنج');
+    expect(candidatesFor('ژهنج')).not.toContain('آهنج');
+  });
+
   it('offers other spellings for a word that looks right, sound-alikes first', () => {
     expect(candidatesFor('سد')[0]).toBe('صد');
     expect(candidatesFor('خوب')).toEqual(expect.arrayContaining(['خواب', 'خوبی']));
@@ -256,6 +268,18 @@ describe('suggest', () => {
     const t0 = performance.now();
     suggest(text, { mark: 'unknown' });
     expect(performance.now() - t0).toBeLessThan(3000);
+  });
+
+  it('stays fast for one very long joined token', () => {
+    suggest('زرتوپ');
+    for (const n of [512, 1024, 4096]) {
+      const token = 'سلامتکمنبدرپ'.repeat(Math.ceil(n / 12)).slice(0, n);
+      const t0 = performance.now();
+      const [w] = suggest(token, { mark: 'unknown' });
+      candidatesFor(token);
+      expect(performance.now() - t0, `${n} letters`).toBeLessThan(100);
+      expect(w.known).toBe(false);
+    }
   });
 });
 

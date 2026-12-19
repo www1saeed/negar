@@ -157,11 +157,17 @@ function soundAlikeOptions(lex: Lexicon, word: string, prev?: string, next?: str
   return out;
 }
 
+/** Letters endings can add to a word: ‌هایمان‌اند. */
+const MAX_ENDING_LETTERS = 12;
+
 /** Two known words run together: بابابزرگ → بابا بزرگ (or with a half-space if listed so). */
 function splitOptions(lex: Lexicon, word: string): Option[] {
   if (word.length < 4 || word.includes(ZWNJ)) return [];
   const out: Option[] = [];
-  for (let i = 2; i <= word.length - 2; i++) {
+  // A half is a listed word with a few endings at most: a long joined token is not tried at
+  // every position.
+  const longest = lex.longestWord + MAX_ENDING_LETTERS;
+  for (let i = Math.max(2, word.length - longest); i <= Math.min(word.length - 2, longest); i++) {
     const left = word.slice(0, i);
     const right = word.slice(i);
     const la = analyze(lex, left);
@@ -200,7 +206,9 @@ function editOptions(lex: Lexicon, word: string, prev?: string, next?: string): 
     const weight = freq(lex, stem) * EDIT_FACTOR ** cost * factor * contextBonus(lex, value, prev, next);
     if (weight > (best.get(value)?.weight ?? 0)) best.set(value, { value, weight, cost, reason: 'unknown' });
   };
-  for (const s of lex.similar(word, maxEditCost(word))) add(s.word, s.word, s.cost, 1);
+  // The index holds bare verb stems for the ending search below; as a whole word only a form
+  // that stands on its own (آهنج is a stem, no word).
+  for (const s of lex.similar(word, maxEditCost(word))) if (isKnown(lex, s.word)) add(s.word, s.word, s.cost, 1);
   // The stem before a noun ending gets the ending back as a noun does (خانه‌ام); a verb stem
   // plainly (فهمیت‌م → فهمیدم). Reading a noun ending into an unknown word is a guess (کیوشنتر is no
   // کیوان + تر): it counts as half an edit more.

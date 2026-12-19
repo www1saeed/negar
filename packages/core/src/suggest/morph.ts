@@ -35,10 +35,12 @@ const slotOf = (ending: string) => NOUN_SLOTS[ending.replace(ZWNJ, '')] ?? 0;
 const VERB_ENDINGS = ['ایم', 'اید', 'اند', 'ام', 'ای', 'است', 'یم', 'ید', 'ند', 'ی', 'م', 'د', 'ه', 'ن', 'ین'];
 
 /**
- * Endings in a row on a noun. Two cover the real forms (دوستانمان, بزرگ‌ترینش); a third mostly
- * explains away letter sequences that are no words (کش + تر + ی + م).
+ * Endings in a row on a noun. Two cover most real forms (دوستانمان, بزرگ‌ترینش); a third mostly
+ * explains away letter sequences that are no words (کش + تر + ی + م). Only a copula may come
+ * third: همکار + ان + مان + اند, نزدیک + ترین + مان + اند.
  */
 const MAX_ENDINGS = 2;
+const COPULA_SLOT = 5;
 
 /** Diacritics and tatweel: حتماً is حتما. */
 const MARKS = /[\u064b-\u0670\u0640]/g;
@@ -63,9 +65,10 @@ function nounStem(
   word: string,
   depth: number,
   maxSlot = 6,
+  limit = MAX_ENDINGS,
 ): { stem: string; suffix: string } | null {
   if (lex.has(word)) return { stem: word, suffix: '' };
-  if (depth >= MAX_ENDINGS) return null;
+  if (depth >= limit) return null;
   for (const [rest, ending] of splitEnding(word, NOUN_ENDINGS)) {
     const slot = slotOf(ending);
     if (slot >= maxSlot) continue;
@@ -75,7 +78,8 @@ function nounStem(
     if (bare === 'یان' && !/[اوی]$/.test(rest)) continue;
     const stems = bare === 'گان' ? [rest + 'ه', rest] : [rest];
     for (const s of stems) {
-      const inner = nounStem(lex, s, depth + 1, slot);
+      // The last ending a copula: one more ending fits before it.
+      const inner = nounStem(lex, s, depth + 1, slot, depth === 0 && slot === COPULA_SLOT ? MAX_ENDINGS + 1 : limit);
       if (inner) return { stem: inner.stem, suffix: inner.suffix + rest.slice(s.length) + ending };
     }
   }

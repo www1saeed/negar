@@ -122,7 +122,12 @@ export class Lexicon {
   private readonly ranks = new Map<string, number>();
   private readonly ids = new Map<string, number>();
   private readonly bySound = new Map<string, string[]>();
+  /** Length of the longest listed word. */
+  longestWord = 0;
   private deletes?: Map<string, string[]>;
+  /** Longest sound key and skeleton in the delete index: longer input cannot reach any of them. */
+  private longestKey = 0;
+  private longestBones = 0;
   private readonly similarCache = new Map<string, { word: string; cost: number }[]>();
   private pairIds?: Uint32Array;
   private readonly unique: string[];
@@ -149,6 +154,7 @@ export class Lexicon {
     }
     COMMON_WORDS.forEach((w, i) => this.ranks.set(w, Math.min(i, this.ranks.get(w) ?? Infinity)));
     for (const w of EXTRA_WORDS) if (!this.ranks.has(w)) this.ranks.set(w, EXTRA_RANK);
+    for (const w of this.ranks.keys()) this.longestWord = Math.max(this.longestWord, w.length);
     for (const w of new Set([...this.unique, ...COMMON_WORDS, ...EXTRA_WORDS])) {
       const key = soundKey(w);
       const bucket = this.bySound.get(key);
@@ -238,11 +244,22 @@ export class Lexicon {
   private lookup(word: string, deep: boolean): string[] {
     const index = (this.deletes ??= this.buildDeletes());
     const key = soundKey(word);
-    const variants = new Set([key, ...deletions(key)]);
+    const variants = new Set<string>();
+    // Each deletion shortens a key by one letter, so a key more than the search depth longer than
+    // every indexed key matches nothing: skip it before building variants (a long joined token
+    // would otherwise make quadratically many).
+    if (key.length <= this.longestKey + (deep ? 2 : 1)) {
+      variants.add(key);
+      for (const d of deletions(key)) {
+        variants.add(d);
+        if (deep) for (const dd of deletions(d)) variants.add(dd);
+      }
+    }
     if (deep) {
-      for (const d of deletions(key)) for (const dd of deletions(d)) variants.add(dd);
       const bones = skeleton(key);
-      if (bones.length >= 3) for (const b of [bones, ...deletions(bones)]) variants.add(SKELETON + b);
+      if (bones.length >= 3 && bones.length <= this.longestBones + 1) {
+        for (const b of [bones, ...deletions(bones)]) variants.add(SKELETON + b);
+      }
     }
     const found = new Set<string>();
     for (const v of variants) for (const w of index.get(v) ?? []) found.add(w);
@@ -262,9 +279,13 @@ export class Lexicon {
       if (w.length < 2) continue;
       const key = soundKey(w);
       add(key, w);
+      this.longestKey = Math.max(this.longestKey, key.length);
       for (const d of new Set(deletions(key))) add(d, w);
       const bones = skeleton(key);
-      if (bones.length >= 3) add(SKELETON + bones, w);
+      if (bones.length >= 3) {
+        add(SKELETON + bones, w);
+        this.longestBones = Math.max(this.longestBones, bones.length);
+      }
     }
     return index;
   }
