@@ -52,7 +52,7 @@ export interface SiteContent {
   /** Links to the information pages (algorithm, extension, benchmark). */
   more: { h2: string; intro: string };
   faq: { h2: string; items: { id: string; q: string; a: string }[] };
-  footer: { madeBy: string; source: string; license: string; top: string };
+  footer: { madeBy: string; source: string; license: string; top: string; avaNegar: string };
   /** Short description for the language-neutral home page. */
   hub: { name: string; text: string; cta: string };
 }

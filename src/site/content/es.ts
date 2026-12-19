@@ -190,6 +190,7 @@ export const es: SiteContent = {
     ],
   },
   footer: {
+    avaNegar: 'Ava Negar: transcripción de voz en persa',
     madeBy: 'Desarrollado por',
     source: 'Código fuente en GitHub',
     license: 'Software libre (MIT)',

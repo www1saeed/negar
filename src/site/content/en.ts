@@ -190,6 +190,7 @@ export const en: SiteContent = {
     ],
   },
   footer: {
+    avaNegar: 'Ava Negar: Persian speech to text',
     madeBy: 'Developed by',
     source: 'Source code on GitHub',
     license: 'Open source (MIT)',
