@@ -17,6 +17,18 @@ All notable changes to Negar are listed here. The format follows
   کتاب ها), colloquial forms with their written form (دیگه → دیگر, حقیقتیه → حقیقتی است) and
   learned corrections with context. The dictionary, frequency and pair data moved into the package;
   the app engine re-exports them. `npm run bench:suggest` measures the suggestions.
+- `@1irani/negar` 0.3.0: suggestions for speech recognizer output from unclear audio (#70).
+  Every word now reports whether it is `known`; the option `mark: 'unknown'` marks every unknown
+  word as uncertain, also without candidates. Unknown words find similar words by sound with a
+  weighted edit cost: sound-alike letters, dropped long vowels and two edits for longer words
+  (بیمرستن → بیمارستان), and a misheard stem keeps its ending (فهمیتم → فهمیدم). A close word
+  beats a weak split (بزرک → بزرگ). The morphology allows at most two noun endings in a row
+  (کشتریم is no longer known) and now knows tanwin adverbs (حتماً), the glide after ب/ن (بیا,
+  نیامد), half-space compounds (هیچ‌وقت) and some everyday loanwords (رستوران, پارک). New
+  `candidatesFor(word)` gives other spellings for any word on request. The benchmark has harder
+  recognizer errors, letter sequences that are no words and real words from the conversion
+  benchmark: recall on the harder errors 0.64 → 0.92 (1.0 with `mark: 'unknown'`), the intended
+  word among the candidates 0.75 → 0.92, letter sequences flagged 20 % → 56 % (100 %).
 
 ## [1.2.0] – 2026-12-16
 

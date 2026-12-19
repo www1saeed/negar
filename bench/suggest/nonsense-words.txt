@@ -1,0 +1,27 @@
+# Letter sequences that are not Persian words, as a speech recognizer writes them for unclear
+# audio. Every one of them should be reported as not known (and marked in the strict mode).
+نکتابم
+سنگشی
+بلمادی
+فرسکان
+پوسکی
+ترلانی
+دربشم
+زرتوپ
+مروکه
+شالدین
+کشتریم
+بلستو
+گرمانیش
+تودرکی
+سپلانه
+نرمیشت
+زنبلیک
+بمرسید
+خلنده
+داسکور
+پشمرک
+تنوبی
+فرنیسام
+رپستان
+کلیمو

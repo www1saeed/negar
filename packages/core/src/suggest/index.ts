@@ -6,8 +6,8 @@
  * and colloquial forms are covered. Offline, no dependencies; the word list loads on first use.
  */
 import { writtenForm } from './colloquial.js';
-import { getLexicon, ZWNJ, type Lexicon } from './lexicon.js';
-import { analyze, endingSplits, isKnown } from './morph.js';
+import { getLexicon, soundKey, ZWNJ, type Lexicon } from './lexicon.js';
+import { analyze, endingSplits, isKnown, verbEndingSplits } from './morph.js';
 
 export { soundKey } from './lexicon.js';
 
@@ -38,12 +38,27 @@ export interface WordSuggestion {
   /** How sure best is, 0–1. */
   confidence: number;
   reasons: SuggestionReason[];
-  /** Worth a second look: confidence below 0.75 and something to choose from. */
+  /**
+   * The word as written is a dictionary word, a known inflection of one or a known colloquial
+   * form. A merge suggestion (two words written apart) is not known.
+   */
+  known: boolean;
+  /**
+   * Worth a second look: confidence below 0.75 and something to choose from. With
+   * `mark: 'unknown'` also every word kept as written that is not known, even with nothing to offer.
+   */
   uncertain: boolean;
 }
 
 /** A learned correction for a word, with the neighbouring words as context (as in Negar). */
 export type LearnedLookup = (word: string, prev?: string, next?: string) => string | undefined;
+
+/**
+ * Which words are uncertain: only those in real doubt with something to choose from (default), or
+ * additionally every word the dictionary does not know (for speech recognizer output, where an
+ * unknown word is more often misheard than a name).
+ */
+export type MarkMode = 'doubtful' | 'unknown';
 
 export interface SuggestOptions {
   learned?: LearnedLookup;
@@ -51,6 +66,8 @@ export interface SuggestOptions {
   colloquial?: 'off' | 'offer' | 'replace';
   /** Candidates per word, default 6. */
   maxCandidates?: number;
+  /** Default "doubtful". */
+  mark?: MarkMode;
 }
 
 export const UNCERTAIN_BELOW = 0.75;
@@ -83,6 +100,8 @@ interface Option {
   value: string;
   weight: number;
   reason?: SuggestionReason;
+  /** For an edit: how far it is from the word (see editCost). */
+  cost?: number;
 }
 
 /** Weight of a dictionary word by frequency: common words are more likely. */
@@ -138,11 +157,17 @@ function soundAlikeOptions(lex: Lexicon, word: string, prev?: string, next?: str
   return out;
 }
 
+/** Letters endings can add to a word: ‌هایمان‌اند. */
+const MAX_ENDING_LETTERS = 12;
+
 /** Two known words run together: بابابزرگ → بابا بزرگ (or with a half-space if listed so). */
 function splitOptions(lex: Lexicon, word: string): Option[] {
   if (word.length < 4 || word.includes(ZWNJ)) return [];
   const out: Option[] = [];
-  for (let i = 2; i <= word.length - 2; i++) {
+  // A half is a listed word with a few endings at most: a long joined token is not tried at
+  // every position.
+  const longest = lex.longestWord + MAX_ENDING_LETTERS;
+  for (let i = Math.max(2, word.length - longest); i <= Math.min(word.length - 2, longest); i++) {
     const left = word.slice(0, i);
     const right = word.slice(i);
     const la = analyze(lex, left);
@@ -161,12 +186,44 @@ function splitOptions(lex: Lexicon, word: string): Option[] {
   return out.sort((a, b) => b.weight - a.weight).slice(0, 4);
 }
 
-/** Similar frequent words, one letter off: the recognizer misheard a sound. */
-function editOptions(lex: Lexicon, word: string): Option[] {
-  return lex
-    .oneEditAway(word)
-    .slice(0, 5)
-    .map((value) => ({ value, weight: freq(lex, value) * 0.3, reason: 'unknown' as const }));
+/** Weight factor per unit of edit cost: one plain edit makes a word 0.3 times as likely. */
+const EDIT_FACTOR = 0.3;
+/** Edit cost searched: one plain edit for short words, a little more for longer ones. */
+const maxEditCost = (word: string) => (soundKey(word).length >= 5 ? 1.5 : 1);
+const EDITS = 5;
+/** Edits up to this cost make an unknown word doubtful by default. */
+const CLOSE_EDIT = 1;
+
+/**
+ * Similar frequent words: the recognizer misheard a sound, dropped a vowel or got a letter wrong
+ * (بیمرستن → بیمارستان, فهمیتم → فهمیدم). The word as a whole first, then the stem before an ending,
+ * with the ending put back; such a form must be a known word.
+ */
+function editOptions(lex: Lexicon, word: string, prev?: string, next?: string): Option[] {
+  const best = new Map<string, Option>();
+  const add = (value: string, stem: string, cost: number, factor: number) => {
+    if (value === word) return;
+    const weight = freq(lex, stem) * EDIT_FACTOR ** cost * factor * contextBonus(lex, value, prev, next);
+    if (weight > (best.get(value)?.weight ?? 0)) best.set(value, { value, weight, cost, reason: 'unknown' });
+  };
+  // The index holds bare verb stems for the ending search below; as a whole word only a form
+  // that stands on its own (آهنج is a stem, no word).
+  for (const s of lex.similar(word, maxEditCost(word))) if (isKnown(lex, s.word)) add(s.word, s.word, s.cost, 1);
+  // The stem before a noun ending gets the ending back as a noun does (خانه‌ام); a verb stem
+  // plainly (فهمیت‌م → فهمیدم). Reading a noun ending into an unknown word is a guess (کیوشنتر is no
+  // کیوان + تر): it counts as half an edit more.
+  const stems: [string, (w: string) => string, number][] = [
+    ...endingSplits(word).slice(1).map(([rest, ending]): [string, (w: string) => string, number] => [rest, (w) => attach(w, ending), 0.5]),
+    ...verbEndingSplits(word).map(([rest, ending]): [string, (w: string) => string, number] => [rest, (w) => w + ending, 0]),
+  ];
+  for (const [rest, form, extra] of stems) {
+    if (rest.length < 2) continue;
+    for (const s of lex.similar(rest, maxEditCost(rest))) {
+      const value = form(s.word);
+      if (isKnown(lex, value)) add(value, s.word, s.cost + extra, 0.5);
+    }
+  }
+  return [...best.values()].sort((a, b) => b.weight - a.weight).slice(0, EDITS);
 }
 
 function uniqueValues(options: Option[], exclude: string): string[] {
@@ -185,12 +242,16 @@ function suggestWord(
   token: Token,
   prev: string | undefined,
   next: string | undefined,
-  opts: Required<Pick<SuggestOptions, 'colloquial' | 'maxCandidates'>> & SuggestOptions,
+  opts: Required<Pick<SuggestOptions, 'colloquial' | 'maxCandidates' | 'mark'>> & SuggestOptions,
 ): WordSuggestion {
   const { text } = token;
+  const written = opts.colloquial === 'off' ? undefined : writtenForm(lex, text);
+  const known = !!written || isKnown(lex, text);
   const result = (best: string, options: Option[], confidence: number, reasons: SuggestionReason[]) => {
     const all = best === text ? options : [{ value: text, weight: 0 }, ...options];
     const candidates = uniqueValues(all, best).slice(0, opts.maxCandidates);
+    // Strict marking: an unknown word kept as written is worth a look even with nothing to offer.
+    const unknownKept = opts.mark === 'unknown' && !known && best === text;
     return {
       start: token.start,
       end: token.end,
@@ -199,7 +260,8 @@ function suggestWord(
       candidates,
       confidence: Math.round(confidence * 100) / 100,
       reasons,
-      uncertain: confidence < UNCERTAIN_BELOW && candidates.length > 0,
+      known,
+      uncertain: (confidence < UNCERTAIN_BELOW && candidates.length > 0) || unknownKept,
     };
   };
 
@@ -207,7 +269,6 @@ function suggestWord(
   if (learned && learned !== text) return result(learned, [], 1, ['learned']);
 
   const homophones = soundAlikeOptions(lex, text, prev, next);
-  const written = opts.colloquial === 'off' ? undefined : writtenForm(lex, text);
   if (written) {
     const spoken = { value: text, weight: 1 };
     const form = { value: written, weight: 1, reason: 'colloquial' as const };
@@ -216,7 +277,6 @@ function suggestWord(
       : result(text, [form, ...homophones], 0.9, ['colloquial']);
   }
 
-  const known = isKnown(lex, text);
   if (known) {
     const a = analyze(lex, text)!;
     const own = (a.verb ? 1 / 1000 : freq(lex, a.stem)) * contextBonus(lex, text, prev, next);
@@ -241,17 +301,20 @@ function suggestWord(
     const top = homophones[0];
     return result(top.value, options, Math.min(0.95, top.weight / total), ['unknown', 'homophone']);
   }
-  const edits = editOptions(lex, text);
+  const edits = editOptions(lex, text, prev, next);
   if (splits.length) {
     const top = splits[0];
-    const options = [...splits, ...edits];
     // A strong split (a known pair, or two common words of three letters or more) is the best
-    // guess. A weak one is only offered: the word is more likely one the dictionary lacks.
-    return top.weight >= WEAK_SPLIT_LIMIT
-      ? result(top.value, options, 0.6, ['unknown', 'split'])
-      : result(text, options, 0.8, ['unknown', 'split']);
+    // guess. A weak one is only offered: the word is more likely one the dictionary lacks, unless
+    // a close word is likelier still (بزرک: بز رک, but بزرگ).
+    if (top.weight >= WEAK_SPLIT_LIMIT) return result(top.value, [...splits, ...edits], 0.6, ['unknown', 'split']);
+    const edit = edits.find((o) => o.cost! <= CLOSE_EDIT && o.weight > top.weight);
+    return edit
+      ? result(text, [...edits, ...splits], 0.3, ['unknown'])
+      : result(text, [...splits, ...edits], 0.8, ['unknown', 'split']);
   }
-  if (edits.length) return result(text, edits, 0.3, ['unknown']);
+  // A close word (one plain edit or less) puts the word in doubt; farther ones are only offered.
+  if (edits.length) return result(text, edits, edits.some((o) => o.cost! <= CLOSE_EDIT) ? 0.3 : 0.8, ['unknown']);
   // Nothing close: most likely a name or a foreign word, so leave it.
   return result(text, [], 0.8, ['unknown']);
 }
@@ -276,7 +339,7 @@ const NEIGHBOURS = /^[ \t\u200c]+$/;
 
 export function suggest(text: string, options: SuggestOptions = {}): WordSuggestion[] {
   const lex = getLexicon();
-  const opts = { colloquial: 'offer' as const, maxCandidates: 6, ...options };
+  const opts = { colloquial: 'offer' as const, maxCandidates: 6, mark: 'doubtful' as const, ...options };
   const tokens = tokenize(text);
   const near = (a: Token | undefined, b: Token | undefined) => !!a && !!b && NEIGHBOURS.test(text.slice(a.end, b.start));
   const prevOf = (i: number) => (near(tokens[i - 1], tokens[i]) ? tokens[i - 1].text : undefined);
@@ -299,6 +362,7 @@ export function suggest(text: string, options: SuggestOptions = {}): WordSuggest
           candidates: [written].slice(0, opts.maxCandidates),
           confidence: 0.8,
           reasons: ['merge'],
+          known: false,
           uncertain: false,
         });
         i++;
@@ -326,4 +390,37 @@ export function applySuggestions(
 /** Whether the word is a dictionary word or a known inflection of one. */
 export function isKnownWord(word: string): boolean {
   return isKnown(getLexicon(), word);
+}
+
+export interface CandidatesOptions {
+  /** The neighbouring words, for context. */
+  prev?: string;
+  next?: string;
+  /** Default 8. */
+  max?: number;
+  /** Offer the written form of a colloquial word, default true. */
+  colloquial?: boolean;
+}
+
+/**
+ * Other spellings for any word, also one that looks right, most likely first: the written form of
+ * a colloquial word, words that sound the same, similar words a recognizer could have misheard and
+ * two words written together. For a word the user wants to change although nothing marked it.
+ * Costs more than suggest() for one word; meant for one word at a time, on request.
+ */
+export function candidatesFor(word: string, options: CandidatesOptions = {}): string[] {
+  const text = word.trim().replace(/^\u200c+|\u200c+$/g, '');
+  if (!text) return [];
+  const lex = getLexicon();
+  const { prev, next, max = 8, colloquial = true } = options;
+  const written = colloquial ? writtenForm(lex, text) : undefined;
+  // Sound-alikes first (nothing but the spelling changes), then the nearest words; a weak split
+  // of a known word (بیمار ستان) is noise.
+  const byWeight = (a: Option, b: Option) => b.weight - a.weight;
+  const known = isKnown(lex, text);
+  const homophones = soundAlikeOptions(lex, text, prev, next).sort(byWeight);
+  const splits = splitOptions(lex, text).filter((o) => !known || o.weight >= WEAK_SPLIT_LIMIT);
+  const near = [...editOptions(lex, text, prev, next), ...splits].sort(byWeight);
+  const first = written ? [{ value: written, weight: 1 }] : [];
+  return uniqueValues([...first, ...homophones, ...near], text).slice(0, max);
 }

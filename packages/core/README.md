@@ -59,14 +59,18 @@ What it looks for:
   that sounds the same (موزوع → موضوع), endings included (موزوعات → موضوعات). A known word stays,
   but its sound-alikes are offered, ranked by frequency and by frequent word pairs with its
   neighbours.
-- **Unknown words** get the frequent words one letter away as candidates and are kept, since
-  they may be names.
+- **Unknown words** get similar frequent words as candidates: one letter off, a sound-alike
+  letter plus a dropped vowel, or the same consonants with the long vowels dropped (بیمرستن →
+  بیمارستان, کتبخنه → کتابخانه); for a misheard verb or noun the stem is corrected and the ending
+  kept (فهمیتم → فهمیدم). The word itself is kept, since it may be a name; a close candidate
+  makes it uncertain. With `mark: 'unknown'` every unknown word is uncertain.
 - **Words run together or written apart:** هیچوقت → هیچ وقت / هیچ‌وقت, کتاب ها → کتاب‌ها.
   A merge suggestion spans both words.
 - **Colloquial words** (دیگه, نیومدی, حقیقتیه, تهرون) get their written form (دیگر, نیامدی,
   حقیقتی است, تهران). This is not an error, so by default it is only a candidate.
 - **Inflections** are recognized, so they are not taken for errors: کتاب‌هایمان, نرفته‌اند,
-  بزرگ‌ترین, دانشجویان.
+  بزرگ‌ترین, دانشجویان, بیا, نیامد, حتماً, هیچ‌وقت. At most two noun endings follow each other,
+  so letter sequences such as کشتریم are not explained away as کش + تر + ی + م.
 
 | Field        | Meaning                                                                      |
 | ------------ | ---------------------------------------------------------------------------- |
@@ -76,12 +80,18 @@ What it looks for:
 | `candidates` | other spellings, most likely first; `text` is among them when `best` differs |
 | `confidence` | 0–1                                                                          |
 | `reasons`    | `unknown`, `homophone`, `split`, `merge`, `colloquial`, `learned`            |
-| `uncertain`  | confidence below 0.75 and something to choose from: worth marking            |
+| `known`      | a dictionary word, a known inflection or a colloquial form                   |
+| `uncertain`  | confidence below 0.75 and something to choose from: worth marking; with `mark: 'unknown'` also every unknown word kept as written |
 
-Options: `colloquial: 'off' | 'offer' | 'replace'` (default `offer`), `maxCandidates` (default 6)
-and `learned(word, prev, next)`, a lookup of corrections the user made before, with the
-neighbouring words as context as in Negar; the app keeps its own storage. Also exported:
-`applySuggestions(text, words, keep?)`, `isKnownWord(word)` and `soundKey(word)`.
+Options: `colloquial: 'off' | 'offer' | 'replace'` (default `offer`), `maxCandidates` (default 6),
+`mark: 'doubtful' | 'unknown'` (default `doubtful`; `unknown` also marks every word the dictionary
+does not know, for recognizer output from unclear audio) and `learned(word, prev, next)`, a lookup
+of corrections the user made before, with the neighbouring words as context as in Negar; the app
+keeps its own storage.
+
+`candidatesFor(word, { prev, next, max, colloquial })` gives other spellings for any word, also one
+that looks right, most likely first: for a word the user wants to change although nothing marked
+it. Also exported: `applySuggestions(text, words, keep?)`, `isKnownWord(word)` and `soundKey(word)`.
 
 `npm run bench:suggest` in the repository measures how well misheard words are found and fixed.
 

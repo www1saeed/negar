@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluate, loadCases } from './evaluate';
+import { evaluate, evaluateWords, loadAsrCases, loadCases, loadNonsense, loadRealWords } from './evaluate';
 
 describe('suggestion benchmark', () => {
   it('does not get worse than the measured baseline', () => {
@@ -10,5 +10,31 @@ describe('suggestion benchmark', () => {
     expect(m.recall).toBeGreaterThanOrEqual(0.95);
     expect(m.top1).toBeGreaterThanOrEqual(0.95);
     expect(m.topK).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('flags harder recognizer errors and offers the intended word', () => {
+    // 0.2.0: recall 0.639, top-k 0.75. Now: recall 0.917, top-k 0.917; 1.0 with mark "unknown".
+    const m = evaluate(loadAsrCases());
+    expect(m.errors).toBe(36);
+    expect(m.recall).toBeGreaterThanOrEqual(0.9);
+    expect(m.precision).toBeGreaterThanOrEqual(0.9);
+    expect(m.topK).toBeGreaterThanOrEqual(0.9);
+    expect(evaluate(loadAsrCases(), { mark: 'unknown' }).recall).toBe(1);
+  });
+
+  it('reports letter sequences as unknown and marks them all in the strict mode', () => {
+    // 0.2.0: 2 of 25 taken as known, 20 % flagged.
+    const m = evaluateWords(loadNonsense());
+    expect(m.knownWords).toEqual([]);
+    expect(m.flaggedStrict).toBe(1);
+    expect(m.flagged).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it('keeps real words known and rarely flagged', () => {
+    // Real words of the conversion benchmark: 96 % known, 6 % flagged in the strict mode
+    // (sound-alike doubts such as زد/ضد and colloquial forms the colloquial list lacks).
+    const m = evaluateWords(loadRealWords());
+    expect(m.known).toBeGreaterThanOrEqual(0.95);
+    expect(m.flaggedStrict).toBeLessThanOrEqual(0.07);
   });
 });
