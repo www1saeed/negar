@@ -208,6 +208,8 @@ const EDITS = 5;
 const CLOSE_EDIT = 1;
 /** An unknown word is replaced by a sound-alike only if that is this many times likelier than any other option. */
 const CLEAR_MARGIN = 1;
+/** Letters of a word: diacritics, tatweel and half-spaces do not count. */
+const letters = (word: string) => word.replace(/[\u200c\u064b-\u0670\u0640]/g, '').length;
 /** Confidence of an unknown word kept because no option is clearly best. */
 const DOUBTFUL = 0.5;
 
@@ -323,7 +325,7 @@ function suggestWord(
     const rivals = [...homophones.slice(1), ...splits, ...edits].filter((o) => o.value !== top.value);
     const rival = Math.max(0, ...rivals.map((o) => o.weight));
     // A two-letter word sounds like too many others (سط: ست, but also صف).
-    if (text.length >= 3 && !top.guess && top.weight > CLEAR_MARGIN * rival) {
+    if (letters(text) >= 3 && !top.guess && top.weight > CLEAR_MARGIN * rival) {
       return result(top.value, options, Math.min(0.95, top.weight / total), ['unknown', 'homophone']);
     }
     const offered = [...options, ...edits].sort((x, y) => y.weight - x.weight);
@@ -335,9 +337,11 @@ function suggestWord(
     // guess, if both halves are words as they stand. A weak one is only offered: the word is more
     // likely one the dictionary lacks, unless a close word is likelier still (بزرک: بز رک, but بزرگ).
     if (top.weight >= WEAK_SPLIT_LIMIT) {
-      return top.whole
-        ? result(top.value, [...splits, ...edits], 0.6, ['unknown', 'split'])
-        : result(text, [...splits, ...edits], DOUBTFUL, ['unknown', 'split']);
+      // A close word at least as likely beats the split (کتبخانه: کتابخانه, not کتب خانه).
+      const rival = edits.find((o) => o.weight >= top.weight);
+      if (top.whole && !rival) return result(top.value, [...splits, ...edits], 0.6, ['unknown', 'split']);
+      const offered = [...splits, ...edits].sort((x, y) => y.weight - x.weight);
+      return result(text, offered, DOUBTFUL, rival ? ['unknown'] : ['unknown', 'split']);
     }
     const edit = edits.find((o) => o.cost! <= CLOSE_EDIT && o.weight > top.weight);
     return edit

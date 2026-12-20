@@ -396,8 +396,13 @@ describe('quick wins from recognizer output (#73)', () => {
     // A sound-alike that rests on a guessed ending, and a likelier edit: offered, not applied.
     expect(one('مسلت')).toMatchObject({ best: 'مسلت', uncertain: true });
     expect(one('مسلت').candidates).toContain('مسلط');
-    // Two letters sound like too many words.
-    expect(one('سط')).toMatchObject({ best: 'سط', uncertain: true });
+    // Two letters sound like too many words, also with a diacritic or a half-space.
+    for (const w of ['سط', 'سَط', 'س\u200cط']) expect(one(w)).toMatchObject({ best: w, uncertain: true });
+    // A close word at least as likely as a split keeps the word: offered, not split.
+    for (const [w, close] of [['کتبخانه', 'کتابخانه'], ['ماهاره', 'ماهواره']]) {
+      expect(one(w)).toMatchObject({ best: w, uncertain: true });
+      expect(one(w).candidates[0]).toBe(close);
+    }
     // A word of its own now, not آند.
     expect(one('اند').best).toBe('اند');
     // A clear sound-alike is still applied.
