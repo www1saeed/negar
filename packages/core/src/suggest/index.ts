@@ -242,7 +242,73 @@ function editOptions(lex: Lexicon, word: string, prev?: string, next?: string): 
       if (isKnown(lex, value)) add(value, s.word, s.cost + extra, 0.5);
     }
   }
+  // A letter written twice inside a word (جاسوسسی, ناپااک, مععظه): a recognizer artefact,
+  // collapsed cheaply. Not at the start: ططبیق is a misheard تطبیق, not طبیق.
+  const collapsed = word[0] + word.slice(1).replace(/(.)\1+/gu, '$1');
+  if (collapsed !== word && collapsed.length >= 2) {
+    const extra = COLLAPSE_COST * (word.length - collapsed.length);
+    const own = analyze(lex, collapsed);
+    if (own) add(collapsed, own.stem, extra, 1);
+    for (const s of lex.similar(collapsed, maxEditCost(collapsed))) if (isKnown(lex, s.word)) add(s.word, s.word, s.cost + extra, 1);
+  }
+  const yeh = finalYehOption(lex, word, prev, next);
+  if (yeh) add(yeh.value, analyze(lex, yeh.value)!.stem, FINAL_YEH_COST, 1);
+  for (const o of mergedEditOptions(lex, word)) if (o.weight > (best.get(o.value)?.weight ?? 0)) best.set(o.value, o);
   return [...best.values()].sort((a, b) => b.weight - a.weight).slice(0, EDITS);
+}
+
+/** Final ی heard as ه: کمه → کمی, دلواپسه → دلواپسی (also next to the colloquial reading کم است). */
+function finalYehOption(lex: Lexicon, word: string, prev?: string, next?: string): Option | undefined {
+  if (word.length < 3 || !word.endsWith('ه')) return undefined;
+  const value = word.slice(0, -1) + 'ی';
+  const a = analyze(lex, value);
+  if (!a) return undefined;
+  const weight = freq(lex, a.stem) * EDIT_FACTOR ** FINAL_YEH_COST * contextBonus(lex, value, prev, next);
+  return { value, weight, cost: FINAL_YEH_COST, reason: 'unknown' };
+}
+
+/** Cost per letter of a doubled letter collapsed. */
+const COLLAPSE_COST = 0.2;
+/** Cost of a final ه read as ی. */
+const FINAL_YEH_COST = 0.4;
+/** Edit cost allowed in one half of two words run together. */
+const MERGED_EDIT_COST = 0.6;
+/**
+ * The half heard right must be one of these short, frequent words: recognizers run them into the
+ * next or previous word. A free choice of half splits almost any long word into noise.
+ */
+const MERGED_ANCHORS = new Set(['به', 'با', 'که', 'از', 'در', 'این', 'آن', 'هم', 'تو', 'من', 'او', 'ما', 'را', 'یک', 'یه', 'کسی', 'چه', 'هر', 'بی', 'نه', 'دو', 'سه']);
+/** A split and an edit are two mistakes at once: such an option counts this much less. */
+const MERGED_FACTOR = 0.1;
+const MERGED_MAX_LENGTH = 12;
+
+/**
+ * Two words run together where one half was misheard too: کسیخم → کسی هم, بهاد → به یاد. One half
+ * must be a common word as written, the other a cheap edit away from a word. Never best by itself.
+ */
+function mergedEditOptions(lex: Lexicon, word: string): Option[] {
+  // Long tokens are several words or none: not worth a search at every position.
+  if (word.length < 4 || word.length > MERGED_MAX_LENGTH || word.includes(ZWNJ)) return [];
+  const out: Option[] = [];
+  for (let i = 2; i <= word.length - 2; i++) {
+    const halves = [word.slice(0, i), word.slice(i)];
+    for (const exact of [0, 1]) {
+      const sure = halves[exact];
+      if (!MERGED_ANCHORS.has(sure)) continue;
+      for (const s of lex.similar(halves[1 - exact], MERGED_EDIT_COST)) {
+        if ((lex.rank(s.word) ?? Infinity) > SPLIT_MAX_RANK) continue;
+        const pair = exact === 0 ? [sure, s.word] : [s.word, sure];
+        // Joined, the pair is a word: that word is the better reading (ناپااک → ناپاک, not نا پاک).
+        if (isKnown(lex, pair.join(''))) continue;
+        const paired = lex.isPair(pair[0], pair[1]);
+        const weight =
+          Math.sqrt(freq(lex, pair[0]) * freq(lex, pair[1])) * EDIT_FACTOR ** s.cost * MERGED_FACTOR * (paired ? PAIR_BONUS : 1);
+        // The split counts as one more edit: such an option alone never makes a word doubtful.
+        out.push({ value: pair.join(' '), weight, cost: s.cost + 1, reason: 'split', guess: true });
+      }
+    }
+  }
+  return out.sort((a, b) => b.weight - a.weight).slice(0, 2);
 }
 
 function uniqueValues(options: Option[], exclude: string): string[] {
@@ -291,6 +357,9 @@ function suggestWord(
   if (written) {
     const spoken = { value: text, weight: 1 };
     const form = { value: written, weight: 1, reason: 'colloquial' as const };
+    // کمه may be کم است or a misheard کمی: offer both.
+    const yeh = written === `${text.slice(0, -1)} است` ? finalYehOption(lex, text, prev, next) : undefined;
+    if (yeh) homophones.unshift(yeh);
     return opts.colloquial === 'replace'
       ? result(written, [spoken, ...homophones], 0.9, ['colloquial'])
       : result(text, [form, ...homophones], 0.9, ['colloquial']);
@@ -322,7 +391,8 @@ function suggestWord(
     const total = UNKNOWN_WEIGHT + options.reduce((s, o) => s + o.weight, 0);
     const top = homophones[0];
     // Rivals are other words: an edit may reach the sound-alike itself.
-    const rivals = [...homophones.slice(1), ...splits, ...edits].filter((o) => o.value !== top.value);
+    // A split guessed with an edit in one half (see mergedEditOptions) is too weak to be a rival.
+    const rivals = [...homophones.slice(1), ...splits, ...edits].filter((o) => o.value !== top.value && !o.guess);
     const rival = Math.max(0, ...rivals.map((o) => o.weight));
     // A two-letter word sounds like too many others (سط: ست, but also صف).
     if (letters(text) >= 3 && !top.guess && top.weight > CLEAR_MARGIN * rival) {
@@ -338,7 +408,7 @@ function suggestWord(
     // likely one the dictionary lacks, unless a close word is likelier still (بزرک: بز رک, but بزرگ).
     if (top.weight >= WEAK_SPLIT_LIMIT) {
       // A close word at least as likely beats the split (کتبخانه: کتابخانه, not کتب خانه).
-      const rival = edits.find((o) => o.weight >= top.weight);
+      const rival = edits.find((o) => !o.guess && o.weight >= top.weight);
       if (top.whole && !rival) return result(top.value, [...splits, ...edits], 0.6, ['unknown', 'split']);
       const offered = [...splits, ...edits].sort((x, y) => y.weight - x.weight);
       return result(text, offered, DOUBTFUL, rival ? ['unknown'] : ['unknown', 'split']);

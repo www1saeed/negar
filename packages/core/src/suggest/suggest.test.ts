@@ -312,15 +312,15 @@ describe('Lexicon', () => {
   it('weighs edits by how easily a listener confuses them', () => {
     expect(editCost('کتاب', 'کتاب')).toBe(0);
     expect(editCost('صد', 'سد')).toBe(0.25);
-    expect(editCost('کتب', 'کتاب')).toBe(0.6);
+    expect(editCost('کتب', 'کتاب')).toBe(0.5); // a dropped long vowel restored
     expect(editCost('کتاب', 'کباب')).toBe(1);
-    expect(editCost('بیمرستن', 'بیمارستان')).toBe(1.2);
+    expect(editCost('بیمرستن', 'بیمارستان')).toBe(1);
     expect(editCost('کاتب', 'کتاب')).toBe(1);
   });
 
   it('finds similar words by sound, cheapest first', () => {
     const lex = new Lexicon(['بیمارستان', 'کتاب', 'کباب', 'شتاب'], [['رفت', 'رو']]);
-    expect(lex.similar('بیمرستن', 1.5)).toEqual([{ word: 'بیمارستان', cost: 1.2 }]);
+    expect(lex.similar('بیمرستن', 1.5)).toEqual([{ word: 'بیمارستان', cost: 1 }]);
     expect(lex.similar('بیمرستن', 1)).toEqual([]);
     expect(lex.similar('کطاب').map((s) => s.word)).toEqual(['کتاب', 'کباب']);
     expect(lex.similar('کطاب', 1.5).map((s) => s.word)).toEqual(['کتاب', 'کباب', 'شتاب']);
@@ -407,5 +407,52 @@ describe('quick wins from recognizer output (#73)', () => {
     expect(one('اند').best).toBe('اند');
     // A clear sound-alike is still applied.
     expect(one('موزوع').best).toBe('موضوع');
+  });
+});
+
+describe('candidates that follow how recognizers err (#73)', () => {
+  const offered = (word: string) => {
+    const s = suggest(word)[0];
+    return [s.best, ...s.candidates.slice(0, 5)];
+  };
+
+  it('offers the intended word within the first five', () => {
+    const pairs = [
+      ['گربت', 'غربت'], // گ/غ across sound classes
+      ['قطفار', 'غفار'],
+      ['طاف', 'طواف'], // a dropped long vowel
+      ['جاسوسسی', 'جاسوسی'], // a doubled letter
+      ['ناپااک', 'ناپاک'],
+      ['تووافق', 'توافق'],
+      ['مععظه', 'موعظه'],
+      ['فرراانه', 'فرزانه'],
+      ['کسیخم', 'کسی هم'], // run together, one half misheard
+      ['بهاد', 'به یاد'],
+      ['کمه', 'کمی'], // final ی heard as ه
+      ['دلواپسه', 'دلواپسی'],
+      ['پاکه', 'پاکی'],
+    ];
+    for (const [word, intended] of pairs) expect(offered(word), word).toContain(intended);
+  });
+
+  it('weighs near letters and restored vowels', () => {
+    expect(editCost('گربت', 'غربت')).toBe(0.5);
+    expect(editCost('طاف', 'طواف')).toBe(0.5); // restoring a dropped vowel
+    expect(editCost('طواف', 'طاف')).toBe(0.6); // dropping one the recognizer added
+  });
+
+  it('keeps the colloquial reading next to the final ی', () => {
+    const s = suggest('کمه')[0];
+    expect(s.reasons).toEqual(['colloquial']);
+    expect(s.candidates.slice(0, 2)).toEqual(['کم است', 'کمی']);
+  });
+
+  it('does not collapse a doubled first letter', () => {
+    expect(suggest('ططبیق')[0].best).toBe('تطبیق');
+  });
+
+  it('never applies a split guessed with an edit by itself', () => {
+    expect(suggest('کسیخم')[0].best).toBe('کسیخم');
+    expect(suggest('باحوش')[0].best).toBe('باهوش');
   });
 });

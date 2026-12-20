@@ -41,6 +41,15 @@ All notable changes to Negar are listed here. The format follows
   (میخوره → می‌خورد) and آوردن (میاره → می‌آورد). Conversion benchmark: unchanged. Suggestion
   benchmark: the intended word among the candidates 0.957 → 1.0, best spelling 0.957 → 0.87;
   harder recognizer errors: precision 0.92 → 0.94, candidates 0.92 → 0.94.
+- `@1irani/negar` (unreleased): candidates that follow how recognizers err (#73). Near letters
+  across sound classes cost half an edit (گ/غ/ق/ک, خ/ه/ح: گربت → غربت); restoring a dropped long
+  vowel costs a little less than dropping one (طاف → طواف); a letter doubled inside a word
+  collapses cheaply (جاسوسسی → جاسوسی, مععظه → موعظه); a final ه may be a ی (کمه → کمی, offered next
+  to کم است); and two words run together are found when one half is a short frequent word and
+  the other a cheap edit away (بهاد → به یاد, کسیخم → کسی هم). Such a split is only offered, and
+  does not count as a rival of a clear sound-alike. Of 15 word pairs from a real recording, 13
+  now have the intended word among the first five (6 before). Harder recognizer errors: recall
+  0.917 → 0.972, precision 0.943 → 0.946; the other benchmarks are unchanged.
 
 ## [1.2.0] – 2026-12-16
 
