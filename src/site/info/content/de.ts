@@ -356,11 +356,11 @@ export const de: InfoContent = {
     h1: 'Negar in jedem Textfeld deines Browsers',
     lead:
       'Die Browser-Erweiterung bringt die Negar-Engine auf die Seiten, die du ohnehin nutzt. Finglish tippen, Tastenkürzel drücken – und der Text wird korrektes Persisch, direkt im Nachrichtenfeld. Die Umwandlung läuft vollständig auf deinem Gerät.',
-    status: { available: 'Verfügbar', review: 'In Prüfung', install: 'Installieren', soon: 'Bald verfügbar' },
+    status: { available: 'Verfügbar', install: 'Installieren' },
     stores: {
       firefox: { name: 'Firefox', note: 'Firefox Add-ons (AMO), ab Firefox 140' },
       chrome: { name: 'Chrome', note: 'Chrome Web Store, auch für Brave und Vivaldi' },
-      edge: { name: 'Edge', note: 'Microsoft Edge Add-ons – der Eintrag ist noch in Prüfung. Bis dahin kann Edge die Version aus dem Chrome Web Store installieren.' },
+      edge: { name: 'Edge', note: 'Microsoft Edge Add-ons' },
     },
     benefits: {
       h2: 'Warum die Erweiterung',
@@ -390,9 +390,8 @@ export const de: InfoContent = {
           'Optional: Negar über das Puzzle-Symbol in der Symbolleiste anheften.',
         ],
         edge: [
-          'Der Eintrag bei Edge Add-ons ist in Prüfung.',
-          'Bis dahin: Öffne die Seite im **Chrome Web Store** in Edge und erlaube Erweiterungen aus anderen Stores, wenn Edge fragt.',
-          'Klicke auf **Abrufen** / **Hinzufügen** und bestätige.',
+          'Öffne die Negar-Seite bei **Microsoft Edge Add-ons** (Schaltfläche oben).',
+          'Klicke auf **Abrufen** und bestätige.',
         ],
       },
     },

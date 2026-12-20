@@ -12,7 +12,7 @@ use its install button. Check the listing links in the [project’s release note
 | Browser | Store install |
 |---|---|
 | Chrome | Open the Chrome Web Store listing and choose **Add to Chrome**. [Chrome Help](https://support.google.com/chrome/answer/2664769) |
-| Edge | Open the Microsoft Edge Add-ons listing and choose **Get**. [Microsoft Support](https://support.microsoft.com/en-gb/edge/microsoft-edge-extensions-frequently-asked-questions) |
+| Edge | Open the [Negar listing on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/negar-%E2%80%93-finglish-to-persi/fmcbcjbpnflaeneaneglkglkkhlhcmah) and choose **Get**. [Microsoft Support](https://support.microsoft.com/en-gb/edge/microsoft-edge-extensions-frequently-asked-questions) |
 | Firefox | Open the signed listing on Firefox Add-ons and choose **Add to Firefox**. [Mozilla Support](https://support.mozilla.org/en-US/kb/find-and-install-add-ons-add-features-to-firefox) |
 
 For a local build, run `npm ci` and `npm run build:extension`.

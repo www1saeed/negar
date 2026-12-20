@@ -122,7 +122,7 @@ export interface AlgorithmContent extends PageHead {
 }
 
 export interface ExtensionContent extends PageHead {
-  status: { available: string; review: string; install: string; soon: string };
+  status: { available: string; install: string };
   stores: Record<'firefox' | 'chrome' | 'edge', { name: string; note: string }>;
   benefits: { h2: string; items: { title: string; text: string }[] };
   install: { h2: string; intro: string; browsers: Record<'firefox' | 'chrome' | 'edge', string[]> };

@@ -592,11 +592,9 @@ function renderExtension(lang: InfoLang, assets: PageAssets): string {
   const c = CONTENT_INFO[lang];
   const x = c.extension;
   const storeCard = (id: 'firefox' | 'chrome' | 'edge') => {
-    const href = id === 'firefox' ? STORE.firefox(lang) : id === 'chrome' ? STORE.chrome : undefined;
-    const tag = href ? `<span class="tag">${esc(x.status.available)}</span>` : `<span class="tag tag--warn">${esc(x.status.review)}</span>`;
-    const btn = href
-      ? `<a class="btn btn--primary" href="${href}" rel="noopener">${esc(x.status.install)} · ${esc(x.stores[id].name)}</a>`
-      : `<span class="btn" aria-disabled="true">${esc(x.status.soon)}</span>`;
+    const href = id === 'firefox' ? STORE.firefox(lang) : STORE[id];
+    const tag = `<span class="tag">${esc(x.status.available)}</span>`;
+    const btn = `<a class="btn btn--primary" href="${href}" rel="noopener">${esc(x.status.install)} · ${esc(x.stores[id].name)}</a>`;
     return `<li class="card store"><div class="store__top">${ICONS[id]}<div><h2>${esc(x.stores[id].name)}</h2>${tag}</div></div><p>${inline(x.stores[id].note)}</p>${btn}</li>`;
   };
   const demoIn = 'salam, chetori? farda mibinamet';
@@ -655,7 +653,7 @@ function renderExtension(lang: InfoLang, assets: PageAssets): string {
       softwareVersion: version,
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-      installUrl: [STORE.firefox(lang), STORE.chrome],
+      installUrl: [STORE.firefox(lang), STORE.chrome, STORE.edge],
       license: 'https://opensource.org/licenses/MIT',
       author: { '@id': abs('/#author') },
       mainEntityOfPage: { '@id': `${url}#webpage` },

@@ -104,6 +104,7 @@ export const STORE = {
   firefox: (lang: InfoLang) =>
     `https://addons.mozilla.org/${lang === 'en' ? 'en-US' : lang}/firefox/addon/negar/`,
   chrome: 'https://chromewebstore.google.com/detail/maioifdblpmnblnpgglbklllbokpeeco',
+  edge: 'https://microsoftedge.microsoft.com/addons/detail/negar-%E2%80%93-finglish-to-persi/fmcbcjbpnflaeneaneglkglkkhlhcmah',
 } as const;
 
 // ---------------------------------------------------------------------------------------------

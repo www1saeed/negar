@@ -360,11 +360,11 @@ export const en: InfoContent = {
     h1: 'Negar in every text field of your browser',
     lead:
       'The browser extension brings the Negar engine to the sites you already use. Type Finglish, press a shortcut, and the text becomes correct Persian – right in the message box. Conversion runs completely on your device.',
-    status: { available: 'Available', review: 'In review', install: 'Install', soon: 'Coming soon' },
+    status: { available: 'Available', install: 'Install' },
     stores: {
       firefox: { name: 'Firefox', note: 'Firefox Add-ons (AMO), Firefox 140 or later' },
       chrome: { name: 'Chrome', note: 'Chrome Web Store, also for Brave and Vivaldi' },
-      edge: { name: 'Edge', note: 'Microsoft Edge Add-ons – the listing is still in review. Until then, Edge can install the Chrome Web Store version.' },
+      edge: { name: 'Edge', note: 'Microsoft Edge Add-ons' },
     },
     benefits: {
       h2: 'Why the extension',
@@ -394,9 +394,8 @@ export const en: InfoContent = {
           'Optional: pin Negar via the puzzle icon in the toolbar.',
         ],
         edge: [
-          'The Edge Add-ons listing is in review.',
-          'Until then: open the **Chrome Web Store** page in Edge and allow extensions from other stores when Edge asks.',
-          'Click **Get** / **Add to Chrome** and confirm.',
+          'Open the Negar page on **Microsoft Edge Add-ons** (button above).',
+          'Click **Get** and confirm.',
         ],
       },
     },

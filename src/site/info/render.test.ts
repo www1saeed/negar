@@ -99,11 +99,11 @@ describe('Informationsseiten', () => {
     }
   });
 
-  it('die Erweiterungsseite verlinkt die Stores und markiert Edge als in Prüfung', () => {
+  it('die Erweiterungsseite verlinkt die Stores mit einem Installationsbutton für Edge', () => {
     const html = renderInfoPage('de', 'extension', assets);
     expect(html).toContain('https://addons.mozilla.org/de/firefox/addon/negar/');
     expect(html).toContain('https://chromewebstore.google.com/detail/maioifdblpmnblnpgglbklllbokpeeco');
-    expect(html).toContain('In Prüfung');
+    expect(html).toContain('href="https://microsoftedge.microsoft.com/addons/detail/negar-%E2%80%93-finglish-to-persi/fmcbcjbpnflaeneaneglkglkkhlhcmah" rel="noopener">Installieren · Edge</a>');
     expect(renderInfoPage('en', 'extension', assets)).toContain('https://addons.mozilla.org/en-US/firefox/addon/negar/');
   });
 });
