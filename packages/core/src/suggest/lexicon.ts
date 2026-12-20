@@ -56,7 +56,7 @@ export function fingerprint(words: readonly string[]): string {
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 /** Base64 to bytes; atob is not part of the ES library the package targets. */
-function base64Bytes(data: string): Uint8Array {
+export function base64Bytes(data: string): Uint8Array {
   const clean = data.replace(/=+$/, '');
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let bits = 0;
@@ -185,6 +185,17 @@ export class Lexicon {
   has(word: string): boolean {
     return this.ranks.has(word);
   }
+
+  /** Position in the dictionary list (the ID pair and context data use), undefined if not listed. */
+  idOf(word: string): number | undefined {
+    return this.ids.get(word);
+  }
+
+  /** Fingerprint of the dictionary list: generated data is only used if it was built for it. */
+  get listFingerprint(): string {
+    return (this.fingerprintCache ??= fingerprint(this.unique));
+  }
+  private fingerprintCache?: string;
 
   /** Frequency rank, undefined for words not in the list. */
   rank(word: string): number | undefined {
