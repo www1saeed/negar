@@ -515,4 +515,12 @@ describe('context model (#73)', () => {
     // A word the model does not know counts as unseen next to known neighbours, not as neutral.
     expect(model.lift('ززززق', 'سفیر', 'احضار')).toBeLessThan(1);
   });
+
+  it('does not let the context push out a written word it does not know', async () => {
+    await loadContextModel();
+    // کتاب‌هایش is a known word (an inflection) but not in the model: the context stays neutral.
+    const w = at('او کتاب‌هایش را آورد', 'کتاب‌هایش');
+    expect(w.best).toBe('کتاب‌هایش');
+    expect(w.reasons).not.toContain('context');
+  });
 });

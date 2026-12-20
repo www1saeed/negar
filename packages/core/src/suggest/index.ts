@@ -464,19 +464,26 @@ function suggestWord(
 
   if (known) {
     const a = analyze(lex, text)!;
-    const own = (a.verb ? 1 / 1000 : freq(lex, a.stem)) * contextBonus(lex, text, prev, next);
+    const base = a.verb ? 1 / 1000 : freq(lex, a.stem);
+    const own = base * contextBonus(lex, text, prev, next);
+    const ownLift = liftOf(text, prev, next);
+    // Whether to replace the word: one the model does not know (most inflected forms) has no evidence
+    // either way, so its lift counts as neutral (1), not as an unseen pair. The context may still mark
+    // it, but never push it out.
+    const unseen = contextModel !== undefined && !contextModel.countOf(text) && ownLift !== undefined;
+    const switchLift = unseen ? 1 : ownLift;
+    const ownForSwitch = unseen ? base : own;
     homophones.sort((x, y) => y.weight - x.weight);
     const top = homophones[0];
-    const ownLift = liftOf(text, prev, next);
     const topLift = top && liftOf(top.value, prev, next);
     const measured = ownLift !== undefined && topLift !== undefined;
     // A neighbour that pairs with the sound-alike but not with the word lowers the bar: سد تومان → صد.
     const context =
       top !== undefined &&
-      (measured ? topLift > ownLift * PREFERS : contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next));
+      (measured ? topLift > switchLift! * PREFERS : contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next));
     const total = own + homophones.reduce((s, o) => s + o.weight, 0);
     // A clear sound-alike replaces the word first; only then may the context merely mark it.
-    if (top && top.weight > own * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
+    if (top && top.weight > ownForSwitch * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
       return result(top.value, homophones, top.weight / total, ['homophone']);
     }
     // With the context model: a known word that hardly fits, next to a similar word that does.
