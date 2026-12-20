@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applySuggestions, candidatesFor, isKnownWord, soundKey, suggest, type WordSuggestion } from './index';
+import {
+  applySuggestions,
+  candidatesFor,
+  contextModelLoaded,
+  isKnownWord,
+  loadContextModel,
+  soundKey,
+  suggest,
+  type WordSuggestion,
+} from './index';
 import { editCost, Lexicon, withinOneEdit } from './lexicon';
 
 const Z = '‌';
@@ -462,5 +471,37 @@ describe('candidates that follow how recognizers err (#73)', () => {
   it('never applies a split guessed with an edit by itself', () => {
     expect(suggest('کسیخم')[0].best).toBe('کسیخم');
     expect(suggest('باحوش')[0].best).toBe('باهوش');
+  });
+});
+
+describe('context model (#73)', () => {
+  const at = (text: string, word: string) => suggest(text).find((w) => w.text === word)!;
+
+  it('loads on request, once', async () => {
+    const first = loadContextModel();
+    expect(loadContextModel()).toBe(first);
+    await first;
+    expect(contextModelLoaded()).toBe(true);
+  });
+
+  it('flags a known word that hardly fits, keeping it', async () => {
+    await loadContextModel();
+    expect(at('رئیس دولت موت استعفا داد', 'موت')).toMatchObject({ best: 'موت', uncertain: true, reasons: ['context'] });
+    expect(at('رئیس دولت موت استعفا داد', 'موت').candidates).toContain('موقت');
+    expect(at('وزیر امور خارجه با همتای خود دیوار کرد', 'دیوار').candidates).toContain('دیدار');
+  });
+
+  it('marks a sound-alike only when the context prefers it', async () => {
+    await loadContextModel();
+    for (const [text, word] of [['سفیر آمریکا احضار شد', 'آمریکا'], ['زائران در حرم امام رضا جمع شدند', 'حرم'], ['ساخت سد جدید آغاز شد', 'سد']]) {
+      expect(at(text, word).uncertain, word).toBe(false);
+    }
+    expect(at('او سد تومان پول داشت', 'سد').best).toBe('صد');
+  });
+
+  it('leaves other inflections of the same word and short words alone', async () => {
+    await loadContextModel();
+    expect(at('من دیروز او را دیدم', 'دیدم').reasons).not.toContain('context');
+    expect(at('من دیروز او را دیدم', 'او').reasons).not.toContain('context');
   });
 });

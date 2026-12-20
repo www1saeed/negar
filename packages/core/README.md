@@ -93,10 +93,33 @@ keeps its own storage.
 that looks right, most likely first: for a word the user wants to change although nothing marked
 it. Also exported: `applySuggestions(text, words, keep?)`, `isKnownWord(word)` and `soundKey(word)`.
 
+### Context model
+
+```js
+import { loadContextModel, suggest } from '@1irani/negar/suggest';
+
+await loadContextModel(); // once, early: about 2.3 MB, a separate chunk for bundlers
+suggest('رئیس دولت موت استعفا داد'); // موت is marked, with موقت offered (reason 'context')
+```
+
+`loadContextModel()` loads a word bigram model counted in a Persian news corpus. `suggest()` works
+without it; once it has loaded, the suggestions also:
+
+- weigh candidates by their neighbours;
+- mark a word that sounds like another only when the context prefers the other (آمریکا next to
+  امریکا, حرم next to هرم are no longer marked without evidence);
+- flag a known word that hardly fits its neighbours when a similar word fits much better: the word
+  is kept, `uncertain` and `reasons: ['context']`, with the better words as candidates. Words of
+  two letters and other inflections of the same word (دیدم/دیده) are left alone.
+
+`contextModelLoaded()` tells whether it has finished loading.
+
 `npm run bench:suggest` in the repository measures how well misheard words are found and fixed.
 
 ## License
 
 MIT. The word list comes from [hazm](https://github.com/roshan-research/hazm) (MIT); word
 frequencies and pairs from the [Mozilla Common Voice](https://github.com/common-voice/common-voice)
-Persian sentences (CC0 1.0).
+Persian sentences (CC0 1.0); the context model from the
+[Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), Persian news corpus
+2024 (CC BY 4.0, see `licenses/leipzig-corpora.txt`): only word and pair counts, no sentences.

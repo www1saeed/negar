@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { evaluate, evaluateWords, loadAsrCases, loadCases, loadNonsense, loadRealWords } from './evaluate';
+import { loadContextModel } from '../../packages/core/src/suggest/index';
+import { evaluate, evaluateWords, loadAsrCases, loadCases, loadContextCases, loadNonsense, loadRealWords } from './evaluate';
 
 describe('suggestion benchmark', () => {
   it('does not get worse than the measured baseline', () => {
@@ -39,5 +40,13 @@ describe('suggestion benchmark', () => {
     const m = evaluateWords(loadRealWords());
     expect(m.known).toBeGreaterThanOrEqual(0.95);
     expect(m.flaggedStrict).toBeLessThanOrEqual(0.07);
+  });
+
+  it('uses the context model for words that sound alike or hardly fit (#73)', async () => {
+    // Without the model: precision 0.4, recall 0.333. With it: 0.778 and 0.583.
+    await loadContextModel();
+    const m = evaluate(loadContextCases());
+    expect(m.precision).toBeGreaterThanOrEqual(0.75);
+    expect(m.recall).toBeGreaterThanOrEqual(0.55);
   });
 });
