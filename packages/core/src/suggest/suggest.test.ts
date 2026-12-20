@@ -355,3 +355,57 @@ describe('licence notices', () => {
     expect(JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).files).toContain('licenses');
   });
 });
+
+describe('quick wins from recognizer output (#73)', () => {
+  const one = (word: string) => suggest(word, { mark: 'unknown' })[0];
+
+  it('knows words the dictionary lacked', () => {
+    for (const w of ['واداشت', 'ناکرده', 'فورا', 'معمولا', 'حتما', 'المومنین', 'المؤمنین', 'ذی', 'این‌هاست', 'کجاست']) {
+      expect(isKnownWord(w), w).toBe(true);
+    }
+    // A tanwin adverb without the mark is no colloquial plural, and no other word than with it.
+    expect(one('معمولا')).toMatchObject({ best: 'معمولا', reasons: [], uncertain: false });
+    expect(one('حتماً').candidates).not.toContain('حتما');
+  });
+
+  it('offers the written form of more colloquial forms', () => {
+    expect(one('خودشو')).toMatchObject({ reasons: ['colloquial'], candidates: ['خودش را'] });
+    expect(one('میاره')).toMatchObject({ reasons: ['colloquial'], candidates: ['می\u200cآورد'] });
+    expect(one('میخوره')).toMatchObject({ reasons: ['colloquial'], candidates: ['می\u200cخورد'] });
+  });
+
+  it('still joins a perfect ending or copula written apart', () => {
+    expect(suggest('نوشته اند')[0]).toMatchObject({ best: 'نوشته\u200cاند', reasons: ['merge'] });
+    expect(suggest('خوب اند')[0]).toMatchObject({ best: 'خوب\u200cاند', reasons: ['merge'] });
+    expect(suggest('رفته ایم')[0]).toMatchObject({ best: 'رفته\u200cایم', reasons: ['merge'] });
+  });
+
+  it('keeps a standalone اید in doubt instead of replacing it', () => {
+    // Before #73 it became عید; it may as well be a misheard آید or the ending of a word.
+    expect(one('اید')).toMatchObject({ best: 'اید', uncertain: true });
+  });
+
+  it('reads the copula ست after a plural', () => {
+    expect(isKnownWord('کتاب‌هاست')).toBe(true);
+  });
+
+  it('changes an unknown word only when one option clearly wins', () => {
+    // Split with a half that is only a word plus an ending: offered, not applied.
+    expect(one('شکارتخانه')).toMatchObject({ best: 'شکارتخانه', uncertain: true });
+    expect(one('شکارتخانه').candidates).toContain('شکارت خانه');
+    // A sound-alike that rests on a guessed ending, and a likelier edit: offered, not applied.
+    expect(one('مسلت')).toMatchObject({ best: 'مسلت', uncertain: true });
+    expect(one('مسلت').candidates).toContain('مسلط');
+    // Two letters sound like too many words, also with a diacritic or a half-space.
+    for (const w of ['سط', 'سَط', 'س\u200cط']) expect(one(w)).toMatchObject({ best: w, uncertain: true });
+    // A close word at least as likely as a split keeps the word: offered, not split.
+    for (const [w, close] of [['کتبخانه', 'کتابخانه'], ['ماهاره', 'ماهواره']]) {
+      expect(one(w)).toMatchObject({ best: w, uncertain: true });
+      expect(one(w).candidates[0]).toBe(close);
+    }
+    // A word of its own now, not آند.
+    expect(one('اند').best).toBe('اند');
+    // A clear sound-alike is still applied.
+    expect(one('موزوع').best).toBe('موضوع');
+  });
+});

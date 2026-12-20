@@ -29,6 +29,18 @@ All notable changes to Negar are listed here. The format follows
   recognizer errors, letter sequences that are no words and real words from the conversion
   benchmark: recall on the harder errors 0.64 → 0.92 (1.0 with `mark: 'unknown'`), the intended
   word among the candidates 0.75 → 0.92, letter sequences flagged 20 % → 56 % (100 %).
+- `@1irani/negar` (unreleased): quick wins from real recognizer output (#73). Clients may apply
+  `best` without asking, so an unknown word now changes only when one option clearly wins: a
+  sound-alike must outweigh every other option, must not rest on an ending read into the word
+  (مسلت is no longer مثلت) and the word must have three letters or more (سط stays); a split
+  needs halves that are words as they stand (شکارتخانه is no longer شکارت خانه). Such words are
+  kept, marked and the options offered. Newly known: tanwin adverbs without the mark (فورا,
+  معمولا, no longer read as a colloquial plural), the copula ست after a vowel (این‌هاست, کجاست),
+  اند as a word (no longer آند) while نوشته اند and خوب اند are still joined, and واداشت, ناکرده, ذی,
+  المومنین. New colloquial forms: the object marker -و (خودشو → خودش را), present -ه
+  (میخوره → می‌خورد) and آوردن (میاره → می‌آورد). Conversion benchmark: unchanged. Suggestion
+  benchmark: the intended word among the candidates 0.957 → 1.0, best spelling 0.957 → 0.87;
+  harder recognizer errors: precision 0.92 → 0.94, candidates 0.92 → 0.94.
 
 ## [1.2.0] – 2026-12-16
 
