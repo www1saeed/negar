@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applySuggestions,
   candidatesFor,
@@ -531,10 +531,16 @@ describe('context model (#73)', () => {
     expect(ali).toMatchObject({ best: 'علی', uncertain: false });
   });
 
-  it('marks a word the model does not know as it would without the model', async () => {
-    const text = 'آیین مانوی گسترش یافت';
-    const { uncertain: before } = suggest(text).find((w) => w.text === 'مانوی')!;
+  it('decides words without a lift for both sides as without the model', async () => {
+    // The baseline comes from a fresh module instance, in which the model was never loaded.
+    vi.resetModules();
+    const fresh = await import('./index');
+    expect(fresh.contextModelLoaded()).toBe(false);
     await loadContextModel();
-    expect(at(text, 'مانوی').uncertain).toBe(before);
+    for (const [text, word] of [['آیین مانوی گسترش یافت', 'مانوی'], ['به صمع شد', 'صمع'], ['با طبر رفتم', 'طبر']]) {
+      const without = fresh.suggest(text).find((w) => w.text === word)!;
+      const withModel = at(text, word);
+      expect({ best: withModel.best, uncertain: withModel.uncertain }, word).toEqual({ best: without.best, uncertain: without.uncertain });
+    }
   });
 });

@@ -484,19 +484,23 @@ function suggestWord(
     /** A weight as without the model: its context factor replaced by the frequent-pair bonus. */
     const neutral = (o: Option) => (o.weight / contextBonus(lex, o.value, prev, next)) * pairBonus(o.value);
     const ownForSwitch = fallback ? base * pairBonus(text) : own;
-    const topForSwitch = top && (fallback ? neutral(top) : top.weight);
+    // The fallback picks its winner by the neutral weights too, as without the model (صمع → سما).
+    const winner = fallback ? homophones.reduce((w, o) => (neutral(o) > neutral(w) ? o : w)) : top;
+    const topForSwitch = winner && (fallback ? neutral(winner) : winner.weight);
+    const totalNeutral = fallback ? ownForSwitch + homophones.reduce((s, o) => s + neutral(o), 0) : 0;
     // A neighbour that pairs with the sound-alike but not with the word lowers the bar: سد تومان → صد.
     const context =
       top !== undefined &&
       (measured
         ? topLift > ownLift * PREFERS
         : fallback
-          ? pairBonus(top.value) > pairBonus(text)
+          ? pairBonus(winner!.value) > pairBonus(text)
           : contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next));
     const total = own + homophones.reduce((s, o) => s + o.weight, 0);
     // A clear sound-alike replaces the word first; only then may the context merely mark it.
-    if (top && topForSwitch! > ownForSwitch * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
-      return result(top.value, homophones, top.weight / total, ['homophone']);
+    if (winner && topForSwitch! > ownForSwitch * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
+      // Confidence from the same weights as the decision, so loading the model does not flip uncertain.
+      return result(winner.value, homophones, fallback ? topForSwitch! / totalNeutral : winner.weight / total, ['homophone']);
     }
     // With the context model: a known word that hardly fits, next to a similar word that does.
     const misfit = contextOptions(lex, text, prev, next);
@@ -508,7 +512,6 @@ function suggestWord(
     if (measured && !context) return result(text, homophones, Math.max(own / total, UNCERTAIN_BELOW), ['homophone']);
     // Without evidence from the model, the frequencies alone mark the word, as without the model.
     if (fallback) {
-      const totalNeutral = ownForSwitch + homophones.reduce((s, o) => s + neutral(o), 0);
       return result(text, homophones, ownForSwitch / totalNeutral, ['homophone']);
     }
     return result(text, homophones, own / total, ['homophone']);
