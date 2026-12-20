@@ -4,12 +4,14 @@ import { evaluate, evaluateWords, loadAsrCases, loadCases, loadNonsense, loadRea
 describe('suggestion benchmark', () => {
   it('does not get worse than the measured baseline', () => {
     // Baseline of the first release of @1irani/negar/suggest (0.2.0): 0.957 for all four.
+    // Since #73 an unknown word is replaced only when one option clearly wins: top-1 0.87, the
+    // others (اغتصادی, سلامطی, ریازی) are marked with the intended word offered, so top-k is 1.
     const m = evaluate(loadCases());
     expect(m.errors).toBe(23);
     expect(m.precision).toBeGreaterThanOrEqual(0.95);
     expect(m.recall).toBeGreaterThanOrEqual(0.95);
-    expect(m.top1).toBeGreaterThanOrEqual(0.95);
-    expect(m.topK).toBeGreaterThanOrEqual(0.95);
+    expect(m.top1).toBeGreaterThanOrEqual(0.85);
+    expect(m.topK).toBe(1);
   });
 
   it('flags harder recognizer errors and offers the intended word', () => {

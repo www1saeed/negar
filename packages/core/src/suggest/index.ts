@@ -102,6 +102,10 @@ interface Option {
   reason?: SuggestionReason;
   /** For an edit: how far it is from the word (see editCost). */
   cost?: number;
+  /** For a split: both halves are words as they stand, or the pair is a known one. */
+  whole?: boolean;
+  /** Rests on an ending read into an unknown word (مسلت as مثل + ت): offered, never best by itself. */
+  guess?: boolean;
 }
 
 /** Weight of a dictionary word by frequency: common words are more likely. */
@@ -135,13 +139,13 @@ function contextBonus(lex: Lexicon, word: string, prev?: string, next?: string):
 function soundAlikeOptions(lex: Lexicon, word: string, prev?: string, next?: string): Option[] {
   const out: Option[] = [];
   const seen = new Set<string>([word]);
-  const bare = (w: string) => w.replace(/\u200c/g, '');
-  const add = (stem: string, value: string, factor = 1) => {
-    // آنها/آن‌ها differ only in the half-space: a spelling variant, not another word.
+  // Half-spaces and diacritics only change the spelling: آنها/آن‌ها, حتماً/حتما.
+  const bare = (w: string) => w.replace(/[\u200c\u064b-\u0670\u0640]/g, '');
+  const add = (stem: string, value: string, factor = 1, guess = false) => {
     if (seen.has(value) || bare(value) === bare(word)) return;
     seen.add(value);
     const weight = freq(lex, stem) * factor * contextBonus(lex, value, prev, next);
-    out.push({ value, weight, reason: 'homophone' });
+    out.push({ value, weight, reason: 'homophone', guess });
   };
   // The whole word first (خاست → خواست), then the same stem with the word's endings.
   for (const alt of lex.soundAlikes(word)) add(alt, alt);
@@ -151,7 +155,7 @@ function soundAlikeOptions(lex: Lexicon, word: string, prev?: string, next?: str
   } else if (!a) {
     // Reading an ending into an unknown word is a guess: such candidates count half.
     for (const [rest, ending] of endingSplits(word).slice(1)) {
-      for (const alt of lex.soundAlikes(rest)) if (alt !== rest) add(alt, attach(alt, ending), 0.5);
+      for (const alt of lex.soundAlikes(rest)) if (alt !== rest) add(alt, attach(alt, ending), 0.5, true);
     }
   }
   return out;
@@ -181,7 +185,12 @@ function splitOptions(lex: Lexicon, word: string): Option[] {
     const weight = Math.sqrt(freq(lex, la.stem) * freq(lex, ra.stem)) * (paired ? PAIR_BONUS : 1) * (strong ? 1 : WEAK_SPLIT);
     // Both spellings: هیچ وقت and هیچ‌وقت; the listed one first.
     const forms = lex.has(half) ? [half, spaced] : [spaced, half];
-    out.push({ value: forms[0], weight, reason: 'split' }, { value: forms[1], weight: weight * 0.99, reason: 'split' });
+    // A half read as a word plus an ending (شکارت = شکار + ت) is a guess: offered, never best.
+    const whole = paired || (lex.has(left) && lex.has(right));
+    out.push(
+      { value: forms[0], weight, reason: 'split', whole },
+      { value: forms[1], weight: weight * 0.99, reason: 'split', whole },
+    );
   }
   return out.sort((a, b) => b.weight - a.weight).slice(0, 4);
 }
@@ -193,6 +202,10 @@ const maxEditCost = (word: string) => (soundKey(word).length >= 5 ? 1.5 : 1);
 const EDITS = 5;
 /** Edits up to this cost make an unknown word doubtful by default. */
 const CLOSE_EDIT = 1;
+/** An unknown word is replaced by a sound-alike only if that is this many times likelier than any other option. */
+const CLEAR_MARGIN = 1;
+/** Confidence of an unknown word kept because no option is clearly best. */
+const DOUBTFUL = 0.5;
 
 /**
  * Similar frequent words: the recognizer misheard a sound, dropped a vowel or got a letter wrong
@@ -293,21 +306,35 @@ function suggestWord(
   }
 
   // Not a known word: a sound-alike is the best guess, then a split, else keep it and offer edits.
+  // Clients may apply best without asking, so best changes the word only when the choice is clear;
+  // otherwise the word stays, is doubtful and the options are offered.
   const splits = splitOptions(lex, text);
+  const edits = editOptions(lex, text, prev, next);
   if (homophones.length) {
     homophones.sort((x, y) => y.weight - x.weight);
     const options = [...homophones, ...splits];
     const total = UNKNOWN_WEIGHT + options.reduce((s, o) => s + o.weight, 0);
     const top = homophones[0];
-    return result(top.value, options, Math.min(0.95, top.weight / total), ['unknown', 'homophone']);
+    // Rivals are other words: an edit may reach the sound-alike itself.
+    const rivals = [...homophones.slice(1), ...splits, ...edits].filter((o) => o.value !== top.value);
+    const rival = Math.max(0, ...rivals.map((o) => o.weight));
+    // A two-letter word sounds like too many others (سط: ست, but also صف).
+    if (text.length >= 3 && !top.guess && top.weight > CLEAR_MARGIN * rival) {
+      return result(top.value, options, Math.min(0.95, top.weight / total), ['unknown', 'homophone']);
+    }
+    const offered = [...options, ...edits].sort((x, y) => y.weight - x.weight);
+    return result(text, offered, DOUBTFUL, ['unknown', 'homophone']);
   }
-  const edits = editOptions(lex, text, prev, next);
   if (splits.length) {
     const top = splits[0];
     // A strong split (a known pair, or two common words of three letters or more) is the best
-    // guess. A weak one is only offered: the word is more likely one the dictionary lacks, unless
-    // a close word is likelier still (بزرک: بز رک, but بزرگ).
-    if (top.weight >= WEAK_SPLIT_LIMIT) return result(top.value, [...splits, ...edits], 0.6, ['unknown', 'split']);
+    // guess, if both halves are words as they stand. A weak one is only offered: the word is more
+    // likely one the dictionary lacks, unless a close word is likelier still (بزرک: بز رک, but بزرگ).
+    if (top.weight >= WEAK_SPLIT_LIMIT) {
+      return top.whole
+        ? result(top.value, [...splits, ...edits], 0.6, ['unknown', 'split'])
+        : result(text, [...splits, ...edits], DOUBTFUL, ['unknown', 'split']);
+    }
     const edit = edits.find((o) => o.cost! <= CLOSE_EDIT && o.weight > top.weight);
     return edit
       ? result(text, [...edits, ...splits], 0.3, ['unknown'])
@@ -319,9 +346,13 @@ function suggestWord(
   return result(text, [], 0.8, ['unknown']);
 }
 
+const PERFECT_ENDINGS = new Set(['اند', 'ایم', 'اید']);
+
 /** One word written apart: هیچ وقت → هیچ‌وقت, بی کار → بی‌کار, when a part is not a word alone. */
 function mergedForm(lex: Lexicon, a: string, b: string): string | undefined {
-  if (isKnown(lex, a) && isKnown(lex, b)) return undefined;
+  // اند/ایم/اید are words of their own, but after a participle they belong to it: نوشته اند.
+  const perfect = a.endsWith('ه') && PERFECT_ENDINGS.has(b);
+  if (!perfect && isKnown(lex, a) && isKnown(lex, b)) return undefined;
   const half = a + ZWNJ + b;
   if (lex.has(half)) return half;
   if (lex.has(a + b)) return a + b;

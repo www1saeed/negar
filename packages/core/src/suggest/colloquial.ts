@@ -161,6 +161,13 @@ const TABLE: Record<string, string> = {
   'هستین': 'هستید',
   'نیستین': 'نیستید',
   'نیس': 'نیست',
+  'میاره': `می${Z}آورد`,
+  'میارم': `می${Z}آورم`,
+  'میاری': `می${Z}آوری`,
+  'میارن': `می${Z}آورند`,
+  'نمیاره': `نمی${Z}آورد`,
+  'بیاره': 'بیاورد',
+  'بیارم': 'بیاورم',
   'نمیشد': `نمی${Z}شد`,
 };
 
@@ -180,6 +187,17 @@ export function writtenForm(lex: Lexicon, word: string): string | undefined {
   const listed = TABLE[word];
   if (listed) return listed;
   if (isKnown(lex, word)) return undefined;
+  // Present tense -ه for -د: میخوره → می‌خورد. Before the copula rule, which would read می‌خور + ه.
+  const present = /^(ن?می)\u200c?(.{2,})ه$/.exec(word);
+  if (present) {
+    const candidate = `${present[1]}${Z}${present[2]}د`;
+    if (isKnown(lex, candidate)) return candidate;
+  }
+  // Object marker -و for را after a possessive ending: خودشو → خودش را, کتابمو → کتابم را.
+  if (word.length > 3 && word.endsWith('و')) {
+    const rest = word.slice(0, -1);
+    if (/[شمت]$/.test(rest) && isKnown(lex, rest)) return `${rest} را`;
+  }
   // Copula -ه: خوبه → خوب است, حقیقتیه → حقیقتی است.
   if (word.length > 2 && word.endsWith('ه')) {
     const rest = word.slice(0, -1);

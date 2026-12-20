@@ -107,10 +107,22 @@ const EXTRA_WORDS = [
   'کامپیوتر', 'تاکسی', 'رستوران', 'آپارتمان', 'سایت', 'فایل', 'پسورد', 'پارک', 'مرسی', 'اوکی',
   'دانلود', 'اپلیکیشن', 'کیبورد', 'ماوس', 'پیامک', 'تبلت', 'لپ‌تاپ', 'لپتاپ', 'اینستاگرام',
   'یوتیوب', 'گوگل', 'واتساپ', 'کرونا', 'ماسک', 'پاساژ',
+  // Adverbs with tanwin, written without it as most people (and recognizers) do. The list has
+  // none of them, and the colloquial plural rule would read معمولا as معمول‌ها.
+  'فورا', 'معمولا', 'اصلا', 'کاملا', 'حتما', 'واقعا', 'تقریبا', 'قبلا', 'بعدا', 'اخیرا', 'لطفا',
+  'دقیقا', 'مثلا', 'اتفاقا', 'ظاهرا', 'احتمالا', 'اولا', 'ثانیا', 'اساسا', 'عمدتا', 'شخصا',
+  'نسبتا', 'کلا', 'مستقیما', 'دائما', 'مجددا', 'صرفا', 'تماما', 'شدیدا', 'نهایتا', 'فعلا',
+  'اصولا', 'طبیعتا', 'عملا', 'رسما', 'جدا', 'اکیدا', 'مطمئنا', 'ضمنا', 'بعضا', 'غالبا', 'نسبتاً',
+  // Copula and perfect endings a recognizer writes apart (نوشته اند); suggest() joins them back.
+  'اند', 'ایم', 'اید',
+  // Gaps found in recognizer output (www1saeed/negar#73).
+  'ناکرده', 'ذی', 'المومنین', 'المؤمنین',
 ];
 const EXTRA_RANK = 5000;
 /** Verb stems the verb list lacks: هستم, نیستند. */
 const EXTRA_PRESENT_STEMS = ['هست', 'نیست'];
+/** Past stems the verb list lacks: واداشت (from واداشتن). */
+const EXTRA_PAST_STEMS = ['واداشت'];
 
 /** Results of similar() kept for repeated words. */
 const SIMILAR_CACHE = 5000;
@@ -162,6 +174,7 @@ export class Lexicon {
       else this.bySound.set(key, [w]);
     }
     for (const s of EXTRA_PRESENT_STEMS) this.presentStems.add(s);
+    for (const s of EXTRA_PAST_STEMS) this.pastStems.add(s);
     for (const [past, present] of verbs) {
       if (past) this.pastStems.add(past);
       if (present) this.presentStems.add(present);
