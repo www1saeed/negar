@@ -57,7 +57,7 @@ All notable changes to Negar are listed here. The format follows
   sound-alike is marked only when the context prefers it, and a known word that hardly fits is
   flagged when a similar word fits much better (new reason `context`; the word is kept). New
   context benchmark: precision 0.40 → 0.78, recall 0.33 → 0.58; flags on correct benchmark
-  sentences 13 → 9; a word the model does not know is replaced and marked only as without it; the other benchmarks are unchanged or better. suggest() on 3,000 words takes
+  sentences 13 → 10; without a lift for both words, replacing and marking work as without the model; the other benchmarks are unchanged or better. suggest() on 3,000 words takes
   about 86 ms instead of 36 ms with the model loaded.
 
 ## [1.2.0] – 2026-12-16

@@ -477,17 +477,20 @@ function suggestWord(
     // A lift counts as evidence only if the model knows both words: a sound-alike it does not know
     // (most inflected forms) has the backoff, not a measured lift.
     const measured = !unseen && ownLift !== undefined && topLift !== undefined && contextModel!.countOf(top.value) > 0;
+    // Without a measured lift for both words, the model has no evidence for the choice: replacing and
+    // marking are decided as without it (also when only the sound-alike is missing from the model).
+    const fallback = top !== undefined && ownLift !== undefined && !measured;
     const pairBonus = (w: string) => (lex.isPair(prev, w) || lex.isPair(w, next) ? PAIR_BONUS : 1);
     /** A weight as without the model: its context factor replaced by the frequent-pair bonus. */
     const neutral = (o: Option) => (o.weight / contextBonus(lex, o.value, prev, next)) * pairBonus(o.value);
-    const ownForSwitch = unseen ? base * pairBonus(text) : own;
-    const topForSwitch = top && (unseen ? neutral(top) : top.weight);
+    const ownForSwitch = fallback ? base * pairBonus(text) : own;
+    const topForSwitch = top && (fallback ? neutral(top) : top.weight);
     // A neighbour that pairs with the sound-alike but not with the word lowers the bar: سد تومان → صد.
     const context =
       top !== undefined &&
       (measured
         ? topLift > ownLift * PREFERS
-        : unseen
+        : fallback
           ? pairBonus(top.value) > pairBonus(text)
           : contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next));
     const total = own + homophones.reduce((s, o) => s + o.weight, 0);
@@ -503,8 +506,8 @@ function suggestWord(
     // حرم, عازم and علی are not marked without evidence); it is still offered. Frequencies alone decide
     // only where the model has no lift for the written word.
     if (measured && !context) return result(text, homophones, Math.max(own / total, UNCERTAIN_BELOW), ['homophone']);
-    // A word the model does not know is marked from the frequencies alone, as without the model.
-    if (unseen) {
+    // Without evidence from the model, the frequencies alone mark the word, as without the model.
+    if (fallback) {
       const totalNeutral = ownForSwitch + homophones.reduce((s, o) => s + neutral(o), 0);
       return result(text, homophones, ownForSwitch / totalNeutral, ['homophone']);
     }
