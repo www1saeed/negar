@@ -523,4 +523,11 @@ describe('context model (#73)', () => {
     expect(w.best).toBe('کتاب‌هایش');
     expect(w.reasons).not.toContain('context');
   });
+
+  it('keeps a word the model does not know as without the model, and an attested name unmarked', async () => {
+    await loadContextModel();
+    expect(at('آیین مانوی گسترش یافت', 'مانوی').best).toBe('مانوی');
+    const ali = at('علی فردا می‌آید', 'علی');
+    expect(ali).toMatchObject({ best: 'علی', uncertain: false });
+  });
 });

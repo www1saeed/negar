@@ -467,33 +467,38 @@ function suggestWord(
     const base = a.verb ? 1 / 1000 : freq(lex, a.stem);
     const own = base * contextBonus(lex, text, prev, next);
     const ownLift = liftOf(text, prev, next);
-    // Whether to replace the word: one the model does not know (most inflected forms) has no evidence
-    // either way, so its lift counts as neutral (1), not as an unseen pair. The context may still mark
-    // it, but never push it out.
+    // A written word the model does not know (most inflected forms, names like مانوی) has no evidence
+    // either way: whether it is replaced is decided as without the model, from frequencies and the
+    // frequent pairs, so the context never pushes it out (مانوی → معنوی). It may still be marked.
     const unseen = contextModel !== undefined && !contextModel.countOf(text) && ownLift !== undefined;
-    const switchLift = unseen ? 1 : ownLift;
-    const ownForSwitch = unseen ? base : own;
     homophones.sort((x, y) => y.weight - x.weight);
     const top = homophones[0];
     const topLift = top && liftOf(top.value, prev, next);
-    const measured = ownLift !== undefined && topLift !== undefined;
+    const measured = !unseen && ownLift !== undefined && topLift !== undefined;
+    const pairBonus = (w: string) => (lex.isPair(prev, w) || lex.isPair(w, next) ? PAIR_BONUS : 1);
+    const ownForSwitch = unseen ? base * pairBonus(text) : own;
+    const topForSwitch = top && (unseen ? (top.weight / contextBonus(lex, top.value, prev, next)) * pairBonus(top.value) : top.weight);
     // A neighbour that pairs with the sound-alike but not with the word lowers the bar: سد تومان → صد.
     const context =
       top !== undefined &&
-      (measured ? topLift > switchLift! * PREFERS : contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next));
+      (measured
+        ? topLift > ownLift * PREFERS
+        : unseen
+          ? pairBonus(top.value) > pairBonus(text)
+          : contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next));
     const total = own + homophones.reduce((s, o) => s + o.weight, 0);
     // A clear sound-alike replaces the word first; only then may the context merely mark it.
-    if (top && top.weight > ownForSwitch * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
+    if (top && topForSwitch! > ownForSwitch * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
       return result(top.value, homophones, top.weight / total, ['homophone']);
     }
     // With the context model: a known word that hardly fits, next to a similar word that does.
     const misfit = contextOptions(lex, text, prev, next);
     if (misfit.length) return result(text, [...misfit, ...homophones], DOUBTFUL, ['context']);
     if (!top) return result(text, [], 1, []);
-    // With the context model: when the neighbours prefer the word, or attest it (lift above 1) and do
-    // not prefer the sound-alike, it is no doubt (آمریکا/امریکا, حرم/هرم, عازم/اعظم are not marked
-    // without evidence). In a neutral context the frequencies decide as before.
-    if (measured && (ownLift > topLift * PREFERS || (ownLift > 1 && !context))) return result(text, homophones, Math.max(own / total, UNCERTAIN_BELOW), ['homophone']);
+    // With lifts for both words, a sound-alike is a doubt only when the context prefers it (آمریکا,
+    // حرم, عازم and علی are not marked without evidence); it is still offered. Frequencies alone decide
+    // only where the model has no lift for the written word.
+    if (measured && !context) return result(text, homophones, Math.max(own / total, UNCERTAIN_BELOW), ['homophone']);
     return result(text, homophones, own / total, ['homophone']);
   }
 
