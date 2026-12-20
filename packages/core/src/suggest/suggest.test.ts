@@ -10,7 +10,7 @@ import {
   suggest,
   type WordSuggestion,
 } from './index';
-import { editCost, Lexicon, withinOneEdit } from './lexicon';
+import { editCost, getLexicon, Lexicon, withinOneEdit } from './lexicon';
 
 const Z = '‌';
 /** The suggestion for one word of the text. */
@@ -503,5 +503,16 @@ describe('context model (#73)', () => {
     await loadContextModel();
     expect(at('من دیروز او را دیدم', 'دیدم').reasons).not.toContain('context');
     expect(at('من دیروز او را دیدم', 'او').reasons).not.toContain('context');
+  });
+
+  it('reads neighbours as the build counted them, and knows which it knows', async () => {
+    const { ContextModel } = await import('./context');
+    const model = new ContextModel(await import('./data/contextData'), getLexicon());
+    // Arabic yeh and a diacritic in a neighbour do not hide it.
+    expect(model.lift('آمریکا', 'سفير', 'احضار')).toBe(model.lift('آمریکا', 'سفیر', 'احضار'));
+    expect(model.lift('آمریکا', 'سفیرِ', 'احضار')).toBe(model.lift('آمریکا', 'سفیر', 'احضار'));
+    expect(model.neighboursKnown('ززززق', 'احضار')).toBe(1);
+    // A word the model does not know counts as unseen next to known neighbours, not as neutral.
+    expect(model.lift('ززززق', 'سفیر', 'احضار')).toBeLessThan(1);
   });
 });

@@ -43,10 +43,10 @@ describe('suggestion benchmark', () => {
   });
 
   it('uses the context model for words that sound alike or hardly fit (#73)', async () => {
-    // Without the model: precision 0.4, recall 0.333. With it: 0.778 and 0.583.
+    // Without the model: precision 0.4, recall 0.308. With it: 0.8 and 0.615.
     await loadContextModel();
     const m = evaluate(loadContextCases());
     expect(m.precision).toBeGreaterThanOrEqual(0.75);
-    expect(m.recall).toBeGreaterThanOrEqual(0.55);
+    expect(m.recall).toBeGreaterThanOrEqual(0.6);
   });
 });

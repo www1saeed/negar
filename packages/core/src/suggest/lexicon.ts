@@ -191,6 +191,11 @@ export class Lexicon {
     return this.ids.get(word);
   }
 
+  /** The dictionary list in order, without repeats (the IDs of idOf). */
+  get listWords(): readonly string[] {
+    return this.unique;
+  }
+
   /** Fingerprint of the dictionary list: generated data is only used if it was built for it. */
   get listFingerprint(): string {
     return (this.fingerprintCache ??= fingerprint(this.unique));

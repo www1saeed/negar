@@ -5,8 +5,9 @@
  *
  *   node scripts/build-context.mjs <fas_news_2024_1M folder or its -sentences.txt file> [min count]
  *
- * Only dictionary words count (same IDs and fingerprint as pairData.ts). Stored:
- * - one byte per dictionary word: its count as a quarter-octave bucket (round(4·log2(n + 1)));
+ * Dictionary words (same IDs and fingerprint as pairData.ts) and up to 30,000 frequent other words
+ * (CONTEXT_EXTRA_WORDS, IDs after the dictionary's) count. Stored:
+ * - one byte per word: its count as a quarter-octave bucket (round(4·log2(n + 1)));
  * - every pair seen at least MIN_COUNT times: the sorted pair ID as a variable-length delta,
  *   followed by one byte with its count bucket.
  * Only these counts leave the corpus, no sentences.
