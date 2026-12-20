@@ -18,7 +18,8 @@ describe('suggestion benchmark', () => {
     // 0.2.0: recall 0.639, top-k 0.75. Now: recall 0.917, top-k 0.917; 1.0 with mark "unknown".
     const m = evaluate(loadAsrCases());
     expect(m.errors).toBe(36);
-    expect(m.recall).toBeGreaterThanOrEqual(0.9);
+    // Since #73 (candidates that follow recognizer errors): recall 0.972, precision 0.946.
+    expect(m.recall).toBeGreaterThanOrEqual(0.95);
     expect(m.precision).toBeGreaterThanOrEqual(0.9);
     expect(m.topK).toBeGreaterThanOrEqual(0.9);
     expect(evaluate(loadAsrCases(), { mark: 'unknown' }).recall).toBe(1);

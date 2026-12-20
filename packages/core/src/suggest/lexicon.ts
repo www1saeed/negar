@@ -314,25 +314,36 @@ const skeleton = (key: string) => key.replace(/[aوی]/g, '').replace(/h$/, '');
 /** Letters a recognizer drops or adds easily: long vowels, the silent final ه and the half-space. */
 const LIGHT = new Set(['ا', 'و', 'ی', 'ه', ZWNJ]);
 
+/**
+ * Letters of different sound classes that recognizers still confuse often: the velar and uvular
+ * stops and fricatives (گربت for غربت, قطفار for غفار) and خ next to ه/ح (کسیخم for کسی هم).
+ */
+const NEAR: Record<string, string> = { 'گ': 'k', 'ک': 'k', 'غ': 'k', 'ق': 'k', 'خ': 'x', 'ه': 'x', 'ح': 'x' };
+
 const insertCost = (ch: string) => (LIGHT.has(ch) ? 0.6 : 1);
-const replaceCost = (a: string, b: string) => (a === b ? 0 : soundKey(a) === soundKey(b) ? 0.25 : 1);
+/** A recognizer drops a long vowel more often than it adds one: restoring it costs a little less. */
+const restoreCost = (ch: string) => (LIGHT.has(ch) && ch !== ZWNJ ? 0.5 : insertCost(ch));
+const replaceCost = (a: string, b: string) =>
+  a === b ? 0 : soundKey(a) === soundKey(b) ? 0.25 : NEAR[a] && NEAR[a] === NEAR[b] ? 0.5 : 1;
 
 /**
  * Weighted Damerau–Levenshtein distance (adjacent swaps count once): a letter that sounds the same
- * costs 0.25, adding or dropping a long vowel, final ه or half-space 0.6, anything else 1.
+ * costs 0.25, a near letter (see NEAR) 0.5, restoring a long vowel or final ه the recognizer
+ * dropped 0.5, dropping one it added (or a half-space either way) 0.6, anything else 1. Not
+ * symmetric: a is the word as recognized, b the candidate.
  */
 export function editCost(a: string, b: string): number {
   const la = a.length;
   const lb = b.length;
   let prev2: number[] = [];
   let prev: number[] = [0];
-  for (let j = 1; j <= lb; j++) prev[j] = prev[j - 1] + insertCost(b[j - 1]);
+  for (let j = 1; j <= lb; j++) prev[j] = prev[j - 1] + restoreCost(b[j - 1]);
   for (let i = 1; i <= la; i++) {
     const row: number[] = [prev[0] + insertCost(a[i - 1])];
     for (let j = 1; j <= lb; j++) {
       let d = Math.min(
         prev[j] + insertCost(a[i - 1]),
-        row[j - 1] + insertCost(b[j - 1]),
+        row[j - 1] + restoreCost(b[j - 1]),
         prev[j - 1] + replaceCost(a[i - 1], b[j - 1]),
       );
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
