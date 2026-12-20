@@ -6,6 +6,15 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] – 2026-12-20
+
+### Website
+- Added a direct installation link to Microsoft Edge Add-ons and updated the Edge instructions.
+- Linked to Ava from the localized landing pages.
+
+### Documentation
+- Compared Persian corpora for shipping, benchmark use and local analysis (#37).
+
 ### Library
 - New npm package `@1irani/negar` (`packages/core`, version 0.1.0, npm organization
   `1irani`): the orthography functions and the Virastar rules for half-spaces, punctuation and
@@ -210,7 +219,8 @@ written Persian script while you type, fully on your device.
   phone keyboard open (#5, #33).
 - Static landing pages in six languages with SEO metadata and structured data (#1, #33).
 
-[Unreleased]: https://github.com/www1saeed/negar/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/www1saeed/negar/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/www1saeed/negar/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/www1saeed/negar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/www1saeed/negar/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/www1saeed/negar/releases/tag/v1.0.0
