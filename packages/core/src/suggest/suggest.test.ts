@@ -447,6 +447,14 @@ describe('candidates that follow how recognizers err (#73)', () => {
     expect(s.candidates.slice(0, 2)).toEqual(['کم است', 'کمی']);
   });
 
+  it('offers no final ی after ی', () => {
+    expect(suggest('حقیقتیه')[0].candidates).not.toContain('حقیقتیی');
+  });
+
+  it('offers sound-alikes of a word with a real doubled letter before collapsed readings', () => {
+    expect(suggest('مغرر')[0].candidates.slice(0, 2)).toEqual(['مکرر', 'مقرر']);
+  });
+
   it('does not collapse a doubled first letter', () => {
     expect(suggest('ططبیق')[0].best).toBe('تطبیق');
   });

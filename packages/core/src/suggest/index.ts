@@ -104,7 +104,11 @@ interface Option {
   cost?: number;
   /** For a split: both halves are words as they stand, or the pair is a known one. */
   whole?: boolean;
-  /** Rests on an ending read into an unknown word (مسلت as مثل + ت): offered, never best by itself. */
+  /**
+   * A weaker reading, offered but never best by itself and no rival of a sound-alike: a sound-alike
+   * that rests on an ending read into an unknown word (مسلت as مثل + ت), a split with an edit in one
+   * half, or a word found by collapsing a doubled letter.
+   */
   guess?: boolean;
 }
 
@@ -220,10 +224,10 @@ const DOUBTFUL = 0.5;
  */
 function editOptions(lex: Lexicon, word: string, prev?: string, next?: string): Option[] {
   const best = new Map<string, Option>();
-  const add = (value: string, stem: string, cost: number, factor: number) => {
+  const add = (value: string, stem: string, cost: number, factor: number, guess = false) => {
     if (value === word) return;
     const weight = freq(lex, stem) * EDIT_FACTOR ** cost * factor * contextBonus(lex, value, prev, next);
-    if (weight > (best.get(value)?.weight ?? 0)) best.set(value, { value, weight, cost, reason: 'unknown' });
+    if (weight > (best.get(value)?.weight ?? 0)) best.set(value, { value, weight, cost, reason: 'unknown', guess });
   };
   // The index holds bare verb stems for the ending search below; as a whole word only a form
   // that stands on its own (آهنج is a stem, no word).
@@ -243,13 +247,16 @@ function editOptions(lex: Lexicon, word: string, prev?: string, next?: string): 
     }
   }
   // A letter written twice inside a word (جاسوسسی, ناپااک, مععظه): a recognizer artefact,
-  // collapsed cheaply. Not at the start: ططبیق is a misheard تطبیق, not طبیق.
+  // collapsed cheaply. Not at the start: ططبیق is a misheard تطبیق, not طبیق. Some words really
+  // have a doubled letter (مقرر, محقق), so these are offered but never a rival of a sound-alike.
   const collapsed = word[0] + word.slice(1).replace(/(.)\1+/gu, '$1');
   if (collapsed !== word && collapsed.length >= 2) {
     const extra = COLLAPSE_COST * (word.length - collapsed.length);
     const own = analyze(lex, collapsed);
-    if (own) add(collapsed, own.stem, extra, 1);
-    for (const s of lex.similar(collapsed, maxEditCost(collapsed))) if (isKnown(lex, s.word)) add(s.word, s.word, s.cost + extra, 1);
+    if (own) add(collapsed, own.stem, extra, 1, true);
+    for (const s of lex.similar(collapsed, maxEditCost(collapsed))) {
+      if (isKnown(lex, s.word)) add(s.word, s.word, s.cost + extra, 1, true);
+    }
   }
   const yeh = finalYehOption(lex, word, prev, next);
   if (yeh) add(yeh.value, analyze(lex, yeh.value)!.stem, FINAL_YEH_COST, 1);
@@ -259,7 +266,8 @@ function editOptions(lex: Lexicon, word: string, prev?: string, next?: string): 
 
 /** Final ی heard as ه: کمه → کمی, دلواپسه → دلواپسی (also next to the colloquial reading کم است). */
 function finalYehOption(lex: Lexicon, word: string, prev?: string, next?: string): Option | undefined {
-  if (word.length < 3 || !word.endsWith('ه')) return undefined;
+  // Not after ی: حقیقتیه is حقیقتی است, and حقیقتیی is no word.
+  if (word.length < 3 || !word.endsWith('ه') || word.endsWith('یه')) return undefined;
   const value = word.slice(0, -1) + 'ی';
   const a = analyze(lex, value);
   if (!a) return undefined;
@@ -398,7 +406,8 @@ function suggestWord(
     if (letters(text) >= 3 && !top.guess && top.weight > CLEAR_MARGIN * rival) {
       return result(top.value, options, Math.min(0.95, top.weight / total), ['unknown', 'homophone']);
     }
-    const offered = [...options, ...edits].sort((x, y) => y.weight - x.weight);
+    // Weaker readings (collapsed doubles, guessed splits) after the sound-alikes and plain edits.
+    const offered = [...options, ...edits].sort((x, y) => Number(!!x.guess) - Number(!!y.guess) || y.weight - x.weight);
     return result(text, offered, DOUBTFUL, ['unknown', 'homophone']);
   }
   if (splits.length) {
