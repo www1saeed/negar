@@ -45,6 +45,7 @@ export function loadCases(file = new URL('./cases.jsonl', import.meta.url)): Sug
 }
 
 export const loadAsrCases = () => loadCases(new URL('./asr-cases.jsonl', import.meta.url));
+export const loadContextCases = () => loadCases(new URL('./context-cases.jsonl', import.meta.url));
 
 export function loadNonsense(): string[] {
   return readFileSync(new URL('./nonsense-words.txt', import.meta.url), 'utf8')
@@ -68,6 +69,18 @@ export function loadRealWords(): string[] {
     }
   }
   return [...words];
+}
+
+/** The standard reference sentences of the conversion benchmark: correct text in context. */
+export function loadRealSentences(): string[] {
+  const dir = new URL('../data/', import.meta.url);
+  const out: string[] = [];
+  for (const file of readdirSync(dir).filter((f) => STANDARD.includes(f.replace(/\.jsonl$/, '')))) {
+    for (const line of readFileSync(new URL(file, dir), 'utf8').split('\n')) {
+      if (line.trim()) out.push((JSON.parse(line) as { reference: string }).reference);
+    }
+  }
+  return out;
 }
 
 const ratio = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 1000 : 1);

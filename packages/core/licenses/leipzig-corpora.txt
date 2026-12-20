@@ -1,0 +1,19 @@
+The context model of the word suggestions (src/suggest/data/contextData.ts, loaded by
+loadContextModel()) is counted in the Persian news corpus 2024 with 1 million sentences
+(fas_news_2024_1M) of the Leipzig Corpora Collection, Wortschatz Leipzig, Leipzig University:
+https://wortschatz.uni-leipzig.de/en/download
+
+The corpus is licensed under the Creative Commons Attribution 4.0 International license
+(CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Negar distributes only data derived
+from it, not the corpus sentences. Changes made: the text was normalized (Arabic letter forms,
+diacritics and tatweel), and only counts were kept, as quarter-octave buckets:
+- the count of each word of Negar's dictionary;
+- the 30,000 most frequent other words that occur at least 30 times, with their counts;
+- the count of each pair of adjacent words among these that occurs at least 3 times.
+The Wortschatz Leipzig team confirmed in December 2026 that data derived from the corpus may be
+published under the MIT license with this attribution.
+
+Reference:
+D. Goldhahn, T. Eckart & U. Quasthoff: Building Large Monolingual Dictionaries at the Leipzig
+Corpora Collection: From 100 to 200 Languages. In: Proceedings of the 8th International
+Conference on Language Resources and Evaluation (LREC'12), 2012.

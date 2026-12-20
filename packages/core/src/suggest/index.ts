@@ -6,6 +6,7 @@
  * and colloquial forms are covered. Offline, no dependencies; the word list loads on first use.
  */
 import { writtenForm } from './colloquial.js';
+import { ContextModel } from './context.js';
 import { getLexicon, soundKey, ZWNJ, type Lexicon } from './lexicon.js';
 import { analyze, endingSplits, isKnown, verbEndingSplits, type Analysis } from './morph.js';
 
@@ -23,7 +24,9 @@ export type SuggestionReason =
   /** Spoken form; candidates hold the written form. */
   | 'colloquial'
   /** From a correction the user made before. */
-  | 'learned';
+  | 'learned'
+  /** A known word, but its neighbours make a similar word much likelier (needs the context model). */
+  | 'context';
 
 export interface WordSuggestion {
   /** Offsets into the text (end exclusive); a merge suggestion spans two words. */
@@ -135,8 +138,94 @@ function attach(stem: string, ending: string): string {
   return stem.endsWith('ه') ? stem + ZWNJ + ending : stem + ending;
 }
 
+let contextModel: ContextModel | undefined;
+let contextLoading: Promise<void> | undefined;
+
+/**
+ * Loads the context model (about 2.3 MB, a separate chunk for bundlers): suggest() then weighs words
+ * by their neighbours, flags known words that hardly fit their context and marks a sound-alike only
+ * when the context prefers it. Call it once, early; suggest() works without it.
+ * Data built for another word list is skipped (contextModelLoaded() stays false, as with the pair
+ * data); if the chunk cannot be loaded the promise rejects and a later call tries again.
+ */
+export function loadContextModel(): Promise<void> {
+  return (contextLoading ??= import('./data/contextData.js').then(
+    (data) => {
+      const lex = getLexicon();
+      if (data.CONTEXT_DICTIONARY === lex.listFingerprint) contextModel = new ContextModel(data, lex);
+    },
+    (error: unknown) => {
+      contextLoading = undefined;
+      throw error;
+    },
+  ));
+}
+
+/** Whether loadContextModel() has finished. */
+export function contextModelLoaded(): boolean {
+  return contextModel !== undefined;
+}
+
+/** Lift of a word by its neighbours: below 1 hardly fits, above 1 fits well; undefined without the model. */
+const liftOf = (word: string, prev?: string, next?: string) => contextModel?.lift(word, prev, next);
+
+/** How strongly the lift of the context model changes a weight (its square root). */
+const LIFT_POWER = 0.5;
+
 function contextBonus(lex: Lexicon, word: string, prev?: string, next?: string): number {
+  const lift = liftOf(word, prev, next);
+  if (lift !== undefined) return lift ** LIFT_POWER;
   return lex.isPair(prev, word) || lex.isPair(word, next) ? PAIR_BONUS : 1;
+}
+
+/** The context prefers another word only if its lift is this many times the word's. */
+const PREFERS = 4;
+/** A known word is open to doubt only if its context does not support it (lift at most this). */
+const POOR_FIT = 1;
+/** A similar word flags a known word if it is this many times likelier in context. */
+const REAL_WORD_FACTOR = 8;
+/** Edit cost searched for a better-fitting word: one plain edit plus a sound-alike letter (سرای → صدای). */
+const CONTEXT_EDIT_COST = 1.25;
+
+/**
+ * A known word that hardly fits its neighbours, where a similar word fits much better: اشکال in
+ * اشکال لانه جاسوسی, where اشغال is meant. Only with the context model; the word is kept and marked.
+ */
+function contextOptions(lex: Lexicon, word: string, prev?: string, next?: string): Option[] {
+  const model = contextModel;
+  // Two-letter words (او/از) are too short, and one neighbour says less than two.
+  if (!model || letters(word) < 3 || !model.countOf(word)) return [];
+  const own = liftOf(word, prev, next);
+  if (own === undefined || own > POOR_FIT) return [];
+  // The bar follows the neighbours the model knows, not those in the text.
+  const needed = model.neighboursKnown(prev, next) === 2 ? PREFERS : PREFERS * 4;
+  // A bigram cannot judge person and number: دیدم/دیده, کردم/کرد stay (the news corpus prefers the third person).
+  const ownAnalysis = analyze(lex, word);
+  const bare = (w: string) => w.replace(/^(نمی|می|ن|ب)\u200c?/, '');
+  /** Another inflection of the same word: same stem, or (for a verb) only the ending or a prefix differs. */
+  const inflection = (value: string) => {
+    const a = analyze(lex, value);
+    if (a && ownAnalysis && a.stem === ownAnalysis.stem) return true;
+    if (!ownAnalysis?.verb && !a?.verb) return false;
+    const [x, y] = [bare(word), bare(value)].sort((p, q) => p.length - q.length);
+    return y.startsWith(x.slice(0, -1)) && y.length - x.length <= 2;
+  };
+  // Corpus counts, not dictionary ranks: verb forms (شد, یافت) have no rank.
+  const ownWeight = model.countOf(word) * own;
+  const out: Option[] = [];
+  const seen = new Set<string>([word]);
+  const consider = (value: string, cost: number) => {
+    if (seen.has(value)) return;
+    seen.add(value);
+    if (inflection(value)) return;
+    const lift = liftOf(value, prev, next);
+    if (lift === undefined || lift < own * needed) return;
+    const weight = model.countOf(value) * EDIT_FACTOR ** cost * lift;
+    if (weight >= ownWeight * REAL_WORD_FACTOR) out.push({ value, weight, cost, reason: 'context' });
+  };
+  for (const alt of lex.soundAlikes(word)) consider(alt, 0);
+  for (const s of lex.similar(word, CONTEXT_EDIT_COST)) if (isKnown(lex, s.word)) consider(s.word, s.cost);
+  return out.sort((a, b) => b.weight - a.weight).slice(0, EDITS);
 }
 
 /** Dictionary words that sound like the word, carried over to its inflection. */
@@ -375,15 +464,55 @@ function suggestWord(
 
   if (known) {
     const a = analyze(lex, text)!;
-    const own = (a.verb ? 1 / 1000 : freq(lex, a.stem)) * contextBonus(lex, text, prev, next);
-    if (!homophones.length) return result(text, [], 1, []);
+    const base = a.verb ? 1 / 1000 : freq(lex, a.stem);
+    const own = base * contextBonus(lex, text, prev, next);
+    const ownLift = liftOf(text, prev, next);
+    // A written word the model does not know (most inflected forms, names like مانوی) has no evidence
+    // either way: whether it is replaced is decided as without the model, from frequencies and the
+    // frequent pairs, so the context never pushes it out (مانوی → معنوی). It may still be marked.
+    const unseen = contextModel !== undefined && !contextModel.countOf(text) && ownLift !== undefined;
     homophones.sort((x, y) => y.weight - x.weight);
-    const total = own + homophones.reduce((s, o) => s + o.weight, 0);
     const top = homophones[0];
+    const topLift = top && liftOf(top.value, prev, next);
+    // A lift counts as evidence only if the model knows both words: a sound-alike it does not know
+    // (most inflected forms) has the backoff, not a measured lift.
+    const measured = !unseen && ownLift !== undefined && topLift !== undefined && contextModel!.countOf(top.value) > 0;
+    // Without a measured lift for both words, the model has no evidence for the choice: replacing and
+    // marking are decided as without it (also when only the sound-alike is missing from the model).
+    const fallback = top !== undefined && ownLift !== undefined && !measured;
+    const pairBonus = (w: string) => (lex.isPair(prev, w) || lex.isPair(w, next) ? PAIR_BONUS : 1);
+    /** A weight as without the model: its context factor replaced by the frequent-pair bonus. */
+    const neutral = (o: Option) => (o.weight / contextBonus(lex, o.value, prev, next)) * pairBonus(o.value);
+    const ownForSwitch = fallback ? base * pairBonus(text) : own;
+    // The fallback picks its winner by the neutral weights too, as without the model (صمع → سما).
+    const winner = fallback ? homophones.reduce((w, o) => (neutral(o) > neutral(w) ? o : w)) : top;
+    const topForSwitch = winner && (fallback ? neutral(winner) : winner.weight);
+    const totalNeutral = fallback ? ownForSwitch + homophones.reduce((s, o) => s + neutral(o), 0) : 0;
     // A neighbour that pairs with the sound-alike but not with the word lowers the bar: سد تومان → صد.
-    const context = contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next);
-    if (top.weight > own * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
-      return result(top.value, homophones, top.weight / total, ['homophone']);
+    const context =
+      top !== undefined &&
+      (measured
+        ? topLift > ownLift * PREFERS
+        : fallback
+          ? pairBonus(winner!.value) > pairBonus(text)
+          : contextBonus(lex, top.value, prev, next) > contextBonus(lex, text, prev, next));
+    const total = own + homophones.reduce((s, o) => s + o.weight, 0);
+    // A clear sound-alike replaces the word first; only then may the context merely mark it.
+    if (winner && topForSwitch! > ownForSwitch * (context ? CONTEXT_SWITCH_FACTOR : SWITCH_FACTOR)) {
+      // Confidence from the same weights as the decision, so loading the model does not flip uncertain.
+      return result(winner.value, homophones, fallback ? topForSwitch! / totalNeutral : winner.weight / total, ['homophone']);
+    }
+    // With the context model: a known word that hardly fits, next to a similar word that does.
+    const misfit = contextOptions(lex, text, prev, next);
+    if (misfit.length) return result(text, [...misfit, ...homophones], DOUBTFUL, ['context']);
+    if (!top) return result(text, [], 1, []);
+    // With lifts for both words, a sound-alike is a doubt only when the context prefers it (آمریکا,
+    // حرم, عازم and علی are not marked without evidence); it is still offered. Frequencies alone decide
+    // only where the model has no lift for the written word.
+    if (measured && !context) return result(text, homophones, Math.max(own / total, UNCERTAIN_BELOW), ['homophone']);
+    // Without evidence from the model, the frequencies alone mark the word, as without the model.
+    if (fallback) {
+      return result(text, homophones, ownForSwitch / totalNeutral, ['homophone']);
     }
     return result(text, homophones, own / total, ['homophone']);
   }

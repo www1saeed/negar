@@ -50,6 +50,15 @@ All notable changes to Negar are listed here. The format follows
   does not count as a rival of a clear sound-alike. Of 15 word pairs from a real recording, 13
   now have the intended word among the first five (6 before). Harder recognizer errors: recall
   0.917 → 0.972, precision 0.943 → 0.946; the other benchmarks are unchanged.
+- `@1irani/negar` (unreleased): a context model (#73). `loadContextModel()` loads a word bigram
+  model (about 2.3 MB, a separate chunk) counted in the Leipzig Persian news corpus 2024 (CC BY
+  4.0, only counts): dictionary words plus 30,000 frequent other words (verb and ezafe forms),
+  pairs seen at least 3 times. Once loaded, candidates are weighed by their neighbours, a
+  sound-alike is marked only when the context prefers it, and a known word that hardly fits is
+  flagged when a similar word fits much better (new reason `context`; the word is kept). New
+  context benchmark: precision 0.40 → 0.78, recall 0.33 → 0.58; flags on correct benchmark
+  sentences 13 → 10; without a lift for both words, replacing and marking work as without the model; the other benchmarks are unchanged or better. suggest() on 3,000 words takes
+  about 86 ms instead of 36 ms with the model loaded.
 
 ## [1.2.0] – 2026-12-16
 
