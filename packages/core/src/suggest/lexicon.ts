@@ -113,8 +113,9 @@ const EXTRA_WORDS = [
   'دقیقا', 'مثلا', 'اتفاقا', 'ظاهرا', 'احتمالا', 'اولا', 'ثانیا', 'اساسا', 'عمدتا', 'شخصا',
   'نسبتا', 'کلا', 'مستقیما', 'دائما', 'مجددا', 'صرفا', 'تماما', 'شدیدا', 'نهایتا', 'فعلا',
   'اصولا', 'طبیعتا', 'عملا', 'رسما', 'جدا', 'اکیدا', 'مطمئنا', 'ضمنا', 'بعضا', 'غالبا', 'نسبتاً',
-  // Copula and perfect endings a recognizer writes apart (نوشته اند); suggest() joins them back.
-  'اند', 'ایم', 'اید',
+  // The copula and perfect ending a recognizer writes apart (نوشته اند); suggest() joins it back.
+  // Not ایم/اید: alone they are more often a misheard آییم/آید.
+  'اند',
   // Gaps found in recognizer output (www1saeed/negar#73).
   'ناکرده', 'ذی', 'المومنین', 'المؤمنین',
 ];

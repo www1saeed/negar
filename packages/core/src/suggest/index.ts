@@ -7,7 +7,7 @@
  */
 import { writtenForm } from './colloquial.js';
 import { getLexicon, soundKey, ZWNJ, type Lexicon } from './lexicon.js';
-import { analyze, endingSplits, isKnown, verbEndingSplits } from './morph.js';
+import { analyze, endingSplits, isKnown, verbEndingSplits, type Analysis } from './morph.js';
 
 export { soundKey } from './lexicon.js';
 
@@ -164,6 +164,9 @@ function soundAlikeOptions(lex: Lexicon, word: string, prev?: string, next?: str
 /** Letters endings can add to a word: ‌هایمان‌اند. */
 const MAX_ENDING_LETTERS = 12;
 
+/** A half of a split that is a word as it stands, not a noun with a one-letter possessive. */
+const plainHalf = (a: Analysis) => a.verb || !['م', 'ت', 'ش'].includes(a.suffix.replace(ZWNJ, ''));
+
 /** Two known words run together: بابابزرگ → بابا بزرگ (or with a half-space if listed so). */
 function splitOptions(lex: Lexicon, word: string): Option[] {
   if (word.length < 4 || word.includes(ZWNJ)) return [];
@@ -185,8 +188,9 @@ function splitOptions(lex: Lexicon, word: string): Option[] {
     const weight = Math.sqrt(freq(lex, la.stem) * freq(lex, ra.stem)) * (paired ? PAIR_BONUS : 1) * (strong ? 1 : WEAK_SPLIT);
     // Both spellings: هیچ وقت and هیچ‌وقت; the listed one first.
     const forms = lex.has(half) ? [half, spaced] : [spaced, half];
-    // A half read as a word plus an ending (شکارت = شکار + ت) is a guess: offered, never best.
-    const whole = paired || (lex.has(left) && lex.has(right));
+    // A half read as a noun plus a one-letter possessive (شکارت = شکار + ت) is a guess: offered,
+    // never best. Verb forms (من رفتم) and other endings (کتاب‌ها) count as words.
+    const whole = paired || (plainHalf(la) && plainHalf(ra));
     out.push(
       { value: forms[0], weight, reason: 'split', whole },
       { value: forms[1], weight: weight * 0.99, reason: 'split', whole },
@@ -350,8 +354,8 @@ const PERFECT_ENDINGS = new Set(['اند', 'ایم', 'اید']);
 
 /** One word written apart: هیچ وقت → هیچ‌وقت, بی کار → بی‌کار, when a part is not a word alone. */
 function mergedForm(lex: Lexicon, a: string, b: string): string | undefined {
-  // اند/ایم/اید are words of their own, but after a participle they belong to it: نوشته اند.
-  const perfect = a.endsWith('ه') && PERFECT_ENDINGS.has(b);
+  // اند is a word of its own, but after a participle or a noun it belongs to it: نوشته اند, خوب اند.
+  const perfect = PERFECT_ENDINGS.has(b);
   if (!perfect && isKnown(lex, a) && isKnown(lex, b)) return undefined;
   const half = a + ZWNJ + b;
   if (lex.has(half)) return half;

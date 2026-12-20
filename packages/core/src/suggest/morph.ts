@@ -28,6 +28,8 @@ const NOUN_SLOTS: Record<string, number> = {
   'ایم': 5, 'اید': 5, 'اند': 5, 'ام': 5, 'ات': 4, 'اش': 4, 'یی': 3, 'ای': 5, 'گان': 1, 'یان': 1, 'ان': 1,
   'ی': 3, 'م': 4, 'ت': 4, 'ش': 4, 'است': 5, 'ست': 5,
 };
+/** Words after which the copula is written ست: کجاست, اوست, خداست. */
+const SHORT_COPULA_HOSTS = new Set(['کجا', 'او', 'اینجا', 'آنجا', 'همین‌جا', 'خدا', 'شما', 'آن‌ها', 'این‌ها', 'آنها', 'اینها', 'چرا']);
 const NOUN_ENDINGS = Object.keys(NOUN_SLOTS).sort((a, b) => b.length - a.length);
 const slotOf = (ending: string) => NOUN_SLOTS[ending.replace(ZWNJ, '')] ?? 0;
 
@@ -76,8 +78,9 @@ function nounStem(
     // -گان for a final ه (پرندگان ← پرنده) change the stem's spelling.
     const bare = ending.replace(ZWNJ, '');
     if (bare === 'یان' && !/[اوی]$/.test(rest)) continue;
-    // The copula loses its ا after a vowel letter only: این‌هاست, کجاست, اوست.
-    if (bare === 'ست' && (ending.startsWith(ZWNJ) || !/[او]$/.test(rest))) continue;
+    // The copula loses its ا after a vowel letter: این‌هاست, کجاست, اوست. Only after a plural or
+    // a few common words, or any word ending in ا/و would pass (باست, توست).
+    if (bare === 'ست' && (ending.startsWith(ZWNJ) || !(rest.endsWith('ها') || SHORT_COPULA_HOSTS.has(rest)))) continue;
     const stems = bare === 'گان' ? [rest + 'ه', rest] : [rest];
     for (const s of stems) {
       // The last ending a copula: one more ending fits before it.

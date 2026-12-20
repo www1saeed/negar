@@ -36,7 +36,7 @@ All notable changes to Negar are listed here. The format follows
   needs halves that are words as they stand (شکارتخانه is no longer شکارت خانه). Such words are
   kept, marked and the options offered. Newly known: tanwin adverbs without the mark (فورا,
   معمولا, no longer read as a colloquial plural), the copula ست after a vowel (این‌هاست, کجاست),
-  اند/ایم/اید as words (no longer آند) while نوشته اند is still joined, and واداشت, ناکرده, ذی,
+  اند as a word (no longer آند) while نوشته اند and خوب اند are still joined, and واداشت, ناکرده, ذی,
   المومنین. New colloquial forms: the object marker -و (خودشو → خودش را), present -ه
   (میخوره → می‌خورد) and آوردن (میاره → می‌آورد). Conversion benchmark: unchanged. Suggestion
   benchmark: the intended word among the candidates 0.957 → 1.0, best spelling 0.957 → 0.87;

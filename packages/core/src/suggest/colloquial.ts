@@ -188,8 +188,9 @@ export function writtenForm(lex: Lexicon, word: string): string | undefined {
   if (listed) return listed;
   if (isKnown(lex, word)) return undefined;
   // Present tense -ه for -د: میخوره → می‌خورد. Before the copula rule, which would read می‌خور + ه.
+  // Not for a noun that starts with می (میزه is میز است).
   const present = /^(ن?می)\u200c?(.{2,})ه$/.exec(word);
-  if (present) {
+  if (present && !lex.has(word.slice(0, -1))) {
     const candidate = `${present[1]}${Z}${present[2]}د`;
     if (isKnown(lex, candidate)) return candidate;
   }

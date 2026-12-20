@@ -374,8 +374,19 @@ describe('quick wins from recognizer output (#73)', () => {
     expect(one('میخوره')).toMatchObject({ reasons: ['colloquial'], candidates: ['می\u200cخورد'] });
   });
 
-  it('still joins a perfect ending written apart', () => {
+  it('still joins a perfect ending or copula written apart', () => {
     expect(suggest('نوشته اند')[0]).toMatchObject({ best: 'نوشته\u200cاند', reasons: ['merge'] });
+    expect(suggest('خوب اند')[0]).toMatchObject({ best: 'خوب\u200cاند', reasons: ['merge'] });
+    expect(suggest('رفته ایم')[0]).toMatchObject({ best: 'رفته\u200cایم', reasons: ['merge'] });
+  });
+
+  it('keeps a standalone اید in doubt instead of replacing it', () => {
+    // Before #73 it became عید; it may as well be a misheard آید or the ending of a word.
+    expect(one('اید')).toMatchObject({ best: 'اید', uncertain: true });
+  });
+
+  it('reads the copula ست after a plural', () => {
+    expect(isKnownWord('کتاب‌هاست')).toBe(true);
   });
 
   it('changes an unknown word only when one option clearly wins', () => {
