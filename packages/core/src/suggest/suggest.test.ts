@@ -530,4 +530,11 @@ describe('context model (#73)', () => {
     const ali = at('علی فردا می‌آید', 'علی');
     expect(ali).toMatchObject({ best: 'علی', uncertain: false });
   });
+
+  it('marks a word the model does not know as it would without the model', async () => {
+    const text = 'آیین مانوی گسترش یافت';
+    const { uncertain: before } = suggest(text).find((w) => w.text === 'مانوی')!;
+    await loadContextModel();
+    expect(at(text, 'مانوی').uncertain).toBe(before);
+  });
 });
