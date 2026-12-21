@@ -73,7 +73,7 @@ export default defineConfig(({ mode, command }) => {
           rolldownOptions: { output: { codeSplitting: false } },
         },
     test: {
-      alias: localModelAlias(root),
+      alias: process.env.VITEST ? localModelAlias(root) : [],
       include: ['src/**/*.test.ts', 'packages/*/src/**/*.test.ts', 'bench/**/*.test.ts', 'extension/**/*.test.ts'],
       environment: 'node',
       coverage: {
