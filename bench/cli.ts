@@ -3,6 +3,7 @@
  * TypeScript file through Vite's module runner, so no extra tooling is needed.
  *
  *   npm run bench                                 run, write bench/results/latest.{json,md}
+ *   npm run bench -- --historical                  score the local 500-case regression set
  *   npm run bench -- --compare bench/results/v1.0.0.json
  *   npm run bench -- --compare <file> --max-exact-drop 0.5 --max-cer-increase 0.2
  *   npm run bench -- --failures 30 --category verbs
@@ -28,6 +29,7 @@ import { pinglishToPersian, type AstMode } from '../src/engine';
 import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 import { loadDataset } from './dataset';
 import { compare, comparisonMarkdown, evaluate, type Report, reportMarkdown } from './evaluate';
+import { scoreHistorical } from './historical';
 
 interface Args {
   label?: string;
@@ -41,6 +43,7 @@ interface Args {
   astMode: AstMode;
   persianDigits: boolean;
   leipzig: boolean;
+  historical?: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -58,6 +61,7 @@ function parseArgs(argv: string[]): Args {
       return x;
     };
     switch (k) {
+      case '--historical': a.historical = true; break;
       case '--label': a.label = v(); break;
       case '--out': a.out = v(); break;
       case '--no-write': a.write = false; break;
@@ -97,7 +101,11 @@ function reportJson(report: Report): string {
 
 export function main(argv: string[], root: string): number {
   const args = parseArgs(argv);
+  if (args.historical && argv.length !== 1) throw new Error('Use --historical on its own');
   if (args.leipzig) addLeipzigPairs();
+  const options = { astMode: args.astMode, persianDigits: args.persianDigits };
+  const convert = (input: string) => pinglishToPersian(input, options);
+  if (args.historical) return scoreHistorical(root, convert);
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };
   let commit = git(root, 'rev-parse', '--short', 'HEAD') || 'unknown';
   if (git(root, 'status', '--porcelain', '--', 'src/engine')) commit += '+dirty';
@@ -116,9 +124,8 @@ export function main(argv: string[], root: string): number {
     dataset.items = dataset.items.filter((i) => args.categories.includes(i.category));
   }
 
-  const options = { astMode: args.astMode, persianDigits: args.persianDigits };
   const t0 = performance.now();
-  const report = evaluate(dataset, (input) => pinglishToPersian(input, options), {
+  const report = evaluate(dataset, convert, {
     label: args.label ?? `v${pkg.version} (${commit})`,
     engine: { version: pkg.version, commit },
     options,
