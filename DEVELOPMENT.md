@@ -1,8 +1,13 @@
 # Negar 1.3.0 development baseline
 
 Branch `develop/negar-v1.3.0` starts at `v1.2.1` (`d1e5c49618a1649d797a421bd294009fc3c20275`).
-The engine and package version remain unchanged. Measurements used Windows, Node 24.19.0,
+The baseline used the unmodified engine. Measurements used Windows, Node 24.19.0,
 npm 11.17.0 and Python 3.13.15.
+
+> **Measurement correction for [PR #87](https://github.com/www1saeed/negar/pull/87).**
+> The earlier V3 and V5 historical scores below include vocabulary and phrase
+> overrides overlapping the development set. Use the remeasurement at the end
+> for the current decoder. These 500 examples cannot establish generalization.
 
 ## Checks
 
@@ -280,3 +285,23 @@ The throttled first conversion took 168.9 ms longer than in the initial V5 run.
 Performance remains open in [#83](https://github.com/www1saeed/negar/issues/83).
 The local desktop HTML measured 16,143,034 bytes and the web entry 15,785,940 bytes.
 The restriction on distributing the model and derived builds remains in effect.
+
+## PR #87 — Remeasurement without the disputed vocabulary
+
+The cumulative patch introduced six context pairs, a vocabulary block and a
+duplicate standalone entry without independent provenance. The review identified
+overlap with the historical inputs. We removed the entire addition and the
+single-word override. The lexical data, word context tables and word converter
+now match v1.2.1 byte for byte. The ranking model and weights were unchanged.
+
+| Dataset with local V5 | Exact | EM | CER | WER |
+|---|---:|---:|---:|---:|
+| Official, before and after removal | 647/672 | 96.28% | 0.65% | 1.75% |
+| Historical, before removal | 263/500 | 52.6% | 3.4941% | 11.3636% |
+| Historical, after removal | 217/500 | 43.4% | 4.2099% | 12.9352% |
+
+The official comparison reported zero improvements and zero regressions. Historical
+exact counts by set were 67, 31, 39, 39 and 41. The 46 net lost matches include 31
+from S1. The new totals are 694 character edits and 535 word edits. All 860 tests
+passed with V5. No independent blinded set was available for this review.
+Freeze the candidate and obtain a separate evaluation under [#84](https://github.com/www1saeed/negar/issues/84).
