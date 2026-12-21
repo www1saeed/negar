@@ -8,7 +8,8 @@ import { getVerbStems, bestReading, lookupReadings } from './dictionary';
 import { parseUnits } from './translit';
 import { pairStrength } from './pairs';
 import { cleanZwnj } from './orthography';
-import { LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
+import { carriesEzafe } from './phrases';
+import { afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
 
 export interface RankConfig { pair:number; lemma:number; prior:number; morph:number; syntax:number; width:number; lm?:LMWeights|false }
 export const DEFAULT_RANK: RankConfig = {pair:.5,lemma:.25,prior:1.3,morph:1,syntax:.2,width:8,lm:DEFAULT_LM};
@@ -94,6 +95,24 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  return [...map.values()].sort((a,b)=>a.cost-b.cost).slice(0,cfg.width);
 }
 
+// The corpus contains both informal spellings and missing Ezafe marks. Compare
+// against the pair decoder's reading before scoring any paths through the beam.
+function preservesSpelling(segment: Segment, original: string, alternative: string, next?: Segment): boolean {
+  const key = segment.key ?? '';
+  if (original.endsWith('ه' + Z + 'ی')) {
+    // An omitted Ezafe must retain the noun. Keep the written link when it
+    // determines the following attributive reading.
+    return alternative === original.slice(0, -2) && !!next &&
+      !ADJECTIVES.has(next.base) && !afterNounReading(next.key ?? '', key, next.nextKey);
+  }
+  if (original.startsWith('آ') && alternative.startsWith('ا') &&
+      original.slice(1).replaceAll(Z, '') === alternative.slice(1)) return false;
+  if (original.endsWith('ه') && /eh$/i.test(segment.src) && !alternative.endsWith('ه')) return false;
+  // A repeated final consonant adds a suffix that was never typed.
+  if (alternative === original + original.slice(-1) && !/(.)\1$/.test(key)) return false;
+  return true;
+}
+
 export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:RankConfig=DEFAULT_RANK):void{
  if(!lex.dict)return;
  const lemmaCache=new Map<string,string[]>(), pairCache=new Map<string,number>();
@@ -146,18 +165,50 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     return list.map(c=>bestReading(readings,c.fa).cost);
    });
    const compact=(s:string)=>s.replace(/[\s\u200c]/g,'');
+   // Evaluate once per candidate, independent of the number of beam states.
+   const allowed = lists.map((list, i) => {
+    const segment = segments[ids[i]], original = list[anchor[i]];
+    const key = segment.key ?? '', before = compact(original.fa);
+    const baseToken = tokens[i][anchor[i]][0];
+    const prev = segments[ids[i - 1]], next = segments[ids[i + 1]];
+    const attributive = ADJECTIVES.has(original.fa) && prev && carriesEzafe(prev.key ?? '', prev.src, ast);
+    return list.map((cand, j) => {
+      if (j === anchor[i]) return true;
+      if (attributive || ['noun','verb','variant','ezafe'].includes(original.kind)) return false;
+      if (!preservesSpelling(segment, original.fa, cand.fa, next)) return false;
+      const after = compact(cand.fa);
+      if (/(?:a|o|i|ha|aye|ayi|aro|haaye)$/.test(key) && before.startsWith(after) && before.length > after.length) return false;
+      const extra = phonetics[i][j] - phonetics[i][anchor[i]];
+      if (extra > 1) return false;
+      // An unwritten Ezafe can explain a missing final heh before another word,
+      // but cannot justify changing the stem or dropping a clause-final copula.
+      if (key.endsWith('e') && before.endsWith('ه') && !after.endsWith('ه')) {
+        if (!next && before.slice(0, -1) === after) return false;
+        if (extra > 0 && before.slice(0, -1) !== after) return false;
+      }
+      const token = tokens[i][j][0];
+      if (ids.length === 1) {
+        // Sentence boundaries alone cannot displace an attested standalone
+        // reading. Allow a better-supported isolated form for unseen readings.
+        const standalone = (id: number) => lm.counts(lm.start, id, lm.end).t;
+        return extra <= 0 && !standalone(baseToken) && standalone(token) > 0 &&
+          lm.counts(0, 0, token).u > lm.counts(0, 0, baseToken).u;
+      }
+      // Hamza variants are often collapsed in informal writing. Require
+      // evidence for the spelling in the whole local phrase.
+      if (before !== after && before.replace(/ؤ/g, 'و').replace(/ئ/g, 'ی') === after) {
+        const left = i ? tokens[i-1][anchor[i-1]].at(-1)! : lm.start;
+        const right = i+1 < ids.length ? tokens[i+1][anchor[i+1]][0] : lm.end;
+        return lm.counts(left, token, right).t > lm.counts(left, baseToken, right).t;
+      }
+      return true;
+    });
+   });
    for(let i=0;i<lists.length;i++){
     const next=new Map<string,State>();
     for(const s of states)for(let j=0;j<lists[i].length;j++){
-     const cand=lists[i][j],original=lists[i][anchor[i]];
-     // Do not undo a productive v3 morphology or orthographic repair through a sparse LM.
-     if(j!==anchor[i]){
-      if(['noun','verb','variant','ezafe'].includes(original.kind))continue;
-      const before=compact(original.fa),after=compact(cand.fa),key=segments[ids[i]].key??'';
-      // Do not let a frequent formal stem delete a typed suffix or strongly mismatching sounds.
-      if((/(?:a|o|i|ha|aye|ayi|aro|haaye)$/.test(key)&&before.startsWith(after)&&before.length>after.length)
-         ||phonetics[i][j]>phonetics[i][anchor[i]]+1.0)continue;
-     }
+     if(!allowed[i][j])continue;
+     const cand=lists[i][j];
      let a=s.a,b=s.b,cost=s.score+cand.cost;
      if(i)cost-=connection(lists[i-1][s.last],cand);
      if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,phonetics[i][j]-phonetics[i][anchor[i]]);

@@ -132,7 +132,7 @@ Desktop HTML grew by 8,281 bytes to 1,198,531 bytes (528,416 gzip).
 The web entry grew by 8,281 bytes to 841,448 bytes (291,407 gzip).
 The Leipzig bundle stayed unchanged.
 
-## Step 3 — Local V5 evaluation
+## Step 3 — Initial local V5 evaluation before #81 fixes
 
 Release plan [#86](https://github.com/www1saeed/negar/issues/86). V3 is commit
 `a7ab82b`. The table below describes the **local build with the model**.
@@ -225,3 +225,58 @@ and [Shekasteh](https://github.com/rasoolims/Shekasteh) display MIT repository l
 The review did not establish rights for underlying posts, subtitles or novels.
 Keep the model, source corpora and model-bearing packages local pending source rights,
 privacy, platform terms and attribution review in [#82](https://github.com/www1saeed/negar/issues/82).
+
+## Step 3 follow-up — Decoder regressions in [#81](https://github.com/www1saeed/negar/issues/81)
+
+The original V5 decoder could override a well-supported isolated reading using
+sentence-boundary counts. Frequent spellings could also erase a typed ending,
+replace an adjective in an Ezafe chain or change the noun carrying written Ezafe.
+One-sided context could displace a canonical hamza spelling.
+
+The decoder now checks candidate eligibility against the V3 reading before beam
+scoring. Isolated replacements need standalone evidence and a phonetic fit at
+least as good as the original. The decoder shares the phrase parser's Ezafe
+classification, preserves clause-final copulas and requires evidence from the
+surrounding phrase to drop hamza. The model checksum, weights, existing assertions
+and benchmark references are unchanged.
+
+| Metric | 1.2.1 | V3 | Initial V5 | Corrected V5 |
+|---|---:|---:|---:|---:|
+| Official exact | 639/672 | 639/672 | 643/672 | 647/672 |
+| Official EM | 95.09% | 95.09% | 95.68% | 96.28% |
+| Official CER | 0.84% | 0.84% | 0.72% | 0.65% |
+| Official WER | 2.45% | 2.45% | 2.03% | 1.75% |
+| Historical exact | 161/500 | 227/500 | 262/500 | 263/500 |
+| Historical EM | 32.2% | 45.4% | 52.4% | 52.6% |
+| Historical CER | 5.1501% | 4.0643% | 3.5123% | 3.4941% |
+| Historical WER | 15.5464% | 13.0319% | 11.4362% | 11.3636% |
+
+Only four official outputs changed from initial V5. All four now match exactly
+(`ezafe-024`, `names-001`, `numpunct-008`, `numpunct-030`). All ten official
+improvements over V3 remain. Historical errors dropped from 579 to 576 character
+edits and 473 to 470 word edits. No individual item in either set gained character
+or word errors relative to initial V5. Compared with V3, one existing historical
+regression remains (`S4-064`). These development results do not replace blinded evaluation.
+
+Five new tests exercise the decoder using controlled frequency evidence even
+without the local model. Three failed on the previous implementation at `74842b7`.
+The isolated model-free checkout passed type checking and all 859 tests, with
+zero official benchmark improvements or regressions against V3.
+
+With the verified V5 file present, all 859 tests across 24 files passed, including
+the 24 previously failing tests. Type checking, desktop, web and extension builds
+passed. The Chrome offline check confirmed PWA navigation and standalone conversion.
+The official benchmark took 834 ms including setup.
+
+| Chrome 159 after rebuild | Desktop | 4× CPU slowdown |
+|---|---:|---:|
+| Module load (ms) | 455.8 | 561.9 |
+| First conversion (ms) | 384.7 | 2529.9 |
+| Editor ready (ms) | 644.3 | 2484.7 |
+| Edit 100 / 1,000 / 10,000 words (ms) | 4.2 / 3.6 / 7.6 | 37.7 / 34.5 / 67.7 |
+| JS heap before / after Leipzig pairs (MiB) | 15.3 / 15.4 | 15.3 / 15.4 |
+
+The throttled first conversion took 168.9 ms longer than in the initial V5 run.
+Performance remains open in [#83](https://github.com/www1saeed/negar/issues/83).
+The local desktop HTML measured 16,143,034 bytes and the web entry 15,785,940 bytes.
+The restriction on distributing the model and derived builds remains in effect.
