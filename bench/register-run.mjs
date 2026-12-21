@@ -39,7 +39,7 @@ if (task === 'tune') {
   for (const name of modes) {
     const old = name === 'base' ? 'base' : 'frozen';
     const root = name === 'candidate' ? '../../..' : '../../../.local-eval/' + old;
-    const entry = resolve(dir, 'predict-' + name + '.mjs');
+    const entry = resolve(dir, task + '-' + process.pid + '-' + name + '.mjs');
     const imports = [
       "export {pinglishToPersian} from '" + root + "/src/engine/engine.ts';",
       "export {addLeipzigPairs} from '" + root + "/src/engine/leipzigPairsStatic.ts';",
