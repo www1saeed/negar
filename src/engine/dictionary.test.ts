@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canonical } from './canonical';
 import { alignmentCost, Dictionary, getDictionary, persianSkeletons, pinglishSkeleton } from './dictionary';
-import { convertText, pinglishToPersian as p2f } from './engine';
+import { convertText, convertWord, pinglishToPersian as p2f } from './engine';
 import { ZWNJ } from './orthography';
 import { isKnownPair, pairsMatchDictionary } from './pairs';
 import { parseUnits, transliterate } from './translit';
@@ -894,6 +894,13 @@ describe('Regression corpus', () => {
 });
 
 describe('Built-in dictionary', () => {
+  it('does not impose a lexical pair on a word missing from the active lexicon', () => {
+    const empty = new Map();
+    const standalone = convertWord('avaz', empty, 'zwnj');
+    for (const prevWord of ['lebas', 'rang', 'ja']) {
+      expect(convertWord('avaz', empty, 'zwnj', false, { prevWord })).toEqual(standalone);
+    }
+  });
   it('loads tens of thousands of words', () => {
     const d = getDictionary();
     expect(d.words.length).toBeGreaterThan(20000);

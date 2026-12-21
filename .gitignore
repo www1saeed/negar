@@ -8,3 +8,5 @@ scripts/*.ico
 .claude/
 .idea
 bench/results/latest.*
+bench/local/
+/src/engine/ngramData.ts

@@ -1,0 +1,338 @@
+# Negar 1.3.0 development baseline
+
+Branch `develop/negar-v1.3.0` starts at `v1.2.1` (`d1e5c49618a1649d797a421bd294009fc3c20275`).
+The baseline used the unmodified engine. Measurements used Windows, Node 24.19.0,
+npm 11.17.0 and Python 3.13.15.
+
+> **Measurement correction for [PR #87](https://github.com/www1saeed/negar/pull/87).**
+> The earlier V3 and V5 historical scores below include vocabulary and phrase
+> overrides overlapping the development set. Use the remeasurement at the end
+> for the current decoder. These 500 examples cannot establish generalization.
+
+## Checks
+
+| Command | Result |
+|---|---|
+| `npm ci` | 91 packages installed, 92 audited, 0 vulnerabilities reported |
+| `npm test` | 854 tests passed across 23 files |
+| `npm run typecheck` | Both TypeScript projects passed |
+| `npm run bench` | 672 items in 285 ms including setup. The JSON report was byte-identical after adding the historical option. |
+| `npm run bench -- --historical` | 500 unique predictions scored against all 500 reference IDs |
+| `npm run build` | Desktop and web builds passed |
+| `npm run bench:performance` | Both CPU profiles completed |
+
+The sandbox blocked the initial Vitest worker launch (`spawn EPERM`). The rerun passed.
+Vite warned about import compatibility with its future native config loader. The project uses the bundle loader.
+
+## Accuracy
+
+Both runs used Leipzig pairs, Persian digits and ZWNJ for the perfect ending.
+Official percentages use the rounded ratios in `bench/results/latest.json`.
+
+| Dataset | Exact | EM (%) | CER (%) | WER (%) |
+|---|---:|---:|---:|---:|
+| negar-bench 1.1.0 | 639/672 | 95.09 | 0.84 | 2.45 |
+| Historical S1 | 55/100 | 55 | 3.2169 | 12.2383 |
+| Historical S2 | 20/100 | 20 | 6.3222 | 19.4639 |
+| Historical S3 | 29/100 | 29 | 5.4634 | 14.9942 |
+| Historical S4 | 28/100 | 28 | 5.4061 | 16.0521 |
+| Historical S5 | 29/100 | 29 | 4.8019 | 14.0553 |
+| Historical total | 161/500 | 32.2 | 5.1501 | 15.5464 |
+
+Official ZWNJ precision, recall and F1 were 100.0%, 99.4% and 99.7%.
+There were no orthography issues or punctuation edits.
+
+The historical run requires the local `bench/local/historical_regression_500.tsv`
+and adjacent `score_outputs.py`. Set `PYTHON` if Python 3 is unavailable as `python`.
+The exporter writes actual engine predictions to the ignored `bench/results/latest.historical.tsv`
+with columns `id` and `output`. The scorer normalizes characters, ignores spacing for EM
+and CER, and splits words on whitespace for WER. It counted 849 character edits and 643 word edits.
+These five previously used sets measure development regressions. Keep their results separate
+from the official scores and reserve independent data for holdout evaluation.
+
+## Performance
+
+Chrome 159.0.8154.112 after a fresh build. Medians from five setup runs and three editor sessions
+per profile. The second profile simulates slower CPU performance on the same machine.
+
+| Measurement | Desktop | 4× CPU slowdown |
+|---|---:|---:|
+| Module load (ms) | 53.2 | 95.4 |
+| Index setup (ms) | 42.8 | 263.8 |
+| First conversion (ms) | 30.8 | 192.1 |
+| Leipzig pairs (ms) | 56.5 | 195.7 |
+| Heap before / after Leipzig pairs (MiB) | 5.7 / 5.9 | 5.7 / 5.9 |
+| Editor ready (ms) | 342.7 | 2005.0 |
+| Edit 100 words (ms) | 3.6 | 28.0 |
+| Edit 1,000 words (ms) | 3.4 | 24.8 |
+| Edit 10,000 words (ms) | 7.5 | 50.4 |
+
+| Bundle | Bytes | Gzip bytes |
+|---|---:|---:|
+| Desktop HTML | 1,190,250 | 525,033 |
+| Web entry JS | 833,167 | 288,216 |
+| Leipzig pairs JS | 201,641 | 131,237 |
+
+## Cumulative V2 + V3 patch
+
+Baseline commit `162ab5e` contains the measurements above. The initial `git apply --check`
+failed at `src/engine/engine.ts:8` because the patch used explicit TypeScript extensions.
+After removing those extensions from import and re-export paths, the check passed.
+The cumulative patch was applied once. A reverse check passed against all seven files.
+No other engine changes or model overlays were included. The package version remains 1.2.1.
+
+### Verification
+
+- `npm test` passed all 854 tests in 23 files, including learned corrections and stems.
+- `npm run typecheck` and `npm run build` passed.
+- `npm run bench:performance -- --offline-check` passed offline PWA navigation and standalone file conversion.
+- `npm run bench -- --compare bench/results/latest.baseline.json` produced identical outputs
+  for all 672 cases. The run took 312 ms including setup, up from 285 ms.
+- `npm run bench -- --historical` scored 500 predictions. The comparison used local copies
+  of the original JSON and prediction TSV saved before rerunning the benchmarks.
+
+### Accuracy comparison
+
+| Metric | Baseline | Patch | Change (percentage points) |
+|---|---:|---:|---:|
+| Official EM | 95.09% | 95.09% | 0 |
+| Official CER | 0.84% | 0.84% | 0 |
+| Official WER | 2.45% | 2.45% | 0 |
+| Historical EM | 32.2% | 45.4% | +13.2 |
+| Historical CER | 5.1501% | 4.0643% | −1.0858 |
+| Historical WER | 15.5464% | 13.0319% | −2.5145 |
+
+| Historical set | Baseline exact | Patch exact | Patch CER (%) | Patch WER (%) |
+|---|---:|---:|---:|---:|
+| S1 | 55 | 98 | 0.1177 | 4.0258 |
+| S2 | 20 | 27 | 5.3695 | 17.4825 |
+| S3 | 29 | 35 | 4.8913 | 13.8408 |
+| S4 | 28 | 35 | 4.7201 | 14.3167 |
+| S5 | 29 | 32 | 4.1417 | 12.9032 |
+| Total | 161 | 227 | 4.0643 | 13.0319 |
+
+After normalization, 67 cases became exact and one previously exact case (`S4-094`)
+regressed. Character edits fell from 849 to 670 and word edits from 643 to 539.
+S1 accounts for 43 of the 66 net gains. These results cover previously used examples only.
+
+### Performance comparison
+
+`npm run bench:performance` used the same Chrome version and profiles after rebuilding.
+Each cell shows baseline → patch. Timings vary between runs.
+
+| Measurement | Desktop | 4× CPU slowdown |
+|---|---:|---:|
+| Module load (ms) | 53.2 → 51.5 | 95.4 → 102.0 |
+| Index setup (ms) | 42.8 → 40.5 | 263.8 → 268.0 |
+| First conversion (ms) | 30.8 → 32.9 | 192.1 → 237.5 |
+| Leipzig pairs (ms) | 56.5 → 61.5 | 195.7 → 223.5 |
+| Heap before Leipzig pairs (MiB) | 5.7 → 5.9 | 5.7 → 5.9 |
+| Heap with Leipzig pairs (MiB) | 5.9 → 6.1 | 5.9 → 6.1 |
+| Editor ready (ms) | 342.7 → 357.1 | 2005.0 → 2123.6 |
+| Edit 100 words (ms) | 3.6 → 3.6 | 28.0 → 32.1 |
+| Edit 1,000 words (ms) | 3.4 → 3.0 | 24.8 → 25.9 |
+| Edit 10,000 words (ms) | 7.5 → 7.1 | 50.4 → 54.9 |
+
+Desktop HTML grew by 8,281 bytes to 1,198,531 bytes (528,416 gzip).
+The web entry grew by 8,281 bytes to 841,448 bytes (291,407 gzip).
+The Leipzig bundle stayed unchanged.
+
+## Step 3 — Initial local V5 evaluation before #81 fixes
+
+Release plan [#86](https://github.com/www1saeed/negar/issues/86). V3 is commit
+`a7ab82b`. The table below describes the **local build with the model**.
+These early measurements used a local model that previously took precedence
+at build time. Current builds always use the empty module. See the opt-in
+instructions below for local tests and accuracy measurements. To disable
+the model within an opted-in run, pass `contextRank: { ...DEFAULT_RANK, lm: false }`.
+Setting `contextRank: false` disables the entire ranking pass.
+
+The original file and local copy each measured 15,044,737 bytes and matched SHA-256
+`2d3771c881b74668d1af1ac8869c677280420280135441f58ea537d67708f08e`.
+No training or model edits were performed. The decoder uses the supplied weights.
+Integration changes cover import paths, an unused binding and missing-model fallback.
+
+### Checks and release blockers
+
+- With V5, `npm test` passed 830/854 twice. Failures cover dictionary and Ezafe
+  behavior (20), Leipzig pairs (1) and quality cases (3), including names and spelling.
+  Existing assertions remain unchanged. See [#81](https://github.com/www1saeed/negar/issues/81).
+- The existing learned-correction and stem tests passed. A separate smoke check
+  with fetch blocked verified a learned override with the model enabled and disabled.
+- `npm run typecheck`, `npm run build` and `npm run build:extension` passed.
+  The web build warned about chunk size. Local extension archives measured
+  9,892,328 bytes (Chromium) and 9,892,423 bytes (Firefox).
+- `npm run bench:performance -- --offline-check` passed PWA navigation and
+  standalone file conversion with networking disabled during conversion.
+- An isolated checkout of the staged files without model data passed 854/854 tests,
+  type checking, desktop, web and extension builds. All 672 outputs matched V3.
+
+### Accuracy with Leipzig pairs
+
+| Metric | 1.2.1 | V3 | V5 |
+|---|---:|---:|---:|
+| Official exact | 639/672 | 639/672 | 643/672 |
+| Official EM | 95.09% | 95.09% | 95.68% |
+| Official CER | 0.84% | 0.84% | 0.72% |
+| Official WER | 2.45% | 2.45% | 2.03% |
+| Historical exact | 161/500 | 227/500 | 262/500 |
+| Historical EM | 32.2% | 45.4% | 52.4% |
+| Historical CER | 5.1501% | 4.0643% | 3.5123% |
+| Historical WER | 15.5464% | 13.0319% | 11.4362% |
+
+`npm run bench` reported ten improvements and four regressions against V3
+(`ezafe-024`, `names-001`, `numpunct-008`, `numpunct-030`). V3 and 1.2.1 had
+identical official outputs. ZWNJ F1 remained 99.7% with zero orthography or punctuation errors.
+
+`npm run bench -- --historical` measured 579 character edits and 473 word edits.
+V5 gained 37 exact matches and lost two against V3, and gained 104 and lost three
+against 1.2.1. The five development sets yielded 98, 36, 43, 42 and 43 exact matches.
+Independent evaluation remains pending.
+
+### Performance with the local model
+
+Same Chrome version and measurement protocol as above. Timing columns show milliseconds.
+
+| Measurement | 1.2.1 | V3 | V5 |
+|---|---:|---:|---:|
+| Official benchmark including setup | 285 | 312 | 770 |
+| Desktop module load | 53.2 | 51.5 | 462.5 |
+| Desktop index setup | 42.8 | 40.5 | 40.7 |
+| Desktop first conversion | 30.8 | 32.9 | 388.8 |
+| Desktop Leipzig pairs | 56.5 | 61.5 | 74.9 |
+| Desktop editor ready | 342.7 | 357.1 | 603.7 |
+| Desktop edits, 100 / 1,000 / 10,000 words | 3.6 / 3.4 / 7.5 | 3.6 / 3.0 / 7.1 | 4.6 / 3.2 / 7.8 |
+| 4× module load | 95.4 | 102.0 | 547.6 |
+| 4× index setup | 263.8 | 268.0 | 273.8 |
+| 4× first conversion | 192.1 | 237.5 | 2361.0 |
+| 4× Leipzig pairs | 195.7 | 223.5 | 307.1 |
+| 4× editor ready | 2005.0 | 2123.6 | 2076.2 |
+| 4× edits, 100 / 1,000 / 10,000 words | 29.1 / 24.8 / 50.4 | 32.1 / 25.9 / 54.9 | 34.1 / 28.7 / 55.9 |
+| JS heap before / after Leipzig pairs (MiB, both profiles) | 5.7 / 5.9 | 5.9 / 6.1 | 15.3 / 15.4 |
+| Desktop HTML (bytes) | 1,190,250 | 1,198,531 | 16,142,064 |
+| Web entry (bytes) | 833,167 | 841,448 | 15,784,962 |
+
+Heap figures measure JavaScript heap after garbage collection, excluding overall process
+memory. V5 desktop HTML and web entry measured 9,752,200 and 9,515,939 bytes gzip.
+
+### Data review — distribution blocked
+
+The supplied frequency artifact is marked [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The provenance identifies [PerDT](https://universaldependencies.org/treebanks/fa_perdt/),
+[Seraji](https://universaldependencies.org/treebanks/fa_seraji/) and
+[PQuAD](https://github.com/AUT-NLP/PQuAD) as CC BY-SA 4.0 and
+[iPerUDT](https://github.com/royakabiri/iPerUDT) as CC0. Verify attribution and revision
+histories for Wikipedia extracts from [PersianQA](https://github.com/sajjjadayobi/PersianQA).
+The provenance says the GPL repository's QA annotations were excluded.
+
+[PeQa](https://github.com/ZahraArshia/PeQa), [ParsTwiNER](https://github.com/overfit-ir/parstwiner)
+and [Shekasteh](https://github.com/rasoolims/Shekasteh) display MIT repository licenses.
+The review did not establish rights for underlying posts, subtitles or novels.
+Keep the model, source corpora and model-bearing packages local pending source rights,
+privacy, platform terms and attribution review in [#82](https://github.com/www1saeed/negar/issues/82).
+
+## Step 3 follow-up — Decoder regressions in [#81](https://github.com/www1saeed/negar/issues/81)
+
+The original V5 decoder could override a well-supported isolated reading using
+sentence-boundary counts. Frequent spellings could also erase a typed ending,
+replace an adjective in an Ezafe chain or change the noun carrying written Ezafe.
+One-sided context could displace a canonical hamza spelling.
+
+The decoder now checks candidate eligibility against the V3 reading before beam
+scoring. Isolated replacements need standalone evidence and a phonetic fit at
+least as good as the original. The decoder shares the phrase parser's Ezafe
+classification, preserves clause-final copulas and requires evidence from the
+surrounding phrase to drop hamza. The model checksum, weights, existing assertions
+and benchmark references are unchanged.
+
+| Metric | 1.2.1 | V3 | Initial V5 | Corrected V5 |
+|---|---:|---:|---:|---:|
+| Official exact | 639/672 | 639/672 | 643/672 | 647/672 |
+| Official EM | 95.09% | 95.09% | 95.68% | 96.28% |
+| Official CER | 0.84% | 0.84% | 0.72% | 0.65% |
+| Official WER | 2.45% | 2.45% | 2.03% | 1.75% |
+| Historical exact | 161/500 | 227/500 | 262/500 | 263/500 |
+| Historical EM | 32.2% | 45.4% | 52.4% | 52.6% |
+| Historical CER | 5.1501% | 4.0643% | 3.5123% | 3.4941% |
+| Historical WER | 15.5464% | 13.0319% | 11.4362% | 11.3636% |
+
+Only four official outputs changed from initial V5. All four now match exactly
+(`ezafe-024`, `names-001`, `numpunct-008`, `numpunct-030`). All ten official
+improvements over V3 remain. Historical errors dropped from 579 to 576 character
+edits and 473 to 470 word edits. No individual item in either set gained character
+or word errors relative to initial V5. Compared with V3, one existing historical
+regression remains (`S4-064`). These development results do not replace blinded evaluation.
+
+Five new tests exercise the decoder using controlled frequency evidence even
+without the local model. Three failed on the previous implementation at `74842b7`.
+The isolated model-free checkout passed type checking and all 859 tests, with
+zero official benchmark improvements or regressions against V3.
+
+With the verified V5 file present, all 859 tests across 24 files passed, including
+the 24 previously failing tests. Type checking, desktop, web and extension builds
+passed. The Chrome offline check confirmed PWA navigation and standalone conversion.
+The official benchmark took 834 ms including setup.
+
+| Chrome 159 after rebuild | Desktop | 4× CPU slowdown |
+|---|---:|---:|
+| Module load (ms) | 455.8 | 561.9 |
+| First conversion (ms) | 384.7 | 2529.9 |
+| Editor ready (ms) | 644.3 | 2484.7 |
+| Edit 100 / 1,000 / 10,000 words (ms) | 4.2 / 3.6 / 7.6 | 37.7 / 34.5 / 67.7 |
+| JS heap before / after Leipzig pairs (MiB) | 15.3 / 15.4 | 15.3 / 15.4 |
+
+The throttled first conversion took 168.9 ms longer than in the initial V5 run.
+Performance remains open in [#83](https://github.com/www1saeed/negar/issues/83).
+The local desktop HTML measured 16,143,034 bytes and the web entry 15,785,940 bytes.
+The restriction on distributing the model and derived builds remains in effect.
+
+## PR #87 — Remeasurement without the disputed vocabulary
+
+The cumulative patch introduced six context pairs, a vocabulary block and a
+duplicate standalone entry without independent provenance. The review identified
+overlap with the historical inputs. We removed the entire addition and the
+single-word override. The lexical data, word context tables and word converter
+now match v1.2.1 byte for byte. The ranking model and weights were unchanged.
+
+| Dataset with local V5 | Exact | EM | CER | WER |
+|---|---:|---:|---:|---:|
+| Official, before and after removal | 647/672 | 96.28% | 0.65% | 1.75% |
+| Historical, before removal | 263/500 | 52.6% | 3.4941% | 11.3636% |
+| Historical, after removal | 217/500 | 43.4% | 4.2099% | 12.9352% |
+
+The official comparison reported zero improvements and zero regressions. Historical
+exact counts by set were 67, 31, 39, 39 and 41. The 46 net lost matches include 31
+from S1. The new totals are 694 character edits and 535 word edits. All 860 tests
+passed with V5. No independent blinded set was available for this review.
+Freeze the candidate and obtain a separate evaluation under [#84](https://github.com/www1saeed/negar/issues/84).
+
+## PR #87 — Build isolation and current measurements
+
+The decoder now imports `ngramData/index` explicitly. Desktop, web and extension
+builds, the dev server and the browser performance benchmark use model-free
+ranking even when the ignored model file exists. The opt-in alias is scoped to
+Vitest and `bench/run.mjs`. The benchmark prints its mode and labels local-model reports.
+
+Run `npm test`, `npm run bench` and `npm run bench -- --historical` normally to
+measure the shipping configuration. To repeat the local evaluation with the
+verified `src/engine/ngramData.ts`, set `$env:NEGAR_LOCAL_MODEL = '1'` in PowerShell,
+run those same commands and clear the setting with `Remove-Item Env:NEGAR_LOCAL_MODEL`.
+Keep the historical TSV and scorer in the ignored `bench/local/` directory.
+
+| Configuration | Tests passed | Official exact | Official CER / WER | Historical exact | Historical CER / WER |
+|---|---:|---:|---:|---:|---:|
+| Default | 862/862 | 639/672 (95.09%) | 0.84% / 2.45% | 173/500 (34.6%) | 4.8954% / 14.9178% |
+| Local opt-in | 862/862 | 647/672 (96.28%) | 0.65% / 1.75% | 217/500 (43.4%) | 4.2099% / 12.9352% |
+
+All 672 default outputs matched 1.2.1. Both new isolation tests failed before
+the change with the local file present. One exercises the actual test-runner
+configuration. The other builds a temporary decoder with a deliberately invalid
+neighboring data module to detect accidental bundling without private inputs.
+
+Type checking, desktop, web, Chromium and Firefox builds passed with the local
+file present and the opt-in still set. The desktop HTML measured 1,201,353 bytes,
+the web entry 844,253 bytes and the extension ZIPs 376,367 and 376,462 bytes.
+Offline PWA navigation and standalone conversion passed. Chrome measured 33.0 ms
+for first conversion on desktop and 238.0 ms at 4× CPU slowdown. Editing 1,000
+words took 3.4 and 25.9 ms respectively. Both profiles used 6.1 MiB JS heap
+after Leipzig pairs. These are model-free build measurements.

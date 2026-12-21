@@ -19,7 +19,7 @@ interface Stem {
 }
 
 const PRESENT_STEMS: Stem[] = [
-  { key: 'rav', fa: 'رو' }, { key: 'khor', fa: 'خور' }, { key: 'gu', fa: 'گو', glide: true },
+  { key: 'kar', fa: 'کار' }, { key: 'rav', fa: 'رو' }, { key: 'khor', fa: 'خور' }, { key: 'gu', fa: 'گو', glide: true },
   { key: 'dan', fa: 'دان' }, { key: 'dun', fa: 'دون' }, { key: 'kon', fa: 'کن' },
   { key: 'shav', fa: 'شو' }, { key: 'a', fa: 'آ', glide: true }, { key: 'bin', fa: 'بین' },
   { key: 'khah', fa: 'خواه' }, { key: 'tavan', fa: 'توان' }, { key: 'tun', fa: 'تون' },
@@ -43,7 +43,7 @@ const PAST_STEMS: Stem[] = [
   { key: 'raft', fa: 'رفت' }, { key: 'khord', fa: 'خورد' }, { key: 'goft', fa: 'گفت' },
   { key: 'danest', fa: 'دانست' }, { key: 'kard', fa: 'کرد' }, { key: 'shod', fa: 'شد' },
   { key: 'amad', fa: 'آمد' }, { key: 'umad', fa: 'اومد' }, { key: 'did', fa: 'دید' },
-  { key: 'khast', fa: 'خواست', noPerfect: true }, { key: 'tavanest', fa: 'توانست' }, { key: 'tunest', fa: 'تونست' },
+  { key: 'khaast', fa: 'خواست', noPerfect: true }, { key: 'khast', fa: 'خواست', noPerfect: true }, { key: 'tavanest', fa: 'توانست' }, { key: 'tunest', fa: 'تونست' },
   { key: 'dasht', fa: 'داشت' }, { key: 'gereft', fa: 'گرفت' }, { key: 'zad', fa: 'زد' },
   { key: 'nevesht', fa: 'نوشت' }, { key: 'khand', fa: 'خواند' }, { key: 'khund', fa: 'خوند' },
   { key: 'porsid', fa: 'پرسید' }, { key: 'shenid', fa: 'شنید' }, { key: 'resid', fa: 'رسید' },
@@ -251,6 +251,8 @@ const poss = (afterCons: string, afterE: string, afterVowel = afterCons): Suffix
 const POSS_FA = { shun: 'شون', mun: 'مون', tun: 'تون', m: 'م', t: 'ت' } as const;
 
 /** Stems that are prepositions first, so the word is not split: darham → درهم, barham → برهم. */
+const SHORT_OBJECT_STEMS = new Set(['harf', 'bahs', 'ketab', 'dars']);
+const SHORT_PLURAL_STEMS = new Set(['chiz']);
 const NOT_PLURAL_STEMS = new Set(['dar', 'bar']);
 
 const NOUN_SUFFIXES: {
@@ -294,6 +296,8 @@ const NOUN_SUFFIXES: {
   { key: 'ye', fa: poss('ی', ZWNJ + 'ی', 'ی') },
   // Colloquial plural -a with را/Ezafe after a consonant (کتابارو, چشمای) and رو after a vowel
   // (خدارو) (#36).
+  { key: 'o', fa: () => 'و', after: 'cons' },
+  { key: 'a', fa: () => 'ا', after: 'cons' },
   { key: 'ro', fa: () => 'رو', after: 'vowel' },
   { key: 'aro', fa: () => 'ارو', after: 'cons' }, { key: 'aye', fa: () => 'ای', after: 'cons' },
 ];
@@ -308,6 +312,8 @@ export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => 
     if (!c.endsWith(suf.key)) continue;
     const stem = c.slice(0, -suf.key.length);
     if (stem.length < (suf.minStem ?? 2)) continue;
+    if (suf.key === 'o' && !SHORT_OBJECT_STEMS.has(stem)) continue;
+    if (suf.key === 'a' && !SHORT_PLURAL_STEMS.has(stem)) continue;
     // A vowel stem wins unless the consonant stem is a curated word: sedamo → صدا + مو, kojato →
     // کجا + تو, but khodamo → خود + مو.
     if (suf.vowelStemFirst) {
@@ -334,7 +340,10 @@ export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => 
       if (plural) return plural + suf.fa('vowel');
     }
     const entry = lex.get(stem);
-    if (entry && (!suf.after || stemClass(entry.fa, stem) === suf.after)) return entry.fa + suf.fa(stemClass(entry.fa, stem));
+    if (entry && (!suf.after || stemClass(entry.fa, stem) === suf.after)) {
+      if (suf.key === 'am' && entry.fa.endsWith('ی') && /i$/.test(stem)) return entry.fa + ZWNJ + 'ام';
+      return entry.fa + suf.fa(stemClass(entry.fa, stem));
+    }
     if (entry) continue;
     if (suf.open && stem.length >= 3) {
       const fa = translit(stem);

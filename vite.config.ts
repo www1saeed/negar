@@ -5,6 +5,7 @@ import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { singleFile } from './tools/single-file-plugin';
 import { sitePages } from './tools/site-plugin';
+import { localModelAlias } from './bench/model';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -72,6 +73,7 @@ export default defineConfig(({ mode, command }) => {
           rolldownOptions: { output: { codeSplitting: false } },
         },
     test: {
+      alias: localModelAlias(root),
       include: ['src/**/*.test.ts', 'packages/*/src/**/*.test.ts', 'bench/**/*.test.ts', 'extension/**/*.test.ts'],
       environment: 'node',
       coverage: {

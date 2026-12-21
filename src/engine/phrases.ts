@@ -202,8 +202,7 @@ function neighbourContext(
   if (prev && 'words' in prev) {
     const key = prev.words.map(canonical).join('');
     // An attributive adjective follows a noun with Ezafe: nahar bade saba → باد.
-    const ezafe = /[^aeiou']e$|ye$/.test(key) && !/eh$/i.test(prev.words[prev.words.length - 1]);
-    afterNoun = ezafe && !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key) && !analyzeVerb(key, astMode);
+    afterNoun = carriesEzafe(key, prev.words[prev.words.length - 1], astMode);
   } else if (prev) {
     const fa = stripPersianPunct(prev.text);
     // In ناهار، bade saba, the punctuation separates the groups.
@@ -250,6 +249,11 @@ const NO_EZAFE_BEFORE = new Set([
   'agar', 'age', 'amma', 'vali', 'chon', 'pas', 'ham', 'hata', 'balke', 'magar',
 ]);
 const NO_EZAFE_BEFORE_FA = new Set(['را', 'و', 'که', 'یا', 'تا', 'از', 'با', 'به', 'بر', 'در', 'برای', 'اگر', 'اما', 'ولی', 'چون', 'پس', 'هم', 'حتی', 'بلکه', 'مگر']);
+
+export function carriesEzafe(key: string, spelling: string, astMode: AstMode): boolean {
+  return /[^aeiou']e$|ye$/.test(key) && !/eh$/i.test(spelling) &&
+    !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key) && !analyzeVerb(key, astMode);
+}
 
 /** Classify the following token across horizontal space. */
 function following(items: (RawToken | Group)[], idx: number, lex: LexLookup, astMode: AstMode): Following {
