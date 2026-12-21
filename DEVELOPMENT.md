@@ -364,15 +364,20 @@ and does not measure peak RAM. Values were the same at both CPU settings.
 | Same asset in Cache Storage | 11,793,920 | 10.1 + 13.5 | 85.6 / 161.2 | 70.4 / 421.9 | 5.4 / 39.7 | 647 / 217 |
 | Gzip with cached asset, rejected | 8,861,322 | 10.1 + 13.5 | 137.4 / 562.2 | 69.7 / 457.3 | 5.0 / 43.0 | 647 / 217 |
 | Bounded count cache, cached asset | 11,793,920 | 10.1 + 13.5 | 90.1 / 149.5 | 71.6 / 424.3 | 4.8 / 40.0 | 647 / 217 |
-| Final, including fixed-phrase shortcut, uncached | 11,793,920 | 10.1 + 13.5 | 118.2 / 257.7 | 68.7 / 423.3 | 4.7 / 38.0 | 647 / 217 |
-| Final, cached | 11,793,920 | 10.1 + 13.5 | 89.4 / 168.9 | 67.7 / 422.9 | 4.8 / 37.1 | 647 / 217 |
+| Fixed-phrase shortcut, uncached | 11,793,920 | 10.1 + 13.5 | 118.2 / 257.7 | 68.7 / 423.3 | 4.7 / 38.0 | 647 / 217 |
+| Fixed-phrase shortcut, cached | 11,793,920 | 10.1 + 13.5 | 89.4 / 168.9 | 67.7 / 422.9 | 4.8 / 37.1 | 647 / 217 |
+| Reviewed binary with browser checksum, uncached | 11,793,920 | 10.1 + 13.5 | 130.1 / 365.3 | 70.2 / 437.7 | 4.6 / 39.1 | 647 / 217 |
+| Reviewed binary with browser checksum, cached | 11,793,920 | 10.1 + 13.5 | 105.0 / 249.4 | 68.4 / 447.2 | 4.8 / 37.0 | 647 / 217 |
 
 The table compares the original TypeScript data file to the standalone binary
 payload, excluding decoder code. The final model saves 21.6% on disk and the
 measured engine footprint falls from 75.6 to 23.6 MiB. The precomputed indexes
 add 860,409 bytes over the first binary prototype but avoid building a second
 dictionary on the first ambiguous phrase. The final uncached dictionary setup
-took 40.2 / 271.2 ms, compared with 41.4 / 282.7 ms at baseline.
+took 40.9 / 253.1 ms, compared with 41.4 / 282.7 ms at baseline.
+The browser verifies SHA-256 on downloads and cache hits before opening the
+model. This check is included in the reviewed load timings. A mismatch aborts
+the measurement and evicts the invalid cached response.
 
 The accuracy runner compared individual outputs with the post-review V5
 reference. All lossless representations preserved 672/672 official and 500/500

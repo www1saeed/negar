@@ -10,8 +10,15 @@ async function preload() {
   const cached = await cache?.match(MODEL_URL);
   const response = cached ?? await fetch(MODEL_URL, { mode: 'same-origin' });
   if (!response.ok) throw Error('Local model unavailable');
-  if (cache && !cached) await cache.put(MODEL_URL, response.clone());
-  return new Uint8Array(await response.arrayBuffer());
+  const buffer = await response.arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
+  const hash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+  if (MODEL_URL !== '/' + hash + '.bin') {
+    if (cached) await cache?.delete(MODEL_URL);
+    throw Error('Model checksum mismatch');
+  }
+  if (cache && !cached) await cache.put(MODEL_URL, new Response(buffer));
+  return new Uint8Array(buffer);
 }
 
 const bytes = await preload();
