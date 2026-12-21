@@ -11,7 +11,11 @@ import { cleanZwnj } from './orthography';
 import { carriesEzafe } from './phrases';
 import { afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
 
-export interface RankConfig { pair:number; lemma:number; prior:number; morph:number; syntax:number; width:number; lm?:LMWeights|false }
+type Evidence = (a: number, b: number, c: number, base: number) => number;
+export interface RankConfig {
+  pair:number; lemma:number; prior:number; morph:number; syntax:number; width:number; lm?:LMWeights|false;
+  register?: (keys: string[], model: import('./ngram').OfflineLM) => Evidence | undefined;
+}
 export const DEFAULT_RANK: RankConfig = {pair:.5,lemma:.25,prior:1.3,morph:1,syntax:.2,width:8,lm:DEFAULT_LM};
 interface Candidate { fa:string; cost:number; kind:string }
 const Z='\u200c';
@@ -141,6 +145,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
   const lmConfig=cfg.lm===undefined?DEFAULT_LM:cfg.lm;
   const lm=lmConfig===false?undefined:getOfflineLM();
   if(lmConfig!==false && lm){
+   const mix = cfg.register?.(ids.map(i => segments[i].key ?? ''), lm);
    // State consists of last two LM tokens and previous candidate; keeps trigram context.
    const anchor:number[]=[];let q=dp.at(-1)!.reduce((m,v,i,a)=>v<a[m]?i:m,0);
    for(let i=ids.length-1;i>=0;i--){anchor[i]=q;q=back[i][q];}
@@ -214,7 +219,11 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
      let a=s.a,b=s.b,cost=s.score+cand.cost;
      if(i)cost-=connection(lists[i-1][s.last],cand);
      if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,phonetics[i][j]-phonetics[i][anchor[i]]);
-     for(const c of tokens[i][j]){cost-=lm.evidence(a,b,c,lmConfig);a=b;b=c;}
+     for(const c of tokens[i][j]){
+       const base = lm.evidence(a,b,c,lmConfig);
+       cost -= mix ? mix(a,b,c,base) : base;
+       a=b;b=c;
+     }
      const key=a+':'+b+':'+j,old=next.get(key);
      if(!old||cost<old.score)next.set(key,{score:cost,a,b,last:j,prev:s});
     }

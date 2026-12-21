@@ -30,6 +30,7 @@ export class OfflineLM {
  }
 
  lookup(key: string) { return this.store.lookup(key); }
+ wordId(word: string) { return this.store.wordId(word); }
  /** Surface token sequence, same normalization as training script. */
  tokens(s:string):number[]{
   const words=normalize(s).match(/[\u0621-\u063a\u0641-\u064a\u066e-\u06d3]+/g)??[];
