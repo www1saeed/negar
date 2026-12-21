@@ -9,18 +9,26 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 import { localModelAlias } from './model.ts';
 
 // Only the isolated in-memory benchmark can opt in. Never change app builds.
-const profileModel = process.argv.includes('--model-profile');
+const { values } = parseArgs({ options: {
+  'model-profile': { type: 'boolean' },
+  'offline-check': { type: 'boolean' },
+  'cache-model': { type: 'boolean' },
+} });
+const profileModel = values['model-profile'];
+const smokeOnly = values['offline-check'];
+const cacheModel = values['cache-model'] ?? false;
+if (smokeOnly && profileModel) throw Error('--offline-check cannot be combined with --model-profile');
 const modelAlias = profileModel ? localModelAlias(process.cwd(), true) : [];
 if (profileModel && !modelAlias.length) throw Error('Select a local model for --model-profile');
 const model = profileModel && process.env.NEGAR_LOCAL_MODEL === 'packed' ? readPacked() : undefined;
 const modelUrl = model && '/' + packedHash + '.bin';
-const cacheModel = process.argv.includes('--cache-model');
 if (cacheModel && !model) throw Error('--cache-model requires --model-profile and NEGAR_LOCAL_MODEL=packed');
 let modelLoads = 0;
 
@@ -54,7 +62,6 @@ const [{ output }] = await build({
 const engine = output.find((entry) => entry.isEntry).code;
 // Lazily loaded chunks, such as the Leipzig word pairs, served next to the engine.
 const engineChunks = new Map(output.filter((entry) => entry.type === 'chunk' && !entry.isEntry).map((entry) => [`/${entry.fileName}`, entry.code]));
-const smokeOnly = process.argv.includes('--offline-check');
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
 const server = createServer(async (req, res) => {
   try {
