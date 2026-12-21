@@ -38,6 +38,7 @@
     "test:coverage": "vitest run --configLoader bundle --coverage",
     "test:watch": "vitest --configLoader bundle",
     "bench": "node bench/run.mjs",
+    "bench:prepare-model": "node bench/prepare-model.mjs",
     "bench:performance": "node bench/performance.mjs",
     "bench:suggest": "node bench/suggest/run.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",

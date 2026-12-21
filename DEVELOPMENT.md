@@ -336,3 +336,96 @@ Offline PWA navigation and standalone conversion passed. Chrome measured 33.0 ms
 for first conversion on desktop and 238.0 ms at 4× CPU slowdown. Editing 1,000
 words took 3.4 and 25.9 ms respectively. Both profiles used 6.1 MiB JS heap
 after Leipzig pairs. These are model-free build measurements.
+
+## Step 5 — Local model performance ([#83](https://github.com/www1saeed/negar/issues/83))
+
+Starting point `ce606bd` includes the vocabulary cleanup and the build isolation
+from #87. The acceptance criterion for this experiment was identical conversion
+output on both regression sets. No model weights, training inputs, scoring rules
+or references changed. The previous data-rights restriction still applies.
+
+### Measurements
+
+Chrome 159.0.8154.112, five new pages per CPU profile. Each timing cell gives
+desktop / 4× CPU slowdown in ms. Load includes the engine module and any local
+asset. First conversion follows module and dictionary setup. Warm is the per-call
+time over 20 repetitions of the same six-sentence sample with Leipzig pairs
+loaded and networking disabled. Values are medians, not latency guarantees.
+Memory is retained JS heap plus backing storage after garbage collection,
+including the engine and typed arrays. It excludes other browser process memory
+and does not measure peak RAM. Values were the same at both CPU settings.
+
+| Variant | Model bytes | Heap + backing (MiB) | Load | First | Warm | Exact, official / historical |
+|---|---:|---:|---:|---:|---:|---:|
+| V5 source | 15,044,737 | 15.7 + 59.9 | 460.5 / 563.1 | 389.5 / 2315.4 | 5.0 / 39.6 | 647 / 217 |
+| Binary blocks, live dictionary | 10,933,511 | 14.6 + 11.8 | 109.5 / 254.8 | 127.2 / 1014.5 | 4.7 / 41.6 | 647 / 217 |
+| Remove singleton trigrams, rejected | 5,384,222 | 14.6 + 6.5 | 96.9 / 209.3 | 127.7 / 938.8 | 5.0 / 40.5 | 647 / 216 |
+| Lossless blocks, precomputed indexes | 11,793,920 | 10.1 + 13.5 | 130.4 / 269.7 | 74.1 / 446.8 | 5.2 / 40.1 | 647 / 217 |
+| Same asset in Cache Storage | 11,793,920 | 10.1 + 13.5 | 85.6 / 161.2 | 70.4 / 421.9 | 5.4 / 39.7 | 647 / 217 |
+| Gzip with cached asset, rejected | 8,861,322 | 10.1 + 13.5 | 137.4 / 562.2 | 69.7 / 457.3 | 5.0 / 43.0 | 647 / 217 |
+| Bounded count cache, cached asset | 11,793,920 | 10.1 + 13.5 | 90.1 / 149.5 | 71.6 / 424.3 | 4.8 / 40.0 | 647 / 217 |
+| Fixed-phrase shortcut, uncached | 11,793,920 | 10.1 + 13.5 | 118.2 / 257.7 | 68.7 / 423.3 | 4.7 / 38.0 | 647 / 217 |
+| Fixed-phrase shortcut, cached | 11,793,920 | 10.1 + 13.5 | 89.4 / 168.9 | 67.7 / 422.9 | 4.8 / 37.1 | 647 / 217 |
+| Reviewed binary with browser checksum, uncached | 11,793,920 | 10.1 + 13.5 | 130.1 / 365.3 | 70.2 / 437.7 | 4.6 / 39.1 | 647 / 217 |
+| Reviewed binary with browser checksum, cached | 11,793,920 | 10.1 + 13.5 | 105.0 / 249.4 | 68.4 / 447.2 | 4.8 / 37.0 | 647 / 217 |
+
+The table compares the original TypeScript data file to the standalone binary
+payload, excluding decoder code. The final model saves 21.6% on disk and the
+measured engine footprint falls from 75.6 to 23.6 MiB. The precomputed indexes
+add 860,409 bytes over the first binary prototype but avoid building a second
+dictionary on the first ambiguous phrase. The final uncached dictionary setup
+took 40.9 / 253.1 ms, compared with 41.4 / 282.7 ms at baseline.
+The browser verifies SHA-256 on downloads and cache hits before opening the
+model. This check is included in the reviewed load timings. A mismatch aborts
+the measurement and evicts the invalid cached response.
+
+The accuracy runner compared individual outputs with the post-review V5
+reference. All lossless representations preserved 672/672 official and 500/500
+historical **outputs**. Official EM/CER/WER remained 96.28% / 0.65% / 1.75%.
+Historical scores remained 43.4% / 4.2099% / 12.9352%. Cache modes use the
+same binary. Pruning changed two outputs on each set, even though official
+aggregate scores did not change. Historical scores fell to 43.2% / 4.2220% /
+12.9836%. Gzip preserved outputs but increased throttled cached loading by
+401 ms. Neither experiment is part of the retained format.
+
+### Local reproduction
+
+1. Use Node 24 and run `npm run build` for the performance harness. With the
+   verified local V5 source present, run `npm run bench:prepare-model`. This
+   verifies the original checksum, each word ID and all recorded counts before
+   writing the ignored `bench/local/model.bin`. It never rewrites the source.
+2. Compare `$env:NEGAR_LOCAL_MODEL = '1'` for the reference and
+   `$env:NEGAR_LOCAL_MODEL = 'packed'` for the binary. In each mode run
+   `npm test`, `npm run bench`, `npm run bench -- --historical` and
+   `npm run bench:performance -- --model-profile`. Save reports between runs.
+3. In packed mode also run `npm run bench:performance -- --model-profile --cache-model`.
+   The temporary browser profile uses a content-addressed asset served on
+   loopback. Only the first request can succeed. Ten page loads required one
+   asset request with the cache and ten without it. The profile is removed
+   after the run. The ordinary app does not cache or ship restricted data.
+4. Clear the variable with `Remove-Item Env:NEGAR_LOCAL_MODEL` in PowerShell.
+
+The file stores dense unigram counts and sorted indexes. Each 32-entry bigram
+or trigram block starts with an absolute key and byte offset. Lookups decode
+only the required deltas, with a bounded 2,048-slot cache per table. The packed
+browser benchmark preloads bytes locally before synchronous conversion. The
+decoder opens indexes on demand and skips initialization for fully fixed phrases.
+
+### Build verification
+
+Type checking passed. All 866 tests across 26 files passed separately in default,
+source and packed modes. The default benchmark matched 1.2.1 on all 672 official
+outputs and kept 173/500 historical exact matches. The following product builds
+ran with the packed option set and still excluded both model representations.
+
+| Model-free build | Before #83 (bytes) | After (bytes) |
+|---|---:|---:|
+| Desktop HTML | 1,201,353 | 1,196,833 |
+| Web entry | 844,253 | 839,736 |
+| Chromium ZIP | 376,367 | 374,150 |
+| Firefox ZIP | 376,462 | 374,245 |
+
+Offline PWA navigation and standalone conversion passed. The ordinary browser
+benchmark measured first conversion at 32.8 / 233.1 ms, 1,000-word edits at
+4.0 / 27.0 ms and 10,000-word edits at 7.7 / 50.9 ms. Heap after Leipzig pairs
+remained 6.1 MiB. Extension packaging was tested without installing the ZIPs.

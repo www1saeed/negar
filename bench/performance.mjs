@@ -1,6 +1,7 @@
 // Run after npm run build. Optionally set NEGAR_CHROME to a Chromium executable.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { packedHash, readPacked } from './local-asset.ts';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises';
@@ -8,9 +9,28 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
+import { localModelAlias } from './model.ts';
+
+// Only the isolated in-memory benchmark can opt in. Never change app builds.
+const { values } = parseArgs({ options: {
+  'model-profile': { type: 'boolean' },
+  'offline-check': { type: 'boolean' },
+  'cache-model': { type: 'boolean' },
+} });
+const profileModel = values['model-profile'];
+const smokeOnly = values['offline-check'];
+const cacheModel = values['cache-model'] ?? false;
+if (smokeOnly && profileModel) throw Error('--offline-check cannot be combined with --model-profile');
+const modelAlias = profileModel ? localModelAlias(process.cwd(), true) : [];
+if (profileModel && !modelAlias.length) throw Error('Select a local model for --model-profile');
+const model = profileModel && process.env.NEGAR_LOCAL_MODEL === 'packed' ? readPacked() : undefined;
+const modelUrl = model && '/' + packedHash + '.bin';
+if (cacheModel && !model) throw Error('--cache-model requires --model-profile and NEGAR_LOCAL_MODEL=packed');
+let modelLoads = 0;
 
 const windowsChrome = [process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
   .filter(Boolean)
@@ -25,7 +45,7 @@ const chrome = process.env.NEGAR_CHROME ?? [
 ].find((path) => path && existsSync(path));
 assert(chrome, 'Set NEGAR_CHROME to the path to a Chromium executable.');
 const web = resolve('dist-web');
-const size = (data) => ({ bytes: data.length, gzipBytes: gzipSync(data).length });
+const size = (data) => ({ bytes: Buffer.byteLength(data), gzipBytes: gzipSync(data).length });
 const assets = await readdir(join(web, 'assets'));
 const bundles = {
   desktop: size(await readFile('dist/index.html')),
@@ -35,17 +55,26 @@ const bundles = {
 };
 const [{ output }] = await build({
   configFile: false, publicDir: false, logLevel: 'silent',
+  resolve: { alias: modelAlias },
+  define: model ? { MODEL_URL: JSON.stringify(modelUrl), CACHE_MODEL: JSON.stringify(cacheModel) } : {},
   build: { write: false, lib: { entry: resolve('bench/performance-engine.ts'), formats: ['es'], fileName: 'engine' } },
 });
 const engine = output.find((entry) => entry.isEntry).code;
 // Lazily loaded chunks, such as the Leipzig word pairs, served next to the engine.
 const engineChunks = new Map(output.filter((entry) => entry.type === 'chunk' && !entry.isEntry).map((entry) => [`/${entry.fileName}`, entry.code]));
-const smokeOnly = process.argv.includes('--offline-check');
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
 const server = createServer(async (req, res) => {
   try {
+    if (profileModel && (req.headers.host !== new URL(origin).host || req.headers['sec-fetch-site'] === 'cross-site'))
+      return res.writeHead(403).end();
     const url = new URL(req.url, 'http://localhost');
     res.setHeader('Cache-Control', 'no-store');
+    if (model && url.pathname === modelUrl) {
+      modelLoads++;
+      if (cacheModel && modelLoads > 1) return res.writeHead(503).end();
+      res.setHeader('Content-Type', 'application/octet-stream');
+      return res.end(model);
+    }
     if (url.pathname === '/_engine.mjs') {
       res.setHeader('Content-Type', 'text/javascript');
       return res.end(engine);
@@ -169,7 +198,22 @@ async function setup(rate) {
     })()`);
     await call('HeapProfiler.collectGarbage');
     const after = await call('Runtime.getHeapUsage');
-    return [...time, usedSize / 1024 / 1024, pairsMs, after.usedSize / 1024 / 1024];
+    if (!profileModel) return [...time, usedSize / 1024 / 1024, pairsMs, after.usedSize / 1024 / 1024];
+    await setOffline(call);
+    const warm = await evaluate(`(async () => {
+      const engine = await import('/_engine.mjs');
+      const input = ${JSON.stringify(coldSample)};
+      const expected = engine.pinglishToPersian(input);
+      const start = performance.now();
+      for (let i = 0; i < 20; i++) {
+        if (engine.pinglishToPersian(input) !== expected) throw Error('Unstable output');
+      }
+      return (performance.now() - start) / 20;
+    })()`);
+    await call('HeapProfiler.collectGarbage');
+    const memory = await call('Runtime.getHeapUsage');
+    assert.ok(Number.isFinite(memory.backingStorageSize));
+    return [...time, memory.usedSize / 1048576, pairsMs, memory.backingStorageSize / 1048576, warm];
   });
 }
 
@@ -212,10 +256,11 @@ async function editor(rate) {
   })()`));
 }
 
+const setOffline = (call) => call('Network.emulateNetworkConditions', {
+  offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+});
+
 async function checkOffline() {
-  const setOffline = (call) => call('Network.emulateNetworkConditions', {
-    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
-  });
   const checkEditor = async (evaluate) => {
     const converted = await evaluate(`(async () => {
       for (let i = 0; i < 100 && !document.querySelector('.editor--in'); i++) {
@@ -267,9 +312,16 @@ async function measure() {
   for (const [name, rate] of [['desktop', 1], ['mobileCpu', 4]]) {
     const setups = [];
     for (let i = 0; i < 5; i++) setups.push(await setup(rate));
+    const metric = (i) => round(median(setups.map((sample) => sample[i])));
+    if (profileModel) {
+      profiles[name] = {
+        moduleMs: metric(0), indexesMs: metric(1), firstMs: metric(2),
+        heapMiB: metric(3), pairsMs: metric(4), backingMiB: metric(5), warmMs: metric(6),
+      };
+      continue;
+    }
     const editors = [];
     for (let i = 0; i < 3; i++) editors.push(await editor(rate));
-    const metric = (i) => round(median(setups.map((sample) => sample[i])));
     profiles[name] = {
       cpuThrottle: rate, moduleMs: metric(0), indexesMs: metric(1),
       firstConversionMs: metric(2), heapMiB: metric(3),
@@ -280,7 +332,9 @@ async function measure() {
       )),
     };
   }
-  console.log(JSON.stringify({ browser: product, bundles, profiles }, null, 2));
+  if (model) assert.equal(modelLoads, cacheModel ? 1 : 10);
+  const measured = profileModel ? { engine: size(engine), asset: model && size(model), modelLoads } : bundles;
+  console.log(JSON.stringify({ browser: product, bundles: measured, profiles }, null, 2));
 }
 
 try {

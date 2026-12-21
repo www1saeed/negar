@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RANK } from './contextRank';
 import { pinglishToPersian } from './engine';
 import { parseLexicon } from './lexicon';
+import { getOfflineLM } from './ngram';
 
 // Make a competing reading overwhelmingly likely even on builds without data.
 // The original is attested in isolation, but the competing spelling is more frequent.
@@ -21,12 +22,21 @@ const model = {
 
 vi.mock('./ngram', async (importOriginal) => ({
   ...await importOriginal<typeof import('./ngram')>(),
-  getOfflineLM: () => model,
+  getOfflineLM: vi.fn(() => model),
 }));
 
 describe('context evidence at word boundaries', () => {
   const lexicon = parseLexicon('safar = سفر | صفر\nin = این');
   const convert = (input: string) => pinglishToPersian(input, { lexicon });
+
+  it('opens the model only when a phrase has a choice of readings', () => {
+    vi.mocked(getOfflineLM).mockClear();
+    expect(convert('in')).toBe('این');
+    expect(pinglishToPersian('safar', { lexicon, lookup: () => 'سَفَر' })).toBe('سَفَر');
+    expect(getOfflineLM).not.toHaveBeenCalled();
+    convert('in safar');
+    expect(getOfflineLM).toHaveBeenCalledOnce();
+  });
 
   it('keeps an attested isolated reading across punctuation and line breaks', () => {
     expect(convert('safar')).toBe('سفر');

@@ -1,12 +1,35 @@
+import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { localModelAlias } from './model';
 import { getOfflineLM } from '../src/engine/ngram';
 
 it('only enables local frequency data in an explicitly opted-in test run', () => {
-  expect(Boolean(getOfflineLM())).toBe(process.env.NEGAR_LOCAL_MODEL === '1');
+  expect(Boolean(getOfflineLM())).toBe(['1', 'packed'].includes(process.env.NEGAR_LOCAL_MODEL ?? ''));
+});
+
+it('rejects a mistyped local model instead of measuring the fallback', () => {
+  try {
+    vi.stubEnv('NEGAR_LOCAL_MODEL', 'packd');
+    expect(() => localModelAlias('.')).toThrow('NEGAR_LOCAL_MODEL');
+    vi.stubEnv('NEGAR_LOCAL_MODEL', '0');
+    expect(localModelAlias('.')).toEqual([]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it('cannot report an app offline check as a successful model profile', () => {
+  const result = spawnSync(process.execPath, [resolve(__dirname, 'performance.mjs'), '--model-profile', '--offline-check'], {
+    encoding: 'utf8',
+    env: { ...process.env, NEGAR_LOCAL_MODEL: 'packed' },
+    timeout: 10000,
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('--offline-check cannot be combined with --model-profile');
 });
 
 it('bundles the empty module even when a sibling model file exists', async () => {
