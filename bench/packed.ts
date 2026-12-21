@@ -26,8 +26,8 @@ export class CountTable {
   get(target: number): number {
     const slot = target & (this.recentKeys.length - 1);
     if (this.recentKeys[slot] !== target) {
-      this.recentKeys[slot] = target;
       this.recentCounts[slot] = this.search(target);
+      this.recentKeys[slot] = target;
     }
     return this.recentCounts[slot];
   }
@@ -43,28 +43,33 @@ export class CountTable {
     let key = this.keys[lo - 1], at = this.offsets[lo - 1];
     const end = this.offsets[lo] ?? this.stream.length;
     const bytes = this.stream;
+    if (at >= end || end > bytes.length) throw Error('Invalid count block');
     while (at < end) {
       let delta = bytes[at++], shift = 128;
       if (delta >= 128) {
         delta -= 128;
         let byte: number;
         do {
+          if (at >= end || shift > Number.MAX_SAFE_INTEGER) throw Error('Invalid count block');
           byte = bytes[at++];
           delta += (byte & 127) * shift;
           shift *= 128;
         } while (byte >= 128);
       }
       key += Math.floor(delta / 2);
+      if (!Number.isSafeInteger(delta) || !Number.isSafeInteger(key)) throw Error('Invalid count block');
       if (key > target) break;
       let count = 1;
       if (delta & 1) {
         count = 0;
         let byte: number, factor = 1;
         do {
+          if (at >= end || factor > 0xffffffff) throw Error('Invalid count block');
           byte = bytes[at++];
           count += (byte & 127) * factor;
           factor *= 128;
         } while (byte >= 128);
+        if (count > 0xffffffff) throw Error('Invalid count block');
       }
       if (key === target) return count;
     }

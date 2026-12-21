@@ -38,3 +38,17 @@ it('rejects invalid files and truncated section directories', () => {
   expect(() => readModel(new Uint8Array(80))).toThrow('Invalid local model');
   expect(() => new CountTable(new Uint8Array([5, 0, 0, 0]))).toThrow('Invalid count table');
 });
+
+it('rejects incomplete count and delta varints without caching a false miss', () => {
+  for (const encoded of [compress([[7, 128]]), compress([[0, 1], [128, 1]])]) {
+    const table = new CountTable(encoded.subarray(0, -1));
+    for (let attempt = 0; attempt < 2; attempt++)
+      expect(() => table.get(128)).toThrow('Invalid count block');
+  }
+});
+
+it('rejects a block boundary beyond the encoded stream', () => {
+  const encoded = compress(Array.from({ length: blockSize + 1 }, (_, i) => [i, 1] as const));
+  new DataView(encoded.buffer).setUint32(8 + 2 * 8 + 4, encoded.length + 1, true);
+  expect(() => new CountTable(encoded).get(0)).toThrow('Invalid count block');
+});
