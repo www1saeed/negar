@@ -1,6 +1,7 @@
 /** Offline counted surface n-grams; separate language data attribution in model provenance. */
 import { Dictionary, type DictMatch } from './dictionary';
-import { META, WORDS, UNIGRAM, BIGRAM, TRIGRAM } from './ngramData';
+// Keep this path explicit. A sibling ngramData.ts must never shadow the release fallback.
+import { META, WORDS, UNIGRAM, BIGRAM, TRIGRAM } from './ngramData/index';
 export interface LMWeights { bigram:number; trigram:number; unigram:number; switchCost:number }
 export const DEFAULT_LM:LMWeights={bigram:.8,trigram:.6,unigram:.07,switchCost:.55};
 type Table={keys:Float64Array,counts:Uint32Array};
@@ -64,7 +65,8 @@ export class OfflineLM {
  counts(a:number,b:number,c:number){return {u:get(this.uni,c),b:get(this.bi,b*this.V+c),t:get(this.tri,(a*this.V+b)*this.V+c)};}
 }
 let instance:OfflineLM|undefined;
+export const hasOfflineLM = META.vocabulary > 0;
 export function getOfflineLM(): OfflineLM | undefined {
-  if (!META.vocabulary) return undefined;
+  if (!hasOfflineLM) return undefined;
   return instance ??= new OfflineLM();
 }

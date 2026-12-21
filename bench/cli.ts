@@ -27,6 +27,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pinglishToPersian, type AstMode } from '../src/engine';
 import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
+import { hasOfflineLM } from '../src/engine/ngram';
 import { loadDataset } from './dataset';
 import { compare, comparisonMarkdown, evaluate, type Report, reportMarkdown } from './evaluate';
 import { scoreHistorical } from './historical';
@@ -101,6 +102,9 @@ function reportJson(report: Report): string {
 
 export function main(argv: string[], root: string): number {
   const args = parseArgs(argv);
+  if (hasOfflineLM !== (process.env.NEGAR_LOCAL_MODEL === '1'))
+    throw new Error('Unexpected model configuration. Check NEGAR_LOCAL_MODEL and the local model file.');
+  console.log(hasOfflineLM ? 'Using local frequency data' : 'Using model-free ranking');
   if (args.historical && argv.length !== 1) throw new Error('Use --historical on its own');
   if (args.leipzig) addLeipzigPairs();
   const options = { astMode: args.astMode, persianDigits: args.persianDigits };
@@ -126,7 +130,7 @@ export function main(argv: string[], root: string): number {
 
   const t0 = performance.now();
   const report = evaluate(dataset, convert, {
-    label: args.label ?? `v${pkg.version} (${commit})`,
+    label: (args.label ?? `v${pkg.version} (${commit})`) + (hasOfflineLM ? ' + local model' : ''),
     engine: { version: pkg.version, commit },
     options,
   });

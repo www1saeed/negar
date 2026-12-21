@@ -141,10 +141,10 @@ The Leipzig bundle stayed unchanged.
 
 Release plan [#86](https://github.com/www1saeed/negar/issues/86). V3 is commit
 `a7ab82b`. The table below describes the **local build with the model**.
-The review branch contains decoder code only. A clean checkout resolves
-`./ngramData` to the empty `ngramData/index.ts` module and uses V3 ranking.
-A local `src/engine/ngramData.ts` takes precedence at build time. To disable
-the model explicitly, pass `contextRank: { ...DEFAULT_RANK, lm: false }`.
+These early measurements used a local model that previously took precedence
+at build time. Current builds always use the empty module. See the opt-in
+instructions below for local tests and accuracy measurements. To disable
+the model within an opted-in run, pass `contextRank: { ...DEFAULT_RANK, lm: false }`.
 Setting `contextRank: false` disables the entire ranking pass.
 
 The original file and local copy each measured 15,044,737 bytes and matched SHA-256
@@ -305,3 +305,34 @@ exact counts by set were 67, 31, 39, 39 and 41. The 46 net lost matches include 
 from S1. The new totals are 694 character edits and 535 word edits. All 860 tests
 passed with V5. No independent blinded set was available for this review.
 Freeze the candidate and obtain a separate evaluation under [#84](https://github.com/www1saeed/negar/issues/84).
+
+## PR #87 — Build isolation and current measurements
+
+The decoder now imports `ngramData/index` explicitly. Desktop, web and extension
+builds, the dev server and the browser performance benchmark use model-free
+ranking even when the ignored model file exists. The opt-in alias is scoped to
+Vitest and `bench/run.mjs`. The benchmark prints its mode and labels local-model reports.
+
+Run `npm test`, `npm run bench` and `npm run bench -- --historical` normally to
+measure the shipping configuration. To repeat the local evaluation with the
+verified `src/engine/ngramData.ts`, set `$env:NEGAR_LOCAL_MODEL = '1'` in PowerShell,
+run those same commands and clear the setting with `Remove-Item Env:NEGAR_LOCAL_MODEL`.
+Keep the historical TSV and scorer in the ignored `bench/local/` directory.
+
+| Configuration | Tests passed | Official exact | Official CER / WER | Historical exact | Historical CER / WER |
+|---|---:|---:|---:|---:|---:|
+| Default | 862/862 | 639/672 (95.09%) | 0.84% / 2.45% | 173/500 (34.6%) | 4.8954% / 14.9178% |
+| Local opt-in | 862/862 | 647/672 (96.28%) | 0.65% / 1.75% | 217/500 (43.4%) | 4.2099% / 12.9352% |
+
+All 672 default outputs matched 1.2.1. Both new isolation tests failed before
+the change with the local file present. One exercises the actual test-runner
+configuration. The other builds a temporary decoder with a deliberately invalid
+neighboring data module to detect accidental bundling without private inputs.
+
+Type checking, desktop, web, Chromium and Firefox builds passed with the local
+file present and the opt-in still set. The desktop HTML measured 1,201,353 bytes,
+the web entry 844,253 bytes and the extension ZIPs 376,367 and 376,462 bytes.
+Offline PWA navigation and standalone conversion passed. Chrome measured 33.0 ms
+for first conversion on desktop and 238.0 ms at 4× CPU slowdown. Editing 1,000
+words took 3.4 and 25.9 ms respectively. Both profiles used 6.1 MiB JS heap
+after Leipzig pairs. These are model-free build measurements.

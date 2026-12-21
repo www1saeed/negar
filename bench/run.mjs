@@ -2,6 +2,7 @@
 // without a separate build step or extra dependency) and runs it. Fully offline.
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
+import { localModelAlias } from './model.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -9,6 +10,7 @@ try {
   const { module } = await runnerImport(fileURLToPath(new URL('./cli.ts', import.meta.url)), {
     root,
     configFile: false,
+    resolve: { alias: localModelAlias(root) },
     logLevel: 'error',
   });
   process.exitCode = module.main(process.argv.slice(2), root);
