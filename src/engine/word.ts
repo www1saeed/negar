@@ -90,6 +90,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     const stem = lex.get(c.slice(0, -1));
     if (stem) return { fa: stem.fa, alts: [entry.fa, ...stem.alts, ...entry.alts, ...extra], source: 'morph' };
   }
+  // A narrowly scoped exception for a non-lexical ambiguous word.
+  if (!entry && c === 'avaz' && ctx.prevWord !== undefined) {
+    const fixed = LEXICON_AFTER.get(ctx.prevWord + ' ' + c);
+    if (fixed) return { fa: fixed, alts: extra, source: 'morph' };
+  }
   if (entry) {
     // A fixed pair can select a different reading (doste gol → دسته گل).
     const pair =

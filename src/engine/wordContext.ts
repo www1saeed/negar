@@ -39,6 +39,9 @@ const FELAN_NOUNS = [
 
 export const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([
   ['doste gol', 'دسته'],
+  ['hayate madrese', 'حیاط'],
+  ['ghabele ghabul', 'قابل'],
+  ['sari ghazavat', 'سریع'],
   // barash khord → برش خورد (was cut), while barash on its own is colloquial براش (#50).
   ['barash khord', 'برش'],
   ['barash khorde', 'برش'],
@@ -61,6 +64,9 @@ export const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
   // after a preposition or "and", felan is the determiner: be felan, felan va felan (#36)
   ...['be', 'az', 'ba', 'va', 'o', 'felan'].map((w): [string, string] => [`${w} felan`, 'فلان']),
   ['dar asal', 'اصل'],
+  ['lebasamo avaz', 'عوض'],
+  ['lebas avaz', 'عوض'],
+  ['nerkhe arz', 'ارز'],
   ['در asal', 'اصل'],
   ['nane barbari', 'بربری'],
   ['نان barbari', 'بربری'],

@@ -11,7 +11,7 @@ export interface WordPairData {
 }
 
 const extra: WordPairData[] = [];
-let index: { words: Map<string, number>; ids: Uint32Array } | undefined;
+let index: { words: Map<string, number>; ids: Uint32Array; outgoing: Uint32Array; incoming: Uint32Array } | undefined;
 
 function uniqueWords(): string[] {
   return [...new Set(getDictionaryWords())];
@@ -52,7 +52,9 @@ function buildIndex() {
     const next = new Uint32Array(data.count);
     ids = ids.length ? merge(ids, next.subarray(0, decode(data, next, 0))) : next.subarray(0, decode(data, next, 0));
   }
-  return { words: new Map(words.map((word, i) => [word, i])), ids };
+  const outgoing = new Uint32Array(words.length), incoming = new Uint32Array(words.length);
+  for (const id of ids) { outgoing[Math.floor(id / words.length)]++; incoming[id % words.length]++; }
+  return { words: new Map(words.map((word, i) => [word, i])), ids, outgoing, incoming };
 }
 
 /** Merge two sorted ID lists, keeping pairs listed by both sources once. */
@@ -102,4 +104,12 @@ export function isKnownPair(a: string | undefined, b: string | undefined): boole
     else hi = mid;
   }
   return ids[lo] === target;
+}
+
+/** Type-specificity of an attested directional pair, not a corpus-frequency estimate. */
+export function pairStrength(a: string, b: string): number {
+  if (!isKnownPair(a,b)) return 0;
+  const {words,outgoing,incoming}=index!;
+  const l=words.get(a)!,r=words.get(b)!;
+  return 1.4/(1+.10*Math.log1p(outgoing[l]*incoming[r]));
 }

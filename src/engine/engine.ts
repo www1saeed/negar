@@ -8,6 +8,7 @@ import { isKnownPair } from './pairs';
 import { convertGroup, group, nextWordKey, PERSIAN_WORD, rawKey, readWordContext } from './phrases';
 import { tokenize, type RawToken } from './tokenizer';
 import { PRONOUNS } from './wordContext';
+import { rankContext, type RankConfig } from './contextRank';
 
 export { convertWord } from './word';
 export type { WordContext } from './wordContext';
@@ -39,6 +40,8 @@ export type LearnedLookup = (key: string, prevKey?: string, nextKey?: string) =>
 
 export interface ConvertOptions {
   lookup?: LearnedLookup;
+  /** Experimental sequence reranking; false disables the new pass. */
+  contextRank?: RankConfig | false;
   astMode?: AstMode;
   persianDigits?: boolean;
   lexicon?: LexLookup;
@@ -129,7 +132,10 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
     segments.push({ kind: toKind(item.type), src: item.text, auto: out, base: out, candidates: [] });
   });
 
-  if (lex.dict) applyPairs(segments, pairAlts);
+  if (lex.dict) {
+    applyPairs(segments, pairAlts);
+    if (opts.contextRank !== false) rankContext(segments, lex, astMode, opts.contextRank);
+  }
   // The sentinel receives manual text inserted after the last segment.
   segments.push({ kind: 'end', src: '', auto: '', base: '', candidates: [] });
   return segments;
