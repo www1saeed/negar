@@ -397,18 +397,26 @@ export class Dictionary {
     if (!skeleton) return [];
     const bucket = this.index.get(skeleton);
     if (!bucket) return [];
-    const readings = lookupReadings(parseUnits(c), wholeWord);
-    const out: DictMatch[] = [];
-    for (const r of bucket) {
-      const fa = this.words[r];
-      const { cost } = bestReading(readings, fa);
-      if (cost > MAX_COST) continue;
-      const rank = Math.min(r, this.ranks?.get(fa) ?? Infinity);
-      out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(rank + 1) });
-    }
-    out.sort((a, b) => a.score - b.score);
-    return out.slice(0, MAX_RESULTS);
+    return rankMatches(c, wholeWord, bucket, this.words, this.ranks);
   }
+}
+
+/** Score a pre-indexed bucket in the same frequency order as the live dictionary. */
+export function rankMatches(
+  c: string, wholeWord: boolean, bucket: readonly number[] | Uint32Array,
+  words: readonly string[], ranks?: ReadonlyMap<string, number>,
+): DictMatch[] {
+  const readings = lookupReadings(parseUnits(c), wholeWord);
+  const out: DictMatch[] = [];
+  for (const r of bucket) {
+    const fa = words[r];
+    const { cost } = bestReading(readings, fa);
+    if (cost > MAX_COST) continue;
+    const rank = Math.min(r, ranks?.get(fa) ?? Infinity);
+    out.push({ fa, cost, score: cost + RARITY_WEIGHT * Math.log10(rank + 1) });
+  }
+  out.sort((a, b) => a.score - b.score);
+  return out.slice(0, MAX_RESULTS);
 }
 
 const parseList = (src: string) => src.split('\n').map((s) => s.trim()).filter(Boolean);

@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { getOfflineLM } from '../src/engine/ngram';
 
 it('only enables local frequency data in an explicitly opted-in test run', () => {
-  expect(Boolean(getOfflineLM())).toBe(process.env.NEGAR_LOCAL_MODEL === '1');
+  expect(Boolean(getOfflineLM())).toBe(['1', 'packed'].includes(process.env.NEGAR_LOCAL_MODEL ?? ''));
 });
 
 it('bundles the empty module even when a sibling model file exists', async () => {

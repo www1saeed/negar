@@ -131,6 +131,8 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
  const run=(ids:number[])=>{
   if(!ids.length)return;
   const lists=ids.map((i,j)=>options(segments[i],j?segments[ids[j-1]]:undefined,j+1<ids.length?segments[ids[j+1]]:undefined,lex,ast,cfg));
+  // No alternative path or corpus expansion is possible for a fixed phrase.
+  if (lists.every(list => list.length === 1 && list[0].kind === 'fixed')) return;
   const dp:number[][]=[],back:number[][]=[];
   for(let i=0;i<lists.length;i++){dp[i]=[];back[i]=[];for(let j=0;j<lists[i].length;j++){
     let best=Infinity,bi=0; if(!i)best=0;else for(let p=0;p<lists[i-1].length;p++){let score=dp[i-1][p]-connection(lists[i-1][p],lists[i][j]);if(score<best){best=score;bi=p;}}
