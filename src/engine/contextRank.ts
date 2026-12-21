@@ -1,15 +1,17 @@
 /** Experimental offline sequence decoder; prior readings are retained as a fallback. */
+import { getOfflineLM, DEFAULT_LM, type LMWeights } from './ngram';
 import { ADJECTIVES } from './adjectives';
 import type { Segment } from './engine';
 import type { LexLookup } from './lexicon';
 import { analyzeVerb, analyzeVerbWithStems, type AstMode } from './morphology';
-import { getVerbStems } from './dictionary';
+import { getVerbStems, bestReading, lookupReadings } from './dictionary';
+import { parseUnits } from './translit';
 import { pairStrength } from './pairs';
 import { cleanZwnj } from './orthography';
 import { LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
 
-export interface RankConfig { pair:number; lemma:number; prior:number; morph:number; syntax:number; width:number }
-export const DEFAULT_RANK: RankConfig = {pair:.5,lemma:.25,prior:1.3,morph:1,syntax:.2,width:8};
+export interface RankConfig { pair:number; lemma:number; prior:number; morph:number; syntax:number; width:number; lm?:LMWeights|false }
+export const DEFAULT_RANK: RankConfig = {pair:.5,lemma:.25,prior:1.3,morph:1,syntax:.2,width:8,lm:DEFAULT_LM};
 interface Candidate { fa:string; cost:number; kind:string }
 const Z='\u200c';
 const stop=new Set(['از','در','به','با','و','یا','که','را','رو','تا','این','آن','اون','اگر','اگه','ولی','اما','برای','هم','نه','من','تو','او','ما','شما','آنها','اونها','یک','یه','است','بود','شد','هست','نیست']);
@@ -115,6 +117,64 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     let best=Infinity,bi=0; if(!i)best=0;else for(let p=0;p<lists[i-1].length;p++){let score=dp[i-1][p]-connection(lists[i-1][p],lists[i][j]);if(score<best){best=score;bi=p;}}
     dp[i][j]=best+lists[i][j].cost;back[i][j]=bi;
   }}
+  const lmConfig=cfg.lm===undefined?DEFAULT_LM:cfg.lm;
+  const lm=lmConfig===false?undefined:getOfflineLM();
+  if(lmConfig!==false && lm){
+   // State consists of last two LM tokens and previous candidate; keeps trigram context.
+   const anchor:number[]=[];let q=dp.at(-1)!.reduce((m,v,i,a)=>v<a[m]?i:m,0);
+   for(let i=ids.length-1;i>=0;i--){anchor[i]=q;q=back[i][q];}
+   type State={score:number,a:number,b:number,last:number,prev:State|null};
+   let states:State[]=[{score:0,a:lm.start,b:lm.start,last:-1,prev:null}];
+   // Corpus vocabulary broadens low-confidence candidate sets without modifying the curated lexicon.
+   for(let i=0;i<ids.length;i++){
+    const seg=segments[ids[i]],list=lists[i],chosen=list[anchor[i]];
+    if(chosen.kind==='fixed'||['noun','verb','variant','ezafe'].includes(chosen.kind)||!seg.key||seg.key.length<3)continue;
+    if(seg.source!=='rule'&&seg.source!=='dictionary'&&seg.source!=='morph')continue;
+    const hits=lex.dict!.lookup(seg.key,1,true),best=hits[0];
+    const corpus=lm.lookup(seg.key).filter(h=>h.cost<=.8);
+    for(const h of corpus){
+     if(list.some(x=>x.fa===h.fa))continue;
+     // Keep the candidate alignment, and require stronger evidence for overriding a confident word.
+     const cost=(seg.source==='rule'&&(!best||best.cost>1.0)?.20:1.0)+h.cost*.60;
+     list.push({fa:h.fa,cost,kind:'corpus'});
+     if(list.length>=12)break;
+    }
+   }
+   const tokens=lists.map(list=>list.map(c=>lm.tokens(c.fa)));
+   const phonetics=lists.map((list,i)=>{
+    const readings=lookupReadings(parseUnits(segments[ids[i]].key??''),true);
+    return list.map(c=>bestReading(readings,c.fa).cost);
+   });
+   const compact=(s:string)=>s.replace(/[\s\u200c]/g,'');
+   for(let i=0;i<lists.length;i++){
+    const next=new Map<string,State>();
+    for(const s of states)for(let j=0;j<lists[i].length;j++){
+     const cand=lists[i][j],original=lists[i][anchor[i]];
+     // Do not undo a productive v3 morphology or orthographic repair through a sparse LM.
+     if(j!==anchor[i]){
+      if(['noun','verb','variant','ezafe'].includes(original.kind))continue;
+      const before=compact(original.fa),after=compact(cand.fa),key=segments[ids[i]].key??'';
+      // Do not let a frequent formal stem delete a typed suffix or strongly mismatching sounds.
+      if((/(?:a|o|i|ha|aye|ayi|aro|haaye)$/.test(key)&&before.startsWith(after)&&before.length>after.length)
+         ||phonetics[i][j]>phonetics[i][anchor[i]]+1.0)continue;
+     }
+     let a=s.a,b=s.b,cost=s.score+cand.cost;
+     if(i)cost-=connection(lists[i-1][s.last],cand);
+     if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,phonetics[i][j]-phonetics[i][anchor[i]]);
+     for(const c of tokens[i][j]){cost-=lm.evidence(a,b,c,lmConfig);a=b;b=c;}
+     const key=a+':'+b+':'+j,old=next.get(key);
+     if(!old||cost<old.score)next.set(key,{score:cost,a,b,last:j,prev:s});
+    }
+    states=[...next.values()].sort((a,b)=>a.score-b.score).slice(0,64);
+   }
+   let state:State|null=states.reduce((m,s)=>s.score-lm.evidence(s.a,s.b,lm.end,lmConfig)<m.score-lm.evidence(m.a,m.b,lm.end,lmConfig)?s:m);
+   for(let i=ids.length-1;i>=0&&state;i--){
+    const s=segments[ids[i]],winner=lists[i][state.last].fa;
+    if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)].slice(0,9);}
+    state=state.prev;
+   }
+   return;
+  }
   let j=dp.at(-1)!.reduce((m,v,i,a)=>v<a[m]?i:m,0);
   for(let i=ids.length-1;i>=0;i--){const s=segments[ids[i]],winner=lists[i][j].fa;
    if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)].slice(0,9);}

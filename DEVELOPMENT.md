@@ -131,3 +131,97 @@ Each cell shows baseline → patch. Timings vary between runs.
 Desktop HTML grew by 8,281 bytes to 1,198,531 bytes (528,416 gzip).
 The web entry grew by 8,281 bytes to 841,448 bytes (291,407 gzip).
 The Leipzig bundle stayed unchanged.
+
+## Step 3 — Local V5 evaluation
+
+Release plan [#86](https://github.com/www1saeed/negar/issues/86). V3 is commit
+`a7ab82b`. The table below describes the **local build with the model**.
+The review branch contains decoder code only. A clean checkout resolves
+`./ngramData` to the empty `ngramData/index.ts` module and uses V3 ranking.
+A local `src/engine/ngramData.ts` takes precedence at build time. To disable
+the model explicitly, pass `contextRank: { ...DEFAULT_RANK, lm: false }`.
+Setting `contextRank: false` disables the entire ranking pass.
+
+The original file and local copy each measured 15,044,737 bytes and matched SHA-256
+`2d3771c881b74668d1af1ac8869c677280420280135441f58ea537d67708f08e`.
+No training or model edits were performed. The decoder uses the supplied weights.
+Integration changes cover import paths, an unused binding and missing-model fallback.
+
+### Checks and release blockers
+
+- With V5, `npm test` passed 830/854 twice. Failures cover dictionary and Ezafe
+  behavior (20), Leipzig pairs (1) and quality cases (3), including names and spelling.
+  Existing assertions remain unchanged. See [#81](https://github.com/www1saeed/negar/issues/81).
+- The existing learned-correction and stem tests passed. A separate smoke check
+  with fetch blocked verified a learned override with the model enabled and disabled.
+- `npm run typecheck`, `npm run build` and `npm run build:extension` passed.
+  The web build warned about chunk size. Local extension archives measured
+  9,892,328 bytes (Chromium) and 9,892,423 bytes (Firefox).
+- `npm run bench:performance -- --offline-check` passed PWA navigation and
+  standalone file conversion with networking disabled during conversion.
+- An isolated checkout of the staged files without model data passed 854/854 tests,
+  type checking, desktop, web and extension builds. All 672 outputs matched V3.
+
+### Accuracy with Leipzig pairs
+
+| Metric | 1.2.1 | V3 | V5 |
+|---|---:|---:|---:|
+| Official exact | 639/672 | 639/672 | 643/672 |
+| Official EM | 95.09% | 95.09% | 95.68% |
+| Official CER | 0.84% | 0.84% | 0.72% |
+| Official WER | 2.45% | 2.45% | 2.03% |
+| Historical exact | 161/500 | 227/500 | 262/500 |
+| Historical EM | 32.2% | 45.4% | 52.4% |
+| Historical CER | 5.1501% | 4.0643% | 3.5123% |
+| Historical WER | 15.5464% | 13.0319% | 11.4362% |
+
+`npm run bench` reported ten improvements and four regressions against V3
+(`ezafe-024`, `names-001`, `numpunct-008`, `numpunct-030`). V3 and 1.2.1 had
+identical official outputs. ZWNJ F1 remained 99.7% with zero orthography or punctuation errors.
+
+`npm run bench -- --historical` measured 579 character edits and 473 word edits.
+V5 gained 37 exact matches and lost two against V3, and gained 104 and lost three
+against 1.2.1. The five development sets yielded 98, 36, 43, 42 and 43 exact matches.
+Independent evaluation remains pending.
+
+### Performance with the local model
+
+Same Chrome version and measurement protocol as above. Timing columns show milliseconds.
+
+| Measurement | 1.2.1 | V3 | V5 |
+|---|---:|---:|---:|
+| Official benchmark including setup | 285 | 312 | 770 |
+| Desktop module load | 53.2 | 51.5 | 462.5 |
+| Desktop index setup | 42.8 | 40.5 | 40.7 |
+| Desktop first conversion | 30.8 | 32.9 | 388.8 |
+| Desktop Leipzig pairs | 56.5 | 61.5 | 74.9 |
+| Desktop editor ready | 342.7 | 357.1 | 603.7 |
+| Desktop edits, 100 / 1,000 / 10,000 words | 3.6 / 3.4 / 7.5 | 3.6 / 3.0 / 7.1 | 4.6 / 3.2 / 7.8 |
+| 4× module load | 95.4 | 102.0 | 547.6 |
+| 4× index setup | 263.8 | 268.0 | 273.8 |
+| 4× first conversion | 192.1 | 237.5 | 2361.0 |
+| 4× Leipzig pairs | 195.7 | 223.5 | 307.1 |
+| 4× editor ready | 2005.0 | 2123.6 | 2076.2 |
+| 4× edits, 100 / 1,000 / 10,000 words | 29.1 / 24.8 / 50.4 | 32.1 / 25.9 / 54.9 | 34.1 / 28.7 / 55.9 |
+| JS heap before / after Leipzig pairs (MiB, both profiles) | 5.7 / 5.9 | 5.9 / 6.1 | 15.3 / 15.4 |
+| Desktop HTML (bytes) | 1,190,250 | 1,198,531 | 16,142,064 |
+| Web entry (bytes) | 833,167 | 841,448 | 15,784,962 |
+
+Heap figures measure JavaScript heap after garbage collection, excluding overall process
+memory. V5 desktop HTML and web entry measured 9,752,200 and 9,515,939 bytes gzip.
+
+### Data review — distribution blocked
+
+The supplied frequency artifact is marked [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The provenance identifies [PerDT](https://universaldependencies.org/treebanks/fa_perdt/),
+[Seraji](https://universaldependencies.org/treebanks/fa_seraji/) and
+[PQuAD](https://github.com/AUT-NLP/PQuAD) as CC BY-SA 4.0 and
+[iPerUDT](https://github.com/royakabiri/iPerUDT) as CC0. Verify attribution and revision
+histories for Wikipedia extracts from [PersianQA](https://github.com/sajjjadayobi/PersianQA).
+The provenance says the GPL repository's QA annotations were excluded.
+
+[PeQa](https://github.com/ZahraArshia/PeQa), [ParsTwiNER](https://github.com/overfit-ir/parstwiner)
+and [Shekasteh](https://github.com/rasoolims/Shekasteh) display MIT repository licenses.
+The review did not establish rights for underlying posts, subtitles or novels.
+Keep the model, source corpora and model-bearing packages local pending source rights,
+privacy, platform terms and attribution review in [#82](https://github.com/www1saeed/negar/issues/82).
