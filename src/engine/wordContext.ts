@@ -64,8 +64,6 @@ export const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
   // after a preposition or "and", felan is the determiner: be felan, felan va felan (#36)
   ...['be', 'az', 'ba', 'va', 'o', 'felan'].map((w): [string, string] => [`${w} felan`, 'فلان']),
   ['dar asal', 'اصل'],
-  ['lebasamo avaz', 'عوض'],
-  ['lebas avaz', 'عوض'],
   ['nerkhe arz', 'ارز'],
   ['در asal', 'اصل'],
   ['nane barbari', 'بربری'],
