@@ -46,7 +46,7 @@ setze `NEGAR_MINIMAL_MODEL=0` vor dem Build der App und der Erweiterung.
 - **Bearbeitbare Ausgabe**: Buchstaben oder Wörter direkt im persischen Text ändern. Die
   Änderungen bleiben erhalten, auch wenn du links weitertippst.
 - **Eingebautes Wörterbuch mit 27.123 persischen Wörtern**: Wörter werden über ihre Konsonanten gefunden, `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه klappen ohne Korrektur
-- **Versteht den Zusammenhang**: 13.537 häufige Wortpaare und die Ezafe-Regeln wählen die richtige Lesart – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
+- **Schreibweise im Kontext** berücksichtigt Ezafe und nach dem Laden der Leipziger Daten 113.873 unterschiedliche Wortpaare. Beispiele sind `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
 - **Alternativen bei mehrdeutigen Buchstaben** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) per Klick oder `Alt+1…9`, nach Wahrscheinlichkeit sortiert, Wörterbuch-Wörter mit denselben Konsonanten zuerst
 - **Lernt deine Korrekturen** lokal und berücksichtigt das vorherige und folgende Wort. Du kannst sie
   suchen, löschen sowie als JSON exportieren und importieren.

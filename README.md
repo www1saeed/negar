@@ -66,7 +66,7 @@ review. Existing download links point to published versions.
 - **Editable output**: fix letters or words directly in the Persian text. Your edits survive
   while you keep typing in the Pinglish field.
 - **Built-in dictionary of 27,123 Persian words**: words are matched by their consonants, so `nazar` → نظر, `taraf` → طرف, `fatemeh` → فاطمه work without correction
-- **Understands context**: 13,537 frequent word pairs and the Ezafe rules pick the right reading – `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
+- **Contextual spelling** uses Ezafe and 113,873 distinct word pairs after the Leipzig data loads. Try `daste rast` → دست راست, `daneshgahe tehran` → دانشگاه تهران, `nane barbari` → نان بربری
 - **Alternatives for ambiguous letters** (س/ص/ث, ز/ذ/ض/ظ, ت/ط, ه/ح, ق/غ) via click or `Alt+1…9`, ordered by likelihood, with dictionary words that share the same consonants first
 - **Learns your corrections** locally, including context from the previous and following words, and
   you can search, delete, export or import them as JSON

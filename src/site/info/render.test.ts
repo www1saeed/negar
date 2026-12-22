@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { alignmentCost, alignmentTrace, costTables } from '../../engine/dictionary';
 import { parseUnits } from '../../engine/translit';
+import { DICT } from '../../ui/i18n';
 import { SITE_URL } from '../config';
 import { renderPages } from '../render';
 import { INFO_LANGS, INFO_PAGES, infoLangFor, infoPath, TRACE_WORDS, type BenchData, type BenchRun } from './config';
@@ -161,4 +162,14 @@ describe('Rechnungen der Algorithmus-Seite', () => {
     expect(r.stem?.fa).toBe('مورد');
     expect(r.penalty).toBe(0.25);
   });
+});
+
+it('keeps the About figures in sync with the combined dictionary and pair index', () => {
+  const { dictionaryWords, verbStems, wordPairs } = engineFacts();
+  for (const { about } of Object.values(DICT)) {
+    const digits = about.points.map(p => p.text).join(' ')
+      .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x6f0)).replace(/[^0-9]/g, '');
+    for (const n of [dictionaryWords, verbStems, wordPairs]) expect(digits).toContain(String(n));
+    expect(about.sources).toContain('V5 Minimal (CC BY-SA 4.0)');
+  }
 });

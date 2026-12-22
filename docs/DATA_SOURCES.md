@@ -1,5 +1,7 @@
 # Data sources and licenses
 
+The two pair sources overlap. Of the 13,537 Common Voice pairs and 109,391 Leipzig pairs, 9,055 occur in both. The merged index contains **113,873 distinct directional pairs**. The dialogue and Minimal models use separate statistics. The [algorithm page](https://negar.1irani.com/en/algorithm/) obtains the index size from the engine after loading both sources.
+
 | Source | What Negar distributes | Notice |
 |---|---|---|
 | [hazm](https://github.com/roshan-research/hazm/tree/master/hazm/data) | 27,123 normalized Persian words in frequency order and 690 past/present verb stem pairs in `dictionaryData.ts` | [MIT and copyright notice](../licenses/hazm.txt) |

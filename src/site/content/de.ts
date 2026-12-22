@@ -45,7 +45,7 @@ export const de: SiteContent = {
       },
       {
         title: 'Versteht den Zusammenhang',
-        text: 'Negar schaut auf die Nachbarwörter: Rund 13.500 häufige Wortpaare und die Ezafe-Regeln wählen die richtige Lesart – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
+        text: 'Negar berücksichtigt Nachbarwörter und Ezafe bei der Wahl der Schreibweise. `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Jede Finglish-Schreibweise',
@@ -145,7 +145,7 @@ export const de: SiteContent = {
       {
         id: 'spelling',
         q: 'Woher weiß Negar die richtige Schreibweise?',
-        a: 'Finglish lässt kurze Vokale weg und hat keine feste Schreibweise, deshalb passt ein getipptes Wort oft zu mehreren persischen Wörtern. Negar vergleicht die Eingabe mit einem Wörterbuch aus rund 27.000 persischen Wörtern und Verbstämmen, prüft die Nachbarwörter gegen rund 13.500 häufige Wortpaare und wendet persische Grammatik wie Verbendungen und Ezafe an. Die anderen Kandidaten bleiben einen Klick entfernt.',
+        a: 'Negar nutzt 27.123 Wörter und 690 Verbstammpaare. Nach dem Laden der Leipziger Daten stehen 113.873 unterschiedliche Wortpaare bereit. Die Standardversion kombiniert ein Dialogmodell mit V5 Minimal. Verbendungen und Ezafe helfen bei der Auswahl. Du kannst einen anderen Vorschlag wählen.',
       },
       {
         id: 'accuracy',
