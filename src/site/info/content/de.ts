@@ -463,7 +463,7 @@ export const de: InfoContent = {
     description:
       'Wie genau und schnell ist Negar? Exakte Treffer, CER und WER auf 672 Finglish-Testfällen in 11 Kategorien, Editor-Zeiten und Build-Größen je Version.',
     h1: 'Benchmark und Performance',
-    lead: 'Beim Bau der Website läuft der Konverter ohne gespeicherte Korrekturen auf Entwicklungsdaten. Die Werte gelten für diese Beispiele. Der unabhängige Test unten untersucht eine andere Frage.',
+    lead: 'Der Benchmark misst die Umwandlung ohne gespeicherte Korrekturen. Die Beispiele wurden bereits zur Verbesserung des Konverters verwendet. Der unabhängige Test unten untersucht eine andere Frage.',
     toc: {
       quality: 'Genauigkeit',
       categories: 'Kategorien',
@@ -483,7 +483,7 @@ export const de: InfoContent = {
     },
     kpiNote: '{run} mit {items} Fällen aus Datensatz {dataset}. Die Zeit umfasst den Benchmark in Node einschließlich Auswertung.',
     holdout: 'Auf 868 separaten Sätzen erhöhte V5 Minimal die exakten Treffer gegenüber dem Dialogmodell allein von 88 auf 98. Die Wortfehlerrate sank von 19,321 % auf 17,896 %. Von 236 eingesparten Wortänderungen entfielen 222 auf synthetische Umschriften. Dieser Test erlaubt keinen direkten Vergleich mit 1.2.1.',
-    versions: { current: 'Entwicklung', release: 'Release' },
+    versions: { release: 'Release' },
     quality: {
       h2: 'Genauigkeit über die Versionen',
       intro: 'Die erste Tabelle zeigt den gesamten Datensatz. Das Diagramm und die Auswertungen nach Kategorie und Schwierigkeit nutzen die 580 gemeinsamen Originalfälle.',
@@ -564,7 +564,7 @@ export const de: InfoContent = {
     },
     method: {
       h2: 'Methode',
-      intro: 'Der öffentliche Entwicklungsbenchmark läuft nach der Installation offline.',
+      intro: 'Der öffentliche Benchmark läuft nach der Installation offline.',
       points: [
         'Für jede normalisierte Ausgabe zählt die zugelassene Schreibweise mit den wenigsten Zeichenänderungen. CER und WER teilen die Summe der Änderungen durch die gesamte Referenzlänge.',
         'Die Seite nutzt archivierte Release-Berichte. Der Befehl unten bewertet frühere Ausgaben anhand der aktuellen Referenzen neu. Die CI prüft die Qualität gegen 1.0.0.',

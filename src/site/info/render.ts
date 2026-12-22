@@ -670,7 +670,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
   const f = numberFormat(lang);
   const data: BenchData = assets.bench ?? { releases: [] };
   const runs: BenchRun[] = [...data.releases, ...(data.current ? [data.current] : [])];
-  const runName = (r: BenchRun) => (data.current && r === data.current ? `${b.versions.current} ${version}` : `${b.versions.release} ${r.label}`);
+  const runName = (r: BenchRun) => (data.current && r === data.current ? `${lang === 'fa' ? APP_NAME_FA : APP_NAME} ${version}` : `${b.versions.release} ${r.label}`);
   const latest = runs[runs.length - 1];
   const series = runs.map((r) => ({ name: runName(r) }));
 
