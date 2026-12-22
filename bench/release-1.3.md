@@ -1,4 +1,54 @@
-# Release evaluation freeze for #85
+# Negar 1.3.0 release review for #85
+
+## Current candidate after #96
+
+The production configuration at `964f4c9` includes the dialogue model and
+the losslessly compressed [V5 Minimal aggregate](../docs/MODEL_RIGHTS.md#v5-minimal).
+The older freeze below covers the earlier model-free candidate. Full V5
+remains excluded under #98. No tag, upload or store submission is authorized
+by this report.
+
+### Draft release notes
+
+Negar 1.3.0 uses neighboring words to choose Persian spellings offline,
+including conversational phrases. Your saved corrections still take
+priority. The correction keyboard now stays closed when you resume
+typing Finglish. The PWA, desktop HTML, and Chrome, Edge and Firefox
+extensions include the same offline ranking data.
+
+The desktop file is about 1.62 MB and each browser extension is about
+580 KB. The first conversion can take longer while the model loads.
+The [Minimal data license](../licenses/v5-minimal.txt) is CC BY-SA 4.0.
+The application and independent dialogue counts remain MIT licensed.
+
+### Verification at 964f4c9
+
+- Both manifests and the app report version 1.3.0. Chrome and Firefox
+  packages have the same 15 paths and identical contents except for
+  the manifest. The six project and data license files match the sources.
+  An isolated install from the Firefox source archive with Node 24 and
+  `npm ci --offline` rebuilt both ZIPs byte for byte on Windows.
+- Chrome 159 and Edge 159 passed the unpacked extension tests, including
+  offline use, correction persistence, keyboard input, undo and editor
+  integration. Edge required the port-based launcher after the pipe
+  launcher timed out. Firefox 153.9 passed the temporary add-on tests.
+  These checks do not cover store installations.
+- Chrome upgraded the local PWA from the 1.2.1 cache `c614a57723d7` to
+  `0b9ab17fb1ba` and back. Offline navigation, a seeded correction and
+  a Leipzig-dependent phrase worked after both transitions. The upgraded
+  app also produced the expected Minimal reading. Cache IDs refer to the
+  local builds and can differ with deployment settings.
+- The [independent evaluation](compression.md) and [measurements](../DEVELOPMENT.md)
+  cover the model change. No retired holdout was reused. The smaller build
+  remains available with `NEGAR_MINIMAL_MODEL=0`.
+
+**Still pending** — check physical mobile hardware under #83 and obtain
+maintainer approval for the final artifacts. Follow the [rollback plan](#rollback)
+if necessary. Preserve saved corrections and restore the whole web tree,
+including the service worker. For a model-only fallback, rebuild every
+channel with Minimal disabled and check that its payload and notice are absent.
+
+## Earlier release evaluation freeze
 
 Compare v1.2.1 (d1e5c49618a1649d797a421bd294009fc3c20275) against
 1afed9e94f0e4b309f7ddbb9f5f8559b7a156299, engine tree
