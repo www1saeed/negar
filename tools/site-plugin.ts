@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { runnerImport, type Plugin } from 'vite';
+import { relative, resolve } from 'node:path';
+import { normalizePath, runnerImport, type Plugin } from 'vite';
 import { SITE_LANGS } from '../src/site/config';
 import { INFO_LANGS, INFO_PAGES, isInfoLang, isInfoPage } from '../src/site/info/config';
 import type { PageAssets } from '../src/site/render';
@@ -50,6 +50,14 @@ export function sitePages(opts: Options): Plugin {
 
     configureServer(server) {
       let runtime: ReturnType<typeof siteRenderer> | undefined;
+      // runnerImport has its own module graph outside the dev server's HMR cache.
+      const invalidate = (file: string) => {
+        const path = normalizePath(relative(opts.root, file));
+        if (path === 'package.json' || /^(src|tools|bench\/data|bench\/results)\//.test(path) || /^bench\/[^/]+\.ts$/.test(path)) {
+          runtime = undefined;
+        }
+      };
+      server.watcher.on('change', invalidate).on('add', invalidate).on('unlink', invalidate);
       const load = () => runtime ??= siteRenderer(opts.root);
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '/').split(/[?#]/)[0];
