@@ -51,11 +51,26 @@ assert(chrome, 'Set NEGAR_CHROME to the path to a Chromium executable.');
 const web = resolve('dist-web');
 const size = (data) => ({ bytes: Buffer.byteLength(data), gzipBytes: gzipSync(data).length });
 const assets = await readdir(join(web, 'assets'));
+// The engine is built below, but editor timings and offline checks use
+// existing app builds. A different model would invalidate the comparison.
+const desktop = await readFile('dist/index.html');
+const chunks = await Promise.all(assets.filter(name => name.endsWith('.js')).map(async name =>
+  [name, await readFile(join(web, 'assets', name))]));
+if (!profileModel) {
+  const payload = embedded && JSON.parse(embedded.define.NEGAR_MINIMAL_BYTES);
+  function checkVariant(target, files) {
+    // The pinned hash is part of the Minimal notice in every model build.
+    const hasNotice = files.some(file => file.includes(minimalHash));
+    if (hasNotice !== Boolean(embedded) || (embedded && !files.some(file => file.includes(payload)))) {
+      throw Error(target + ' model mismatch. Run npm run build with the same NEGAR_MINIMAL_MODEL setting.');
+    }
+  }
+  checkVariant('Desktop', [desktop]);
+  checkVariant('Web', chunks.map(([, data]) => data));
+}
 const bundles = {
-  desktop: size(await readFile('dist/index.html')),
-  webJs: Object.fromEntries(await Promise.all(assets.filter((name) => name.endsWith('.js')).map(async (name) =>
-    [name, size(await readFile(join(web, 'assets', name)))],
-  ))),
+  desktop: size(desktop),
+  webJs: Object.fromEntries(chunks.map(([name, data]) => [name, size(data)])),
 };
 const [{ output }] = await build({
   configFile: false, publicDir: false, logLevel: 'silent',
