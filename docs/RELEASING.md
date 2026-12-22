@@ -37,7 +37,7 @@ node extension/store/archive-source.mjs --out-dir dist-extension/release-1.3.0
 The [benchmark guide](BENCHMARK.md) explains the metrics and how to interpret the difference.
 The [performance guide](PERFORMANCE.md) covers the separate browser performance measurement.
 
-Use standard settings with model overrides unset. The budget check requires the default output paths. Compare the staged ZIPs byte for byte with those outputs. The extension includes its README. Recompute file sizes and SHA-256 digests after documentation changes before approving packages. Check the [release report](../bench/release-1.3.md), [model notices](MODEL_RIGHTS.md) and [rollback plan](../bench/release-1.3.md#rollback). The [1.3.0 approval](https://github.com/www1saeed/negar/issues/85#issuecomment-7957696738) covers preparation and review. Wait for explicit instructions before tagging, publishing or submitting packages to stores.
+Use standard settings with model overrides unset. The budget check requires the default output paths. Compare the staged ZIPs byte for byte with those outputs. The extension includes its README. Recompute file sizes and SHA-256 digests after documentation changes before approving packages. Check the [release report](../bench/release-1.3.md), [model notices](MODEL_RIGHTS.md) and [rollback plan](../bench/release-1.3.md#rollback). Obtain explicit approval for tagging, publication and store submissions separately.
 
 ## Manual smoke matrix
 
@@ -50,9 +50,11 @@ Use standard settings with model overrides unset. The budget check requires the 
 
 ## Publish and verify
 
-- **Changelog** — once the tag exists, use `v1.3.0` in place of the application
-  revision in both comparison links. Remove the temporary comparison note and
-  use the actual publication date in the version heading.
+- **Public version labels** — use the product name and version on public pages.
+  Check every language, including chart legends, tooltips and tables. Keep internal
+  build labels out of public release documentation.
+- **Changelog** — use the published tag in both comparison links and the actual
+  publication date in the version heading. Remove temporary status notes.
 - **GitHub release** — from the approved release revision build with `npm run build`, rename a
   copy of `dist/index.html` to **`negar.html`**, and attach it to the matching GitHub release.
   Start with a draft and verify the download by opening it via `file:`. Publish the release

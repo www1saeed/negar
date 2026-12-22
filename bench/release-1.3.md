@@ -1,6 +1,6 @@
 # Negar 1.3.0 release notes and verification
 
-The maintainer [approved 1.3.0 for final preparation](https://github.com/www1saeed/negar/issues/85#issuecomment-7957696738) on 2026-12-22. The changelog date records this decision. Tagging, publication and store submission remain on hold.
+[Negar 1.3.0](https://github.com/www1saeed/negar/releases/tag/v1.3.0) was published on 2026-12-22 at `8355d38`. The [Pages deployment](https://github.com/www1saeed/negar/actions/runs/51107379899) enabled the desktop download. Browser stores distribute updates separately.
 
 ## Release notes
 
@@ -91,7 +91,7 @@ output hashes before scoring. Report normalized EM, pooled CER and WER,
 raw output changes, exact gains and losses, and paired bootstrap intervals.
 Compare builds with the same browser harness and machine. Do not tag or publish.
 
-## Results for review
+## Earlier evaluation results
 
 Freeze 650fa77. The runtime tree is unchanged from the merge of #89.
 Packaging changes include the app, lockfile and extension versions and the
@@ -193,8 +193,7 @@ physical phone measurements.
   uses CC0, and [Vazirmatn](https://github.com/rastikerdar/vazirmatn) uses OFL 1.1.
   Retain [Leipzig attribution and changes](../licenses/leipzig-corpora.txt)
   under the recorded CC BY 4.0 terms. The review relies on the existing project
-  record for Leipzig. No new permission was obtained. Research data and weights
-  remain excluded pending [#82](https://github.com/www1saeed/negar/issues/82).
+  record for Leipzig. No new permission was obtained. That build excluded the research data and weights. [#82](https://github.com/www1saeed/negar/issues/82) later cleared V5 Minimal.
 
 The two exact losses and cold-start measurements above apply to the early evaluation build. See [release verification](#release-verification) for the final model.
 

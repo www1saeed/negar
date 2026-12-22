@@ -6,9 +6,7 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
-## [1.3.0] – approved 2026-12-22
-
-The comparison links use the verified application revision `186f2c2` until the release is tagged.
+## [1.3.0] – 2026-12-22
 
 ### Fixed
 - Keep typing in the original editor after applying or dismissing a correction.
@@ -251,8 +249,8 @@ written Persian script while you type, fully on your device.
   phone keyboard open (#5, #33).
 - Static landing pages in six languages with SEO metadata and structured data (#1, #33).
 
-[Unreleased]: https://github.com/www1saeed/negar/compare/186f2c2b1e6d50a06b3442a8c8540a6afcf4d2d4...HEAD
-[1.3.0]: https://github.com/www1saeed/negar/compare/v1.2.1...186f2c2b1e6d50a06b3442a8c8540a6afcf4d2d4
+[Unreleased]: https://github.com/www1saeed/negar/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/www1saeed/negar/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/www1saeed/negar/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/www1saeed/negar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/www1saeed/negar/compare/v1.0.0...v1.1.0
