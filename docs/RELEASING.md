@@ -45,6 +45,9 @@ Use standard settings with model overrides unset. The budget check requires the 
 
 ## Publish and verify
 
+- **Changelog** — once the tag exists, use `v1.3.0` in place of the application
+  revision in both comparison links. Remove the temporary comparison note and
+  use the actual publication date in the version heading.
 - **GitHub release** — from the approved release revision build with `npm run build`, rename a
   copy of `dist/index.html` to **`negar.html`**, and attach it to the matching GitHub release.
   Start with a draft and verify the download by opening it via `file:`. Publish the release
