@@ -17,6 +17,7 @@ async function sourceFiles(dir, recursive = false) {
 const files = [
   'LICENSE',
   'licenses/common-voice.txt',
+  'licenses/colloquial.txt',
   'licenses/hazm.txt',
   'licenses/leipzig-corpora.txt',
   'package-lock.json',
@@ -27,7 +28,9 @@ const files = [
   ...await sourceFiles('extension'),
   // src/engine/orthography.ts re-exports the @1irani/negar sources.
   ...await sourceFiles('packages/core/src', true),
-  ...await sourceFiles('src/engine', true),
+  // Never read private model inputs when packaging a checkout used for benchmarks.
+  ...(await sourceFiles('src/engine', true)).filter(file =>
+    file !== 'src/engine/ngramData.ts' && (file.endsWith('.ts') || file === 'src/engine/colloquial.json')),
   ...await sourceFiles('src/storage', true),
 ];
 
