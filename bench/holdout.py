@@ -53,6 +53,15 @@ def write_selection(output, rows, release_lock=None):
             f.write(data)
 
 
+def write_frozen_selection(output, rows, *, exclude_previous, compression):
+    lock = None
+    if compression:
+        lock = json.loads(Path('bench/compression.json').read_text('utf8'))
+    elif exclude_previous:
+        lock = json.loads(Path('bench/release-1.3.json').read_text('utf8'))
+    write_selection(output, rows, lock)
+
+
 def prepare(output=ROOT, exclude_previous=False, compression=False):
     if compression and not exclude_previous:
         raise ValueError('Both previous selections must be excluded')
@@ -125,8 +134,7 @@ def prepare(output=ROOT, exclude_previous=False, compression=False):
         raise ValueError('Expected 268 TTS and 600 synthetic pairs')
     if len(rows) < 500:
         raise ValueError('Insufficient independent examples')
-    release_lock = json.loads(Path('bench/release-1.3.json').read_text('utf8')) if exclude_previous and not compression else None
-    write_selection(output, rows, release_lock)
+    write_frozen_selection(output, rows, exclude_previous=exclude_previous, compression=compression)
     manifest = {s: digest(output / s) for s in ['inputs.json', 'sealed.tsv']}
     manifest['train.txt'] = digest(ROOT / 'train.txt')
     with (output / 'selection.json').open('x', encoding='utf8') as f:
