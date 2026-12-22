@@ -446,6 +446,7 @@ export function readWordContext(
   return {
     spacedYe: item.words.length === 2 && /\s/.test(item.src),
     doubleEStem: /eeye$/i.test(item.src) ? canonical(item.src.slice(0, -4)) + 'ee' : undefined,
+    finalDoubleE: /ee$/i.test(item.src),
     ezafeNext: next === 'word' || next === 'adjective',
     ezafeCandidateOnly: next === 'verb',
     beforeAdjective: next === 'adjective',

@@ -8,6 +8,22 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('nominal patterns and compound boundaries', () => {
+  it.each([
+    ['makhazen', 'مخازن'], ['marakeze pezeshki', 'مراکز پزشکی'],
+    ['shaghel', 'شاغل'], ['modafee shahr', 'مدافع شهر'], ['manabee digar', 'منابع دیگر'],
+    ['ketabkhanesazi', 'کتابخانه‌سازی'], ['rooznamenevisi', 'روزنامه‌نویسی'],
+    ['khodruyi', 'خودرویی'], ['azaye goruh', 'اعضای گروه'], ['aza', 'عزا'],
+    ['do bar', 'دو بار'], ['ghazaye khub', 'غذای خوب'], ['mohafeze kari', 'محافظه کاری'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('respects learned roots before expanding a pattern', () => {
+    expect(p2f('marakeze pezeshki', { stems: new Map([['marakez', 'مرکزهای']]) })).toBe('مرکزهای پزشکی');
+  });
+});
+
 describe('nominal readings and explicit spelling cues', () => {
   it.each([
     ['khanandegani', 'خوانندگانی'], ['parandegane ziba', 'پرندگان زیبا'],

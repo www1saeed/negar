@@ -52,6 +52,12 @@ function vowelEzafeStem(
   const dict = lex.dict;
   if (!dict) return null;
   const entry = lex.get(stem);
+  // An unwritten ayn can precede a final alif and hamza in Arabic loans.
+  // Before the Persian Ezafe glide the final hamza is normally omitted.
+  if (!entry && /^a[^aeiou]+a$/.test(stem)) {
+    const plural = dict.lookup("a'" + stem.slice(1)).find(h => h.cost <= DICT_CONFIDENT && /^اع.اء$/.test(h.fa));
+    if (plural) return { fa: plural.fa.slice(0, -1) + 'ی', wins: true };
+  }
   const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
   if (!hit) {
     // A vowel-only word can have an empty skeleton (âvâ → آوا). Check rule spellings directly.

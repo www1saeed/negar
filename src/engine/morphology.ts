@@ -421,11 +421,29 @@ export const DETACHED_SUFFIXES: Record<string, string> = {
 export function nominalRoot(key: string, lex: LexLookup): string | undefined {
   const entry = lex.get(key);
   if (entry) return entry.fa;
-  const [hit, other] = lex.dict?.lookup(key, 2) ?? [];
+  const [hit, ...others] = lex.dict?.lookup(key, 3) ?? [];
   if (!hit) return;
   if (hit.cost <= DICT_CONFIDENT) return hit.fa;
-  if (key.length < 6 || (other && other.cost <= hit.cost + 0.3)) return;
+  if (key.length < 6 || others.some(other => other.cost <= hit.cost + 0.3 &&
+      other.fa.replaceAll(ZWNJ, '') !== hit.fa.replaceAll(ZWNJ, ''))) return;
   if (hit.cost <= Math.min(1.2, 0.3 * (key.match(/[aeiou]+/g)?.length ?? 0)) + 1e-8) return hit.fa;
+}
+
+/** Recover the long vowel in attested Arabic patterns. A short a and
+ * an alif otherwise have the same alignment cost. */
+export function patternedNoun(key: string, dict: Dictionary): string | undefined {
+  const plural = /^ma[^aeiou]+a[^aeiou]+e[^aeiou]*$/.test(key);
+  const medialYeh = /^[^aeiou]*a[^aeiou]+aye[^aeiou]+$/.test(key);
+  const participle = /^(?:mo)?[^aeiou]+a[^aeiou]+e[^aeiou]+$/.test(key);
+  const abstract = /^[^aeiou]+e[^aeiou]+ayat$/.test(key);
+  if (!plural && !medialYeh && !participle && !abstract) return;
+  const long = abstract ? key.replace(/ayat$/, 'aayat') : key.replace(/a(?=[^a]*$)/, 'aa');
+  const hit = dict.lookup(long, 1)[0];
+  if (!hit || hit.cost > DICT_CONFIDENT) return;
+  if (plural && /^م.ا..$/.test(hit.fa)) return hit.fa;
+  if (medialYeh && /^..ای.$/.test(hit.fa)) return hit.fa;
+  if (participle && /^(?:م)?.ا..$/.test(hit.fa)) return hit.fa;
+  if (abstract && /ایت$/.test(hit.fa)) return hit.fa;
 }
 
 /** Formal plural stems can themselves carry Ezafe or indefinite -i.
@@ -446,6 +464,11 @@ export function formalPlural(key: string, lex: LexLookup): string | undefined {
 }
 
 export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => string): string | null {
+  // A linking y before derivational -i after a long vowel yields two yehs.
+  if (/[auo]yi$/.test(c) && c.length >= 5) {
+    const root = lex.get(c.slice(0, -2));
+    if (root && /[او]$/.test(root.fa) && !lex.stems?.has(c.slice(0, -1))) return root.fa + 'یی';
+  }
   for (const suf of NOUN_SUFFIXES) {
     if (!c.endsWith(suf.key)) continue;
     const stem = c.slice(0, -suf.key.length);

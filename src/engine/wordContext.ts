@@ -27,6 +27,7 @@ export interface WordContext {
   typedEh?: boolean;
   /** Original double e before -ye can denote a final glottal stop and heh. */
   doubleEStem?: string;
+  finalDoubleE?: boolean;
   /** The preceding word's learning key or Persian spelling. */
   prevWord?: string;
   /**

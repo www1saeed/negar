@@ -3,8 +3,9 @@ import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton
 import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
-import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, formalPlural, nominalRoot, splitUnknownMiVerb, type AstMode } from './morphology';
+import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
+import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
 
 export interface WordResult {
@@ -19,11 +20,32 @@ export interface WordResult {
 export const PAIR_MARGIN = 0.35;
 
 const COUNT_UNITS = new Set(['دفعه', 'بار', 'مرتبه', 'لحظه', 'ساعت', 'دقیقه', 'ثانیه', 'روز', 'هفته', 'ماه', 'سال']);
+const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
+const COMPOUND_TAILS: Record<string, string> = {
+  giri: 'گیری', sazi: 'سازی', shenasi: 'شناسی', nevisi: 'نویسی', dari: 'داری', rani: 'رانی',
+};
 const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']);
 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // A written geminate, or a strong preceding collocation, can distinguish
+  // short a from long ā in a monosyllable. Never drop an explicit aa.
+  if (lex.dict && /^[^aeiou]h?a([^aeiou])\1?e?$/.test(c) && prev && !ctx.typedEh) {
+    const key = c.replace(/e$/, '');
+    const long = lex.get(key)?.fa ?? dictBest(lex.dict, key);
+    if (long?.length === 3 && long[1] === 'ا' && !lex.stems?.has(key)) {
+      const short = long[0] + long[2];
+      const left = prev.replace(/e$/, '');
+      const noun = lex.get(prev)?.fa ?? lex.get(left)?.fa ?? dictBest(lex.dict, left);
+      if (noun && lex.dict.has(short) && pairStrength(noun, short) >= 0.6 && !pairStrength(noun, long)) return short;
+    }
+  }
+  // Counts favor units, but a number on each side can indicate a score.
+  if ((CARDINAL.test(prev) || prev === 'chand' || prev === 'har') && !CARDINAL.test(ctx.nextKey ?? '')) {
+    const unit = lex.get(c)?.alts.find(fa => COUNT_UNITS.has(fa));
+    if (unit) return unit;
+  }
   if (c.startsWith('ye') && c.length >= 5 && !lex.get(c)) {
     const unit = lex.get(c.slice(2));
     const reading = unit && [unit.fa, ...unit.alts].find(fa => COUNT_UNITS.has(fa));
@@ -188,6 +210,48 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const miVerb = stems && analyzeVerbWithStems(c, stems, astMode, true);
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
+  const learnedPrefix = applyStemPrefix(c, lex.stems);
+  if (dict && !learnedPrefix && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    // Productive noun compounds preserve the complete first component.
+    const compound = /^(.{2,}e)(giri|sazi|shenasi|nevisi|dari|rani)$/.exec(c);
+    if (compound) {
+      const base = nominalRoot(compound[1], lex);
+      if (base && base.length >= 3 && base.endsWith('ه')) {
+        return { fa: base + '\u200c' + COMPOUND_TAILS[compound[2]], alts: extra, source: 'morph' };
+      }
+    }
+    if (c.endsWith('esh') && hits.length === 1 && nominalRoot(c, lex) === hits[0].fa) {
+      return { fa: hits[0].fa, alts: extra, source: 'dictionary' };
+    }
+  }
+  if (dict && !ctx.typedEh && !/[aeiou]ye$/.test(c) && !learnedPrefix) {
+    // Keep an explicit second e in forms with a final ayn or silent heh.
+    if (ctx.finalDoubleE) {
+      const raw = c.slice(0, -1) + 'ee';
+      const linked = ctx.ezafeNext && patternedNoun(raw.slice(0, -1), dict);
+      if (linked && linked.endsWith('ع')) return { fa: linked, alts: extra, source: 'morph' };
+      if (/^(?:kon|kard|mikon|shod)/.test(ctx.nextKey ?? '')) {
+        const hit = dict.lookup(raw, 1)[0];
+        if (hit && hit.cost <= 1 && hit.fa.endsWith('عه')) return { fa: hit.fa, alts: extra, source: 'dictionary' };
+      }
+    }
+    if (/^ta[^aeiou]+a[^aeiou]+(?:o[^aeiou]+)?at$/.test(c) && !hits.length) {
+      const base = nominalRoot(c.slice(0, -2), lex);
+      if (base && /^ت.{2,}$/.test(base)) return { fa: base + 'ات', alts: extra, source: 'morph' };
+    }
+    // Keep mo- action nouns ending in written heh intact. After plural
+    // Ezafe the modifier can also have a short a rather than an alif.
+    const root = ctx.ezafeNext && c.endsWith('e') && !c.startsWith('mo') ? c.slice(0, -1) : c;
+    const noun = (c.startsWith('mo') && ctx.prevWord?.endsWith('haye')) ? undefined :
+      patternedNoun(root, dict) ?? (root !== c ? patternedNoun(c, dict) : undefined);
+    if (noun) return { fa: noun, alts: extra, source: 'dictionary' };
+    // In a derived noun, adjacent vowels can encode an unwritten ayn.
+    if (/^moa[^aeiou]+e[^aeiou]+i$/.test(c)) {
+      const stem = dict.lookup(c.slice(0, -1), 4).find(h => h.cost <= 1 && /^مع..$/.test(h.fa));
+      if (stem) return { fa: stem.fa + 'ی', alts: extra, source: 'morph' };
+    }
+  }
+
   // Clause-final -ie can be a colloquial copula (lebase man abie → آبیه).
   // An explicit auxiliary supplies the copula in abie ast → آبی است.
   if (/[^aeiou'](ie|iye)$/.test(c) && copulaNext(ctx)) {
@@ -240,8 +304,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const noun = analyzeNoun(c, lex, translit);
   if (noun) return { fa: noun, alts: extra, source: 'morph' };
 
-  const stem = applyStemPrefix(c, lex.stems);
-  if (stem) return { fa: stem, alts: extra, source: 'morph' };
+  if (learnedPrefix) return { fa: learnedPrefix, alts: extra, source: 'morph' };
 
   // Colloquial forms of a known word: -un for -ān, -st after a final ā (#50).
   const spoken = dict ? colloquialReading(c, lex, hits[0]) : undefined;
