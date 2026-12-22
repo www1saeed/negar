@@ -53,7 +53,7 @@ it.each(['1', '0'])('renders the website with the selected application model (%s
     expect(html).toContain('580 original items');
     expect(html).toContain('bench/results/v1.2.1.json');
     // Archived releases also score 95.09%. Check the selected build's row.
-    const current = html.match(/<th scope="row">Development [^<]+<\/th><td class="num">([^<]+)<\/td>/);
+    const current = html.match(/<th scope="row">Negar [^<]+<\/th><td class="num">([^<]+)<\/td>/);
     expect(current?.[1]).toBe(mode === '1' ? '95.24%' : '95.09%');
   } finally {
     vi.unstubAllEnvs();

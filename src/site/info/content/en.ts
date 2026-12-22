@@ -466,7 +466,7 @@ export const en: InfoContent = {
     description:
       'How accurate and fast is Negar? Exact match, CER and WER on 672 Finglish test items in 11 categories, editor timings and build sizes per version.',
     h1: 'Benchmark and performance',
-    lead: 'The website build runs the converter on a development set with no saved corrections. Results describe these examples. The independent test below addresses a different question.',
+    lead: 'The benchmark measures conversion without saved corrections. These examples were also used to improve the converter. The independent test below addresses a different question.',
     toc: {
       quality: 'Accuracy',
       categories: 'Categories',
@@ -486,7 +486,7 @@ export const en: InfoContent = {
     },
     kpiNote: '{run} on {items} items from dataset {dataset}. The time covers the benchmark in Node, including scoring.',
     holdout: 'On 868 separate sentences, adding V5 Minimal to the dialogue model raised exact matches from 88 to 98. Word error fell from 19.321% to 17.896%. Synthetic romanization accounted for 222 of the 236 fewer word edits. This test did not compare the final model with 1.2.1.',
-    versions: { current: 'Development', release: 'Release' },
+    versions: { release: 'Release' },
     quality: {
       h2: 'Accuracy over the versions',
       intro: 'The first table covers the complete dataset. The chart and the category and difficulty breakdowns use the 580 original items common to all versions.',
@@ -567,7 +567,7 @@ export const en: InfoContent = {
     },
     method: {
       h2: 'Method',
-      intro: 'The public development benchmark runs offline after installation.',
+      intro: 'The public benchmark runs offline after installation.',
       points: [
         'For each normalized output the scorer selects the accepted spelling with the fewest character edits. CER and WER use total edits divided by total reference length.',
         'This page uses archived release reports. The command below also scores older predictions against current references. CI uses 1.0.0 as its quality baseline.',

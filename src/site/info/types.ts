@@ -138,7 +138,7 @@ export interface BenchmarkContent extends PageHead {
   kpis: { exact: string; cer: string; wer: string; zwnj: string; items: string; time: string };
   kpiNote: string;
   holdout: string;
-  versions: { current: string; release: string };
+  versions: { release: string };
   quality: { h2: string; intro: string; chart: string };
   categories: { h2: string; intro: string; metric: { exact: string; cer: string; wer: string }; names: Record<string, string> };
   difficulty: { h2: string; intro: string; level: string };
