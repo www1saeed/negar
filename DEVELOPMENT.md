@@ -556,3 +556,13 @@ data. The audit scorer verifies the original prediction manifest SHA-256
 and candidate commit from the recorded run independently of the current
 checkout. Test the checks with `python -B -m unittest bench.test_holdout`.
 The historical commands above refer to the frozen checkout only.
+
+### #89 review — sentence boundaries
+
+The optional register scorer now receives the end token on each surviving
+path, just as it receives ordinary words. Previously only V5 contributed to
+the final transition despite the auxiliary model counting sentence endings.
+With the original fixed parameters and unchanged model bytes the development
+results remain 648/672 and 218/500, with 44 and 690 character edits respectively.
+The blinded results above belong exclusively to 2863628. This revised decoder
+has not been tested on those cases and needs fresh data for confirmation.

@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import * as ngram from './ngram';
 import { OfflineLM } from './ngram';
 import { DEFAULT_RANK } from './contextRank';
 import { pinglishToPersian } from './engine';
@@ -43,6 +44,19 @@ it('attenuates evidence for neutral and formal input', () => {
   const adaptive = withRegister({...config, adaptive: true});
   expect(adaptive(['agar'], lm)).toBeUndefined();
   expect(adaptive([], lm)!(1,11,12,0)).toBeLessThan(adaptive(['age','mishe'], lm)!(1,11,12,0));
+});
+
+it('scores the sentence boundary with the same register as the words', () => {
+  const mock = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(lm);
+  try {
+    const mix = vi.fn((_a: number, _b: number, _c: number, base: number) => base);
+    pinglishToPersian('baran man raftam', {
+      contextRank: {...DEFAULT_RANK, register: () => mix},
+    });
+    expect(mix).toHaveBeenCalledWith(11, 12, lm.end, expect.any(Number));
+  } finally {
+    mock.mockRestore();
+  }
 });
 
 it('preserves personal corrections with optional scoring enabled', () => {

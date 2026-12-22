@@ -229,7 +229,11 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     }
     states=[...next.values()].sort((a,b)=>a.score-b.score).slice(0,64);
    }
-   let state:State|null=states.reduce((m,s)=>s.score-lm.evidence(s.a,s.b,lm.end,lmConfig)<m.score-lm.evidence(m.a,m.b,lm.end,lmConfig)?s:m);
+   for (const s of states) {
+     const base = lm.evidence(s.a,s.b,lm.end,lmConfig);
+     s.score -= mix ? mix(s.a,s.b,lm.end,base) : base;
+   }
+   let state:State|null=states.reduce((m,s)=>s.score<m.score?s:m);
    for(let i=ids.length-1;i>=0&&state;i--){
     const s=segments[ids[i]],winner=lists[i][state.last].fa;
     if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)].slice(0,9);}
