@@ -15,7 +15,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
  */
 function licenseBanner(): Plugin {
   const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
-    'licenses/leipzig-corpora.txt', 'licenses/vazirmatn.txt']
+    'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt', 'licenses/vazirmatn.txt']
     .map((file) => readFileSync(root + file, 'utf8').replace(/\*\//g, '* /').trimEnd());
   const banner = `/*!\n${notices.join('\n\n')}\n*/\n`;
   return {

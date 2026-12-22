@@ -575,3 +575,39 @@ cases were separate from #84. Against 1.2.1 the RC gained four exact matches
 and lost two, reaching 161/600. First conversion rose from 28.0 to 32.5 ms
 in desktop Chrome. Keep the candidate in draft pending packaging review and
 maintainer approval. No tag or publication.
+
+## #82 — Data rights and independent register model
+
+Before changing the engine, fd3a327 scored 639/672 (CER 0.84%, WER 2.45%)
+and 173/500 historical (CER 4.8954%, WER 14.9178%). Chrome 159 desktop
+first conversion took 33.4 ms with 6.1 MiB heap after Leipzig. At 4× CPU
+throttling it took 231.1 ms. Standalone HTML was 1,198,515 bytes.
+
+See the [distribution decision and verified source revisions](docs/MODEL_RIGHTS.md).
+The shipping decoder uses the unchanged 26,056-byte colloquial table (10,596
+bytes gzip), independent word IDs and the prior fixed weight 0.9 and smoothing
+8. It adds no candidate words. It only reranks an alternative with a matching
+neighbor and respects learned and stem readings. Set `contextRank` to
+`{ ...DEFAULT_RANK, lm: false }` to use the previous pair ranking.
+Local V5 benchmarks still use the explicitly selected V5 store.
+
+| Chrome 159 on Windows | Prior | Colloquial | Colloquial with neighbor check and notices |
+|---|---:|---:|---:|
+| Desktop first conversion, ms | 33.4 | 41.0 | 37.5 |
+| First conversion at 4× CPU throttle, ms | 231.1 | 276.9 | 258.9 |
+| Desktop edit of 1,000 words, ms | 3.1 | 3.8 | 3.1 |
+| Heap including Leipzig, MiB | 6.1 | 6.2 | 6.2 |
+| Standalone HTML, bytes | 1,198,515 | 1,228,132 | 1,228,891 |
+
+Both experiments reproduced the 672 official outputs and historical scores
+above without normalized changes. No gain on either benchmark. A targeted
+check changed `ye bar dige` from یه بر دیگه to یه بار دیگه. The prior
+holdouts are retired. No blinded accuracy claim applies to this new combination.
+
+The web entry is 871,816 bytes. Chromium and Firefox ZIPs are 390,247 and
+390,342 bytes. Building with the local packed flag set and unset gave identical
+SHA-256 hashes for both ZIPs, standalone HTML and both web JS chunks.
+Offline PWA and file tests exercised the phrase and a saved correction after
+reload. Chrome and Firefox extension smoke tests covered offline conversion,
+learning and undo. Default tests passed 896/896. Packed V5 passed 895 with
+the production-only test skipped.

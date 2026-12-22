@@ -28,10 +28,12 @@ punctuation. The Persian output is directly editable, and every correction you m
 
 The candidate uses neighboring words to rank alternative spellings offline.
 Your saved corrections still take priority. The desktop file, PWA and browser
-extensions use the existing dictionary and word pairs. Experimental language
-models are excluded from all four builds.
+extensions use the existing dictionary, word pairs and a small colloquial
+Persian model trained on 200 original dialogue lines. The model ranks existing
+alternatives in context, for example `ye bar dige` → یه بار دیگه.
+The [larger V5 model remains excluded](docs/MODEL_RIGHTS.md).
 
-On 600 previously unused external sentences, 161 matched exactly after
+Before the colloquial model was added, 161 of 600 external sentences matched exactly after
 normalization, compared with 159 for 1.2.1. Four sentences became correct and
 two lost an exact match. See the [release evaluation](bench/release-1.3.md)
 for error rates, performance costs and limitations. The candidate is pending

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const read = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
-  'licenses/leipzig-corpora.txt', 'licenses/vazirmatn.txt'];
+  'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt', 'licenses/vazirmatn.txt'];
 const target = process.argv[2] ?? 'all';
 assert(['all', 'desktop', 'web'].includes(target), 'Expected all, desktop or web');
 const files = target === 'web' ? [] : ['dist/index.html'];

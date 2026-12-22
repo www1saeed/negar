@@ -1,7 +1,7 @@
 import type { RankConfig } from './contextRank';
 import { ngramWords } from './ngramWords';
 
-/** Optional, separately trained register model. No text or model bundled here. */
+/** Counts trained independently of the research model. */
 export interface RegisterModel {
   words: string[];
   // Unigrams, bigrams and trigrams as alternating radix-encoded keys and counts.
@@ -56,22 +56,26 @@ export function trainRegister(lines: string[]): RegisterModel {
 
 /** Keep training independent of V5. Join shared vocabulary only at inference. */
 export function compileRegister(model: RegisterModel, wordId: (word: string) => number) {
-  const radix = model.words.length + 3;
   const ids = new Map<number, number>([[1, 1], [2, 2]]);
   model.words.forEach((word, i) => {
     const id = wordId(word);
     if (id) ids.set(id, i + 3);
   });
+  const { score } = registerCounts(model);
+  return (left: number, prev: number, current: number, alpha: number) =>
+    score(ids.get(left) ?? 0, ids.get(prev) ?? 0, ids.get(current) ?? 0, alpha);
+}
+
+export function registerCounts(model: RegisterModel) {
+  const radix = model.words.length + 3;
   const [uni, bi, tri] = model.tables.map(values => {
     const table = new Map<number, number>();
     for (let i = 0; i < values.length; i += 2) table.set(values[i], values[i + 1]);
     return table;
   });
   const total = [...uni.values()].reduce((sum, n) => sum + n, 0);
-  return (left: number, prev: number, current: number, alpha: number) => {
-    const c = ids.get(current);
+  const score = (a: number, b: number, c: number, alpha: number) => {
     if (!c || !total) return 0;
-    const a = ids.get(left) ?? 0, b = ids.get(prev) ?? 0;
     const bc = bi.get(b * radix + c) ?? 0;
     const abc = tri.get((a * radix + b) * radix + c) ?? 0;
     if (!bc && !abc) return 0;
@@ -81,6 +85,7 @@ export function compileRegister(model: RegisterModel, wordId: (word: string) => 
     const p3 = (abc + alpha * p2) / (ab + alpha);
     return Math.max(0, Math.min(4, Math.log(p3 / p1))) * (bc + abc) / (bc + abc + 1);
   };
+  return { radix, total, uni, bi, tri, score };
 }
 
 export function withRegister(config: RegisterOptions): NonNullable<RankConfig['register']> {

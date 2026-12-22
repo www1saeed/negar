@@ -105,7 +105,7 @@ export function main(argv: string[], root: string): number {
   if (hasOfflineLM !== (['1', 'packed'].includes(process.env.NEGAR_LOCAL_MODEL ?? '')))
     throw new Error('Unexpected model configuration. Check NEGAR_LOCAL_MODEL and the local model file.');
   const modelLabel = process.env.NEGAR_LOCAL_MODEL === 'packed' ? 'packed model' : 'source model';
-  console.log(hasOfflineLM ? 'Using local ' + modelLabel : 'Using model-free ranking');
+  console.log(hasOfflineLM ? 'Using local ' + modelLabel : 'Using bundled colloquial ranking');
   if (args.historical && argv.length !== 1) throw new Error('Use --historical on its own');
   if (args.leipzig) addLeipzigPairs();
   const options = { astMode: args.astMode, persianDigits: args.persianDigits };
@@ -131,7 +131,7 @@ export function main(argv: string[], root: string): number {
 
   const t0 = performance.now();
   const report = evaluate(dataset, convert, {
-    label: (args.label ?? `v${pkg.version} (${commit})`) + (hasOfflineLM ? ' + ' + modelLabel : ''),
+    label: (args.label ?? `v${pkg.version} (${commit})`) + (hasOfflineLM ? ' + ' + modelLabel : ' + colloquial'),
     engine: { version: pkg.version, commit },
     options,
   });

@@ -45,6 +45,7 @@ const files = [
   ['licenses/hazm.txt', 'licenses/hazm.txt'],
   ['licenses/common-voice.txt', 'licenses/common-voice.txt'],
   ['licenses/leipzig-corpora.txt', 'licenses/leipzig-corpora.txt'],
+  ['licenses/colloquial.txt', 'licenses/colloquial.txt'],
 ];
 await mkdir(join(outDir, 'licenses'), { recursive: true });
 await Promise.all(files.map(([source, destination]) => copyFile(join(root, source), join(outDir, destination))));

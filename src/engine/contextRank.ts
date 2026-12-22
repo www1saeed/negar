@@ -1,4 +1,5 @@
-/** Experimental offline sequence decoder; prior readings are retained as a fallback. */
+/** Offline sequence decoder with dictionary and word-pair fallback. */
+import { getColloquialLM, supportedReadings } from './colloquial';
 import { getOfflineLM, DEFAULT_LM, type LMWeights } from './ngram';
 import { ADJECTIVES } from './adjectives';
 import type { Segment } from './engine';
@@ -143,7 +144,13 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     dp[i][j]=best+lists[i][j].cost;back[i][j]=bi;
   }}
   const lmConfig=cfg.lm===undefined?DEFAULT_LM:cfg.lm;
-  const lm=lmConfig===false?undefined:getOfflineLM();
+  const research = lmConfig === false ? undefined : getOfflineLM();
+  // The small model can only rank existing alternatives in a phrase.
+  const small = !research && lmConfig !== false && ids.length > 1 && lists.some(list => list.length > 1)
+    ? getColloquialLM() : undefined;
+  const localTokens = small && lists.map(list => list.map(c => small.tokens(c.fa)));
+  const support = small && localTokens && supportedReadings(small, localTokens);
+  const lm = research ?? (support?.some(row => row.some(Boolean)) ? small : undefined);
   if(lmConfig!==false && lm){
    const mix = cfg.register?.(ids.map(i => segments[i].key ?? ''), lm);
    // State consists of last two LM tokens and previous candidate; keeps trigram context.
@@ -152,7 +159,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
    type State={score:number,a:number,b:number,last:number,prev:State|null};
    let states:State[]=[{score:0,a:lm.start,b:lm.start,last:-1,prev:null}];
    // Corpus vocabulary broadens low-confidence candidate sets without modifying the curated lexicon.
-   for(let i=0;i<ids.length;i++){
+   if (research) for(let i=0;i<ids.length;i++){
     const seg=segments[ids[i]],list=lists[i],chosen=list[anchor[i]];
     if(chosen.kind==='fixed'||['noun','verb','variant','ezafe'].includes(chosen.kind)||!seg.key||seg.key.length<3)continue;
     if(seg.source!=='rule'&&seg.source!=='dictionary'&&seg.source!=='morph')continue;
@@ -166,7 +173,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
      if(list.length>=12)break;
     }
    }
-   const tokens=lists.map(list=>list.map(c=>lm.tokens(c.fa)));
+   const tokens=localTokens ?? lists.map(list=>list.map(c=>lm.tokens(c.fa)));
    const phonetics=lists.map((list,i)=>{
     const readings=lookupReadings(parseUnits(segments[ids[i]].key??''),true);
     return list.map(c=>bestReading(readings,c.fa).cost);
@@ -181,6 +188,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     const attributive = ADJECTIVES.has(original.fa) && prev && carriesEzafe(prev.key ?? '', prev.src, ast);
     return list.map((cand, j) => {
       if (j === anchor[i]) return true;
+      if (support && !support[i][j]) return false;
       if (attributive || ['noun','verb','variant','ezafe'].includes(original.kind)) return false;
       if (!preservesSpelling(segment, original.fa, cand.fa, next)) return false;
       const after = compact(cand.fa);
