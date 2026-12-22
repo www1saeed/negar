@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { minimalBuild, readMinimal } from '../tools/minimal-model';
 import { minimalModel } from './minimal';
 import { readModel } from './packed';
-import { openStore } from './embedded-model';
+import { openStore, restoreMinimal } from './embedded-model';
 import * as ngram from '../src/engine/ngram';
 import { pinglishToPersian } from '../src/engine/engine';
 import { DEFAULT_RANK } from '../src/engine/contextRank';
@@ -94,13 +94,16 @@ it('projects only frequent allowed forms and prevents chaining lexical pairs', (
 
 it('decodes the pinned offline data with and without native base64 support', () => {
   const native = Uint8Array;
-  const bytes = readMinimal();
   class LegacyBytes extends native {}
   Object.defineProperty(LegacyBytes, 'fromBase64', { value: undefined });
   try {
-    vi.stubGlobal('NEGAR_MINIMAL_BYTES', bytes.toString('base64'));
+    vi.stubEnv('NEGAR_MINIMAL_MODEL', '1');
+    const encoded = JSON.parse(minimalBuild('.')!.define.NEGAR_MINIMAL_BYTES);
+    vi.stubGlobal('NEGAR_MINIMAL_BYTES', encoded);
+    expect(Buffer.from(restoreMinimal(encoded)).equals(readMinimal())).toBe(true);
     const current = openStore();
     vi.stubGlobal('Uint8Array', LegacyBytes);
+    expect(Buffer.from(restoreMinimal(encoded)).equals(readMinimal())).toBe(true);
     const legacy = openStore();
     expect(legacy.V).toBe(21559);
     expect(legacy.events).toBe(current.events);
@@ -108,6 +111,7 @@ it('decodes the pinned offline data with and without native base64 support', () 
     expect(legacy.lookup('salam').length).toBeGreaterThan(0);
   } finally {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });
 
@@ -120,7 +124,9 @@ it('embeds only the pinned minimal asset on explicit build opt-in', () => {
     expect(() => minimalBuild('.')).toThrow('NEGAR_MINIMAL_MODEL');
     vi.stubEnv('NEGAR_MINIMAL_MODEL', '1');
     const config = minimalBuild('.')!;
-    const bytes = Buffer.from(JSON.parse(config.define.NEGAR_MINIMAL_BYTES), 'base64');
+    const encoded = JSON.parse(config.define.NEGAR_MINIMAL_BYTES);
+    expect(encoded.length).toBeLessThan(450000);
+    const bytes = Buffer.from(restoreMinimal(encoded));
     expect(bytes.equals(readMinimal())).toBe(true);
     expect(readModel(bytes).V).toBe(21559);
   } finally {
