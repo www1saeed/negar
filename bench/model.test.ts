@@ -8,7 +8,7 @@ import { localModelAlias } from './model';
 import { getOfflineLM } from '../src/engine/ngram';
 
 it('only enables V5 in an explicitly opted-in test run', () => {
-  expect(Boolean(getOfflineLM())).toBe(['1', 'packed'].includes(process.env.NEGAR_LOCAL_MODEL ?? ''));
+  expect(Boolean(getOfflineLM())).toBe(['1', 'packed', 'minimal'].includes(process.env.NEGAR_LOCAL_MODEL ?? ''));
 });
 
 it('rejects a mistyped local model instead of measuring the fallback', () => {

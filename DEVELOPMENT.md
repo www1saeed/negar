@@ -622,3 +622,76 @@ name candidates matched single occurrences. See the [method, results and
 license assessment](docs/MODEL_RIGHTS.md#packed-model-disclosure-check).
 Keep these exact bytes local. No retraining, fallback changes or product
 build changes were made during this review.
+
+### #82 — V5 Minimal, opt-in build
+
+The [source and distribution review](docs/MODEL_RIGHTS.md#v5-minimal) covers
+one pinned aggregate. No retraining or change to the original V5 weights.
+With the original packed file available, `node bench/prepare-minimal.mjs`
+recreated the reviewed bytes under `bench/local`. A regular checkout only
+needs the included aggregate. Set `NEGAR_MINIMAL_MODEL=1` for the Web/PWA,
+desktop or extension build. The independent dialogue model takes priority
+on supported phrases. Learned corrections and the LM-off fallback remain.
+
+For `npm run bench` and `npm run bench -- --historical`, select
+`NEGAR_LOCAL_MODEL=0`, `packed` or `minimal`. Two runs produced identical
+individual predictions per configuration. These are development results.
+No retired holdout was reused. CER and WER are percentages.
+
+| Model | Official EM /672 | CER | WER | Historical EM /500 | CER | WER |
+|---|---:|---:|---:|---:|---:|---:|
+| Default PR | 639 | 0.84 | 2.45 | 173 | 4.8954 | 14.9178 |
+| Full V5 | 647 | 0.65 | 1.75 | 217 | 4.2099 | 12.9352 |
+| V5 Minimal with dialogue priority | 639 | 0.82 | 2.38 | 174 | 4.8650 | 14.7969 |
+
+Compared with full V5, Minimal lost eight exact matches and gained none on
+the official set. It lost 45 and gained two historically. Compared with the
+default it had no official EM transitions, two historical gains and one loss.
+Keep the option off by default given the small net gain and bundle cost.
+
+Early trials used grammatical pairs in both directions. A threshold of eight
+gave 639/178 exact matches and 365,660 bytes. Adding generated word forms,
+standalone counts and a threshold of four gave 639/182 and 855,524 bytes,
+but failed two written Ezafe tests and preserved all adjacent edges in one
+long source chunk. Disjoint lexical edges fixed both issues (639/175).
+Keeping dialogue priority took precedence over one historical match.
+
+Chrome 159, Windows, `npm run bench:performance -- --model-profile`.
+Medians of five fresh setups. Warm values use 20 offline conversions per
+setup. Model assets were served over loopback for this comparison. Heap
+and backing storage are separate Chrome metrics after loading Leipzig.
+
+| Metric | Packed V5 | Minimal |
+|---|---:|---:|
+| Bytes | 11,793,920 | 804,620 |
+| Gzip bytes | 8,861,322 | 340,798 |
+| Desktop module / indexes / first conversion, ms | 135.3 / 43.1 / 67.6 | 74.9 / 42.7 / 48.5 |
+| Desktop warm, ms | 4.9 | 4.9 |
+| Heap / backing, MiB | 10.2 / 13.6 | 7.5 / 2.3 |
+| 4× CPU module / indexes / first conversion, ms | 361.2 / 288.8 / 425.7 | 177.8 / 333.1 / 401.1 |
+| 4× CPU warm, ms | 39.5 | 49.7 |
+
+Standard and optional builds passed typecheck, 900 tests each, offline PWA
+and standalone checks. Packed V5 passed 899 with the dialogue-only test
+skipped. Chrome and Firefox smoke tests passed with the optional build,
+including offline conversion, learning and undo. Rebuilding the Firefox
+package from the filtered source archive produced an identical SHA-256.
+Checked the binary and notices in both ZIPs, the web entry and desktop file,
+and their absence in default builds even with the packed research flag set.
+
+The embedded build uses native Base64 decoding with a byte-loop fallback.
+Compared with the first embedded prototype, desktop first conversion fell
+from 128.2 to 50.6 ms and 4× CPU from 873.3 to 330.3 ms. An additional
+decoder test and both archive tests passed after this change.
+
+| Actual build | Default | Embedded Minimal |
+|---|---:|---:|
+| Desktop HTML bytes | 1,229,445 | 2,310,404 |
+| Web entry bytes | 872,370 | 1,953,323 |
+| Chrome / Firefox ZIP bytes | 390,465 / 390,560 | 777,209 / 777,304 |
+| Desktop editor ready, ms | 300.5 | 319.4 |
+| Desktop first conversion, ms | 36.2 | 50.6 |
+| Desktop heap after Leipzig, MiB | 6.2 | 8.2 |
+| Desktop edit of 1,000 words, ms | 3.8 | 3.1 |
+| 4× CPU first conversion, ms | 249.7 | 330.3 |
+| 4× CPU edit of 1,000 words, ms | 30.6 | 37.6 |

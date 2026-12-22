@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { packedHash, readPacked } from './local-asset.ts';
+import { minimalBuild, minimalHash, readMinimal } from '../tools/minimal-model.ts';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises';
@@ -26,10 +27,13 @@ const smokeOnly = values['offline-check'];
 const cacheModel = values['cache-model'] ?? false;
 if (smokeOnly && profileModel) throw Error('--offline-check cannot be combined with --model-profile');
 const modelAlias = profileModel ? localModelAlias(process.cwd(), true) : [];
+const embedded = profileModel ? undefined : minimalBuild(process.cwd());
 if (profileModel && !modelAlias.length) throw Error('Select a local model for --model-profile');
-const model = profileModel && process.env.NEGAR_LOCAL_MODEL === 'packed' ? readPacked() : undefined;
-const modelUrl = model && '/' + packedHash + '.bin';
-if (cacheModel && !model) throw Error('--cache-model requires --model-profile and NEGAR_LOCAL_MODEL=packed');
+const minimal = process.env.NEGAR_LOCAL_MODEL === 'minimal';
+const model = !profileModel ? undefined : minimal ? readMinimal()
+  : process.env.NEGAR_LOCAL_MODEL === 'packed' ? readPacked() : undefined;
+const modelUrl = model && '/' + (minimal ? minimalHash : packedHash) + '.bin';
+if (cacheModel && !model) throw Error('--cache-model requires --model-profile and NEGAR_LOCAL_MODEL=packed or minimal');
 let modelLoads = 0;
 
 const windowsChrome = [process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
@@ -56,7 +60,8 @@ const bundles = {
 const [{ output }] = await build({
   configFile: false, publicDir: false, logLevel: 'silent',
   resolve: { alias: modelAlias },
-  define: model ? { MODEL_URL: JSON.stringify(modelUrl), CACHE_MODEL: JSON.stringify(cacheModel) } : {},
+  define: model ? { MODEL_URL: JSON.stringify(modelUrl), CACHE_MODEL: JSON.stringify(cacheModel), MINIMAL: JSON.stringify(minimal) } : {},
+  ...embedded,
   build: { write: false, lib: { entry: resolve('bench/performance-engine.ts'), formats: ['es'], fileName: 'engine' } },
 });
 const engine = output.find((entry) => entry.isEntry).code;

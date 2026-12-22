@@ -21,7 +21,7 @@ it('ships the frozen independent counts without a V5 vocabulary', () => {
   expect(supportedReadings(lm, [[[0]], [[b], [c]]])).toEqual([[false], [false, false]]);
 });
 
-it.skipIf(hasOfflineLM)('ranks existing alternatives offline and respects fallback, boundaries and learning', () => {
+it.skipIf(hasOfflineLM && process.env.NEGAR_LOCAL_MODEL !== 'minimal')('ranks existing alternatives offline and respects fallback, boundaries and learning', () => {
   const text = 'ye bar dige';
   const fallback = {contextRank: {...DEFAULT_RANK, lm: false as const}};
   expect(pinglishToPersian(text)).toBe('یه بار دیگه');

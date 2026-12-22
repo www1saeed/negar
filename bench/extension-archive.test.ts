@@ -5,16 +5,19 @@ import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { expect, it } from 'vitest';
 
-it('keeps research artifacts out of Firefox source archives', () => {
+it.each(['0', '1'])('keeps research artifacts out of Firefox source archives with minimal=%s', mode => {
   const dir = mkdtempSync(join(tmpdir(), 'negar-source-'));
   try {
     execFileSync(process.execPath, ['extension/store/archive-source.mjs', '--out-dir', dir], {
-      env: { ...process.env, NEGAR_MINIMAL_MODEL: '0' },
+      env: { ...process.env, NEGAR_MINIMAL_MODEL: mode },
     });
     const files = unzipSync(readFileSync(join(dir, 'negar-firefox-source.zip')));
     expect(files['src/engine/ngramData.ts']).toBeUndefined();
     expect(files['src/engine/ngramData/index.ts']).toBeDefined();
-    expect(files['src/engine/ngramData/minimal.bin']).toBeUndefined();
+    expect(files['tools/minimal-model.ts']).toBeDefined();
+    expect(Boolean(files['src/engine/ngramData/minimal.bin'])).toBe(mode === '1');
+    expect(Boolean(files['licenses/v5-minimal.txt'])).toBe(mode === '1');
+    expect(new TextDecoder().decode(files['README.md'])).toContain('to `' + mode + '`');
     expect(files['licenses/colloquial.txt']).toBeDefined();
     expect(Object.keys(files).some(path => path.startsWith('bench/local/'))).toBe(false);
   } finally {

@@ -4,6 +4,7 @@ import { hasOfflineLM, openStore } from './ngramData/index';
 
 export { hasOfflineLM };
 export interface ModelStore {
+  readonly preferDialogue?: boolean;
   readonly V: number;
   readonly events: number;
   wordId(word: string): number;
@@ -27,6 +28,7 @@ export class OfflineLM {
    this.denom = store.events + .25 * this.V;
  }
 
+ get preferDialogue() { return this.store.preferDialogue; }
  lookup(key: string) { return this.store.lookup(key); }
  wordId(word: string) { return this.store.wordId(word); }
  /** Surface token sequence, same normalization as training script. */

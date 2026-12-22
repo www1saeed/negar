@@ -5,13 +5,52 @@
 | Artifact | Distribution decision | Basis |
 |---|---|---|
 | Colloquial counts | Include with the project MIT license and [source notice](../licenses/colloquial.txt) | Only 200 original dialogue lines written for this project, with a separate vocabulary. No V5 input, personal corrections, evaluation material or third-party training corpus. |
+| V5 Minimal | Include the [pinned aggregate](../src/engine/ngramData/minimal.bin) under [CC BY-SA 4.0](../licenses/v5-minimal.txt) for opt-in builds | Project-generated forms, quantized statistics and disjoint pair contexts. No chains of three lexical words. |
 | V5 source and packed V5 | Keep local and excluded from product builds | The same eight sources contribute to both forms. The upstream V5 label is CC BY-SA 4.0. Underlying rights and attribution remain unresolved. |
 
-The [frozen hashes](../bench/release-1.3.md) identify all three artifacts.
+The [frozen hashes](../bench/release-1.3.md) identify the original artifacts.
 The colloquial file matches the [original training and model snapshot](../bench/candidate.json).
 The 424 normalized terms were reviewed for obvious identifiers. The source
 lines stay local. Every release channel includes the same counts, normalized
 and tabulated by `trainRegister`. No data is sent to a service.
+
+## V5 Minimal
+
+The decision covers only SHA-256
+`e4547f384156e1f2a4a61d7250a638ebc3ab7f223b0bbb449ca0e3e4f83ebd89`.
+The [projection](../bench/minimal.ts) queries the frozen store using a
+vocabulary generated from the existing dictionary, verb stems, inflections,
+lexicon, dialogue words and a fixed grammar list. It drops counts below
+four and rounds down to powers of two. It rebuilds the vocabulary, IDs,
+total and search index. Each retained word pair starts in the grammar list
+and ends outside it. Each left word has at least two lexical continuations.
+The only three-token entries describe one word between two sentence markers.
+This prevents adjoining two lexical edges, even if the table is read directly.
+
+The local source checks below found zero complete chains of adjacent pairs
+across 59,240 distinct-within-file chunks of at least 11 words. None of the
+1,419 multi-token name candidates matched as a retained normalized pair or
+triple. This is a finite check. A frequency threshold counts occurrences,
+not independent authors. Single words can still be names or homonyms.
+No formal privacy guarantee or claim of universal anonymity is made.
+
+We found no specific bar to sharing these aggregate bands. We rely on
+the V5 table's CC BY-SA grant for covered data rights and retain the
+upstream notices. The project supplies the forms. The output contains
+neither original records, user identifiers from posts, article passages,
+QA annotations nor the original collections' arrangement. We found no
+identifiable protected expression in the restricted grammatical pairs.
+This assessment considers what is preserved, including qualitative value,
+as discussed in [C-203/02](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A62002CJ0203).
+It does not rely on a mining exception as a distribution license or on
+relicensing third-party posts. The X aggregate analysis policy is consistent
+with this narrow use but does not itself grant downstream rights.
+
+The [notice](../licenses/v5-minimal.txt) accompanies the file in the
+repository, inlined web and desktop builds, and both extension packages
+when selected. The MIT code and dialogue table keep their own terms.
+Reassess before expanding the vocabulary, changing pair direction, including
+trigrams, lowering thresholds or submitting to a store with further restrictions.
 
 ## V5 source and attribution inventory
 

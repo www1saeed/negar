@@ -12,7 +12,8 @@ it.each(['desktop', 'web'])('checks the %s build independently of the other targ
   try {
     mkdirSync(join(root, 'licenses'));
     const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
-      'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt', 'licenses/vazirmatn.txt'];
+      'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt', 'licenses/vazirmatn.txt',
+      'licenses/v5-minimal.txt'];
     for (const path of notices) writeFileSync(join(root, path), path);
     const dir = join(root, target === 'web' ? 'dist-web/assets' : 'dist');
     mkdirSync(dir, { recursive: true });
