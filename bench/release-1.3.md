@@ -4,7 +4,7 @@ Compare v1.2.1 (d1e5c49618a1649d797a421bd294009fc3c20275) against
 1afed9e94f0e4b309f7ddbb9f5f8559b7a156299, engine tree
 ade0ec928fc98d4ea77e28c3537bbe8e37a17b7c. Use the shipping defaults with
 Leipzig pairs loaded, Persian digits, ZWNJ and empty learning state.
-Only packaging versions, evaluation tools and documentation may change.
+Only packaging, evaluation tools and documentation may change.
 
 Frozen local weights (SHA-256), all excluded from distribution under #82:
 
@@ -24,7 +24,8 @@ Compare builds with the same browser harness and machine. Do not tag or publish.
 ## Results for review
 
 Freeze 650fa77. The runtime tree is unchanged from the merge of #89.
-The sole package changes are the app, lockfile and extension version fields.
+Packaging changes include the app, lockfile and extension versions and the
+project license banner. Timing measurements precede the banner addition.
 The separately published core package stays at 0.4.0.
 
 ### Accuracy
@@ -89,8 +90,8 @@ physical phone measurements.
 
 | Raw bytes | 1.2.1 | 1.3.0 RC |
 |---|---:|---:|
-| Desktop HTML | 1,190,250 | 1,196,833 |
-| Web entry JS | 833,167 | 839,736 |
+| Desktop HTML | 1,190,250 | 1,198,419 |
+| Web entry JS | 833,167 | 841,322 |
 | Chromium ZIP | 371,459 | 374,150 |
 | Firefox ZIP | 371,554 | 374,245 |
 
@@ -100,7 +101,7 @@ physical phone measurements.
   official and historical benchmarks, CI baseline gate, suggestion benchmark,
   desktop/web/extension builds, core ESM imports and npm pack dry run passed.
 - Offline standalone and PWA conversion passed. A local Chrome upgrade replaced
-  cache c614a57723d7 with 8a647d5299d2. Offline navigation loaded the RC entry,
+  cache c614a57723d7 with 58d3319c4b1e. Offline navigation loaded the RC entry,
   retained a seeded 1.2.1 correction and converted a phrase requiring Leipzig.
 - Temporary Firefox 153.9.0 and unpacked Chrome 159 extension tests exercised
   conversion, undo, correction learning, reload, reset and rich text. The first
@@ -110,7 +111,10 @@ physical phone measurements.
 - Reviewed the diff from 1.2.1. Dictionaries, pair data, font notices and
   storage schema remain unchanged. Both ZIPs have the expected file list,
   matching scripts, 1.3.0 manifests, project LICENSE and all three data notices.
-  The web and desktop bundles contain the three data notices and font notice.
+  The web and desktop bundles contain the project LICENSE, three data notices
+  and font notice. The postbuild check verifies the complete notices in the
+  standalone HTML and every web JavaScript chunk before CI uploads artifacts.
+  The desktop file changed only by the 1,586-byte project notice and separator.
   No model assets or private dataset files were found.
 - [Hazm](https://github.com/roshan-research/hazm) uses MIT,
   [Common Voice sentence data](https://github.com/common-voice/common-voice/blob/main/server/data/LICENSE)
@@ -120,11 +124,8 @@ physical phone measurements.
   record for Leipzig. No new permission was obtained. Research data and weights
   remain excluded pending [#82](https://github.com/www1saeed/negar/issues/82).
 
-**Pending approval.** Review the two exact losses and cold-start cost. Web
-and standalone builds credit the author and identify MIT, but the complete
-project LICENSE is separate. Include it with distributions. Local review ZIPs
-include the text alongside unchanged builds. The existing CI single-file upload
-does not include the sidecar. Confirm final packaging and target-device coverage
+**Pending approval.** Review the two exact losses and cold-start cost.
+Confirm target-device coverage
 before publishing. No store submission, release or tag is part of this PR.
 
 ### Rollback
