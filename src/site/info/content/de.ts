@@ -36,7 +36,7 @@ export const de: InfoContent = {
     },
     benchmark: {
       title: 'Benchmark und Performance',
-      text: 'Wie genau und wie schnell Negar ist: 672 Testsätze, 11 Kategorien, Editor-Zeiten und Dateigrößen je Version.',
+      text: 'Wie genau und wie schnell Negar ist: 672 Testfälle, 11 Kategorien, Editor-Zeiten und Dateigrößen je Version.',
     },
   },
 
@@ -462,8 +462,7 @@ export const de: InfoContent = {
     description:
       'Wie genau und schnell ist Negar? Exakte Treffer, CER und WER auf 672 Finglish-Testfällen in 11 Kategorien, Editor-Zeiten und Build-Größen je Version.',
     h1: 'Benchmark und Performance',
-    lead:
-      'Jede Änderung an der Engine wird an einem festen, versionierten Datensatz realistischer Finglish-Eingaben mit korrekter persischer Schreibweise gemessen. Die CI lehnt Änderungen ab, die die Engine insgesamt verschlechtern. Diese Seite zeigt die Ergebnisse je Version – die Zahlen zum aktuellen Entwicklungsstand wurden beim Bauen der Website berechnet.',
+    lead: 'Beim Bau der Website läuft der Konverter ohne gespeicherte Korrekturen auf Entwicklungsdaten. Die Werte gelten für diese Beispiele. Der unabhängige Test unten untersucht eine andere Frage.',
     toc: {
       quality: 'Genauigkeit',
       categories: 'Kategorien',
@@ -481,16 +480,17 @@ export const de: InfoContent = {
       items: 'Testfälle',
       time: 'für den ganzen Benchmark',
     },
-    kpiNote: 'Aktueller Entwicklungsstand auf allen {items} Testfällen des Datensatzes {dataset}.',
-    versions: { current: 'Entwicklung', release: 'Release', currentNote: 'Entwicklungsstand (kommendes 1.2.0)' },
+    kpiNote: '{run} mit {items} Fällen aus Datensatz {dataset}. Die Zeit umfasst den Benchmark in Node einschließlich Auswertung.',
+    holdout: 'Auf 868 separaten Sätzen erhöhte V5 Minimal die exakten Treffer gegenüber dem Dialogmodell allein von 88 auf 98. Die Wortfehlerrate sank von 19,321 % auf 17,896 %. Von 236 eingesparten Wortänderungen entfielen 222 auf synthetische Umschriften. Dieser Test erlaubt keinen direkten Vergleich mit 1.2.1.',
+    versions: { current: 'Entwicklung', release: 'Release' },
     quality: {
       h2: 'Genauigkeit über die Versionen',
-      intro: 'Exakte Treffer auf den 580 Original-Testfällen: der Anteil der Eingaben, die gar keine Korrektur brauchen. Alle Versionen werden auf denselben Fällen bewertet und sind direkt vergleichbar.',
+      intro: 'Die erste Tabelle zeigt den gesamten Datensatz. Das Diagramm und die Auswertungen nach Kategorie und Schwierigkeit nutzen die 580 gemeinsamen Originalfälle.',
       chart: 'Exakte Treffer auf den 580 Original-Testfällen',
     },
     categories: {
       h2: 'Nach Kategorie',
-      intro: 'Wo Negar stark ist und wo es noch lernt. Chatnachrichten sind am schwersten: Abkürzungen, Umgangssprache und fehlende Vokale auf einmal. Fahr über einen Balken für Details.',
+      intro: 'Niedrigere CER und WER bedeuten weniger Änderungen pro Referenzzeichen oder Referenzwort. Wähle eine Kennzahl für die Originalfälle.',
       metric: { exact: 'Exakte Treffer', cer: 'CER', wer: 'WER' },
       names: {
         chat: 'Chat',
@@ -562,10 +562,10 @@ export const de: InfoContent = {
     },
     method: {
       h2: 'Methode',
-      intro: 'Alles ist mit dem Repository reproduzierbar:',
+      intro: 'Der öffentliche Entwicklungsbenchmark läuft nach der Installation offline.',
       points: [
-        'Der Benchmark ist deterministisch, braucht kein Netz und läuft in wenigen hundert Millisekunden.',
-        'Vergleiche bewerten ältere Ausgaben gegen die aktuellen Referenzen neu – eine korrigierte Referenz sieht so nie wie eine Engine-Änderung aus.',
+        'Für jede normalisierte Ausgabe zählt die zugelassene Schreibweise mit den wenigsten Zeichenänderungen. CER und WER teilen die Summe der Änderungen durch die gesamte Referenzlänge.',
+        'Die Seite nutzt archivierte Release-Berichte. Der Befehl unten bewertet frühere Ausgaben anhand der aktuellen Referenzen neu. Die CI prüft die Qualität gegen 1.0.0.',
         'Zeiten sind Mediane mehrerer Seitenaufrufe und Bearbeitungen; die Bearbeitungszeit umfasst das React-Update und die DOM-Schreibvorgänge.',
         'Hardwareabhängige Zeiten sagen mehr über relative Veränderung als über die absolute Geschwindigkeit auf deinem Gerät.',
       ],

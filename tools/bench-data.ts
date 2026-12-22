@@ -12,7 +12,7 @@ import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 import type { BenchData, BenchRun } from '../src/site/info/config';
 
 /** Releases shown on the page, oldest first. */
-const RELEASES = ['1.0.0', '1.1.0', '1.2.0'];
+const RELEASES = ['1.0.0', '1.1.0', '1.2.0', '1.2.1'];
 
 function groupBy(items: readonly ItemResult[], key: (r: ItemResult) => string): Record<string, Summary> {
   const groups = new Map<string, ItemResult[]>();
@@ -61,8 +61,9 @@ export function loadBenchData(root: string): BenchData {
     } catch {
       /* Not a git checkout. */
     }
+    const dataset = loadDataset(dataDir);
     const t0 = performance.now();
-    const report = evaluate(loadDataset(dataDir), (input) => pinglishToPersian(input, options), {
+    const report = evaluate(dataset, (input) => pinglishToPersian(input, options), {
       label: commit,
       engine: { version: 'dev', commit },
       options,

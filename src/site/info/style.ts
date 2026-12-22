@@ -245,7 +245,7 @@ html[lang='fa'] .isec > h2 { letter-spacing:0; }
 .hb__ticks span { position:absolute; transform:translateX(-50%); white-space:nowrap; font-variant-numeric:tabular-nums; }
 [dir='rtl'] .hb__ticks span { transform:translateX(50%); }
 .viz__note { color:var(--muted); font-size:12.5px; margin:10px 0 0; }
-.c1 { --c:var(--s1); } .c2 { --c:var(--s2); } .c3 { --c:var(--s3); }
+.c1 { --c:var(--s1); } .c2 { --c:var(--s2); } .c3 { --c:var(--s3); } .c4 { --c:#9464d2; } .c5 { --c:#cc4074; }
 .js .viz:not(.is-table) .viz__table { display:none; }
 .js .viz.is-table .viz__chart { display:none; }
 .js [data-variant][hidden] { display:none; }

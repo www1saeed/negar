@@ -36,7 +36,7 @@ export const en: InfoContent = {
     },
     benchmark: {
       title: 'Benchmark and performance',
-      text: 'How accurate and how fast Negar is: 672 test sentences, 11 categories, editor timings and file sizes per version.',
+      text: 'How accurate and how fast Negar is: 672 test items, 11 categories, editor timings and file sizes per version.',
     },
   },
 
@@ -466,8 +466,7 @@ export const en: InfoContent = {
     description:
       'How accurate and fast is Negar? Exact match, CER and WER on 672 Finglish test items in 11 categories, editor timings and build sizes per version.',
     h1: 'Benchmark and performance',
-    lead:
-      'Every change to the engine is measured against a fixed, versioned dataset of realistic Finglish with its correct Persian spelling. CI fails a change that makes the engine worse overall. This page shows the results per version – the numbers for the current development state were computed during the website build.',
+    lead: 'The website build runs the converter on a development set with no saved corrections. Results describe these examples. The independent test below addresses a different question.',
     toc: {
       quality: 'Accuracy',
       categories: 'Categories',
@@ -485,16 +484,17 @@ export const en: InfoContent = {
       items: 'test items',
       time: 'for the whole benchmark',
     },
-    kpiNote: 'Current development state on all {items} items of dataset {dataset}.',
-    versions: { current: 'Development', release: 'Release', currentNote: 'Development state (upcoming 1.2.0)' },
+    kpiNote: '{run} on {items} items from dataset {dataset}. The time covers the benchmark in Node, including scoring.',
+    holdout: 'On 868 separate sentences, adding V5 Minimal to the dialogue model raised exact matches from 88 to 98. Word error fell from 19.321% to 17.896%. Synthetic romanization accounted for 222 of the 236 fewer word edits. This test did not compare the final model with 1.2.1.',
+    versions: { current: 'Development', release: 'Release' },
     quality: {
       h2: 'Accuracy over the versions',
-      intro: 'Exact match on the 580 original items: the share of inputs that need no correction at all. All versions are scored on the same items, so they are directly comparable.',
+      intro: 'The first table covers the complete dataset. The chart and the category and difficulty breakdowns use the 580 original items common to all versions.',
       chart: 'Exact match on the original 580 items',
     },
     categories: {
       h2: 'By category',
-      intro: 'Where Negar is strong and where it still learns. Chat messages are hardest: abbreviations, colloquial forms and missing vowels all at once. Hover a bar for details.',
+      intro: 'Lower CER and WER mean fewer edits per reference character or word. Select a metric to compare the original items.',
       metric: { exact: 'Exact match', cer: 'CER', wer: 'WER' },
       names: {
         chat: 'Chat',
@@ -566,10 +566,10 @@ export const en: InfoContent = {
     },
     method: {
       h2: 'Method',
-      intro: 'Everything is reproducible with the repository:',
+      intro: 'The public development benchmark runs offline after installation.',
       points: [
-        'The benchmark is deterministic, needs no network and runs in a few hundred milliseconds.',
-        'Comparisons re-score older outputs against the current references, so a corrected reference never looks like an engine change.',
+        'For each normalized output the scorer selects the accepted spelling with the fewest character edits. CER and WER use total edits divided by total reference length.',
+        'This page uses archived release reports. The command below also scores older predictions against current references. CI uses 1.0.0 as its quality baseline.',
         'Timings are medians of several page loads and edits; edit time includes the React update and DOM writes.',
         'Hardware-dependent timings say more about relative change than absolute speed on your device.',
       ],

@@ -10,7 +10,11 @@ it.each(['1', '0'])('renders the website with the selected application model (%s
     expect(runtime.hasOfflineLM).toBe(mode === '1');
     const data = runtime.loadBenchData(process.cwd());
     const html = runtime.renderInfoPage('en', 'benchmark', { head: '', bench: data });
-    expect(html).toContain(mode === '1' ? '95.2%' : '95.1%');
+    expect(html).toContain('Release 1.2.1');
+    expect(html).toContain('672 test items');
+    expect(html).toContain('580 original items');
+    expect(html).toContain('bench/results/v1.2.1.json');
+    expect(html).toContain(mode === '1' ? '95.24%' : '95.09%');
   } finally {
     vi.unstubAllEnvs();
   }
