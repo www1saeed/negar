@@ -647,7 +647,7 @@ No retired holdout was reused. CER and WER are percentages.
 Compared with full V5, Minimal lost eight exact matches and gained none on
 the official set. It lost 45 and gained two historically. Compared with the
 default it had no official EM transitions, two historical gains and one loss.
-Keep the option off by default given the small net gain and bundle cost.
+At this stage the option stayed off given the small net gain and bundle cost.
 
 Early trials used grammatical pairs in both directions. A threshold of eight
 gave 639/178 exact matches and 365,660 bytes. Adding generated word forms,
@@ -735,7 +735,7 @@ exact, with zero losses on either set. Historical character edits decreased
 on 25 sentences and increased on none. Against full V5, Minimal now gains
 zero and loses seven official matches, gains six and loses 35 historical
 matches. Relative to the default it gains 16 and loses one historically.
-The option remains off by default.
+The option was still off by default in #94.
 
 Chrome 159 on Windows, same machine and isolated loopback model profiles.
 Run `npm run bench`, `npm run bench -- --historical` and, after building,
@@ -816,3 +816,42 @@ passed 905 with one skipped. Default and packed V5 also reproduced
 their previous predictions on both sets. Verified the pinned asset and
 notices in the Minimal builds, offline PWA and standalone conversion
 with saved corrections, and Chrome and Firefox extension smoke tests.
+
+## Issue #82 · Default production model after #95
+
+Starting from `42f6188`, the desktop, web/PWA, Chrome and Firefox builds
+embed the same reviewed 804,620-byte [Minimal aggregate](docs/MODEL_RIGHTS.md#v5-minimal)
+and [CC BY-SA 4.0 notice](licenses/v5-minimal.txt) by default. No changes
+to the weights, decoder, dialogue priority or correction storage. Full V5
+remains excluded. This supersedes the earlier opt-in decision.
+
+Run `npm test`, `npm run bench`, `npm run bench -- --historical`,
+`npm run build` and `npm run build:extension` with both model variables
+unset. Run `node scripts/check-default-model.mjs` to verify the four
+artifacts. Set `NEGAR_MINIMAL_MODEL=0` for the previous smaller build.
+Explicit `NEGAR_LOCAL_MODEL` overrides apply only to isolated measurements
+and tests. The production selector rejects unknown values and checks
+the pinned hash before embedding Minimal.
+
+| Development metric | Previous default | New default |
+|---|---:|---:|
+| Public EM / 672, CER, WER | 639, 0.84%, 2.45% | 640, 0.81%, 2.31% |
+| Historical EM / 500, CER, WER | 173, 4.8954%, 14.9178% | 188, 4.6770%, 14.1683% |
+| Desktop HTML bytes | 1,230,094 | 2,311,028 |
+| Web entry bytes | 873,024 | 1,953,948 |
+| Chrome / Firefox ZIP bytes | 390,782 / 390,877 | 777,572 / 777,667 |
+
+Both configurations reproduced their respective #95 predictions on all
+1,172 cases. Switching defaults gained one exact match with no losses on
+the public set and gained 16 with one loss on the historical set. Neither
+set is a new holdout. The extra bundle size is the main trade-off.
+
+The standard `npm run bench:performance` run on Chrome 159 measured
+49.1 ms for first conversion and 3.8 ms per 1,000-word edit on desktop.
+At simulated 4× CPU throttling these were 341.4 and 31.8 ms. The separate
+`--model-profile` run measured 29.1 ms per warm conversion at 4× CPU.
+Heap before loading Leipzig pairs in the app benchmark was 8.1 MiB.
+Typecheck and 907 tests passed for
+both builds. Checked model and notice presence in all standard artifacts
+and absence in the smaller builds. Offline PWA and standalone conversion,
+saved corrections, and Chrome and Firefox extension smoke tests passed.

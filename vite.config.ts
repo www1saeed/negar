@@ -55,7 +55,7 @@ export default defineConfig(({ mode, command }) => {
   const web = mode === 'web';
   // The dev server renders the same routes as the web build.
   const site = web || command === 'serve';
-  const model = command === 'build' ? minimalBuild(root) : undefined;
+  const model = command === 'serve' && process.env.VITEST ? undefined : minimalBuild(root);
   return {
     ...model,
     base: site ? '/' : './',

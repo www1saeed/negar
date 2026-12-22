@@ -111,15 +111,17 @@ it('decodes the pinned offline data with and without native base64 support', () 
   }
 });
 
-it('embeds only the pinned minimal asset on explicit build opt-in', () => {
+it('embeds the pinned Minimal asset by default regardless of local research flags', () => {
   try {
     vi.stubEnv('NEGAR_LOCAL_MODEL', 'packed');
     vi.stubEnv('NEGAR_MINIMAL_MODEL', '0');
     expect(minimalBuild('.')).toBeUndefined();
     vi.stubEnv('NEGAR_MINIMAL_MODEL', 'packed');
     expect(() => minimalBuild('.')).toThrow('NEGAR_MINIMAL_MODEL');
-    vi.stubEnv('NEGAR_MINIMAL_MODEL', '1');
+    vi.stubEnv('NEGAR_MINIMAL_MODEL', undefined);
     const config = minimalBuild('.')!;
+    vi.stubEnv('NEGAR_MINIMAL_MODEL', '1');
+    expect(minimalBuild('.')).toEqual(config);
     const bytes = Buffer.from(JSON.parse(config.define.NEGAR_MINIMAL_BYTES), 'base64');
     expect(bytes.equals(readMinimal())).toBe(true);
     expect(readModel(bytes).V).toBe(21559);

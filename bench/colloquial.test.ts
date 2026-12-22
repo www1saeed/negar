@@ -4,7 +4,7 @@ import data from '../src/engine/colloquial.json';
 import { getColloquialLM, supportedReadings } from '../src/engine/colloquial';
 import { DEFAULT_RANK } from '../src/engine/contextRank';
 import { pinglishToPersian } from '../src/engine/engine';
-import { DEFAULT_LM, hasOfflineLM } from '../src/engine/ngram';
+import { DEFAULT_LM, getOfflineLM } from '../src/engine/ngram';
 import { compileRegister } from '../src/engine/register';
 import lock from './candidate.json';
 
@@ -21,7 +21,7 @@ it('ships the frozen independent counts without a V5 vocabulary', () => {
   expect(supportedReadings(lm, [[[0]], [[b], [c]]])).toEqual([[false], [false, false]]);
 });
 
-it.skipIf(hasOfflineLM && process.env.NEGAR_LOCAL_MODEL !== 'minimal')('ranks existing alternatives offline and respects fallback, boundaries and learning', () => {
+it.skipIf(getOfflineLM() && !getOfflineLM()?.minimal)('ranks existing alternatives offline and respects fallback, boundaries and learning', () => {
   const text = 'ye bar dige';
   const fallback = {contextRank: {...DEFAULT_RANK, lm: false as const}};
   expect(pinglishToPersian(text)).toBe('یه بار دیگه');

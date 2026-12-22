@@ -12,11 +12,16 @@ export function readMinimal(root = process.cwd()) {
   return bytes;
 }
 
+export function minimalEnabled() {
+  const enabled = process.env.NEGAR_MINIMAL_MODEL ?? '1';
+  if (enabled === '0') return false;
+  if (enabled !== '1') throw Error('NEGAR_MINIMAL_MODEL must be 0 or 1');
+  return true;
+}
+
 // Only the pinned aggregate can be embedded. Research flags and paths have no effect.
 export function minimalBuild(root: string) {
-  const enabled = process.env.NEGAR_MINIMAL_MODEL;
-  if (!enabled || enabled === '0') return undefined;
-  if (enabled !== '1') throw Error('NEGAR_MINIMAL_MODEL must be 0 or 1');
+  if (!minimalEnabled()) return undefined;
   return {
     resolve: { alias: [{ find: /^\.\/ngramData\/index$/, replacement: resolve(root, 'bench/embedded-model.ts') }] },
     define: { NEGAR_MINIMAL_BYTES: JSON.stringify(readMinimal(root).toString('base64')) },

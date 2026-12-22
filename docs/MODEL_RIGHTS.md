@@ -5,7 +5,7 @@
 | Artifact | Distribution decision | Basis |
 |---|---|---|
 | Colloquial counts | Include with the project MIT license and [source notice](../licenses/colloquial.txt) | Only 200 original dialogue lines written for this project, with a separate vocabulary. No V5 input, personal corrections, evaluation material or third-party training corpus. |
-| V5 Minimal | Include the [pinned aggregate](../src/engine/ngramData/minimal.bin) under [CC BY-SA 4.0](../licenses/v5-minimal.txt) for opt-in builds | Project-generated forms, quantized statistics and disjoint pair contexts. No chains of three lexical words. |
+| V5 Minimal | Include the [pinned aggregate](../src/engine/ngramData/minimal.bin) by default under [CC BY-SA 4.0](../licenses/v5-minimal.txt) | Project-generated forms, quantized statistics and disjoint pair contexts. No chains of three lexical words. |
 | V5 source and packed V5 | Keep local and excluded from product builds | The same eight sources contribute to both forms. The upstream V5 label is CC BY-SA 4.0. Underlying rights and attribution remain unresolved. |
 
 The [frozen hashes](../bench/release-1.3.md) identify the original artifacts.
@@ -48,7 +48,12 @@ with this narrow use but does not itself grant downstream rights.
 
 The [notice](../licenses/v5-minimal.txt) accompanies the file in the
 repository, inlined web and desktop builds, and both extension packages
-when selected. The MIT code and dialogue table keep their own terms.
+by default. The switch from opt-in to default distributes the same bytes,
+credits and change history under the same terms. The [license, sections
+2–4](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en) allows
+redistribution without a build opt-in. Keep the aggregate available without
+additional restrictions. The MIT code and dialogue table keep their own terms.
+Use `NEGAR_MINIMAL_MODEL=0` to omit both the file and its notice.
 Reassess before expanding the vocabulary, changing pair direction, including
 trigrams, lowering thresholds or submitting to a store with further restrictions.
 

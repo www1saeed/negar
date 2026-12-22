@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
-import { localModelAlias } from './model.ts';
+import { localModelAlias, localModelMode } from './model.ts';
 
 // Only the isolated in-memory benchmark can opt in. Never change app builds.
 const { values } = parseArgs({ options: {
@@ -29,7 +29,7 @@ if (smokeOnly && profileModel) throw Error('--offline-check cannot be combined w
 const modelAlias = profileModel ? localModelAlias(process.cwd(), true) : [];
 const embedded = profileModel ? undefined : minimalBuild(process.cwd());
 if (profileModel && !modelAlias.length) throw Error('Select a local model for --model-profile');
-const minimal = process.env.NEGAR_LOCAL_MODEL === 'minimal';
+const minimal = profileModel && localModelMode() === 'minimal';
 const model = !profileModel ? undefined : minimal ? readMinimal()
   : process.env.NEGAR_LOCAL_MODEL === 'packed' ? readPacked() : undefined;
 const modelUrl = model && '/' + (minimal ? minimalHash : packedHash) + '.bin';

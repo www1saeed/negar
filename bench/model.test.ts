@@ -4,11 +4,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { expect, it, vi } from 'vitest';
-import { localModelAlias } from './model';
+import { localModelAlias, localModelMode } from './model';
 import { getOfflineLM } from '../src/engine/ngram';
 
-it('only enables V5 in an explicitly opted-in test run', () => {
-  expect(Boolean(getOfflineLM())).toBe(['1', 'packed', 'minimal'].includes(process.env.NEGAR_LOCAL_MODEL ?? ''));
+it('uses the selected benchmark model and defaults to the production choice', () => {
+  const mode = process.env.NEGAR_LOCAL_MODEL ?? (process.env.NEGAR_MINIMAL_MODEL === '0' ? '0' : 'minimal');
+  expect(localModelMode()).toBe(mode);
+  expect(Boolean(getOfflineLM())).toBe(mode !== '0');
+  expect(Boolean(getOfflineLM()?.minimal)).toBe(mode === 'minimal');
 });
 
 it('rejects a mistyped local model instead of measuring the fallback', () => {
