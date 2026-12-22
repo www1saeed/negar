@@ -905,3 +905,31 @@ The standard build rerun on Chrome 159 measured 57.6 ms for first
 conversion and 3.3 ms for a 1,000-word edit on desktop. At 4× CPU
 throttling these were 379.9 and 27.2 ms. Heap before Leipzig pairs was
 7.4 MiB. The four artifact sizes matched the compact column exactly.
+
+## #83 and #85 · Standard build budgets and release checks
+
+Reference `964f4c9`, Windows, Chrome 159.0.8154.112. Run `npm run build`
+and `npm run build:extension` with both model variables unset, then
+`npm run bench:budgets`. The command rebuilds both variants in temporary
+directories and rejects stale packages or editor assets before measuring.
+Timing and heap checks use unrounded medians. Limits on package
+growth use decimal bytes. CI runs `npm run bench:budgets -- --size-only`
+because the timing limits apply to the reference machine.
+
+| Metric | Measured | Maximum |
+|---|---:|---:|
+| Extra desktop HTML bytes | 393,480 | 500,000 |
+| Extra Chrome / Edge ZIP bytes | 189,290 | 200,000 |
+| Extra Firefox ZIP bytes | 189,290 | 200,000 |
+| First conversion after module and index setup | 365.2 ms | 450 ms |
+| Edit 1,000 words | 31.4 ms | 50 ms |
+| Edit 10,000 words | 54.7 ms | 80 ms |
+| JS heap after Leipzig pairs | 7.6 MiB | 10 MiB |
+
+The last four rows use 4× CPU throttling, five setup samples and 21 edits
+per length across three editor sessions. Heap excludes backing storage.
+An independent `npm run bench:performance` run measured 55.4 / 362.7 ms
+for first conversion on desktop / 4× CPU and 7.3 / 52.8 ms for a
+10,000-word edit. No physical phone was connected during these checks.
+Device testing remains open. See the [release review](bench/release-1.3.md)
+for browser, package and rollback results.
