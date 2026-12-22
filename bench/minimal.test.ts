@@ -49,6 +49,21 @@ it('does not let a preposition alone displace an equally good or closer name rea
   }
 });
 
+it('aligns unwritten Ezafe without treating the linking vowel as a written suffix', () => {
+  const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
+  const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
+  try {
+    expect(pinglishToPersian('be khode ostad')).toBe('به خود استاد');
+    expect(pinglishToPersian('be khode shoma')).toBe('به خود شما');
+    expect(pinglishToPersian('be khodi khod')).toBe('به خودی خود');
+    expect(pinglishToPersian('be khode man', {
+      lookup: key => key === 'khode' ? 'خوده' : undefined,
+    })).toBe('به خوده من');
+  } finally {
+    get.mockRestore();
+  }
+});
+
 it('uses Minimal for ambiguous words while respecting written links, corrections and opt-out', () => {
   const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
   const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);

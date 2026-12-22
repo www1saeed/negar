@@ -2,6 +2,7 @@
 import { dialogueBonus, getColloquialLM, supportedReadings } from './colloquial';
 import { getOfflineLM, DEFAULT_LM, type LMWeights } from './ngram';
 import { ADJECTIVES } from './adjectives';
+import { EZAFE_PENALTY } from './ezafe';
 import type { Segment } from './engine';
 import type { LexLookup } from './lexicon';
 import { analyzeVerb, analyzeVerbWithStems, nounAnalyses, verbAnalyses, type AstMode } from './morphology';
@@ -246,6 +247,16 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     const baseToken = tokens[i][anchor[i]][0];
     const prev = segments[ids[i - 1]], next = segments[ids[i + 1]];
     const linked = lm.minimal && next && carriesEzafe(key, segment.src, ast, next.key);
+    // A consonant-final stem with unwritten Ezafe consumes the final -e.
+    // Charging it as a deletion makes a spurious written suffix look closer.
+    if (linked && segment.source === 'morph' && original.fa === segment.base &&
+        /[^aeiouy']e$/.test(key) && !/[اوی]$/.test(before)) {
+      const root = key.slice(0, -1);
+      if (lex.get(root)?.fa === original.fa) {
+        const stem = bestReading(lookupReadings(parseUnits(root), true), original.fa);
+        original.alignment = Math.min(alignment(original), stem.cost + EZAFE_PENALTY);
+      }
+    }
     const attributive = ADJECTIVES.has(original.fa) && prev && carriesEzafe(prev.key ?? '', prev.src, ast);
     return list.map((cand, j) => {
       if (j === anchor[i]) return true;
