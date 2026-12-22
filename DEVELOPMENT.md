@@ -1007,3 +1007,36 @@ Checked the six About and Guide translations and all nine localized
 information pages in Chrome at widths of 390 and 1,440 CSS pixels.
 The site tests cover both model configurations and the sequence scoring
 example. These results cover the local production build.
+
+## Negar 1.3.1 · External regression baseline (#104)
+
+The reference engine is Negar 1.3.0 at `8355d38`. Copy the original 100-row TSV
+unchanged to `bench/local/dev-130-external.tsv`. The runner checks its SHA-256
+before conversion. Keep the fixture and all traces local. These are development
+cases with one reference each. Reserve a fresh blind evaluation for #109.
+
+Run `npm run bench:external` to reproduce the baseline. Each conversion starts
+without learned corrections, uses Leipzig pairs and receives one appended
+period. Remove only that period before comparing raw outputs. All 100 shipping
+outputs matched the web samples byte for byte. The two ablations run on the
+same engine and also matched their stored outputs.
+
+| Negar 1.3.0 configuration | Exact /100 | Character edits /2,622 | Word edits /686 |
+|---|---:|---:|---:|
+| Initial word pairs, context ranking disabled | 46 | 97 | 88 |
+| Context ranking without language models | 46 | 94 | 86 |
+| Compressed V5 Minimal and dialogue | 47 | 90 | 85 |
+
+Normalize with NFKC, map Arabic yeh and kaf to Persian, remove U+064B–U+0652
+and ZWNJ. Ignore whitespace for exact match and character edits. Split on
+whitespace for word edits. Keep review flags from the fixture in the totals.
+The public and historical benchmarks retained 640/672 and 188/500 exact.
+
+Run `npm run bench:external -- --trace` to write shipping decisions to
+`bench/local/dev-130-trace.jsonl`. Only this command instruments the isolated
+Vite module graph. Source spans use UTF-16 offsets with an exclusive end.
+`source` describes the initial decision, `kind` the candidate origin.
+`bestPrefix` records the cheapest incoming path for each scored candidate
+before beam pruning. `winningPath` follows the final backtrace. Pair and model
+rewards reduce cost. The final boundary reward is separate. When changing
+decoder structure, verify probe locations and compare traced and plain runs.

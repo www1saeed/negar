@@ -38,6 +38,7 @@
     "test:coverage": "vitest run --configLoader bundle --coverage",
     "test:watch": "vitest --configLoader bundle",
     "bench": "node bench/run.mjs",
+    "bench:external": "node bench/external.mjs",
     "bench:prepare-model": "node bench/prepare-model.mjs",
     "bench:performance": "node bench/performance.mjs",
     "bench:budgets": "node bench/check-budgets.mjs",
