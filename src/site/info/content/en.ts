@@ -32,7 +32,7 @@ export const en: InfoContent = {
     },
     extension: {
       title: 'Negar for Firefox, Chrome and Edge',
-      text: 'Convert Finglish in any text field – Gmail, WhatsApp Web, Instagram and more. Offline, without data collection.',
+      text: 'Convert Finglish to Persian offline in supported browser fields. Install Negar for Firefox, Chrome or Edge and check which editors work.',
     },
     benchmark: {
       title: 'Benchmark and performance',
@@ -357,11 +357,9 @@ export const en: InfoContent = {
 
   extension: {
     title: 'Negar browser extension for Firefox, Chrome and Edge',
-    description:
-      'Convert Finglish to Persian in any text field of your browser – Gmail, WhatsApp Web, Instagram. Offline, no data collection. Install for Firefox, Chrome and Edge.',
-    h1: 'Negar in every text field of your browser',
-    lead:
-      'The browser extension brings the Negar engine to the sites you already use. Type Finglish, press a shortcut, and the text becomes correct Persian – right in the message box. Conversion runs completely on your device.',
+    description: 'Convert Finglish to Persian offline in supported browser fields. Install Negar for Firefox, Chrome or Edge and check which editors work.',
+    h1: 'Negar in supported browser fields',
+    lead: 'Select text or place the cursor in a supported field and press the conversion shortcut. Negar converts locally. Passwords and read-only fields are excluded. The website can still read text in its own fields.',
     status: { available: 'Available', install: 'Install' },
     stores: {
       firefox: { name: 'Firefox', note: 'Firefox Add-ons (AMO), Firefox 140 or later' },

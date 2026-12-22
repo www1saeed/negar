@@ -32,7 +32,7 @@ export const de: InfoContent = {
     },
     extension: {
       title: 'Negar für Firefox, Chrome und Edge',
-      text: 'Finglish in jedem Textfeld umwandeln – Gmail, WhatsApp Web, Instagram und mehr. Offline und ohne Datensammlung.',
+      text: 'Finglish offline in unterstützten Textfeldern in Persisch umwandeln. Negar für Firefox, Chrome und Edge installieren und die Kompatibilität prüfen.',
     },
     benchmark: {
       title: 'Benchmark und Performance',
@@ -354,11 +354,9 @@ export const de: InfoContent = {
 
   extension: {
     title: 'Negar Browser-Erweiterung für Firefox, Chrome und Edge',
-    description:
-      'Finglish in jedem Textfeld deines Browsers in Persisch umwandeln – Gmail, WhatsApp Web, Instagram. Offline, ohne Datensammlung. Für Firefox, Chrome und Edge.',
-    h1: 'Negar in jedem Textfeld deines Browsers',
-    lead:
-      'Die Browser-Erweiterung bringt die Negar-Engine auf die Seiten, die du ohnehin nutzt. Finglish tippen, Tastenkürzel drücken – und der Text wird korrektes Persisch, direkt im Nachrichtenfeld. Die Umwandlung läuft vollständig auf deinem Gerät.',
+    description: 'Finglish offline in unterstützten Textfeldern in Persisch umwandeln. Negar für Firefox, Chrome und Edge installieren und die Kompatibilität prüfen.',
+    h1: 'Negar in unterstützten Textfeldern',
+    lead: 'Markiere Text oder setze den Cursor in ein unterstütztes Feld und drücke das Tastenkürzel. Negar wandelt lokal um. Passwortfelder und schreibgeschützte Felder bleiben ausgenommen. Die Website kann Inhalte ihrer eigenen Felder weiterhin lesen.',
     status: { available: 'Verfügbar', install: 'Installieren' },
     stores: {
       firefox: { name: 'Firefox', note: 'Firefox Add-ons (AMO), ab Firefox 140' },
