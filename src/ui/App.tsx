@@ -318,20 +318,25 @@ export function App({ page }: AppProps = {}) {
     store.setStem(activeSeg.key, !store.isStem(activeSeg.key), activeValue);
   }, [activeSeg, activeValue, flushLearn]);
 
+  const closeKeyboard = useCallback(() => {
+    setKbOpen(false);
+    (active.field === 'out' ? outRef : inRef).current?.focus({ preventScroll: true });
+  }, [active.field]);
+
+  const toggleKeyboard = useCallback(() => {
+    if (kbOpen) closeKeyboard();
+    else if (activeSeg) setKbOpen(true);
+  }, [kbOpen, closeKeyboard, activeSeg]);
+
   /** Apply the on-screen spelling, learn it, and restore focus. */
   const applyKeyboard = useCallback(
     (value: string, stem: boolean) => {
       pickCandidate(value);
       if (activeSeg?.key && (stem || store.isStem(activeSeg.key))) store.setStem(activeSeg.key, stem, value);
-      (active.field === 'out' ? outRef : inRef).current?.focus({ preventScroll: true });
+      closeKeyboard();
     },
-    [pickCandidate, active.field, activeSeg],
+    [pickCandidate, activeSeg, closeKeyboard],
   );
-
-  const closeKeyboard = useCallback(() => {
-    setKbOpen(false);
-    (active.field === 'out' ? outRef : inRef).current?.focus({ preventScroll: true });
-  }, [active.field]);
 
   // Editor actions.
   const kbMode = settings.inputMode === 'keyboard';
@@ -464,7 +469,7 @@ export function App({ page }: AppProps = {}) {
       const actions: Record<string, () => void> = {
         KeyC: () => void copy(),
         KeyL: clearAll,
-        ...(kbMode ? {} : { KeyR: resetActive, KeyT: () => setKbOpen((o) => !o) }),
+        ...(kbMode ? {} : { KeyR: resetActive, KeyT: toggleKeyboard }),
         KeyN: () => setSettings((s) => ({ ...s, showZwnj: !s.showZwnj })),
         ...(kbMode ? {} : { KeyK: () => setDialogOpen((o) => !o) }),
         KeyH: () => setGuideOpen((o) => !o),
@@ -479,7 +484,7 @@ export function App({ page }: AppProps = {}) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [copy, clearAll, resetActive, pickCandidate, activeOptions, activeSeg, toggleInputMode, kbMode]);
+  }, [copy, clearAll, resetActive, pickCandidate, activeOptions, activeSeg, toggleInputMode, toggleKeyboard, kbMode]);
 
   const onOutputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Shift+Space inserts a ZWNJ as on the standard Persian layout.
@@ -662,6 +667,7 @@ export function App({ page }: AppProps = {}) {
             autoFocus
             placeholder={t.inputPlaceholder}
             value={input}
+            onFocus={() => setKbOpen(false)}
             onChange={(e) => {
               setInput(e.target.value);
               setActive({ field: 'in', pos: e.target.selectionStart });
@@ -688,6 +694,7 @@ export function App({ page }: AppProps = {}) {
             lang="fa"
             spellCheck={false}
             value={display}
+            onFocus={() => setKbOpen(false)}
             onChange={(e) => applyEdit(e.target.value, e.target.selectionStart)}
             onKeyDown={onOutputKeyDown}
             onSelect={trackOut}
@@ -705,7 +712,7 @@ export function App({ page }: AppProps = {}) {
             onPick={pickCandidate}
             onReset={resetActive}
             keyboardOpen={kbOpen}
-            onToggleKeyboard={() => setKbOpen((o) => !o)}
+            onToggleKeyboard={toggleKeyboard}
             stemAvailable={stemAvailable}
             stemOn={stemOn}
             onToggleStem={toggleStem}
