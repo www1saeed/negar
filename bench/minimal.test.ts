@@ -22,6 +22,21 @@ it('treats omitted transitions as unknown only in Minimal and retains standalone
   expect(sparse.evidence(1, 1, 3, weights)).toBeGreaterThan(0);
 });
 
+it('preserves an unknown name next to a preposition without supporting context', () => {
+  const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
+  const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
+  try {
+    expect(model.wordId('کامیار')).toBe(0);
+    expect(model.wordId('کمر')).toBeGreaterThan(0);
+    expect(pinglishToPersian('ba kamyar raftam')).toBe('با کامیار رفتم');
+    expect(pinglishToPersian('salam kamyar')).toBe('سلام کامیار');
+    expect(pinglishToPersian('ba kamyar raftam', { lookup: k => k === 'kamyar' ? 'کام‌یار' : undefined }))
+      .toBe('با کام‌یار رفتم');
+  } finally {
+    get.mockRestore();
+  }
+});
+
 it('uses Minimal for ambiguous words while respecting written links, corrections and opt-out', () => {
   const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
   const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);

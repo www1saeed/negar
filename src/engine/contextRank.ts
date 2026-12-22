@@ -242,10 +242,8 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
        cost -= lm.minimal && pair > 0 ? MINIMAL_PAIR_SCALE * pair : pair;
      }
      if (lm.minimal && j !== anchor[i]) {
-       // Refund at most one candidate prior for an attested reading of an
-       // unknown word. Bound the reward for a closer phonetic alignment.
+       // Vocabulary membership alone is not evidence against an unknown spelling.
        const original = anchor[i];
-       if (tokens[i][j][0] && !tokens[i][original][0]) cost -= cfg.prior;
        cost -= Math.min(1, Math.max(0, phonetics[i][original] - phonetics[i][j]));
      }
      if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,phonetics[i][j]-phonetics[i][anchor[i]]);
