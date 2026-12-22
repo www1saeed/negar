@@ -34,6 +34,18 @@ function lemmas(fa:string,lex:LexLookup):string[] {
  }
  return a.slice(0,4);
 }
+// A generated spelling may be absent from the word list even when the
+// stem is curated. Require agreement on both sides of the suffix boundary.
+function attestedContraction(key: string, fa: string, lex: LexLookup): boolean {
+  if (fa.endsWith('شم') && key.length >= 8 && /[ea]sham$/.test(key)) {
+    const stem = lex.get(key.slice(0, -5))?.fa;
+    return !!stem && !/[هاوی]$/.test(stem) && fa === stem + 'شم';
+  }
+  if (key.length < 4 || !key.endsWith('o') || !fa.endsWith('و')) return false;
+  const stem = lex.get(key.slice(0, -1))?.fa;
+  return !!stem && !stop.has(stem) && !/[هاوی]$/.test(stem) && fa === stem + 'و';
+}
+
 function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:LexLookup,ast:AstMode,cfg:RankConfig):Candidate[]{
  const base=s.base,k=s.key??'', entry=lex.get(k),dict=lex.dict!;
  const reliableVerb=analyzeVerb(k,ast)===base||(/^(?:mi|nemi)/.test(k)&&analyzeVerbWithStems(k,getVerbStems(),ast,true)===base);
@@ -50,7 +62,10 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
   offer(h.fa,penalty+Math.max(0,relative), 'dict');
  }
  // Dictionary-attested candidates from the existing word generator, incl. transliteration variants.
- for(const [i,fa] of s.candidates.entries())if(dict.has(fa))offer(fa,cfg.prior+.10*i,'existing');
+ for(const [i,fa] of s.candidates.entries()){
+  if(dict.has(fa))offer(fa,cfg.prior+.10*i,'existing');
+  else if(fa!==base && attestedContraction(k,fa,lex))offer(fa,cfg.prior+.10*i,'noun');
+ }
  // Vowel-bearing plural and productive nominal suffixes: rank stem hypotheses, not a word allowlist.
  const morphs:[RegExp,string][]=[[/^(.{3,})yan$/,'یان'],[/^(.{3,})gan$/,'گان'],[/^(.{3,})aan$/,'ان'],[/^(.{3,})an$/,'ان'],[/^(.{3,})ha$/,'‌ها'],[/^(.{3,})haro$/,'‌ها رو'],[/^(.{3,})aro$/,'ا رو'],[/^(.{3,})o$/,'و'],[/^(.{3,})a$/,'ا'],[/^(.{3,})shuno$/,'شونو'],[/^(.{3,})muno$/,'مونو']];
  for(const [rx,suffix] of morphs){
@@ -280,14 +295,14 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
    let state:State|null=states.reduce((m,s)=>s.score<m.score?s:m);
    for(let i=ids.length-1;i>=0&&state;i--){
     const s=segments[ids[i]],winner=lists[i][state.last].fa;
-    if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)].slice(0,9);}
+    if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)];}
     state=state.prev;
    }
    return;
   }
   let j=dp.at(-1)!.reduce((m,v,i,a)=>v<a[m]?i:m,0);
   for(let i=ids.length-1;i>=0;i--){const s=segments[ids[i]],winner=lists[i][j].fa;
-   if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)].slice(0,9);}
+   if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)];}
    j=back[i][j];
   }
  };

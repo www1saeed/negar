@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RANK } from './contextRank';
-import { pinglishToPersian } from './engine';
-import { parseLexicon } from './lexicon';
+import { DEFAULT_RANK, rankContext } from './contextRank';
+import { Dictionary } from './dictionary';
+import { pinglishToPersian, type Segment } from './engine';
+import { parseLexicon, withDictionary } from './lexicon';
 import { getOfflineLM } from './ngram';
 
 // Make a competing reading overwhelmingly likely even on builds without data.
@@ -26,6 +27,24 @@ vi.mock('./ngram', async (importOriginal) => ({
 }));
 
 describe('context evidence at word boundaries', () => {
+  it.each([
+    ['daftaro', 'دفتر', 'دفترو', 'دفطرو'],
+    ['daftaresham', 'دفتر', 'دفترشم', 'دفطرشم'],
+    ['daftarasham', 'دفتر', 'دفترشم', 'دفتراشم'],
+  ])('checks generated contractions against a lexical stem for %s', (key, stem, valid, invalid) => {
+    const lex = withDictionary(parseLexicon('daftar = ' + stem), new Dictionary([]));
+    const word: Segment = { kind: 'word', source: 'rule', key, src: key,
+      base: stem, auto: stem, candidates: [stem, valid, invalid] };
+    const tokens = vi.spyOn(model, 'tokens');
+    try {
+      rankContext([word], lex, 'zwnj');
+      expect(tokens).toHaveBeenCalledWith(valid);
+      expect(tokens).not.toHaveBeenCalledWith(invalid);
+    } finally {
+      tokens.mockRestore();
+    }
+  });
+
   const lexicon = parseLexicon('safar = سفر | صفر\nin = این');
   const convert = (input: string) => pinglishToPersian(input, { lexicon });
 

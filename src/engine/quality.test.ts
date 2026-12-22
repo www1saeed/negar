@@ -2,9 +2,49 @@
  * Rules added from the benchmark error analysis (#36). The examples are deliberately NOT taken
  * from the benchmark dataset, so they also check that the rules generalize beyond it.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as ranking from './contextRank';
+import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
-import { pinglishToPersian as p2f } from './engine';
+import { convertText, pinglishToPersian as p2f } from './engine';
+
+describe('lexical variants and candidate budgets (#105)', () => {
+  it.each([
+    ['ettelaat', 'اطلاعات'], ['ettela\'at', 'اطلاعات'], ['aabji', 'آبجی'],
+    ['naanvaayi', 'نانوایی'], ['sheddat', 'شدت'], ['taghyir', 'تغییر'],
+    ['vaase', 'واسه'], ['kelidam', 'کلیدم'], ['jibesh', 'جیبش'],
+    ['yavaashtarin', 'یواش‌ترین'], ['baadan', 'بعداً'], ['badan', 'بدن'],
+  ])('recognizes %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it.each([
+    ['avaz', ['آواز', 'عوض']], ['esrar', ['اسرار', 'اصرار']],
+    ['sari', ['سری', 'ساری', 'سریع']], ['vase', ['واسه', 'واسع', 'وسع']],
+    ['taghyirat', ['تغییرات', 'تغییرت']],
+  ] as const)('retains competing readings for %s', (key, alternatives) => {
+    expect(convertText(key)[0].candidates).toEqual(expect.arrayContaining([...alternatives]));
+  });
+
+  it('lets a learned stem and a direct correction override lexical variants', () => {
+    expect(p2f('kelidam', { stems: new Map([['kelid', 'رمز']]) })).toBe('رمزم');
+    expect(p2f('vaase', { lookup: () => 'برای' })).toBe('برای');
+  });
+
+  it('bounds the internal pool separately from visible suggestions', () => {
+    const readings = Array.from({ length: 20 }, (_, i) => 'واژه' + i);
+    const lexicon = parseLexicon('vazhe = ' + readings.join('|'));
+    const spy = vi.spyOn(ranking, 'rankContext').mockImplementationOnce(segments => {
+      expect(segments[0].candidates).toEqual(readings.slice(0, 16));
+    });
+    try {
+      expect(convertText('vazhe', { lexicon })[0].candidates).toEqual(readings.slice(0, 9));
+      expect(spy).toHaveBeenCalledOnce();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
 
 describe('colloquial copula -e at the end of a clause (#36)', () => {
   it.each([

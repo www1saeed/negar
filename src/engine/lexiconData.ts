@@ -223,6 +223,25 @@ kasi = کسی
 hamsar = همسر
 shohar = شوهر
 # Everyday vocabulary
+# Long vowels, omitted glottal stops and colloquial stem spellings.
+abji, aabji = آبجی
+kelid, kilid = کلید
+jib, jeb = جیب
+panel = پنل
+hamdigar, hamdigaar = همدیگر
+movafegh, movaafegh = موافق
+yavash, yavaash = یواش
+tabestun, taabestun = تابستون
+vase, vaase = واسه | واسع | وسع
+nanvayi, nanvaayi, naanvayi, naanvaayi = نانوایی
+etelaat, ettelaat, etela'at, ettela'at = اطلاعات
+shiddat, sheddat, shedat = شدت
+taghir, taghyir = تغییر | تغیر
+# Arabic plural -āt competes with the possessive -at.
+taghirat, taghyirat = تغییرات | تغییرت
+taghiraat, taghyiraat = تغییرات
+badan = بدن | بعداً
+baadan = بعداً | بعدا
 khane = خانه
 khune = خونه
 ketab = کتاب

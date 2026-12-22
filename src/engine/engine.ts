@@ -51,7 +51,9 @@ export interface ConvertOptions {
   dictionary?: Dictionary | null;
 }
 
-const MAX_CANDIDATES = 9;
+const MAX_SUGGESTIONS = 9;
+// Keep a bounded pool for ranking before limiting suggestions for display.
+const MAX_RANK_INPUTS = 16;
 
 function uniq(values: string[], exclude?: string): string[] {
   const seen = new Set<string>();
@@ -103,7 +105,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         key,
         prevKey,
         nextKey,
-        candidates: uniq([base, ...r.alts.map(cleanZwnj)], undefined).slice(0, MAX_CANDIDATES),
+        candidates: uniq([base, ...r.alts.map(cleanZwnj)], undefined).slice(0, MAX_RANK_INPUTS),
         source: learned !== undefined ? 'learned' : stemUsed ? 'stem' : r.source,
         latin: item.src,
       });
@@ -135,6 +137,9 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   if (lex.dict) {
     applyPairs(segments, pairAlts);
     if (opts.contextRank !== false) rankContext(segments, lex, astMode, opts.contextRank);
+  }
+  for (const s of segments) {
+    if (s.candidates.length > MAX_SUGGESTIONS) s.candidates.length = MAX_SUGGESTIONS;
   }
   // The sentinel receives manual text inserted after the last segment.
   segments.push({ kind: 'end', src: '', auto: '', base: '', candidates: [] });

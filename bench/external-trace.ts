@@ -21,7 +21,7 @@ type Choice = Option & {
 type Position = {
   base: string;
   pair: string;
-  ui: string[];
+  rankInputs: string[];
   frozen?: string;
   dictionary?: string[];
   pruned?: Option[];
@@ -41,7 +41,7 @@ const paths = new WeakMap<Path, Score>();
 export const probe = {
   before(segments: Segment[]) {
     positions = segments.map(s => {
-      const pos: Position = { base: s.base, pair: s.auto, ui: [], choices: [], rejected: new Map() };
+      const pos: Position = { base: s.base, pair: s.auto, rankInputs: [], choices: [], rejected: new Map() };
       bySegment.set(s, pos);
       return pos;
     });
@@ -49,7 +49,7 @@ export const probe = {
   after(segments: Segment[]) {
     segments.forEach((s, i) => {
       positions[i].pair = s.auto;
-      positions[i].ui = [...s.candidates];
+      positions[i].rankInputs = [...s.candidates];
     });
   },
   freeze(s: Segment, reason: string) {
@@ -105,7 +105,7 @@ export const probe = {
       offset += s.src.length;
       const span = { start, end: offset, src: s.src, key: s.key, final: s.auto };
       if (s.kind !== 'word') return span;
-      const { base, pair, model, anchor, choices, winningPath, ui, dictionary, pruned, frozen } = positions[i];
+      const { base, pair, model, anchor, choices, winningPath, rankInputs, dictionary, pruned, frozen } = positions[i];
       assert(model && anchor && choices.length, 'Incomplete rank trace');
       assert(model === 'fixed' || winningPath, 'Missing winning path');
       const readings = lookupReadings(parseUnits(s.key ?? ''), true);
@@ -115,7 +115,8 @@ export const probe = {
         assert(c.rejection || c.bestPrefix || model === 'fixed', 'Missing candidate score');
         return { ...c, alignment: c.alignment ?? cost, units: reading.units, surcharge: reading.surcharge, path };
       });
-      return { ...span, source: s.source, base, pair, anchor, model, winningPath, ui, dictionary, pruned, frozen, candidates };
+      return { ...span, source: s.source, base, pair, anchor, model, winningPath,
+        rankInputs, ui: s.candidates, dictionary, pruned, frozen, candidates };
     });
   },
 };
