@@ -25,6 +25,7 @@ jobs:
       - run: npm run bench:suggest   # Word suggestions of @1irani/negar (thresholds live in its test).
       - run: npm run build   # Type-check and build the desktop and web artifacts.
       - run: npm run build:extension
+      - run: node scripts/check-default-model.mjs
       # @1irani/negar: type-check, build and check what would be published.
       - run: npx tsc -p packages/core/tsconfig.json
       # The built package must load as plain ESM in Node (relative imports need .js).

@@ -819,7 +819,7 @@ with saved corrections, and Chrome and Firefox extension smoke tests.
 
 ## Issue #82 · Lossless compression and independent evaluation
 
-This branch keeps the default from `42f6188`. Minimal is still selected
+The #97 evaluation used the default from `42f6188` and enabled Minimal
 with `NEGAR_MINIMAL_MODEL=1`. The uncompressed comparator is the same
 Minimal runtime and bytes as #96. Only its build representation changes.
 The [protocol](bench/compression.md) and selection were locked at
@@ -878,3 +878,30 @@ passed. Both development suites reproduced their respective #95
 predictions. Verified byte-for-byte reconstruction on both Base64 paths,
 the payload and notices in all four artifacts, offline PWA and file
 conversion with retained corrections, and both browser extension tests.
+
+## Issue #82 · Compressed Minimal by default
+
+After #97, standard builds use the compact column above. The previous
+default is available with `NEGAR_MINIMAL_MODEL=0`. The desktop HTML grows
+by 393,480 bytes and each extension ZIP by 189,290 bytes relative to the
+smaller build. The independent dialogue model still ranks supported phrases
+and saved corrections retain priority. The [distribution decision](docs/MODEL_RIGHTS.md#v5-minimal)
+covers the same hash-pinned aggregate and its separate CC BY-SA 4.0 notice.
+Full V5 remains excluded.
+
+With both model variables unset, run `npm run build`, `npm run build:extension`
+and `node scripts/check-default-model.mjs`. CI checks the compressed payload
+and notices in all four artifacts and rejects extra uncompressed copies.
+The smaller builds omitted the payload and notice. Typecheck, four holdout
+protocol tests and 907 unit tests in each configuration passed.
+
+The public and historical development predictions matched the corresponding
+#97 runs byte for byte. The new default scored 640/672 and 188/500 exact,
+compared with 639/672 and 173/500 for the smaller build. The independent
+holdout remains retired. Offline PWA and standalone conversion with saved
+corrections and Chrome and Firefox smoke tests passed.
+
+The standard build rerun on Chrome 159 measured 57.6 ms for first
+conversion and 3.3 ms for a 1,000-word edit on desktop. At 4× CPU
+throttling these were 379.9 and 27.2 ms. Heap before Leipzig pairs was
+7.4 MiB. The four artifact sizes matched the compact column exactly.

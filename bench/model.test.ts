@@ -4,11 +4,15 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { expect, it, vi } from 'vitest';
-import { localModelAlias } from './model';
+import { localModelAlias, localModelMode } from './model';
 import { getOfflineLM } from '../src/engine/ngram';
+import { minimalHash } from '../tools/minimal-model';
 
-it('only enables V5 in an explicitly opted-in test run', () => {
-  expect(Boolean(getOfflineLM())).toBe(['1', 'packed', 'minimal'].includes(process.env.NEGAR_LOCAL_MODEL ?? ''));
+it('uses the selected benchmark model and defaults to the production choice', () => {
+  const mode = process.env.NEGAR_LOCAL_MODEL ?? (process.env.NEGAR_MINIMAL_MODEL === '0' ? '0' : 'minimal');
+  expect(localModelMode()).toBe(mode);
+  expect(Boolean(getOfflineLM())).toBe(mode !== '0');
+  expect(Boolean(getOfflineLM()?.minimal)).toBe(mode === 'minimal');
 });
 
 it('rejects a mistyped local model instead of measuring the fallback', () => {
@@ -38,6 +42,31 @@ it('cannot report an app offline check as a successful model profile', () => {
   });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('--offline-check cannot be combined with --model-profile');
+});
+
+it.each([
+  ['Desktop', '0'], ['Web', '0'], ['Desktop', '1'],
+])('rejects stale %s builds before measuring Minimal=%s', (target, mode) => {
+  const root = mkdtempSync(join(tmpdir(), 'negar-stale-'));
+  try {
+    mkdirSync(join(root, 'dist'));
+    mkdirSync(join(root, 'dist-web/assets'), { recursive: true });
+    if (mode === '1') {
+      const asset = 'src/engine/ngramData/minimal.bin';
+      mkdirSync(join(root, 'src/engine/ngramData'), { recursive: true });
+      copyFileSync(resolve(__dirname, '..', asset), join(root, asset));
+    }
+    writeFileSync(join(root, 'dist/index.html'), target === 'Desktop' ? minimalHash : '');
+    writeFileSync(join(root, 'dist-web/assets/index.js'), target === 'Web' ? minimalHash : '');
+    const result = spawnSync(process.execPath, [resolve(__dirname, 'performance.mjs'), '--offline-check'], {
+      cwd: root, encoding: 'utf8', timeout: 10000,
+      env: { ...process.env, NEGAR_MINIMAL_MODEL: mode, NEGAR_CHROME: 'unused' },
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(target + ' model mismatch');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 it('bundles the empty module even when a sibling model file exists', async () => {

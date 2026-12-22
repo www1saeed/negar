@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { expect, it } from 'vitest';
 
-it.each(['0', '1'])('keeps research artifacts out of Firefox source archives with minimal=%s', mode => {
+it.each([undefined, '0', '1'])('keeps research artifacts out of Firefox source archives with minimal=%s', setting => {
+  const mode = setting ?? '1';
   const dir = mkdtempSync(join(tmpdir(), 'negar-source-'));
   try {
     execFileSync(process.execPath, ['extension/store/archive-source.mjs', '--out-dir', dir], {
-      env: { ...process.env, NEGAR_MINIMAL_MODEL: mode },
+      env: { ...process.env, NEGAR_MINIMAL_MODEL: setting },
     });
     const files = unzipSync(readFileSync(join(dir, 'negar-firefox-source.zip')));
     expect(files['src/engine/ngramData.ts']).toBeUndefined();

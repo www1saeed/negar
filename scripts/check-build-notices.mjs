@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { minimalEnabled, minimalNotice } from '../tools/minimal-model.ts';
 
 const read = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
   'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt', 'licenses/vazirmatn.txt'];
 const target = process.argv[2] ?? 'all';
-if (process.env.NEGAR_MINIMAL_MODEL === '1') notices.push('licenses/v5-minimal.txt');
+if (minimalEnabled()) notices.push(minimalNotice);
 assert(['all', 'desktop', 'web'].includes(target), 'Expected all, desktop or web');
 const files = target === 'web' ? [] : ['dist/index.html'];
 if (target !== 'desktop') {

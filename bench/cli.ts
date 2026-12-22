@@ -28,6 +28,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pinglishToPersian, type AstMode } from '../src/engine';
 import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 import { hasOfflineLM } from '../src/engine/ngram';
+import { localModelMode } from './model';
 import { loadDataset } from './dataset';
 import { compare, comparisonMarkdown, evaluate, type Report, reportMarkdown } from './evaluate';
 import { scoreHistorical } from './historical';
@@ -102,9 +103,9 @@ function reportJson(report: Report): string {
 
 export function main(argv: string[], root: string): number {
   const args = parseArgs(argv);
-  if (hasOfflineLM !== (['1', 'packed', 'minimal'].includes(process.env.NEGAR_LOCAL_MODEL ?? '')))
+  const mode = localModelMode();
+  if (hasOfflineLM !== (['1', 'packed', 'minimal'].includes(mode)))
     throw new Error('Unexpected model configuration. Check NEGAR_LOCAL_MODEL and the local model file.');
-  const mode = process.env.NEGAR_LOCAL_MODEL;
   const modelLabel = mode === '1' ? 'source model' : mode + ' model';
   console.log(hasOfflineLM ? 'Using local ' + modelLabel : 'Using bundled colloquial ranking');
   if (args.historical && argv.length !== 1) throw new Error('Use --historical on its own');
