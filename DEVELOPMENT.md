@@ -935,7 +935,8 @@ for browser, package and rollback results.
 
 ### Mobile editor measurements (#83)
 
-The maintainer supplied these medians from the standalone offline test.
+The maintainer ran the standalone offline test in Chrome on a physical
+Android phone and reported the medians below.
 The embedded editor matched the desktop HTML with the test instrumentation
 from `964f4c9`. PR #99 changed no application code or model data.
 
