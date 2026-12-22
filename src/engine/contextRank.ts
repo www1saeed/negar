@@ -24,6 +24,9 @@ const stop=new Set(['از','در','به','با','و','یا','که','را','رو'
 const prep=new Set(['از','در','به','با','برای','روی','زیر','کنار','وسط','نزدیک','پشت','جلوی']);
 const advVerb=/^(ن?می\u200c|ن?می(?:اد|رم|ره|ریم|رن)|(?:کرد|شد|بود|رفت|گفت|آمد|داد|خواست|داشت|رسید|دید)(?:م|ی|یم|ید|ند|ن|ه)?$)/;
 const clauseEnd=(next:Segment|undefined)=>!next;
+// Compensate for disjoint Minimal contexts with the existing offline pair
+// index. Apply only in the second pass so the original spelling is the anchor.
+const MINIMAL_PAIR_SCALE = 6;
 function lemmas(fa:string,lex:LexLookup):string[] {
  const a=[fa];
  for(const suffix of ['‌هایشان','‌هایمان','‌هایتان','‌هایی','‌های','‌ها','‌تر','‌ترین','‌ی','شان','مان','تان','شون','مون','تون','های','ان','ام','اش','ات','ها','مو','شو','تو','م','ت','ش','و','ی']){
@@ -146,7 +149,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
   const lmConfig=cfg.lm===undefined?DEFAULT_LM:cfg.lm;
   const primary = lmConfig === false ? undefined : getOfflineLM();
   // The small model can only rank existing alternatives in a phrase.
-  const small = (!primary || primary.preferDialogue) && lmConfig !== false && ids.length > 1 && lists.some(list => list.length > 1)
+  const small = (!primary || primary.minimal) && lmConfig !== false && ids.length > 1 && lists.some(list => list.length > 1)
     ? getColloquialLM() : undefined;
   const dialogueTokens = small && lists.map(list => list.map(c => small.tokens(c.fa)));
   const readings = small && dialogueTokens && supportedReadings(small, dialogueTokens);
@@ -186,6 +189,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     const key = segment.key ?? '', before = compact(original.fa);
     const baseToken = tokens[i][anchor[i]][0];
     const prev = segments[ids[i - 1]], next = segments[ids[i + 1]];
+    const linked = lm.minimal && next && carriesEzafe(key, segment.src, ast, next.key);
     const attributive = ADJECTIVES.has(original.fa) && prev && carriesEzafe(prev.key ?? '', prev.src, ast);
     return list.map((cand, j) => {
       if (j === anchor[i]) return true;
@@ -193,6 +197,13 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
       if (attributive || ['noun','verb','variant','ezafe'].includes(original.kind)) return false;
       if (!preservesSpelling(segment, original.fa, cand.fa, next)) return false;
       const after = compact(cand.fa);
+      if (lm.minimal) {
+        // Pair frequency cannot justify removing written Ezafe, adding a
+        // final heh before an adjective or replacing explicit long a with i.
+        if (linked && key.endsWith('ye') && /[هاو]ی$/.test(before)) return false;
+        if (linked && after === before + 'ه' && (ADJECTIVES.has(next.base) || afterNounReading(next.key ?? '', key, next.nextKey))) return false;
+        if (key.endsWith('a') && before.endsWith('ا') && after.endsWith('ی')) return false;
+      }
       if (/(?:a|o|i|ha|aye|ayi|aro|haaye)$/.test(key) && before.startsWith(after) && before.length > after.length) return false;
       const extra = phonetics[i][j] - phonetics[i][anchor[i]];
       if (extra > 1) return false;
@@ -226,7 +237,17 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
      if(!allowed[i][j])continue;
      const cand=lists[i][j];
      let a=s.a,b=s.b,cost=s.score+cand.cost;
-     if(i)cost-=connection(lists[i-1][s.last],cand);
+     if(i){
+       const pair = connection(lists[i-1][s.last],cand);
+       cost -= lm.minimal && pair > 0 ? MINIMAL_PAIR_SCALE * pair : pair;
+     }
+     if (lm.minimal && j !== anchor[i]) {
+       // Refund at most one candidate prior for an attested reading of an
+       // unknown word. Bound the reward for a closer phonetic alignment.
+       const original = anchor[i];
+       if (tokens[i][j][0] && !tokens[i][original][0]) cost -= cfg.prior;
+       cost -= Math.min(1, Math.max(0, phonetics[i][original] - phonetics[i][j]));
+     }
      if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,phonetics[i][j]-phonetics[i][anchor[i]]);
      for(const c of tokens[i][j]){
        const base = lm.evidence(a,b,c,lmConfig);

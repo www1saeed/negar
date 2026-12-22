@@ -24,4 +24,4 @@ async function preload() {
 
 const bytes = await preload();
 export const hasOfflineLM = true;
-export const openStore = () => ({ ...readModel(bytes), preferDialogue: MINIMAL });
+export const openStore = () => ({ ...readModel(bytes), minimal: MINIMAL });

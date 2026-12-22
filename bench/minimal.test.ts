@@ -3,6 +3,42 @@ import { minimalBuild, readMinimal } from '../tools/minimal-model';
 import { minimalModel } from './minimal';
 import { readModel } from './packed';
 import { openStore } from './embedded-model';
+import * as ngram from '../src/engine/ngram';
+import { pinglishToPersian } from '../src/engine/engine';
+import { DEFAULT_RANK } from '../src/engine/contextRank';
+
+it('treats omitted transitions as unknown only in Minimal and retains standalone evidence', () => {
+  const store = {
+    V: 6, events: 1024, wordId: () => 0, lookup: () => [],
+    unigram: () => 64, bigram: (k: number) => k === 1 * 6 + 3 ? 32 : 0,
+    trigram: (k: number) => k === (1 * 6 + 3) * 6 + 2 ? 16 : 0,
+  };
+  const sparse = new ngram.OfflineLM({ ...store, minimal: true });
+  const full = new ngram.OfflineLM(store);
+  const weights = { ...ngram.DEFAULT_LM, unigram: 0 };
+  expect(sparse.evidence(1, 3, 4, weights)).toBe(0);
+  expect(full.evidence(1, 3, 4, weights)).toBeLessThan(0);
+  expect(sparse.evidence(1, 3, 2, weights)).toBeGreaterThan(0);
+  expect(sparse.evidence(1, 1, 3, weights)).toBeGreaterThan(0);
+});
+
+it('uses Minimal for ambiguous words while respecting written links, corrections and opt-out', () => {
+  const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
+  const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
+  try {
+    expect(pinglishToPersian('in chie dige?')).toBe('این چیه دیگه؟');
+    expect(pinglishToPersian('dar khaneye ma')).toBe('در خانه‌ی ما');
+    expect(pinglishToPersian('sale gozashte')).toBe('سال گذشته');
+    expect(pinglishToPersian('cheshmaye siah')).toBe('چشمای سیاه');
+    expect(pinglishToPersian('in chie dige?', { lookup: k => k === 'chie' ? 'چی' : undefined }))
+      .toBe('این چی دیگه؟');
+    get.mockClear();
+    pinglishToPersian('in chie dige?', { contextRank: { ...DEFAULT_RANK, lm: false } });
+    expect(get).not.toHaveBeenCalled();
+  } finally {
+    get.mockRestore();
+  }
+});
 
 it('projects only frequent allowed forms and prevents chaining lexical pairs', () => {
   const words = ['?', '<', '>', 'از', 'به', 'خانه', 'شهر', 'سرد', 'نام'];

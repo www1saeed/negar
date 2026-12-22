@@ -695,3 +695,61 @@ decoder test and both archive tests passed after this change.
 | Desktop edit of 1,000 words, ms | 3.8 | 3.1 |
 | 4× CPU first conversion, ms | 249.7 | 330.3 |
 | 4× CPU edit of 1,000 words, ms | 30.6 | 37.6 |
+
+### #82 — Improve V5 Minimal ranking after #93
+
+Baseline `9c6a7ad`. No retraining, vocabulary expansion, lower frequency
+threshold, new pair data or additional persistence. The Minimal asset remains
+804,620 bytes, SHA-256 `e4547f384156e1f2a4a61d7250a638ebc3ab7f223b0bbb449ca0e3e4f83ebd89`.
+The original [projection and privacy assessment](docs/MODEL_RIGHTS.md#v5-minimal)
+still apply to those bytes. The data checks say nothing about anonymity of
+arbitrary text typed into the editor.
+
+The second ranking pass now treats omitted Minimal transitions as unknown.
+It scales positive evidence from the existing offline pair index by six,
+retains the original syntax penalty and credits closer phonetic alignment
+by at most one point. When only the alternative has a known first token,
+it can recover one candidate prior. Written Ezafe and explicit long vowels
+constrain changes. Dialogue priority and learned spellings remain in place.
+
+Tuning used the historical development cases. An early version scored
+193/500 but failed four Ezafe tests. Rejecting that version and protecting
+grammatical endings gave the results below. Both sets are regression checks.
+No new blind evaluation was performed. CER and WER are percentages.
+
+| Model | Official EM /672 | CER | WER | Historical EM /500 | CER | WER |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 639 | 0.84 | 2.45 | 173 | 4.8954 | 14.9178 |
+| Minimal before | 639 | 0.82 | 2.38 | 174 | 4.8650 | 14.7969 |
+| Minimal now | 641 | 0.80 | 2.24 | 192 | 4.5193 | 13.7814 |
+| Full V5 | 647 | 0.65 | 1.75 | 217 | 4.2099 | 12.9352 |
+
+Against previous Minimal, two official and 18 historical sentences became
+exact, with zero losses on either set. Historical character edits decreased
+on 43 sentences and increased on none. Against full V5, Minimal now gains
+one and loses seven official matches, gains six and loses 31 historical
+matches. Relative to the default it gains 20 and loses one historically.
+The option remains off by default.
+
+Chrome 159 on Windows, same machine and isolated loopback model profiles.
+Run `npm run bench`, `npm run bench -- --historical` and, after building,
+`npm run bench:performance -- --model-profile` with `NEGAR_LOCAL_MODEL=minimal`
+or `packed`. Full V5 requires the local research asset. Times are medians
+over five setups. Warm times average 20 offline conversions per setup.
+CPU throttling simulates a slower processor. Small differences may be noise.
+
+| Metric | Minimal before | Minimal now | Full V5 |
+|---|---:|---:|---:|
+| Model bytes | 804,620 | 804,620 | 11,793,920 |
+| Desktop module / indexes / first conversion, ms | 85.7 / 41.6 / 50.0 | 74.8 / 40.2 / 50.2 | 143.6 / 42.1 / 69.2 |
+| Desktop warm, ms | 4.9 | 4.6 | 4.9 |
+| Heap / backing storage, MiB | 7.5 / 2.3 | 7.5 / 2.3 | 10.2 / 13.6 |
+| 4× CPU first conversion, ms | 337.1 | 326.9 | 474.7 |
+| 4× CPU warm, ms | 36.5 | 38.8 | 40.0 |
+
+Typecheck passed. Default and Minimal passed 903 tests each. Packed V5
+passed 902 with the dialogue-only test skipped. Default and packed V5
+predictions matched their previous outputs on both sets. Checked the
+embedded bytes and notices in the Minimal web, desktop and extension builds.
+Offline PWA navigation, file conversion, saved corrections after reload
+and Chrome and Firefox extension smoke tests passed.

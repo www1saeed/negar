@@ -4,4 +4,4 @@ import { readModel } from './packed';
 
 export const hasOfflineLM = true;
 export const openStore = () => process.env.NEGAR_LOCAL_MODEL === 'minimal'
-  ? { ...readModel(readMinimal()), preferDialogue: true } : readModel(readPacked());
+  ? { ...readModel(readMinimal()), minimal: true } : readModel(readPacked());

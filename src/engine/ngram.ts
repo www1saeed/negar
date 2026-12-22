@@ -4,7 +4,7 @@ import { hasOfflineLM, openStore } from './ngramData/index';
 
 export { hasOfflineLM };
 export interface ModelStore {
-  readonly preferDialogue?: boolean;
+  readonly minimal?: boolean;
   readonly V: number;
   readonly events: number;
   wordId(word: string): number;
@@ -28,7 +28,7 @@ export class OfflineLM {
    this.denom = store.events + .25 * this.V;
  }
 
- get preferDialogue() { return this.store.preferDialogue; }
+ get minimal() { return this.store.minimal; }
  lookup(key: string) { return this.store.lookup(key); }
  wordId(word: string) { return this.store.wordId(word); }
  /** Surface token sequence, same normalization as training script. */
@@ -42,10 +42,14 @@ export class OfflineLM {
   const uc=this.store.unigram(c),p1=(uc+.25)/this.denom;
   const ub=b?this.store.unigram(b):0,bc=b?this.store.bigram(b*this.V+c):0;
   const p2=b?(bc+20*p1)/(ub+20):p1;
-  const ab=a&&b?this.store.bigram(a*this.V+b):0,abc=ab?this.store.trigram((a*this.V+b)*this.V+c):0;
+  // The only triples in Minimal are single words between sentence markers.
+  const history = a && b && (!this.minimal || (a === this.start && c === this.end));
+  const ab=history?this.store.bigram(a*this.V+b):0,abc=ab?this.store.trigram((a*this.V+b)*this.V+c):0;
   const p3=ab?(abc+8*p2)/(ab+8):p2;
-  const e2=clamp(Math.log(p2/p1),-.5,4.0)*(bc?bc/(bc+1):.5);
-  const e3=clamp(Math.log(p3/p2),-.5,4.0)*(abc?abc/(abc+1):.5);
+  // Minimal deliberately omits most transitions. Missing entries carry no
+  // evidence against a spelling, even after a frequent context.
+  const e2=this.minimal && !bc ? 0 : clamp(Math.log(p2/p1),-.5,4.0)*(bc?bc/(bc+1):.5);
+  const e3=this.minimal && !abc ? 0 : clamp(Math.log(p3/p2),-.5,4.0)*(abc?abc/(abc+1):.5);
   return w.bigram*e2+w.trigram*e3+(c===this.end?0:w.unigram*Math.log1p(uc));
  }
  /** Returns exact raw counts for debugging/validation. */
