@@ -114,7 +114,7 @@ export function iEzafeStem(
   const baseKey = stem.slice(0, -1);
   if (baseKey.length < 2) return null;
   const base = nominalRoot(baseKey, lex);
-  if (!base || /[اوهی]$/.test(base)) return null;
+  if (!base || /[اوی]$/.test(base) || (base.endsWith('ه') && !baseKey.endsWith('h'))) return null;
   return { fa: base + 'ی', wins, derived: true };
 }
 
@@ -155,6 +155,11 @@ export function ezafeStem(
     return { fa: entry.fa, wins: !whole || (whole.cost ?? 0) > DICT_CONFIDENT };
   }
   if (!hit) return null;
+  if (!entry && stem.length >= 3 && !/([a-z])\1$|[aeiouy]$/.test(stem) &&
+      hit.cost <= DICT_CONFIDENT && /(.)\1$/.test(hit.fa)) {
+    const direct = transliterate(stem).text;
+    if (hit.fa === direct + direct.slice(-1)) return { fa: direct, wins: true };
+  }
   if (hit.cost > DICT_CONFIDENT) {
     // Long stems with multiple short vowels can have a higher fit cost.
     // Use them when the whole word fits worse (daneshgahe tehran → دانشگاه تهران).

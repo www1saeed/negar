@@ -3,7 +3,7 @@ import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton
 import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
-import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
+import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
 import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
@@ -20,6 +20,9 @@ export interface WordResult {
 export const PAIR_MARGIN = 0.35;
 
 const COUNT_UNITS = new Set(['دفعه', 'بار', 'مرتبه', 'لحظه', 'ساعت', 'دقیقه', 'ثانیه', 'روز', 'هفته', 'ماه', 'سال']);
+const GLIDE_POSSESSIVES: Record<string, string> = {
+  am: 'یم', at: 'یت', ash: 'یش', eman: 'یمان', etan: 'یتان', eshan: 'یشان',
+};
 const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
 const COMPOUND_TAILS: Record<string, string> = {
   giri: 'گیری', sazi: 'سازی', shenasi: 'شناسی', nevisi: 'نویسی', dari: 'داری', rani: 'رانی',
@@ -211,7 +214,33 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  if (!learnedPrefix && /ha(?:ye)?$/.test(c)) {
+    const root = lex.get(c.replace(/ha(?:ye)?$/, ''));
+    const unit = root?.alts.find(fa => COUNT_UNITS.has(fa));
+    if (unit && root && !COUNT_UNITS.has(root.fa)) {
+      return { fa: unit + (c.endsWith('ye') ? 'های' : 'ها'), alts: extra, source: 'morph' };
+    }
+  }
+  // An explicit glide after a long vowel separates the possessive ending.
+  const possessive = /^(.{2,}[auo])y(am|at|ash|eman|etan|eshan)$/.exec(c);
+  if (possessive && !learnedPrefix) {
+    const base = nominalRoot(possessive[1], lex);
+    if (base && /[او]$/.test(base)) {
+      return { fa: base + GLIDE_POSSESSIVES[possessive[2]], alts: extra, source: 'morph' };
+    }
+  }
   if (dict && !learnedPrefix && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    // French loans may be typed with j for ژ. Require dictionary support
+    // for the corrected stem and preserve a following unwritten Ezafe.
+    if (c.includes('j') && !hits.length) {
+      const key = ctx.ezafeNext ? c.replace(/i(?:ye|e)$/, 'i') : c;
+      const hit = dict.lookup(key.replace('j', 'zh'), 1)[0];
+      if (hit && hit.cost <= DICT_CONFIDENT && hit.fa.includes('ژ')) {
+        return { fa: hit.fa, alts: extra, source: 'dictionary' };
+      }
+    }
+    const derived = derivedNominal(c, lex);
+    if (derived) return { fa: derived, alts: extra, source: 'morph' };
     // Productive noun compounds preserve the complete first component.
     const compound = /^(.{2,}e)(giri|sazi|shenasi|nevisi|dari|rani)$/.exec(c);
     if (compound) {
@@ -322,6 +351,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (best && best.cost <= DICT_CONFIDENT) {
+    // At the start of a consonant cluster, prefer an attested madda
+    // spelling over the same unmarked spelling at equal cost.
+    if (/^a[^aeiou]{2}/.test(c) && best.fa.startsWith('ا')) {
+      const marked = hits.find(h => h.cost <= best.cost && h.fa === 'آ' + best.fa.slice(1));
+      if (marked) return { fa: marked.fa, alts: extra, source: 'dictionary' };
+    }
     // Keep an explicit final glide when the frequency leader drops it.
     if (c.endsWith('ay') && best.fa.endsWith('ا')) {
       const glide = hits.find(h => h.cost <= DICT_CONFIDENT && h.fa.replace('أ', 'ا') === best.fa + 'ی');
@@ -358,6 +393,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     const otherVerb = analyzeVerbWithStems(c, stems!, astMode, false);
     if (otherVerb) return { fa: otherVerb, alts: extra, source: 'morph' };
     if (!best || best.cost > 1) {
+      // Tanwin is pronounced -an. Require an attested hamza reading
+      // of the hiatus rather than treating ordinary plurals as adverbs.
+      if (!best && /^mo.+ae[^aeiou]+an$/.test(c) && !ctx.afterNoun) {
+        const key = c.slice(0, -2);
+        const hit = dict.lookup(key.replace('ae', "a'e"), 1)[0];
+        if (hit && hit.cost <= 1 && hit.fa.includes('ئ')) return { fa: hit.fa + 'اً', alts: extra, source: 'morph' };
+      }
       const stem = ctx.ezafeNext && c.endsWith('ane') ? c.slice(0, -1) : c;
       if (stem.length >= 7 && /ani?$/.test(stem)) {
         const plural = formalPlural(stem, lex);
@@ -384,6 +426,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       pairAlts: pairsAllowed ? closeHits(hits, best, ezafeForPairs) : undefined,
     };
   }
+  // In loanwords, retain the vowel of a closed syllable after an
+  // initial cluster, and written vowels of international suffixes.
+  const loan = c.replace(/^([bdfgkpt][rl])a(?=[^aeiou]{2})/, '$1aa')
+    .replace(/([^aeiou])ans(i?)$/, '$1aans$2')
+    .replace(/o([^aeiou](?:ik|ism|izm)i?)$/, 'u$1');
+  if (loan !== c) return { fa: transliterate(loan).text, alts: extra, source: 'rule' };
   return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };
 }
 
@@ -412,7 +460,7 @@ function colloquialReading(c: string, lex: LexLookup, whole: { score: number; co
   }
   const st = /^(.{2,}a)st$/.exec(c);
   if (st && !(whole && whole.cost <= DICT_CONFIDENT)) {
-    const stem = lex.get(st[1])?.fa ?? dictBest(dict, st[1]);
+    const stem = nominalRoot(st[1], lex);
     if (stem?.endsWith('ا')) return stem + 'ست';
   }
   return undefined;

@@ -436,7 +436,8 @@ export function patternedNoun(key: string, dict: Dictionary): string | undefined
   const medialYeh = /^[^aeiou]*a[^aeiou]+aye[^aeiou]+$/.test(key);
   const participle = /^(?:mo)?[^aeiou]+a[^aeiou]+e[^aeiou]+$/.test(key);
   const abstract = /^[^aeiou]+e[^aeiou]+ayat$/.test(key);
-  if (!plural && !medialYeh && !participle && !abstract) return;
+  const action = /^mo[^aeiou]+a[^aeiou]+e[^aeiou]+e$/.test(key);
+  if (!plural && !medialYeh && !participle && !abstract && !action) return;
   const long = abstract ? key.replace(/ayat$/, 'aayat') : key.replace(/a(?=[^a]*$)/, 'aa');
   const hit = dict.lookup(long, 1)[0];
   if (!hit || hit.cost > DICT_CONFIDENT) return;
@@ -444,6 +445,40 @@ export function patternedNoun(key: string, dict: Dictionary): string | undefined
   if (medialYeh && /^..ای.$/.test(hit.fa)) return hit.fa;
   if (participle && /^(?:م)?.ا..$/.test(hit.fa)) return hit.fa;
   if (abstract && /ایت$/.test(hit.fa)) return hit.fa;
+  if (action && /^م.ا..ه$/.test(hit.fa)) return hit.fa;
+}
+
+/** Additional productive forms for words without a reliable whole reading. */
+export function derivedNominal(key: string, lex: LexLookup): string | undefined {
+  const dict = lex.dict;
+  if (!dict) return;
+  // The article ال is often pronounced ol in Persian compounds.
+  if (/^.{2,}ol.{2,}$/.test(key)) {
+    const spelling = key.replace(/ol(?=.{2,}$)/, 'al');
+    const marked = spelling.endsWith('ei');
+    const hit = dict.lookup(marked ? spelling.slice(0, -1) : spelling)
+      .find(h => h.cost <= 1.5 && h.fa.includes(ZWNJ + 'ال'));
+    if (hit && (!marked || hit.fa.endsWith('ه'))) return hit.fa + (marked ? ZWNJ + 'ای' : '');
+  }
+  const compound = /^(.{3,})(shodegi|zade|tari|ian)$/.exec(key);
+  if (compound) {
+    const base = nominalRoot(compound[1], lex);
+    if (base && base.length >= 3) {
+      switch (compound[2]) {
+        case 'shodegi': return base + ZWNJ + 'شدگی';
+        case 'zade':
+          // A complete word ending in zad can instead carry Ezafe.
+          if (!dict.has(base + 'زد')) return base + ZWNJ + 'زاده';
+          break;
+        case 'tari': return (lex.get(key.slice(0, -1))?.fa ?? base + ZWNJ + 'تر') + 'ی';
+        case 'ian': if (!/[اوهی]$/.test(base)) return base + 'یان';
+      }
+    }
+  }
+  if (key.endsWith('ayi')) {
+    const root = dict.lookup(key.slice(0, -2), 1)[0];
+    if (root && root.cost <= 1.2 && root.fa.endsWith('اع')) return root.fa + 'ی';
+  }
 }
 
 /** Formal plural stems can themselves carry Ezafe or indefinite -i.

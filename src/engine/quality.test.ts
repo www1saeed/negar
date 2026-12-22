@@ -8,6 +8,24 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('written vowels and nominal derivation', () => {
+  it.each([
+    ['sedayeman', 'صدایمان'], ['sedayeshan', 'صدایشان'],
+    ['daneshjuyam', 'دانشجویم'], ['daneshjuyat', 'دانشجویت'], ['amuyash', 'عمویش'],
+    ['khodeman', 'خودمان'], ['khodemun', 'خودمون'],
+    ['bozorgtari', 'بزرگ‌تری'], ['behtari', 'بهتری'],
+    ['rostamzade', 'رستم‌زاده'], ['namzade man', 'نامزد من'],
+    ['barhaye sangin', 'بارهای سنگین'], ['rahiye khane', 'راهی خانه'],
+    ['azizan', 'عزیزان'], ['motmaenan', 'مطمئناً'], ['enerji', 'انرژی'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('respects a learned spelling of the complete compound', () => {
+    expect(p2f('rostamzade', { lookup: key => key === 'rostamzade' ? 'رستم زاده' : undefined })).toBe('رستم زاده');
+  });
+});
+
 describe('nominal patterns and compound boundaries', () => {
   it.each([
     ['makhazen', 'مخازن'], ['marakeze pezeshki', 'مراکز پزشکی'],
