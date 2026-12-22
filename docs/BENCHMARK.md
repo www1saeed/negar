@@ -1,5 +1,7 @@
 # Quality benchmark
 
+For the [1.3.0 study](RESEARCH.md), run `npm run bench -- --no-write --compare bench/results/v1.2.1.json` with the default build settings. The 672 cases measure regressions. Run `npm run bench -- --historical` separately only with the local 500-case kit. That mode takes no other flags. Neither set is a blind test. Follow the [holdout protocol](../bench/holdout.md) with fresh data for new claims. The scored 600, 600 and 868 sentence sets are retired.
+
 Negar's conversion quality is measured with a fixed, versioned dataset of realistic Finglish
 inputs and their correct Persian spelling. Every change to the engine (`src/engine/`) should
 report its effect on this benchmark: before and after, overall and per category.

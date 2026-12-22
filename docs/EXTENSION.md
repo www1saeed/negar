@@ -85,6 +85,10 @@ editing path.
 
 ## Browser checks
 
+For 1.3.0, use the Chromium package in Chrome and Edge and the Firefox package in Firefox. With the page loaded, go offline, convert `in chie dige?`, confirm a correction and reload the fixture. Verify the correction, undo and the per-site switch. The [candidate results](../bench/release-1.3.md) cover development installs. The table below records earlier browser versions.
+
+### Earlier checks
+
 The jsdom tests exercise eligibility, backward selections, stale snapshots, and whole-field caret mapping. The loaded extension was also tested on local fixtures in Chrome 159.0.8154.58, Edge 159.0.4402.55, and Firefox 153.9.0 on Windows. For 1.2.0 the whole local matrix was repeated on 2026-12-16 with the release packages from `dist-extension/release-1.2.0/` in all three browsers, including Edge for every row marked Chrome and Edge.
 
 | Surface | Chrome and Edge | Firefox |

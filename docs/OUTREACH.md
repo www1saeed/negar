@@ -1,4 +1,8 @@
-# Negar 1.1 outreach
+# Introducing Negar 1.3.0
+
+Write a Persian message with the keyboard you already use. Type `in chie dige?` and Negar gives you **این چیه دیگه؟**. When a name needs a different spelling, correct it once in the editor. Negar can remember your choice on this device. After the web app is ready offline, you can finish the draft without a connection.
+
+Use the [research report](RESEARCH.md) for quantitative claims. The 64.2% reduction applies to the model payload. The 95.2% exact score describes a development set. Identify the candidate as such until publication and verify store versions separately.
 
 Link Persian-language readers to [the Persian converter](https://negar.1irani.com/fa/) and English-language readers to [the English converter](https://negar.1irani.com/en/). Each page explains the tool and lets readers try it immediately. Use [the extension demo](https://negar.1irani.com/extension-review.html) for browser-specific instructions and the [benchmark documentation](BENCHMARK.md) for technical readers.
 

@@ -21,10 +21,15 @@
 
 **Negar** (نگار – Persian for *writing, painting*) converts **Finglish / Pinglish** into proper
 Persian script with right-to-left layout, correct half-spaces (نیم‌فاصله / ZWNJ) and Persian
-punctuation. The Persian output is directly editable, and every correction you make is
-**learned permanently**.
+punctuation. The Persian output is directly editable, and Negar can remember confirmed
+corrections in this browser profile while local storage is available.
 
-### 1.3.0 release candidate
+### Try the 1.3.0 release candidate
+
+Type `in chie dige?` in [Negar](https://negar.1irani.com/) to get **این چیه دیگه؟**.
+After the offline indicator appears, disconnect and reload to try it again.
+Close the correction keyboard to resume Latin typing in the original editor.
+[Read the research report](docs/RESEARCH.md) or [check the performance results](docs/PERFORMANCE.md).
 
 The candidate uses neighboring words to rank alternative spellings offline.
 Your saved corrections still take priority. The desktop file, PWA and browser
@@ -160,6 +165,8 @@ src/
 │  ├─ lexiconData.ts       ~370 common words (formal + colloquial) with alternatives
 │  ├─ morphology.ts        verbs (prefix + stem + ending + clitic, perfect), noun suffixes
 │  ├─ dictionary.ts        consonant-skeleton index over the word list, vowel-aware ranking
+│  ├─ register.ts / colloquial.json  dialogue counts and context scoring
+│  ├─ ngramData/minimal.bin  reduced aggregate, compressed at build time
 │  ├─ dictionaryData.ts    27,123 words + 690 verb stem pairs (generated from hazm)
 │  ├─ pairs.ts / pairData.ts  13,537 word pairs as a tie-breaker (generated from Common Voice)
 │  ├─ frequencyData.ts     word frequencies that correct the dictionary ranking (generated, from Common Voice)
@@ -193,9 +200,12 @@ npm run build:web
 npm run preview      # serve dist-web/ on http://localhost:4173 (with service worker)
 npm run og-image     # regenerate public/og-image.png (social preview)
 npm run bench        # quality benchmark: exact match, CER, WER, ZWNJ … (docs/BENCHMARK.md)
+npm run build:extension
+npm run bench:performance -- --offline-check
+npm run bench:budgets
 ```
 
-**Measuring quality:** run `npm run bench -- --compare bench/results/v1.0.0.json` before and
+**Measuring quality:** run `npm run bench -- --no-write --compare bench/results/v1.2.1.json` before and
 after a change to the engine and include the result in the pull request. See
 [docs/BENCHMARK.md](docs/BENCHMARK.md) for the metrics, the dataset and how to add items.
 

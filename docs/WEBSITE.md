@@ -1,5 +1,7 @@
 # Website, SEO, PWA & offline – technical guide
 
+The 1.3.0 PWA bundles compressed V5 Minimal with the application. For an update, wait for the offline indicator, reload offline and check `in chie dige?` against **این چیه دیگه؟**. Verify an existing correction in the same profile. Follow the [rollback instructions](../bench/release-1.3.md#rollback) to restore the complete web tree including the service worker. The desktop link depends on a matching published `negar.html` asset.
+
 Negar is built from one code base in **two operating modes**:
 
 | Mode | Command | Output | Runs from | Service worker |
@@ -134,14 +136,14 @@ Known platform limits:
 ## 5. Performance
 
 - The six landing pages in the SEO audit are about 6.6–7.6 kB gzipped. The content is visible before JavaScript runs.
-- The production JS bundle is 822 kB raw and 284 kB gzipped. It includes React, the engine data,
-  and six UI languages. The stylesheet is 32 kB raw and about 7.4 kB gzipped.
-  The service worker caches both files under content-hashed URLs.
+- At `f5e4de0` the 1.3.0 web entry is 1,266,496 bytes (488,423 gzip).
+  The word pair chunk adds 209,259 bytes (132,831 gzip). The service worker
+  caches versioned assets so the model works offline.
 - Fonts: Vazirmatn 400/700 per Unicode subset (arabic, latin, latin-ext) – the browser only
   loads what a page uses; the Persian page preloads `arabic-400`. No remote fonts or CDNs.
 - The converter area reserves its height before the app mounts → no layout shift (CLS 0 measured
-  locally). No external requests.
-- The standalone desktop build is 983 kB raw and 391 kB gzipped. It inlines the app and WOFF2
+  in the earlier local audit). See [network and storage](PRIVACY.md) for website analytics.
+- The standalone desktop build is 1,623,574 bytes (725,533 gzip). It inlines the app and WOFF2
   fonts. The [engine performance report](PERFORMANCE.md) includes the before/after editor timings
   and the offline checks. The [SEO audit](SEO-AUDIT.md) records the earlier Lighthouse results.
 

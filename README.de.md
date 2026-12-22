@@ -14,12 +14,27 @@
 
 **Negar** (نگار, persisch für *Schreiben, Malen*) wandelt **Pinglish / Finglish** in korrekte
 persische Schrift um: von rechts nach links, mit richtigen Halbleerzeichen (نیم‌فاصله / ZWNJ)
-und persischen Satzzeichen. Die persische Ausgabe lässt sich direkt bearbeiten, und jede
-Korrektur wird **dauerhaft gelernt**.
+und persischen Satzzeichen. Die persische Ausgabe lässt sich direkt bearbeiten, und Negar merkt sich
+bestätigte Korrekturen, solange der lokale Browserspeicher verfügbar bleibt.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="Negar Screenshot" width="900">
 </p>
+
+## Negar 1.3.0 ausprobieren
+
+Tippe `in chie dige?` in [Negar](https://negar.1irani.com/) und lies **این چیه دیگه؟**.
+Sobald die App offline bereit ist, kannst du die Verbindung trennen und die Seite neu laden.
+Korrigiere einen Namen, schließe die persische Tastatur und tippe im ursprünglichen Feld weiter.
+
+Der Release-Kandidat kombiniert das Wissen aus 200 eigens verfassten Dialogzeilen
+mit dem komprimierten V5 Minimal. Beide Modelle arbeiten lokal. Auf 868 zurückgehaltenen
+Sätzen sank die Wortfehlerrate gegenüber dem Dialogmodell allein von 19,32 % auf 17,90 %.
+Der größte Anteil der Verbesserung entfiel auf synthetische Umschriften.
+[Studie und Grenzen](docs/RESEARCH.md) · [Leistung](docs/PERFORMANCE.md) · [Datenschutz](docs/PRIVACY.md)
+
+Die Downloads verweisen auf veröffentlichte Versionen. Für einen kleineren eigenen Build
+setze `NEGAR_MINIMAL_MODEL=0` vor dem Build der App und der Erweiterung.
 
 ## Funktionen
 
@@ -145,9 +160,12 @@ npm run build:web
 npm run preview      # dist-web/ auf http://localhost:4173 (mit Service Worker)
 npm run og-image     # public/og-image.png (Social-Media-Vorschau) neu erzeugen
 npm run bench        # Qualitäts-Benchmark: Exact Match, CER, WER, ZWNJ … (docs/BENCHMARK.md)
+npm run build:extension
+npm run bench:performance -- --offline-check
+npm run bench:budgets
 ```
 
-- **Qualität messen:** `npm run bench -- --compare bench/results/v1.0.0.json` vor und nach einer
+- **Qualität messen:** `npm run bench -- --no-write --compare bench/results/v1.2.1.json` vor und nach einer
   Änderung an der Engine ausführen und das Ergebnis im Pull Request angeben
   ([docs/BENCHMARK.md](docs/BENCHMARK.md), auf Englisch).
 
@@ -204,6 +222,8 @@ die 7 Tage nicht genutzt wurden – außer Negar liegt auf dem Home-Bildschirm.
 Entwickelt von **[Saeed Hatami](https://1saeed.com)**. Issues und Pull Requests sind willkommen.
 
 ## Lizenz
+
+Für V5 Minimal gilt separat [CC BY-SA 4.0](licenses/v5-minimal.txt). Das vollständige V5 ist nicht enthalten.
 
 [MIT](LICENSE). Die eingebettete Schrift und die Buchstaben im Logo basieren auf
 [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font License 1.1).

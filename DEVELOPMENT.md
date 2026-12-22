@@ -1,5 +1,7 @@
 # Negar 1.3.0 development baseline
 
+For the current configuration, see the [research report](docs/RESEARCH.md) and [performance guide](docs/PERFORMANCE.md). The sections below preserve the original experiments, including superseded candidates.
+
 Branch `develop/negar-v1.3.0` starts at `v1.2.1` (`d1e5c49618a1649d797a421bd294009fc3c20275`).
 The baseline used the unmodified engine. Measurements used Windows, Node 24.19.0,
 npm 11.17.0 and Python 3.13.15.
@@ -959,3 +961,23 @@ The mobile test reads `performance.memory.usedJSHeapSize` after the
 10,000-word workload without forcing garbage collection. It cannot isolate
 the model's retained memory. The 10 MiB limit applies only to the reference
 engine after loading Leipzig pairs and forcing garbage collection (7.6 MiB).
+
+## 1.3.0 documentation and package verification
+
+The [research report](docs/RESEARCH.md) separates development results from the
+three retired evaluations. The comparison with `bench/results/v1.2.1.json`
+passed both quality gates on the default model. Two examples improved in
+edit distance and one gained an exact match. No new holdout was scored.
+
+Updating the embedded extension README changes the ZIP hashes recorded for
+`f5e4de0`. Both rebuilt packages contained exactly the same files as the
+downloaded CI packages. Only the README contents differed in each ZIP.
+The source archive includes that README and excludes the private V5 file.
+All three size checks passed with the previous growth values.
+
+| Local artifact | Bytes | SHA-256 |
+|---|---:|---|
+| Chrome / Edge | 580,258 | `f3f6e8d32f48daef2d673fe019bf1f028525e44b976f184fbc6e23d5f1eba07a` |
+| Firefox | 580,353 | `8ba7ccf1afb7c7f3dc049d698c319553d3f1b5a094904da57213b86312cfc25f` |
+
+Verify the approved build again before publishing.

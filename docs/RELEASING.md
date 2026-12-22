@@ -7,8 +7,8 @@ from the preparation and QA work.
 
 ## Prepare the release revision
 
-1. Update the version in `package.json` and the lockfile with
-   `npm version 1.2.0 --no-git-tag-version`. Set the matching version in
+1. Check the version in `package.json` and the lockfile before bumping.
+   The candidate already carries 1.3.0. Set the matching version in
    `extension/manifest.json` when shipping the new extension. Release tags are named
    `v<version>`.
 2. Move the relevant `[Unreleased]` entries in [CHANGELOG.md](../CHANGELOG.md) to a dated
@@ -21,14 +21,19 @@ npm ci
 npm test
 npm run typecheck
 npm run build
-npm run bench -- --label v1.2.0 --out bench/results/v1.2.0.json --compare bench/results/v1.1.0.json --max-exact-drop 0 --max-cer-increase 0
+npm run build:extension
+npm run bench:budgets
+npm run bench:performance
+npm run bench -- --label v1.3.0 --out bench/results/v1.3.0.json --compare bench/results/v1.2.1.json --max-exact-drop 0 --max-cer-increase 0
 npm run bench:performance -- --offline-check
-npm run build:extension -- --out-dir dist-extension/release-1.2.0
-node extension/store/archive-source.mjs --out-dir dist-extension/release-1.2.0
+npm run build:extension -- --out-dir dist-extension/release-1.3.0
+node extension/store/archive-source.mjs --out-dir dist-extension/release-1.3.0
 ```
 
 The [benchmark guide](BENCHMARK.md) explains the metrics and how to interpret the difference.
 The [performance guide](PERFORMANCE.md) covers the separate browser performance measurement.
+
+Use standard settings with model overrides unset. The budget check requires the default output paths. Compare the staged ZIPs byte for byte with those outputs. The extension includes its README. Recompute file sizes and SHA-256 digests after documentation changes before approving packages. Check the [candidate report](../bench/release-1.3.md), [model notices](MODEL_RIGHTS.md) and [rollback plan](../bench/release-1.3.md#rollback). Obtain explicit approval on [#85](https://github.com/www1saeed/negar/issues/85) before creating a tag or publishing. Update candidate labels in all three READMEs when publishing.
 
 ## Manual smoke matrix
 
@@ -51,7 +56,7 @@ The [performance guide](PERFORMANCE.md) covers the separate browser performance 
   matching published release has a `negar.html` asset. If the asset goes live after the merge
   deployment, rerun the Pages workflow on `main`. Confirm the live app, locale routes,
   `sw.js`, and the [extension privacy page](https://negar.1irani.com/extension-privacy.html).
-- **Extension stores** — submit the verified packages from `dist-extension/release-1.2.0/`.
+- **Extension stores** — submit the verified packages from `dist-extension/release-1.3.0/`.
   Use `negar-extension.zip` for Chrome and Edge, and `negar-firefox.zip` with
   `negar-firefox-source.zip` for Firefox. Use the
   [store submission kit](../extension/store/README.md) for listing assets and reviewer

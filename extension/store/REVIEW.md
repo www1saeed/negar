@@ -1,5 +1,7 @@
 # Negar review instructions
 
+For 1.3.0, try `in chie dige?` in a test field after disconnecting. Expect **این چیه دیگه؟** with default settings and no saved corrections. Confirm a different spelling, check it after reload and clear the test correction. Both language tables run inside the extension.
+
 Use the [Negar extension demo](https://negar.1irani.com/extension-review.html) once it is deployed. The demo has two ordinary textareas and requires no account. To run it locally from the full repository, serve the public directory and open `http://127.0.0.1:8000/extension-review.html`:
 
 ```sh

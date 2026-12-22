@@ -16,11 +16,24 @@
 
 **نگار** متن **پینگلیش / فینگلیش** را به خط فارسیِ درست تبدیل می‌کند: راست‌به‌چپ، با
 نیم‌فاصله‌های درست و نشانه‌های نگارشی فارسی. متن فارسی را می‌توانید مستقیم ویرایش کنید و
-نگار هر اصلاحیه‌ای را **برای همیشه یاد می‌گیرد**.
+تا وقتی داده‌های محلی مرورگر در دسترس باشند، نگار اصلاح‌های تأییدشده را به خاطر می‌سپارد.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="تصویر نگار" width="900">
 </p>
+
+## نسخهٔ پیشنهادی ۱٫۳٫۰ را امتحان کنید
+
+در [نگار](https://negar.1irani.com/fa/) عبارت `in chie dige?` را بنویسید تا **این چیه دیگه؟** را ببینید.
+پس از آماده شدن برنامه برای کار آفلاین، اینترنت را قطع کنید و صفحه را دوباره باز کنید.
+نامی را اصلاح کنید، صفحه‌کلید فارسی را ببندید و در کادر اصلی به نوشتن فینگلیش ادامه دهید.
+
+نگار از مدلی بر پایهٔ ۲۰۰ سطر گفت‌وگوی تألیفی و نسخهٔ فشردهٔ V5 Minimal روی دستگاه شما استفاده می‌کند.
+در آزمون مستقل ۸۶۸ جمله‌ای، افزودن مدل دوم نرخ خطای واژه را از ۱۹٫۳۲٪ به ۱۷٫۹۰٪ رساند.
+بیشتر این بهبود مربوط به نمونه‌هایی بود که رایانه آن‌ها را با حروف لاتین بازنویسی کرده بود.
+[روش پژوهش و محدودیت‌ها](docs/RESEARCH.md) · [کارایی](docs/PERFORMANCE.md) · [حریم خصوصی](docs/PRIVACY.md)
+
+پیوندهای دریافت به نسخه‌های منتشرشده می‌رسند. برای ساخت نسخهٔ کوچک‌تر، پیش از ساخت برنامه و افزونه متغیر `NEGAR_MINIMAL_MODEL=0` را تنظیم کنید.
 
 ## امکانات
 
@@ -139,10 +152,14 @@ npm run build:web
 npm run preview      # dist-web/ on http://localhost:4173 (with service worker)
 npm run og-image     # regenerate public/og-image.png
 npm run bench        # quality benchmark: exact match, CER, WER, ZWNJ … (docs/BENCHMARK.md)
+npm run build:extension
+npm run bench:performance -- --offline-check
+npm run bench:budgets
 ```
 
 <div dir="rtl" align="right">
 
+- برای سنجش کیفیت در مقایسه با نسخهٔ ۱٫۲٫۱، دستور `npm run bench -- --no-write --compare bench/results/v1.2.1.json` را اجرا کنید.
 - **گسترش واژه‌نامه:** سطرهایی مانند `ketab, ketaab = کتاب | alternative` را به
   [`src/engine/lexiconData.ts`](src/engine/lexiconData.ts) بیفزایید.
 - **افزودن زبان رابط:** یک مورد به `LANGS` و یک واژه‌نامه به [`src/ui/i18n.ts`](src/ui/i18n.ts)
@@ -190,6 +207,8 @@ Service Worker (`src/pwa/sw.template.js`) همهٔ فایل‌ها را با ن�
 ساخته‌شده به دست **[Saeed Hatami](https://1saeed.com)**. گزارش مشکل (Issue) و Pull Request پذیرفته می‌شود.
 
 ## پروانه
+
+مدل V5 Minimal مجوز جداگانهٔ [CC BY-SA 4.0](licenses/v5-minimal.txt) دارد. نسخهٔ کامل V5 در برنامه نیست.
 
 [MIT](LICENSE). قلم به‌کاررفته و حرف‌های نشان (لوگو) بر پایهٔ
 [وزیرمتن](https://github.com/rastikerdar/vazirmatn) هستند (SIL Open Font License 1.1).

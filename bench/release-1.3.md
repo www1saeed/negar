@@ -1,5 +1,7 @@
 # Negar 1.3.0 release review for #85
 
+The [final technical check at f5e4de0](https://github.com/www1saeed/negar/issues/85#issuecomment-7954945297) confirmed 916 tests, all seven budgets and byte-identical CI and local packages. See the [study](../docs/RESEARCH.md) for comparisons by model. Publication still requires approval.
+
 ## Current candidate after #96
 
 The production configuration at `964f4c9` includes the dialogue model and
