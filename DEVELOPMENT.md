@@ -709,8 +709,13 @@ The second ranking pass now treats omitted Minimal transitions as unknown.
 It scales positive evidence from the existing offline pair index by six,
 retains the original syntax penalty and credits closer phonetic alignment
 by at most one point. When only the alternative has a known first token,
-it can recover one candidate prior. Written Ezafe and explicit long vowels
-constrain changes. Dialogue priority and learned spellings remain in place.
+the initial implementation refunded one candidate prior. Review of #94
+showed that this could replace an unknown name with an unrelated common
+word. The final decoder removes that refund. When an alternative fits
+the pronunciation no better than the original, a preceding preposition
+alone cannot boost its first token. Unigram and following-word evidence
+remain available. Written Ezafe and explicit long vowels constrain changes.
+Dialogue priority and learned spellings remain in place.
 
 Tuning used the historical development cases. An early version scored
 193/500 but failed four Ezafe tests. Rejecting that version and protecting
@@ -721,14 +726,15 @@ No new blind evaluation was performed. CER and WER are percentages.
 |---|---:|---:|---:|---:|---:|---:|
 | Default | 639 | 0.84 | 2.45 | 173 | 4.8954 | 14.9178 |
 | Minimal before | 639 | 0.82 | 2.38 | 174 | 4.8650 | 14.7969 |
-| Minimal now | 641 | 0.80 | 2.24 | 192 | 4.5193 | 13.7814 |
+| Minimal before #94 review | 641 | 0.80 | 2.24 | 192 | 4.5193 | 13.7814 |
+| Minimal after #94 review | 640 | 0.81 | 2.31 | 188 | 4.6770 | 14.1683 |
 | Full V5 | 647 | 0.65 | 1.75 | 217 | 4.2099 | 12.9352 |
 
-Against previous Minimal, two official and 18 historical sentences became
+Against Minimal on main, one official and 14 historical sentences became
 exact, with zero losses on either set. Historical character edits decreased
-on 43 sentences and increased on none. Against full V5, Minimal now gains
-one and loses seven official matches, gains six and loses 31 historical
-matches. Relative to the default it gains 20 and loses one historically.
+on 25 sentences and increased on none. Against full V5, Minimal now gains
+zero and loses seven official matches, gains six and loses 35 historical
+matches. Relative to the default it gains 16 and loses one historically.
 The option remains off by default.
 
 Chrome 159 on Windows, same machine and isolated loopback model profiles.
@@ -738,7 +744,7 @@ or `packed`. Full V5 requires the local research asset. Times are medians
 over five setups. Warm times average 20 offline conversions per setup.
 CPU throttling simulates a slower processor. Small differences may be noise.
 
-| Metric | Minimal before | Minimal now | Full V5 |
+| Metric | Minimal on main | Minimal before #94 review | Full V5 |
 |---|---:|---:|---:|
 | Model bytes | 804,620 | 804,620 | 11,793,920 |
 | Desktop module / indexes / first conversion, ms | 85.7 / 41.6 / 50.0 | 74.8 / 40.2 / 50.2 | 143.6 / 42.1 / 69.2 |
@@ -747,7 +753,19 @@ CPU throttling simulates a slower processor. Small differences may be noise.
 | 4× CPU first conversion, ms | 337.1 | 326.9 | 474.7 |
 | 4× CPU warm, ms | 36.5 | 38.8 | 40.0 |
 
-Typecheck passed. Default and Minimal passed 903 tests each. Packed V5
+The post-review Minimal rerun measured 85.1 / 40.3 / 48.0 ms for desktop
+module, indexes and first conversion, 4.5 ms warm and 7.5 / 2.3 MiB heap
+and backing storage. The 4× CPU run was slower at 367.0 ms first and
+46.2 ms warm. These are separate runs and do not establish causality.
+
+After review, typecheck passed. Default and Minimal passed 905 tests each,
+packed V5 passed 904 with the dialogue-only test skipped. Default and
+packed predictions were unchanged. The Minimal builds passed asset and
+notice checks for all channels, plus offline PWA and standalone conversion
+and correction persistence. New regressions cover unknown names and
+prepositions without adding a list of names to the engine.
+
+Before review, default and Minimal passed 903 tests each. Packed V5
 passed 902 with the dialogue-only test skipped. Default and packed V5
 predictions matched their previous outputs on both sets. Checked the
 embedded bytes and notices in the Minimal web, desktop and extension builds.
