@@ -690,7 +690,9 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
 
   // Accuracy over versions (original items).
   const qualityRows = runs.map((r) => [esc(runName(r)), f.pct(r.original.exactMatch), f.pct(r.original.cer), f.pct(r.original.wer)]);
-  const complete = runs.filter(r => r.overall.items === latest?.overall.items);
+  const complete = runs.filter(r =>
+    r.datasetVersion === latest.datasetVersion && r.overall.items === latest.overall.items,
+  );
   const quality = runs.length
     ? viz(b.quality.chart, [{
         id: 'q',

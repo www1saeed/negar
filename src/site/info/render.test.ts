@@ -79,6 +79,21 @@ describe('Informationsseiten', () => {
     expect(src).not.toMatch(/__vite_ssr|import\(|require\(/);
   });
 
+  it('compares complete results only for the same dataset version and item count', () => {
+    const releases = [
+      { ...run('older', 0.81, 672), datasetVersion: '1.0.1' },
+      run('partial', 0.82, 671),
+      run('matching', 0.83, 672),
+    ];
+    const html = renderInfoPage('en', 'benchmark', { ...assets, bench: { ...bench, releases } });
+    const comparison = html.split('id="quality"')[1].split('</table>')[0];
+    expect(comparison).toContain('Release matching');
+    expect(comparison).toContain('Development');
+    expect(comparison).not.toContain('Release older');
+    expect(comparison).not.toContain('Release partial');
+    expect(html).toContain('Release older');
+  });
+
   it('der Benchmark zeigt Releases und den Entwicklungsstand', () => {
     const html = renderInfoPage('en', 'benchmark', assets);
     expect(html).toContain('Release 1.0.0');
