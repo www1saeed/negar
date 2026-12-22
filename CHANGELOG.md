@@ -6,6 +6,17 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### 1.3.0 release candidate
+
+- Rank alternative Persian spellings using neighboring words, dictionary
+  evidence and morphology. Preserve manually learned readings.
+- Recognize additional colloquial object and plural endings.
+- Keep conversion offline across the PWA, standalone HTML and both browser
+  extensions. Research models remain excluded from published artifacts.
+- Add historical regression scoring and a [blinded comparison with 1.2.1](bench/release-1.3.md).
+  On 600 new examples, exact matches rose from 159 to 161 with two losses.
+  First conversion took longer in the measured Chrome profiles.
+
 ## [1.2.1] – 2026-12-20
 
 ### Website

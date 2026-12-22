@@ -20,3 +20,119 @@ Commit input and sealed reference hashes before prediction, then freeze both
 output hashes before scoring. Report normalized EM, pooled CER and WER,
 raw output changes, exact gains and losses, and paired bootstrap intervals.
 Compare builds with the same browser harness and machine. Do not tag or publish.
+
+## Results for review
+
+Freeze 650fa77. The runtime tree is unchanged from the merge of #89.
+The sole package changes are the app, lockfile and extension version fields.
+The separately published core package stays at 0.4.0.
+
+### Accuracy
+
+| Set | Version | Exact | EM | CER | WER |
+|---|---|---:|---:|---:|---:|
+| Official | Both | 639/672 | 95.09% | 0.84% | 2.45% |
+| Historical | 1.2.1 | 161/500 | 32.20% | 5.150% | 15.546% |
+| Historical | 1.3.0 RC | 173/500 | 34.60% | 4.895% | 14.918% |
+| New holdout | 1.2.1 | 159/600 | 26.50% | 8.046% | 29.713% |
+| New holdout | 1.3.0 RC | 161/600 | 26.83% | 7.980% | 29.654% |
+
+All official outputs matched 1.2.1 byte for byte. Of 33 changed historical
+predictions, 12 gained exact matches and none lost one. Both sets are development
+data. Their scoring conventions differ from each other.
+
+On the new holdout 23 raw outputs changed. Four became exact and **two lost
+an exact match**. Character edits fell from 1,575 to 1,562 and word edits
+from 1,521 to 1,518. Paired 95% intervals in percentage points for RC minus
+1.2.1 (10,000 sentence resamples with seed 84) were EM [-0.50, +1.17],
+CER [-0.121, -0.015] and WER [-0.189, +0.060]. Only the character error
+interval excludes zero. Do not infer a general accuracy improvement.
+
+The [external TTS dataset](https://github.com/mmahdibarghi/finglish-dataset/tree/45682a2d114559ea92cf9f544eb17a0e7b2a17fe)
+is evaluation-only. This sample shares its source with #84 and has no separate
+native-speaker adjudication. It cannot establish performance on natural chat.
+The selector rejected 747 duplicates or near matches, including the 600
+previously used pairs, checking both sides against development, training and
+selected examples as applicable. No per-case review or tuning was performed.
+
+### Audit trail
+
+1. Extract the tagged 1.2.1 tree with Git archive. Verify engine and core source
+   blobs against the tag. Run the same Node 24 installation and dependencies
+   for both builds. The tagged engine and the candidate have identical
+   performance entry modules.
+2. With the private snapshots from #84, run `python -B bench/holdout.py prepare-release`
+   in a clean workspace with an empty `bench/local/h85/`. The original run locked
+   input and reference hashes in 7c9b06b.
+3. In separate Vite module runners with config disabled, call
+   `addLeipzigPairs()` then `pinglishToPersian(input, {astMode:'zwnj', persianDigits:true})`
+   for each input ID. Store ID-to-output JSON in base.json and candidate.json.
+   Lock their hashes in predictions.json and the manifest hash in Git before
+   opening references. See [the recorded hashes](release-1.3.json), commit 8451a0f.
+4. `python -B bench/holdout.py score-release` checked those hashes and scored
+   all 600 once. The sample is retired. Keep all data and predictions local.
+
+### Performance and size
+
+Chrome 159.0.8154.112 on Windows, same benchmark script against both builds.
+Medians from five setups and three editor sessions. The second profile uses
+4× CPU throttling on the same host. These are local observations with no
+physical phone measurements.
+
+| Metric | 1.2.1 | 1.3.0 RC | 1.2.1 at 4× | RC at 4× |
+|---|---:|---:|---:|---:|
+| First conversion (ms) | 28.0 | 32.5 | 215.9 | 237.4 |
+| Editor ready (ms) | 315.9 | 357.9 | 2,273.1 | 2,081.0 |
+| Edit 1,000 words (ms) | 3.0 | 3.1 | 26.1 | 27.8 |
+| Edit 10,000 words (ms) | 7.9 | 7.4 | 50.1 | 51.6 |
+| Heap with Leipzig (MiB) | 5.9 | 6.1 | 5.9 | 6.1 |
+
+| Raw bytes | 1.2.1 | 1.3.0 RC |
+|---|---:|---:|
+| Desktop HTML | 1,190,250 | 1,196,833 |
+| Web entry JS | 833,167 | 839,736 |
+| Chromium ZIP | 371,459 | 374,150 |
+| Firefox ZIP | 371,554 | 374,245 |
+
+### Verification and decision
+
+- Clean install, all 880 Vitest cases, Python manifest test, type checking,
+  official and historical benchmarks, CI baseline gate, suggestion benchmark,
+  desktop/web/extension builds, core ESM imports and npm pack dry run passed.
+- Offline standalone and PWA conversion passed. A local Chrome upgrade replaced
+  cache c614a57723d7 with 8a647d5299d2. Offline navigation loaded the RC entry,
+  retained a seeded 1.2.1 correction and converted a phrase requiring Leipzig.
+- Temporary Firefox 153.9.0 and unpacked Chrome 159 extension tests exercised
+  conversion, undo, correction learning, reload, reset and rich text. The first
+  Chrome run lost a DOM node during automation. A complete unchanged rerun
+  passed. Browser checks used isolated local fixtures and profiles. No store
+  installation, physical mobile device or separate Edge run was tested.
+- Reviewed the diff from 1.2.1. Dictionaries, pair data, font notices and
+  storage schema remain unchanged. Both ZIPs have the expected file list,
+  matching scripts, 1.3.0 manifests, project LICENSE and all three data notices.
+  The web and desktop bundles contain the three data notices and font notice.
+  No model assets or private dataset files were found.
+- [Hazm](https://github.com/roshan-research/hazm) uses MIT,
+  [Common Voice sentence data](https://github.com/common-voice/common-voice/blob/main/server/data/LICENSE)
+  uses CC0, and [Vazirmatn](https://github.com/rastikerdar/vazirmatn) uses OFL 1.1.
+  Retain [Leipzig attribution and changes](../licenses/leipzig-corpora.txt)
+  under the recorded CC BY 4.0 terms. The review relies on the existing project
+  record for Leipzig. No new permission was obtained. Research data and weights
+  remain excluded pending [#82](https://github.com/www1saeed/negar/issues/82).
+
+**Pending approval.** Review the two exact losses and cold-start cost. Web
+and standalone builds credit the author and identify MIT, but the complete
+project LICENSE is separate. Include it with distributions. Local review ZIPs
+include the text alongside unchanged builds. The existing CI single-file upload
+does not include the sidecar. Confirm final packaging and target-device coverage
+before publishing. No store submission, release or tag is part of this PR.
+
+### Rollback
+
+Before deployment retain the 1.2.1 static build and the previous 1.2.0
+extension packages. Restore the complete previous web tree and service worker
+together, then verify the cache transition offline. Restore the previous
+desktop file. For stores, submit the prior extension code under a higher
+accepted version if a downgrade is unavailable. Preserve existing storage
+and verify correction lookup after rollback. Merging main triggers Pages
+deployment, so obtain approval before merging.

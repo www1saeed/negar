@@ -24,6 +24,19 @@ Persian script with right-to-left layout, correct half-spaces (نیم‌فاصل
 punctuation. The Persian output is directly editable, and every correction you make is
 **learned permanently**.
 
+### 1.3.0 release candidate
+
+The candidate uses neighboring words to rank alternative spellings offline.
+Your saved corrections still take priority. The desktop file, PWA and browser
+extensions use the existing dictionary and word pairs. Experimental language
+models are excluded from all four builds.
+
+On 600 previously unused external sentences, 161 matched exactly after
+normalization, compared with 159 for 1.2.1. Four sentences became correct and
+two lost an exact match. See the [release evaluation](bench/release-1.3.md)
+for error rates, performance costs and limitations. The candidate is pending
+review. Existing download links point to published versions.
+
 <p align="center">
   <img src="docs/screenshot.png" alt="Negar screenshot" width="900">
 </p>

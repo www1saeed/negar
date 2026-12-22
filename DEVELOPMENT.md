@@ -566,3 +566,12 @@ With the original fixed parameters and unchanged model bytes the development
 results remain 648/672 and 218/500, with 44 and 690 character edits respectively.
 The blinded results above belong exclusively to 2863628. This revised decoder
 has not been tested on those cases and needs fresh data for confirmation.
+
+## #85 — 1.3.0 release candidate
+
+[Freeze, metrics, packaging checks and rollback](bench/release-1.3.md).
+The release configuration excludes all experimental weights. The new 600
+cases were separate from #84. Against 1.2.1 the RC gained four exact matches
+and lost two, reaching 161/600. First conversion rose from 28.0 to 32.5 ms
+in desktop Chrome. Keep the candidate in draft pending packaging review and
+maintainer approval. No tag or publication.
