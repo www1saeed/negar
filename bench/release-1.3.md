@@ -1,0 +1,141 @@
+# Release evaluation freeze for #85
+
+Compare v1.2.1 (d1e5c49618a1649d797a421bd294009fc3c20275) against
+1afed9e94f0e4b309f7ddbb9f5f8559b7a156299, engine tree
+ade0ec928fc98d4ea77e28c3537bbe8e37a17b7c. Use the shipping defaults with
+Leipzig pairs loaded, Persian digits, ZWNJ and empty learning state.
+Only packaging, evaluation tools and documentation may change.
+
+Frozen local weights (SHA-256), all excluded from distribution under #82:
+
+- V5 source `2d3771c881b74668d1af1ac8869c677280420280135441f58ea537d67708f08e`
+- Packed V5 `d0bce626b92485ca4c8bd4c7d7acc0b1cd0ee507d80dbb987ea26ab797e090f2`
+- Register `ba82ca824193712c55943f77013a0a552dc460ee199b79705e752db60cc59791`
+  with fixed boost 0.9 and smoothing 8.
+
+Use the [previous protocol](holdout.md) and its upstream snapshot, excluding
+all previous selections on both sides before taking the next 600 eligible
+pairs in hash order. Require at least 500. No inspection, adaptation or tuning.
+Commit input and sealed reference hashes before prediction, then freeze both
+output hashes before scoring. Report normalized EM, pooled CER and WER,
+raw output changes, exact gains and losses, and paired bootstrap intervals.
+Compare builds with the same browser harness and machine. Do not tag or publish.
+
+## Results for review
+
+Freeze 650fa77. The runtime tree is unchanged from the merge of #89.
+Packaging changes include the app, lockfile and extension versions and the
+project license banner. Timing measurements precede the banner addition.
+The separately published core package stays at 0.4.0.
+
+### Accuracy
+
+| Set | Version | Exact | EM | CER | WER |
+|---|---|---:|---:|---:|---:|
+| Official | Both | 639/672 | 95.09% | 0.84% | 2.45% |
+| Historical | 1.2.1 | 161/500 | 32.20% | 5.150% | 15.546% |
+| Historical | 1.3.0 RC | 173/500 | 34.60% | 4.895% | 14.918% |
+| New holdout | 1.2.1 | 159/600 | 26.50% | 8.046% | 29.713% |
+| New holdout | 1.3.0 RC | 161/600 | 26.83% | 7.980% | 29.654% |
+
+All official outputs matched 1.2.1 byte for byte. Of 33 changed historical
+predictions, 12 gained exact matches and none lost one. Both sets are development
+data. Their scoring conventions differ from each other.
+
+On the new holdout 23 raw outputs changed. Four became exact and **two lost
+an exact match**. Character edits fell from 1,575 to 1,562 and word edits
+from 1,521 to 1,518. Paired 95% intervals in percentage points for RC minus
+1.2.1 (10,000 sentence resamples with seed 84) were EM [-0.50, +1.17],
+CER [-0.121, -0.015] and WER [-0.189, +0.060]. Only the character error
+interval excludes zero. Do not infer a general accuracy improvement.
+
+The [external TTS dataset](https://github.com/mmahdibarghi/finglish-dataset/tree/45682a2d114559ea92cf9f544eb17a0e7b2a17fe)
+is evaluation-only. This sample shares its source with #84 and has no separate
+native-speaker adjudication. It cannot establish performance on natural chat.
+The selector rejected 747 duplicates or near matches, including the 600
+previously used pairs, checking both sides against development, training and
+selected examples as applicable. No per-case review or tuning was performed.
+
+### Audit trail
+
+1. Extract the tagged 1.2.1 tree with Git archive. Verify engine and core source
+   blobs against the tag. Run the same Node 24 installation and dependencies
+   for both builds. The tagged engine and the candidate have identical
+   performance entry modules.
+2. With the private snapshots from #84, run `python -B bench/holdout.py prepare-release`
+   in a clean workspace. The original run locked input and reference hashes
+   in 7c9b06b. Preparation now verifies both hashes in memory before writing
+   to `bench/local/h85/` and refuses to replace an existing selection.
+   Run `python -B -m unittest bench.test_holdout` for synthetic checks.
+3. In separate Vite module runners with config disabled, call
+   `addLeipzigPairs()` then `pinglishToPersian(input, {astMode:'zwnj', persianDigits:true})`
+   for each input ID. Store ID-to-output JSON in base.json and candidate.json.
+   Lock their hashes in predictions.json and the manifest hash in Git before
+   opening references. See [the recorded hashes](release-1.3.json), commit 8451a0f.
+4. `python -B bench/holdout.py score-release` checked those hashes and scored
+   all 600 once. The sample is retired. Keep all data and predictions local.
+
+### Performance and size
+
+Chrome 159.0.8154.112 on Windows, same benchmark script against both builds.
+Medians from five setups and three editor sessions. The second profile uses
+4× CPU throttling on the same host. These are local observations with no
+physical phone measurements.
+
+| Metric | 1.2.1 | 1.3.0 RC | 1.2.1 at 4× | RC at 4× |
+|---|---:|---:|---:|---:|
+| First conversion (ms) | 28.0 | 32.5 | 215.9 | 237.4 |
+| Editor ready (ms) | 315.9 | 357.9 | 2,273.1 | 2,081.0 |
+| Edit 1,000 words (ms) | 3.0 | 3.1 | 26.1 | 27.8 |
+| Edit 10,000 words (ms) | 7.9 | 7.4 | 50.1 | 51.6 |
+| Heap with Leipzig (MiB) | 5.9 | 6.1 | 5.9 | 6.1 |
+
+| Raw bytes | 1.2.1 | 1.3.0 RC |
+|---|---:|---:|
+| Desktop HTML | 1,190,250 | 1,198,419 |
+| Web entry JS | 833,167 | 841,322 |
+| Chromium ZIP | 371,459 | 374,150 |
+| Firefox ZIP | 371,554 | 374,245 |
+
+### Verification and decision
+
+- Clean install, all 882 Vitest cases, three Python holdout tests, type checking,
+  official and historical benchmarks, CI baseline gate, suggestion benchmark,
+  desktop/web/extension builds, core ESM imports and npm pack dry run passed.
+- Offline standalone and PWA conversion passed. A local Chrome upgrade replaced
+  cache c614a57723d7 with 58d3319c4b1e. Offline navigation loaded the RC entry,
+  retained a seeded 1.2.1 correction and converted a phrase requiring Leipzig.
+- Temporary Firefox 153.9.0 and unpacked Chrome 159 extension tests exercised
+  conversion, undo, correction learning, reload, reset and rich text. The first
+  Chrome run lost a DOM node during automation. A complete unchanged rerun
+  passed. Browser checks used isolated local fixtures and profiles. No store
+  installation, physical mobile device or separate Edge run was tested.
+- Reviewed the diff from 1.2.1. Dictionaries, pair data, font notices and
+  storage schema remain unchanged. Both ZIPs have the expected file list,
+  matching scripts, 1.3.0 manifests, project LICENSE and all three data notices.
+  The web and desktop bundles contain the project LICENSE, three data notices
+  and font notice. The combined build and both individual build commands
+  verify the complete notices in their respective outputs, including lazy chunks.
+  The desktop file changed only by the 1,586-byte project notice and separator.
+  No model assets or private dataset files were found.
+- [Hazm](https://github.com/roshan-research/hazm) uses MIT,
+  [Common Voice sentence data](https://github.com/common-voice/common-voice/blob/main/server/data/LICENSE)
+  uses CC0, and [Vazirmatn](https://github.com/rastikerdar/vazirmatn) uses OFL 1.1.
+  Retain [Leipzig attribution and changes](../licenses/leipzig-corpora.txt)
+  under the recorded CC BY 4.0 terms. The review relies on the existing project
+  record for Leipzig. No new permission was obtained. Research data and weights
+  remain excluded pending [#82](https://github.com/www1saeed/negar/issues/82).
+
+**Pending approval.** Review the two exact losses and cold-start cost.
+Confirm target-device coverage
+before publishing. No store submission, release or tag is part of this PR.
+
+### Rollback
+
+Before deployment retain the 1.2.1 static build and the previous 1.2.0
+extension packages. Restore the complete previous web tree and service worker
+together, then verify the cache transition offline. Restore the previous
+desktop file. For stores, submit the prior extension code under a higher
+accepted version if a downgrade is unavailable. Preserve existing storage
+and verify correction lookup after rollback. Merging main triggers Pages
+deployment, so obtain approval before merging.

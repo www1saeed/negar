@@ -10,12 +10,13 @@ import { localModelAlias } from './bench/model';
 const root = fileURLToPath(new URL('.', import.meta.url));
 
 /**
- * Carry the data and font notices in both builds. Include them in the chunk hash
+ * Carry the project, data and font notices in both builds. Include them in the chunk hash
  * before the desktop plugin inlines the entry chunk.
  */
 function licenseBanner(): Plugin {
-  const notices = ['hazm.txt', 'common-voice.txt', 'leipzig-corpora.txt', 'vazirmatn.txt']
-    .map((file) => readFileSync(`${root}licenses/${file}`, 'utf8').replace(/\*\//g, '* /').trimEnd());
+  const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
+    'licenses/leipzig-corpora.txt', 'licenses/vazirmatn.txt']
+    .map((file) => readFileSync(root + file, 'utf8').replace(/\*\//g, '* /').trimEnd());
   const banner = `/*!\n${notices.join('\n\n')}\n*/\n`;
   return {
     name: 'negar-license-banner',
