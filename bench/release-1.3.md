@@ -42,7 +42,12 @@ The application and independent dialogue counts remain MIT licensed.
   cover the model change. No retired holdout was reused. The smaller build
   remains available with `NEGAR_MINIMAL_MODEL=0`.
 
-**Still pending** — check physical mobile hardware under #83 and obtain
+- The [standalone mobile test](../DEVELOPMENT.md#mobile-editor-measurements-83)
+  recorded 206.3 ms to editor readiness, 116.5 ms for the first 63 words
+  and 7.1 ms per edit in 10,000 words. Its approximate browser heap
+  includes the editor workload. All seven reference budgets passed in #99.
+
+**Still pending** — confirm the device used under #83 and obtain
 maintainer approval for the final artifacts. Follow the [rollback plan](#rollback)
 if necessary. Preserve saved corrections and restore the whole web tree,
 including the service worker. For a model-only fallback, rebuild every
