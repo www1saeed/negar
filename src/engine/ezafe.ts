@@ -2,6 +2,7 @@ import { ADJECTIVES } from './adjectives';
 import { DICT_CONFIDENT, DICT_FALLBACK } from './dictionary';
 import type { LexLookup } from './lexicon';
 import { transliterate } from './translit';
+import { nominalRoot } from './morphology';
 import { chooseReading, PRONOUNS, temporalContext, TEMPORAL_READINGS, type WordContext } from './wordContext';
 
 /** Score penalty for a stem with Ezafe relative to the whole-word reading. */
@@ -97,15 +98,16 @@ export function iEzafeStem(
   if (lexStem && /ی$/.test(lexStem)) return { fa: lexStem, wins };
   const dict = lex.dict;
   if (!dict) return null;
-  const hit = dict.lookup(stem, 1)[0];
-  // Prefer an attested word ending in ی, such as کاشی, before deriving a new one.
-  if (hit && hit.cost <= DICT_CONFIDENT && /ی$/.test(hit.fa)) return { fa: hit.fa, wins };
+  const hit = nominalRoot(stem, lex);
+  if (hit?.endsWith('ی')) return { fa: hit, wins };
+  if (/[ao]yi$/.test(stem)) {
+    const root = nominalRoot(stem.slice(0, -2), lex);
+    if (root && /[او]$/.test(root)) return { fa: root + 'یی', wins, derived: true };
+  }
   // To add ی, require a confident base that does not already end in a vowel letter.
   const baseKey = stem.slice(0, -1);
   if (baseKey.length < 2) return null;
-  const baseLex = lex.get(baseKey)?.fa;
-  const baseHit = baseLex ? undefined : dict.lookup(baseKey, 1)[0];
-  const base = baseLex ?? (baseHit && baseHit.cost <= DICT_CONFIDENT ? baseHit.fa : undefined);
+  const base = nominalRoot(baseKey, lex);
   if (!base || /[اوهی]$/.test(base)) return null;
   return { fa: base + 'ی', wins, derived: true };
 }
@@ -118,6 +120,12 @@ export function ezafeStem(
   penalty: number,
   ctx: WordContext = {},
 ): { fa: string; wins: boolean; alts?: string[] } | null {
+  if (ctx.doubleEStem && !lex.stems?.has(c.slice(0, -2))) {
+    const hit = lex.dict?.lookup(ctx.doubleEStem, 1)[0];
+    if (hit && hit.cost <= DICT_CONFIDENT && hit.fa.endsWith('عه')) {
+      return { fa: hit.fa + '\u200cی', wins: true };
+    }
+  }
   // Written Ezafe after a/o/u: havaye bad → هوای بد, paye man → پای من.
   if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty, ctx);
   // Ezafe after -i: abie or abiye → آبی, farsie → فارسی.

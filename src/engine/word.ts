@@ -3,7 +3,7 @@ import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton
 import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
-import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, splitUnknownMiVerb, type AstMode } from './morphology';
+import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, formalPlural, nominalRoot, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
 
@@ -112,7 +112,7 @@ const dictStemLex = (lex: LexLookup): LexLookup => ({
   get: (key) => {
     const entry = lex.get(key);
     if (entry) return entry;
-    const fa = pinglishSkeleton(key).length >= 2 ? dictBest(lex.dict, key) ?? stanStem(lex, key) : undefined;
+    const fa = pinglishSkeleton(key).length >= 2 ? nominalRoot(key, lex) ?? stanStem(lex, key) : undefined;
     return fa ? { fa, alts: [], fromDict: true } : undefined;
   },
 });
@@ -249,7 +249,31 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
 
   // Whole-word dictionary reading (nazar → نظر, fatemeh → فاطمه).
   const best = hits[0];
+  // Keep an attested plural in -āt ahead of a speculative possessive -at.
+  if (best && best.cost <= DICT_FALLBACK && c.endsWith('at') && best.fa.endsWith('ات') &&
+      best.cost > DICT_CONFIDENT) {
+    const stem = c.slice(0, -2);
+    const root = nominalRoot(stem, lex);
+    if (root && (!dictBest(lex.dict, stem) || (best.fa === root + 'ات' && hits[1]?.cost !== best.cost))) {
+      return { fa: best.fa, alts: extra, source: 'dictionary' };
+    }
+  }
   if (best && best.cost <= DICT_CONFIDENT) {
+    // Keep an explicit final glide when the frequency leader drops it.
+    if (c.endsWith('ay') && best.fa.endsWith('ا')) {
+      const glide = hits.find(h => h.cost <= DICT_CONFIDENT && h.fa.replace('أ', 'ا') === best.fa + 'ی');
+      if (glide) return { fa: glide.fa, alts: extra, source: 'dictionary' };
+    }
+    // Initial e can represent a glottal stop in an Arabic verbal noun.
+    if (/^e[^aeiou']+a[^aeiou']+$/.test(c) && /^(?:na|ne)?(?:kard|kon|shod|mish|khah)/.test(ctx.nextKey ?? '')) {
+      const action = hits.find(h => /^اع.+ا.$/.test(h.fa) && h.cost <= DICT_CONFIDENT);
+      if (action) return { fa: action.fa, alts: extra, source: 'dictionary' };
+    }
+    // Collapsed skeletons also match spellings with an extra copy of
+    // the last letter. Keep a direct transcription of a single consonant.
+    if (c.length >= 3 && !/([a-z])\1$|[aeiouy]$/.test(c) && best.fa === t.text + t.text.slice(-1)) {
+      return { fa: t.text, alts: extra, source: 'morph' };
+    }
     // A plausible past tense wins over a similarly spelled noun or name:
     // bastam → بستم, with بسطام offered as an alternative.
     const pastVerb = analyzeVerbWithStems(c, stems!, astMode, false, true);
@@ -270,6 +294,17 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     if (dictNoun) return { fa: dictNoun, alts: extra, source: 'morph' };
     const otherVerb = analyzeVerbWithStems(c, stems!, astMode, false);
     if (otherVerb) return { fa: otherVerb, alts: extra, source: 'morph' };
+    if (!best || best.cost > 1) {
+      const stem = ctx.ezafeNext && c.endsWith('ane') ? c.slice(0, -1) : c;
+      if (stem.length >= 7 && /ani?$/.test(stem)) {
+        const plural = formalPlural(stem, lex);
+        if (plural) return { fa: plural, alts: extra, source: 'morph' };
+      }
+      if (c.length >= 7 && c.endsWith('im')) {
+        const base = nominalRoot(c.slice(0, -2), lex);
+        if (base && !/[هاوی]$/.test(base)) return { fa: base + 'یم', alts: extra, source: 'morph' };
+      }
+    }
   }
 
   const mi = splitUnknownMiVerb(c);

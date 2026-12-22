@@ -25,6 +25,8 @@ export interface WordContext {
   afterNoun?: boolean;
   /** A typed -eh indicates a final ه, as in badeh. */
   typedEh?: boolean;
+  /** Original double e before -ye can denote a final glottal stop and heh. */
+  doubleEStem?: string;
   /** The preceding word's learning key or Persian spelling. */
   prevWord?: string;
   /**

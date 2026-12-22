@@ -8,6 +8,24 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('nominal readings and explicit spelling cues', () => {
+  it.each([
+    ['khanandegani', 'خوانندگانی'], ['parandegane ziba', 'پرندگان زیبا'],
+    ['honarmandane javan', 'هنرمندان جوان'], ['doostane', 'دوستانه'],
+    ['enteghalat', 'انتقالات'], ['ketabat', 'کتابت'],
+    ['daryayiye iran', 'دریایی ایران'], ['omidvarim', 'امیدواریم'],
+    ['toseeye shahr', 'توسعه‌ی شهر'], ['tosiye', 'توصیه'],
+    ['elam kard', 'اعلام کرد'], ['elm', 'علم'],
+    ['ray', 'رأی'], ['ra', 'را'], ['tim', 'تیم'], ['timm', 'تیمم'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('keeps learned stems ahead of dictionary plurals', () => {
+    expect(p2f('honarmandan', { stems: new Map([['honarmand', 'هنرور']]) })).toBe('هنروران');
+  });
+});
+
 describe('lexical variants and candidate budgets (#105)', () => {
   it.each([
     ['ettelaat', 'اطلاعات'], ['ettela\'at', 'اطلاعات'], ['aabji', 'آبجی'],

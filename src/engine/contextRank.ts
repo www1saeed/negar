@@ -104,7 +104,8 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
    if(suffix==='و'||suffix==='ا'){if(!e||s.source!=='rule')continue;}
    const strong=s.source==='rule'&&(!best||best.cost>1.1)&&!dict.has(base);
    const cost=(strong?-.42:cfg.prior+.32)+.28*i+.30*h.cost;
-   offer(h.fa+suffix,cost*cfg.morph,'noun');
+   const root = suffix === 'گان' && stem.endsWith('e') ? h.fa.replace(/ه$/, '') : h.fa;
+   offer(root+suffix,cost*cfg.morph,'noun');
   }
  }
  // Restore an attested stem before a typed Ezafe, retaining vowel-final spelling.

@@ -415,6 +415,36 @@ export const DETACHED_SUFFIXES: Record<string, string> = {
   ha: 'ها', haa: 'ها', haye: 'های', hay: 'های', hayi: 'هایی', tar: 'تر', tarin: 'ترین',
 };
 
+/** Multiple unwritten short vowels accumulate alignment costs in long
+ * stems. Allow one short vowel per extra syllable only for an unambiguous
+ * match, and only while recovering an inflected form. */
+export function nominalRoot(key: string, lex: LexLookup): string | undefined {
+  const entry = lex.get(key);
+  if (entry) return entry.fa;
+  const [hit, other] = lex.dict?.lookup(key, 2) ?? [];
+  if (!hit) return;
+  if (hit.cost <= DICT_CONFIDENT) return hit.fa;
+  if (key.length < 6 || (other && other.cost <= hit.cost + 0.3)) return;
+  if (hit.cost <= Math.min(1.2, 0.3 * (key.match(/[aeiou]+/g)?.length ?? 0)) + 1e-8) return hit.fa;
+}
+
+/** Formal plural stems can themselves carry Ezafe or indefinite -i.
+ * The final silent heh of a noun in -e is replaced before -gan. */
+export function formalPlural(key: string, lex: LexLookup): string | undefined {
+  const parts = /^(.{2,}e)(gan)(i?)$/.exec(key) ?? /^(.{3,})(an)(i?)$/.exec(key);
+  if (!parts) return;
+  const [, root, ending, article] = parts;
+  const fa = nominalRoot(root, lex);
+  if (!fa || fa.length < 3) return;
+  const tail = article ? 'ی' : '';
+  if (ending === 'gan') {
+    if (fa.endsWith('ه')) return fa.slice(0, -1) + 'گان' + tail;
+    return;
+  }
+  if (/[اوهی]$/.test(fa)) return;
+  return fa + 'ان' + tail;
+}
+
 export function analyzeNoun(c: string, lex: LexLookup, translit: (c: string) => string): string | null {
   for (const suf of NOUN_SUFFIXES) {
     if (!c.endsWith(suf.key)) continue;
