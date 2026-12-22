@@ -59,6 +59,20 @@ it.each(['apply', 'Enter', 'virtualEnter', 'toggle', 'KeyT', 'Escape', 'close', 
   },
 );
 
+it('dismisses the draft with Escape after tabbing to Apply', () => {
+  const input = document.querySelector<HTMLTextAreaElement>('.editor--in')!;
+  typeValue(input, 'ketab');
+  const output = document.querySelector<HTMLTextAreaElement>('.editor--out')!;
+  const original = output.value;
+  act(() => key('KeyT'));
+  typeValue(document.querySelector<HTMLInputElement>('.kb__field')!, 'دفتر');
+  act(() => field('.kb__apply').focus());
+  act(() => key('Escape'));
+  expect(document.querySelector('.kb__field')).toBeNull();
+  expect(document.activeElement).toBe(input);
+  expect(output.value).toBe(original);
+});
+
 it('returns focus to the output editor when the correction started there', () => {
   typeValue(document.querySelector<HTMLTextAreaElement>('.editor--in')!, 'baran');
   const output = document.querySelector<HTMLTextAreaElement>('.editor--out')!;
