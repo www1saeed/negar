@@ -479,6 +479,7 @@ export function App({ page }: AppProps = {}) {
       const fn = actions[e.code];
       if (fn) {
         e.preventDefault();
+        if (e.code === 'KeyT' && e.repeat) return;
         fn();
       }
     };

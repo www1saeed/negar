@@ -12,9 +12,9 @@ function typeValue(el: HTMLTextAreaElement | HTMLInputElement, text: string) {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
-function key(code: string) {
+function key(code: string, repeat = false) {
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', {
-    key: code, code, altKey: code === 'KeyT', bubbles: true, cancelable: true,
+    key: code, code, repeat, altKey: code === 'KeyT', bubbles: true, cancelable: true,
   }));
 }
 
@@ -86,6 +86,21 @@ it('returns focus to the output editor when the correction started there', () =>
   act(() => key('KeyT'));
   expect(document.activeElement).toBe(output);
   expect(output.selectionStart).toBe(1);
+});
+
+it('toggles only once per Alt+T press even when the key repeats', () => {
+  const input = document.querySelector<HTMLTextAreaElement>('.editor--in')!;
+  typeValue(input, 'baran');
+  act(() => key('KeyT'));
+  const draft = document.querySelector<HTMLInputElement>('.kb__field')!;
+  typeValue(draft, 'بارانی');
+  act(() => key('KeyT', true));
+  expect(document.activeElement).toBe(draft);
+  expect(draft.value).toBe('بارانی');
+  act(() => key('KeyT'));
+  act(() => key('KeyT', true));
+  expect(document.querySelector('.kb__field')).toBeNull();
+  expect(document.activeElement).toBe(input);
 });
 
 it('does not arm a correction when Alt+T is pressed without a word', () => {
