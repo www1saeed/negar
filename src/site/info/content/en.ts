@@ -28,7 +28,7 @@ export const en: InfoContent = {
   teaser: {
     algorithm: {
       title: 'How Negar finds the right word',
-      text: 'The algorithm step by step: skeleton lookup, alignment costs, Ezafe, word pairs and every exception – with interactive diagrams.',
+      text: 'How Negar converts Finglish into Persian using a dictionary, Ezafe, word pairs, a dialogue model and V5 Minimal. Explore the calculations and examples.',
     },
     extension: {
       title: 'Negar for Firefox, Chrome and Edge',
@@ -42,21 +42,19 @@ export const en: InfoContent = {
 
   algorithm: {
     title: 'How Negar converts Finglish to Persian – the algorithm',
-    description:
-      'How Negar picks the correct Persian word: consonant skeletons, alignment costs, frequency ranking, Ezafe, word pairs and exceptions, with interactive diagrams.',
+    description: 'How Negar converts Finglish into Persian using a dictionary, Ezafe, word pairs, a dialogue model and V5 Minimal. Explore the calculations and examples.',
     h1: 'How Negar finds the right Persian word',
-    lead:
-      'Finglish leaves out most of what Persian script needs: short vowels are often unwritten, one Latin letter can stand for up to four Persian letters, and the same word is typed in many ways. Negar does not swap letters. It looks for **real words** that could have been meant and ranks them by how well they fit what was typed, how common they are and what stands next to them. Everything below runs on your device, and every number on this page was calculated by the same engine during the website build.',
+    lead: 'One Latin spelling can suggest several Persian words. Negar compares sounds and spelling, then checks the surrounding phrase. Conversion runs locally. The examples below show the final output of the engine at build time.',
     kpis: {
       words: 'dictionary words',
       lexicon: 'curated spellings',
       stems: 'verb stems',
       pairs: 'known word pairs',
-      network: 'network requests',
+      network: 'remote conversion calls',
     },
     toc: {
       pipeline: 'Pipeline',
-      trace: 'Live calculation',
+      trace: 'Dictionary calculation',
       scoring: 'Cost model',
       cascade: 'Decision order',
       ezafe: 'Ezafe',
@@ -68,8 +66,7 @@ export const en: InfoContent = {
     },
     pipeline: {
       h2: 'The pipeline at a glance',
-      intro:
-        'Every keystroke runs the text through seven stages. Select a stage to see what it does and how it changes an example.',
+      intro: 'These eight views explain the conversion. The editor reuses unchanged lines. It also formats punctuation and digits while processing tokens. Select a step to see an example.',
       play: 'Play',
       pause: 'Pause',
       stages: {
@@ -99,7 +96,7 @@ export const en: InfoContent = {
         },
         word: {
           name: 'Word decision',
-          short: 'Twelve steps, first match wins',
+          short: 'Choose an initial reading',
           text:
             'A cascade tries the reliable sources first: learned corrections, the curated lexicon with context pairs, verb and noun morphology, Ezafe stems, colloquial forms, then the dictionary of about 27,000 words ranked by alignment cost and frequency, and only then letter rules.',
         },
@@ -108,6 +105,11 @@ export const en: InfoContent = {
           short: 'Settle close calls',
           text:
             'When a dictionary reading was close to another one, a second pass checks known word pairs with the actual neighbour. A candidate that forms a known pair wins over a first reading that does not: fasle bahar → فصل بهار instead of فاصله بهار.',
+        },
+        rank: {
+          name: 'Context ranking',
+          short: 'Compare sequences',
+          text: 'Negar retains up to eight candidates per position. It checks grammar and phonetic fit, then keeps up to 64 sequences at each model step. Saved corrections and learned stems keep priority. When neighboring words support a reading from the 200 dialogue lines, that model takes priority for the phrase. Otherwise the standard build uses V5 Minimal, which stores rounded counts and restricted pairs.',
         },
         orthography: {
           name: 'Orthography',
@@ -118,7 +120,7 @@ export const en: InfoContent = {
       },
     },
     trace: {
-      h2: 'Live calculation: one word, all numbers',
+      h2: 'Dictionary calculation',
       intro:
         'Pick a word. You see how its key is built, which consonant skeleton it has, which dictionary words share that skeleton, what each one costs, and the full alignment table of the chosen word. The table is the dynamic programme that computes the cost; the highlighted path is the cheapest alignment.',
       pick: 'Choose a word',
@@ -190,8 +192,7 @@ export const en: InfoContent = {
     },
     cascade: {
       h2: 'Decision order',
-      intro:
-        'For every word group the engine tries these steps in order and stops at the first one that gives an answer. Reliable, specific knowledge comes before general statistics; letter rules come last. Open a step for details – every example was converted during the build.',
+      intro: 'These rules produce an initial reading. A saved correction can replace it before the pair and sequence passes. The examples show the final output, so later decisions can affect them.',
       steps: {
         verbContext: {
           title: 'Participle before an auxiliary',
@@ -295,6 +296,7 @@ export const en: InfoContent = {
         'Only candidates within a score margin of **0.35** of the best reading take part, plus the Ezafe stem after a consonant.',
         'The pass runs after all words have a first reading and looks at the real neighbour across spaces; punctuation is a boundary. Pronouns are no evidence, because they follow almost any noun.',
         'A candidate wins only if it forms a known pair and the first reading does not. Lexicon, morphology, context and learned decisions are never overridden.',
+        'This pair check forms a preliminary reading. The context pass can still revise eligible alternatives.',
       ],
       count: 'known pairs in this build',
     },

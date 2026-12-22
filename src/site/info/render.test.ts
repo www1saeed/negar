@@ -173,3 +173,13 @@ it('keeps the About figures in sync with the combined dictionary and pair index'
     expect(about.sources).toContain('V5 Minimal (CC BY-SA 4.0)');
   }
 });
+
+it('shows context ranking after the pair pass with a real example in every locale', () => {
+  for (const lang of INFO_LANGS) {
+    const html = renderInfoPage(lang, 'algorithm', assets);
+    expect(html.indexOf('id="pipe-rank"')).toBeGreaterThan(html.indexOf('id="pipe-pairs"'));
+    const panel = html.split('id="pipe-rank"')[1].split('id="pipe-orthography"')[0];
+    expect(panel).toContain('V5 Minimal');
+    expect(panel).toContain(convert('in chie dige?'));
+  }
+});

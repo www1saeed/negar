@@ -28,7 +28,7 @@ export const de: InfoContent = {
   teaser: {
     algorithm: {
       title: 'Wie Negar das richtige Wort findet',
-      text: 'Der Algorithmus Schritt für Schritt: Skelett-Suche, Alignment-Kosten, Ezafe, Wortpaare und alle Ausnahmen – mit interaktiven Diagrammen.',
+      text: 'Wie Negar mit Wörterbuch, Ezafe, Wortpaaren, Dialogmodell und V5 Minimal aus Pinglish persische Schrift macht. Mit Berechnungen und Beispielen.',
     },
     extension: {
       title: 'Negar für Firefox, Chrome und Edge',
@@ -42,21 +42,19 @@ export const de: InfoContent = {
 
   algorithm: {
     title: 'Wie Negar Finglish in Persisch umwandelt – der Algorithmus',
-    description:
-      'So wählt Negar das richtige persische Wort: Konsonantenskelette, Alignment-Kosten, Häufigkeit, Ezafe, Wortpaare und Ausnahmen – mit interaktiven Diagrammen.',
+    description: 'Wie Negar mit Wörterbuch, Ezafe, Wortpaaren, Dialogmodell und V5 Minimal aus Pinglish persische Schrift macht. Mit Berechnungen und Beispielen.',
     h1: 'Wie Negar das richtige persische Wort findet',
-    lead:
-      'Finglish lässt das meiste weg, was die persische Schrift braucht: Kurzvokale stehen oft nicht da, ein lateinischer Buchstabe kann für bis zu vier persische stehen, und dasselbe Wort wird auf viele Arten getippt. Negar tauscht keine Buchstaben aus. Es sucht **echte Wörter**, die gemeint sein könnten, und bewertet sie danach, wie gut sie zum Getippten passen, wie häufig sie sind und was daneben steht. Alles unten läuft auf deinem Gerät, und jede Zahl auf dieser Seite hat dieselbe Engine beim Bauen der Website berechnet.',
+    lead: 'Eine lateinische Schreibweise kann mehrere persische Wörter meinen. Negar vergleicht Aussprache und Schreibweise und prüft dann den Satzkontext. Die Umwandlung läuft lokal. Die Beispiele zeigen die Endergebnisse beim Bau der Website.',
     kpis: {
       words: 'Wörter im Wörterbuch',
       lexicon: 'kuratierte Schreibweisen',
       stems: 'Verbstämme',
       pairs: 'bekannte Wortpaare',
-      network: 'Netzwerkanfragen',
+      network: 'externe Anfragen zur Umwandlung',
     },
     toc: {
       pipeline: 'Pipeline',
-      trace: 'Live-Rechnung',
+      trace: 'Wörterbuchberechnung',
       scoring: 'Kostenmodell',
       cascade: 'Entscheidungsreihenfolge',
       ezafe: 'Ezafe',
@@ -68,7 +66,7 @@ export const de: InfoContent = {
     },
     pipeline: {
       h2: 'Die Pipeline im Überblick',
-      intro: 'Bei jedem Tastendruck durchläuft der Text sieben Stufen. Wähle eine Stufe, um zu sehen, was sie tut und wie sie ein Beispiel verändert.',
+      intro: 'Diese acht Ansichten erklären die Umwandlung. Der Editor nutzt unveränderte Zeilen erneut. Ziffern und Satzzeichen formatiert er bereits bei der Verarbeitung einzelner Zeichenfolgen. Wähle einen Schritt für ein Beispiel.',
       play: 'Abspielen',
       pause: 'Pause',
       stages: {
@@ -98,7 +96,7 @@ export const de: InfoContent = {
         },
         word: {
           name: 'Wortentscheidung',
-          short: 'Zwölf Schritte, der erste Treffer gewinnt',
+          short: 'Erste Lesart wählen',
           text:
             'Eine Kaskade fragt zuerst die verlässlichen Quellen: gelernte Korrekturen, das kuratierte Lexikon mit Kontextpaaren, Verb- und Nomenmorphologie, Ezafe-Stämme, Umgangsformen, dann das Wörterbuch mit rund 27.000 Wörtern, sortiert nach Alignment-Kosten und Häufigkeit, und erst zuletzt Buchstabenregeln.',
         },
@@ -107,6 +105,11 @@ export const de: InfoContent = {
           short: 'Knappe Fälle entscheiden',
           text:
             'Lag eine Wörterbuch-Lesart knapp neben einer anderen, prüft ein zweiter Durchgang bekannte Wortpaare mit dem tatsächlichen Nachbarn. Ein Kandidat, der ein bekanntes Paar bildet, schlägt eine erste Lesart, die das nicht tut: fasle bahar → فصل بهار statt فاصله بهار.',
+        },
+        rank: {
+          name: 'Satzkontext',
+          short: 'Wortfolgen vergleichen',
+          text: 'Negar prüft bis zu acht Kandidaten pro Position auf Grammatik und lautliche Nähe. Bei jedem Modellschritt bleiben bis zu 64 Wortfolgen im Rennen. Gespeicherte Korrekturen und gelernte Stämme haben Vorrang. Stützen Nachbarwörter eine Lesart aus den 200 Dialogzeilen, hat das Dialogmodell für diese Wortfolge Vorrang. Sonst nutzt die Standardversion V5 Minimal mit gerundeten Häufigkeiten und ausgewählten Wortpaaren.',
         },
         orthography: {
           name: 'Orthografie',
@@ -117,7 +120,7 @@ export const de: InfoContent = {
       },
     },
     trace: {
-      h2: 'Live-Rechnung: ein Wort, alle Zahlen',
+      h2: 'Wörterbuchberechnung',
       intro:
         'Wähle ein Wort. Du siehst, wie sein Schlüssel entsteht, welches Konsonantenskelett es hat, welche Wörterbuchwörter dieses Skelett teilen, was jedes kostet – und die vollständige Alignment-Tabelle des gewählten Wortes. Die Tabelle ist das dynamische Programm, das die Kosten berechnet; der markierte Pfad ist die günstigste Zuordnung.',
       pick: 'Wort wählen',
@@ -189,8 +192,7 @@ export const de: InfoContent = {
     },
     cascade: {
       h2: 'Entscheidungsreihenfolge',
-      intro:
-        'Für jede Wortgruppe probiert die Engine diese Schritte der Reihe nach und hört beim ersten auf, der eine Antwort liefert. Verlässliches, spezifisches Wissen kommt vor allgemeiner Statistik; Buchstabenregeln kommen zuletzt. Öffne einen Schritt für Details – jedes Beispiel wurde beim Bauen umgewandelt.',
+      intro: 'Die Regeln ergeben eine erste Lesart. Eine gespeicherte Korrektur kann sie vor der Prüfung von Wortpaaren und Wortfolgen ersetzen. Die Beispiele zeigen das Endergebnis einschließlich späterer Entscheidungen.',
       steps: {
         verbContext: {
           title: 'Partizip vor Hilfsverb',
@@ -292,6 +294,7 @@ export const de: InfoContent = {
         'Nur Kandidaten innerhalb einer Score-Marge von **0,35** zur besten Lesart nehmen teil, dazu der Ezafe-Stamm nach Konsonant.',
         'Der Durchgang läuft, nachdem alle Wörter eine erste Lesart haben, und schaut über Leerzeichen hinweg auf den echten Nachbarn; Satzzeichen sind eine Grenze. Pronomen zählen nicht als Beleg, weil sie fast jedem Nomen folgen können.',
         'Ein Kandidat gewinnt nur, wenn er ein bekanntes Paar bildet und die erste Lesart nicht. Lexikon, Morphologie, Kontext und gelernte Entscheidungen werden nie überschrieben.',
+        'Die Wortpaarprüfung ergibt eine vorläufige Lesart. Die folgende Kontextprüfung kann zulässige Alternativen noch anders bewerten.',
       ],
       count: 'bekannte Paare in diesem Build',
     },

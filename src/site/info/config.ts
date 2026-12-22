@@ -23,8 +23,8 @@ export const infoPath = (lang: InfoLang, page: InfoPage) => `/${lang}/${page}/`;
 /** Words traced step by step (canonical key, skeleton, candidates, alignment table). */
 export const TRACE_WORDS = ['fatemeh', 'nazar', 'abad', 'nahai', 'mostafa', 'khahar', 'khube', 'bastam', 'ketabam', 'tabestun', 'kojast', 'mirawam'];
 
-/** The pipeline, in processing order. */
-export const PIPELINE = ['tokenize', 'group', 'canonical', 'context', 'word', 'pairs', 'orthography'] as const;
+/** Conceptual stages. Orthography also applies during token conversion. */
+export const PIPELINE = ['tokenize', 'group', 'canonical', 'context', 'word', 'pairs', 'rank', 'orthography'] as const;
 export type PipelineStage = (typeof PIPELINE)[number];
 /** One example input for each stage. */
 export const PIPELINE_EXAMPLES: Record<PipelineStage, string> = {
@@ -34,6 +34,7 @@ export const PIPELINE_EXAMPLES: Record<PipelineStage, string> = {
   context: 'bade nahar',
   word: 'fatemeh',
   pairs: 'fasle bahar',
+  rank: 'in chie dige?',
   orthography: 'chetori? 1402',
 };
 

@@ -117,9 +117,9 @@ html[lang='fa'] .isec > h2 { letter-spacing:0; }
 
 /* Pipeline */
 .pipe { margin-top:18px; }
-.pipe__stages { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:10px; list-style:none; padding:0; margin:0; counter-reset:stage; }
+.pipe__stages { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; list-style:none; padding:0; margin:0; counter-reset:stage; }
 .pipe__stage { position:relative; }
-.pipe__stage:not(:last-child)::after { content:''; position:absolute; top:28px; inset-inline-end:-10px; width:10px; height:2px; background:var(--line); }
+.pipe__stage:not(:nth-child(4n))::after { content:''; position:absolute; top:28px; inset-inline-end:-10px; width:10px; height:2px; background:var(--line); }
 .pipe__btn { width:100%; height:100%; text-align:start; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); padding:12px; cursor:pointer; font:inherit; transition:transform .15s, border-color .15s, box-shadow .15s; }
 .pipe__btn:hover { transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .pipe__btn[aria-selected='true'] { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
