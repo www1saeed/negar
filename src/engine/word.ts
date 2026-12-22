@@ -83,9 +83,28 @@ function applyStemPrefix(c: string, stems: ReadonlyMap<string, string> | undefin
 /** Single vowels after a stem use medial or final forms (rather than اِ/ای/او). */
 const STEM_VOWEL_TAIL: Record<string, string> = { e: 'ه', i: 'ی', u: 'و', o: 'و' };
 
-/** Transliterate noun stems using learned stems and the dictionary. */
-const stemAwareTranslit = (lex: LexLookup) => (s: string) =>
-  lex.stems?.get(s) ?? applyStemPrefix(s, lex.stems) ?? dictBest(lex.dict, s) ?? transliterate(s).text;
+/** The linking vowel in -estan/-istan is unwritten. Require the entire
+ * place or institution name to be attested with the Persian suffix. */
+function stanStem(lex: LexLookup, key: string): string | undefined {
+  if (!key.endsWith('stan') || !/^.{2,}[^aeiou][ei]stan$/.test(key)) return;
+  const hit = dictBest(lex.dict, key.replace(/[ei]stan$/, 'stan'));
+  return hit?.endsWith('ستان') ? hit : undefined;
+}
+
+const knownStem = (lex: LexLookup, key: string) =>
+  lex.stems?.get(key) ?? applyStemPrefix(key, lex.stems) ?? dictBest(lex.dict, key);
+
+/** Before an open plural suffix, try one additional nominal -i analysis.
+ * A known whole stem or a saved spelling always takes precedence. */
+const nounStem = (lex: LexLookup) => (s: string): string => {
+  const known = knownStem(lex, s) ?? stanStem(lex, s);
+  if (known) return known;
+  if (s.length >= 4 && s.endsWith('i')) {
+    const derived = analyzeNoun(s, dictStemLex(lex), key => transliterate(key).text);
+    if (derived) return derived;
+  }
+  return transliterate(s).text;
+};
 
 /** Look up unknown noun stems in the dictionary (nazaram → نظر + م). */
 const dictStemLex = (lex: LexLookup): LexLookup => ({
@@ -93,7 +112,7 @@ const dictStemLex = (lex: LexLookup): LexLookup => ({
   get: (key) => {
     const entry = lex.get(key);
     if (entry) return entry;
-    const fa = pinglishSkeleton(key).length >= 2 ? dictBest(lex.dict, key) : undefined;
+    const fa = pinglishSkeleton(key).length >= 2 ? dictBest(lex.dict, key) ?? stanStem(lex, key) : undefined;
     return fa ? { fa, alts: [], fromDict: true } : undefined;
   },
 });
@@ -217,7 +236,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
 
   // Lexical noun stem with a suffix (ketabam → کتابم).
-  const translit = stemAwareTranslit(lex);
+  const translit = nounStem(lex);
   const noun = analyzeNoun(c, lex, translit);
   if (noun) return { fa: noun, alts: extra, source: 'morph' };
 
@@ -244,6 +263,8 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
 
   if (dict) {
+    const place = stanStem(lex, c);
+    if (place) return { fa: place, alts: extra, source: 'morph' };
     // Dictionary noun stems with suffixes (nazaram → نظرم), and verbs without می‌.
     const dictNoun = analyzeNoun(c, dictStemLex(lex), translit);
     if (dictNoun) return { fa: dictNoun, alts: extra, source: 'morph' };
@@ -252,7 +273,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
 
   const mi = splitUnknownMiVerb(c);
-  if (mi) return { fa: mi.prefixFa + translit(mi.rest), alts: extra, source: 'morph' };
+  if (mi) return { fa: mi.prefixFa + (knownStem(lex, mi.rest) ?? transliterate(mi.rest).text), alts: extra, source: 'morph' };
 
   // Prefer a rule-based spelling that is itself a dictionary word.
   const known = dict ? [t.text, ...t.candidates].find((v) => dict.has(v)) : undefined;

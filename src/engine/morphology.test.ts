@@ -3,6 +3,22 @@ import { pinglishToPersian as convert } from './engine';
 import { DEFAULT_LEXICON } from './lexicon';
 import { analyzeVerb, nounAnalyses, verbAnalyses } from './morphology';
 
+describe('derived nouns before plural endings', () => {
+  it.each([
+    ['pakistan', 'پاکستان'], ['pakestani', 'پاکستانی'],
+    ['tajikistaniha', 'تاجیکستانی‌ها'], ['tajikestani ha', 'تاجیکستانی‌ها'],
+    ['pakistanihaye', 'پاکستانی‌های'], ['dabestaniha', 'دبستانی‌ها'],
+    ['iraniha', 'ایرانی‌ها'], ['esfahaniha', 'اصفهانی‌ها'],
+    ['tehraniha', 'تهرانی‌ها'], ['doostani', 'دوستانی'],
+  ])('preserves the stem of %s', (key, fa) => expect(convert(key)).toBe(fa));
+
+  it('respects learned stems and whole-word corrections', () => {
+    const stems = new Map([['pakistan', 'میهن']]);
+    expect(convert('pakistaniha', { stems })).toBe('میهنی‌ها');
+    expect(convert('pakistaniha', { stems, lookup: () => 'مردم' })).toBe('مردم');
+  });
+});
+
 describe('spoken noun suffixes', () => {
   it('retains both singular and contracted plural possessives', () => {
     const forms = nounAnalyses('dustam', DEFAULT_LEXICON);
