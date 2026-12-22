@@ -35,8 +35,8 @@ The full V5 table stays local. For an optional offline build, set
 `NEGAR_MINIMAL_MODEL=1` in the build environment before `npm run build`
 or `npm run build:extension`. This embeds [V5 Minimal](docs/MODEL_RIGHTS.md#v5-minimal),
 a separate CC BY-SA 4.0 data file. It keeps the dialogue model for phrases
-with matching neighbors. The default stays smaller and achieved the same
-exact match rate on the 672-item benchmark.
+with matching neighbors. On the [development benchmarks](DEVELOPMENT.md#82--improve-v5-minimal-ranking-after-93),
+Minimal matched 640 of 672 examples exactly. The smaller default build matched 639.
 
 Before the colloquial model was added, 161 of 600 external sentences matched exactly after
 normalization, compared with 159 for 1.2.1. Four sentences became correct and

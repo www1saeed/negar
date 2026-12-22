@@ -12,5 +12,5 @@ function decode(data: string) {
 }
 
 export function openStore() {
-  return { ...readModel(decode(NEGAR_MINIMAL_BYTES)), preferDialogue: true };
+  return { ...readModel(decode(NEGAR_MINIMAL_BYTES)), minimal: true };
 }

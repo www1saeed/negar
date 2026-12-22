@@ -250,7 +250,8 @@ const NO_EZAFE_BEFORE = new Set([
 ]);
 const NO_EZAFE_BEFORE_FA = new Set(['را', 'و', 'که', 'یا', 'تا', 'از', 'با', 'به', 'بر', 'در', 'برای', 'اگر', 'اما', 'ولی', 'چون', 'پس', 'هم', 'حتی', 'بلکه', 'مگر']);
 
-export function carriesEzafe(key: string, spelling: string, astMode: AstMode): boolean {
+export function carriesEzafe(key: string, spelling: string, astMode: AstMode, nextKey?: string): boolean {
+  if (nextKey && NO_EZAFE_BEFORE.has(nextKey)) return false;
   return /[^aeiou']e$|ye$/.test(key) && !/eh$/i.test(spelling) &&
     !NO_EZAFE_BEFORE.has(key) && !VERB_WORDS.has(key) && !analyzeVerb(key, astMode);
 }
