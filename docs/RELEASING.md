@@ -12,8 +12,12 @@ from the preparation and QA work.
    `v<version>`.
 2. Move the relevant `[Unreleased]` entries in [CHANGELOG.md](../CHANGELOG.md) to a dated
    release section, leaving an `[Unreleased]` heading for subsequent changes.
-3. Generate and commit the final JSON and Markdown benchmark reports after the version bump.
-   Read the regressions and keep the earlier release reports as references.
+3. Generate and commit the versioned JSON and Markdown reports once, after the
+   version bump. For 1.3.0 these are already archived at
+   [bench/results](../bench/results/v1.3.0.md) from application revision `186f2c2`.
+   Repeat QA in the ignored `bench/local/` directory. Review regressions against
+   1.2.1 and compare the entire new report with the archive, allowing only the
+   engine commit ID to differ.
 
 ```sh
 npm ci
@@ -23,7 +27,8 @@ npm run build
 npm run build:extension
 npm run bench:budgets
 npm run bench:performance
-npm run bench -- --label v1.3.0 --out bench/results/v1.3.0.json --compare bench/results/v1.2.1.json --max-exact-drop 0 --max-cer-increase 0
+npm run bench -- --label v1.3.0 --out bench/local/verify-1.3.0.json --compare bench/results/v1.2.1.json --max-exact-drop 0 --max-cer-increase 0
+node -e "const a = require('./bench/results/v1.3.0.json'), b = require('./bench/local/verify-1.3.0.json'); b.engine.commit = a.engine.commit; require('node:assert/strict').deepEqual(b, a)"
 npm run bench:performance -- --offline-check
 npm run build:extension -- --out-dir dist-extension/release-1.3.0
 node extension/store/archive-source.mjs --out-dir dist-extension/release-1.3.0
