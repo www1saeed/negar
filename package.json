@@ -28,10 +28,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --configLoader bundle",
-    "build": "npm run typecheck && vite build --configLoader bundle && vite build --mode web --configLoader bundle",
-    "postbuild": "node scripts/check-build-notices.mjs",
-    "build:desktop": "tsc --noEmit && vite build --configLoader bundle",
-    "build:web": "tsc --noEmit && vite build --mode web --configLoader bundle",
+    "build": "npm run typecheck && vite build --configLoader bundle && vite build --mode web --configLoader bundle && node scripts/check-build-notices.mjs",
+    "build:desktop": "tsc --noEmit && vite build --configLoader bundle && node scripts/check-build-notices.mjs desktop",
+    "build:web": "tsc --noEmit && vite build --mode web --configLoader bundle && node scripts/check-build-notices.mjs web",
     "build:extension": "tsc --noEmit -p extension/tsconfig.json && node extension/build.mjs",
     "preview": "vite preview --mode web --configLoader bundle --port 4173",
     "app": "npm run build:web && vite preview --mode web --configLoader bundle --port 4173 --open",

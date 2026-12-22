@@ -112,8 +112,8 @@ physical phone measurements.
   storage schema remain unchanged. Both ZIPs have the expected file list,
   matching scripts, 1.3.0 manifests, project LICENSE and all three data notices.
   The web and desktop bundles contain the project LICENSE, three data notices
-  and font notice. The postbuild check verifies the complete notices in the
-  standalone HTML and every web JavaScript chunk before CI uploads artifacts.
+  and font notice. The combined build and both individual build commands
+  verify the complete notices in their respective outputs, including lazy chunks.
   The desktop file changed only by the 1,586-byte project notice and separator.
   No model assets or private dataset files were found.
 - [Hazm](https://github.com/roshan-research/hazm) uses MIT,
