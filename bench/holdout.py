@@ -32,7 +32,7 @@ def near(s, pool):
                len(a & b) * 9 >= 4 * (len(a) + len(b)) for b in pool)
 
 
-def prepare():
+def prepare(output=ROOT, exclude_previous=False):
     if digest(SOURCE) != '90c7801c911e7224c7c3600130e48336f0e41c83752e1c44fc67bc7b34fe510e':
         raise ValueError('Wrong evaluation source')
     old = list(csv.DictReader((LOCAL / 'historical_regression_500.tsv').open(encoding='utf-8-sig'), delimiter='\t'))
@@ -46,6 +46,15 @@ def prepare():
     if any(near(key(s), fa) for s in training):
         raise ValueError('Independent training data required')
     fa.extend(grams(key(s)) for s in training)
+    if exclude_previous:
+        lock = json.loads(Path('bench/candidate.json').read_text('utf8'))
+        for name, field in [('inputs.json', 'inputs'), ('sealed.tsv', 'sealed'), ('train.txt', 'training')]:
+            if digest(ROOT / name) != lock[field]:
+                raise ValueError('Previous selection or training mismatch')
+        previous = json.loads((ROOT / 'inputs.json').read_text('utf8'))
+        latin.extend(grams(key(x)) for x in previous.values())
+        with (ROOT / 'sealed.tsv').open(encoding='utf8', newline='') as f:
+            fa.extend(grams(key(row['reference'])) for row in csv.DictReader(f, delimiter='\t'))
     rows = []
     skipped = 0
     for line in sorted(SOURCE.read_text('utf-8-sig').splitlines(), key=lambda s: hashlib.sha256(s.encode()).digest()):
@@ -67,14 +76,15 @@ def prepare():
             break
     if len(rows) < 500:
         raise ValueError('Insufficient independent examples')
-    with (ROOT / 'inputs.json').open('x', encoding='utf8') as f:
+    with (output / 'inputs.json').open('x', encoding='utf8') as f:
         json.dump({i: x for i, x, _ in rows}, f)
-    with (ROOT / 'sealed.tsv').open('x', encoding='utf8', newline='') as f:
+    with (output / 'sealed.tsv').open('x', encoding='utf8', newline='') as f:
         writer = csv.writer(f, delimiter='\t')
         writer.writerow(['id', 'set', 'reference'])
         writer.writerows((i, 'external', y) for i, _, y in rows)
-    manifest = {s: digest(ROOT / s) for s in ['inputs.json', 'sealed.tsv', 'train.txt']}
-    (ROOT / 'selection.json').write_text(json.dumps(manifest), 'utf8')
+    manifest = {s: digest(output / s) for s in ['inputs.json', 'sealed.tsv']}
+    manifest['train.txt'] = digest(ROOT / 'train.txt')
+    (output / 'selection.json').write_text(json.dumps(manifest), 'utf8')
     print(len(rows), 'selected;', skipped, 'near duplicates skipped;', len(training), 'training rows')
     print(manifest)
 
@@ -88,28 +98,28 @@ def frozen_manifest(data, lock):
     return manifest
 
 
-def score():
-    lock = json.loads(Path('bench/candidate.json').read_text('utf8'))
-    manifest = frozen_manifest((ROOT / 'predictions.json').read_bytes(), lock)
+def score(root=ROOT, lock_file='bench/candidate.json', baselines=('base', 'v3', 'v5')):
+    lock = json.loads(Path(lock_file).read_text('utf8'))
+    manifest = frozen_manifest((root / 'predictions.json').read_bytes(), lock)
     if subprocess.check_output(['git', 'status', '--porcelain']):
         raise ValueError('Uncommitted changes')
     if digest(SCORER) != 'd65ab7b28af7711b054a15fb33203fb3c29d5c9f30136b831629a3948aee00d1':
         raise ValueError('Scorer mismatch')
     sys.path.insert(0, str(LOCAL.resolve()))
     from score_outputs import read, norm, dist
-    inputs = ROOT / 'inputs.json'
+    inputs = root / 'inputs.json'
     if digest(inputs) != lock['inputs']:
         raise ValueError('Selection mismatch')
     ids = list(json.loads(inputs.read_text('utf8')))
     predictions = {}
-    for mode in ['base', 'v3', 'v5', 'candidate']:
-        path = ROOT / (mode + '.json')
+    for mode in (*baselines, 'candidate'):
+        path = root / (mode + '.json')
         if digest(path) != manifest['predictions'][mode]:
             raise ValueError('Prediction checksum mismatch')
         predictions[mode] = json.loads(path.read_text('utf8'))
         if list(predictions[mode]) != ids:
             raise ValueError('Prediction ID mismatch')
-    path = ROOT / 'sealed.tsv'
+    path = root / 'sealed.tsv'
     if digest(path) != lock['sealed']:
         raise ValueError('Reference checksum mismatch')
     refs = read(path)
@@ -130,7 +140,7 @@ def score():
     for mode, rows in errors.items():
         totals = list(map(sum, zip(*rows)))
         result['scores'][mode] = {'totals': totals, 'percent': rates(totals, *map(sum, zip(*lengths)))}
-    for mode in ['base', 'v3', 'v5']:
+    for mode in baselines:
         pairs = list(zip(errors['candidate'], errors[mode]))
         changes = [tuple(x-y for x, y in zip(a, b)) for a, b in pairs]
         rng = random.Random(84)
@@ -152,7 +162,7 @@ def score():
             'losses': sum(a < 0 for a, _, _ in changes),
             'intervals': [[sorted(col)[i] for i in (249, 9749)] for col in zip(*samples)],
         }
-    with (ROOT / 'aggregate.json').open('x') as out:
+    with (root / 'aggregate.json').open('x') as out:
         json.dump(result, out, indent=2)
     print(json.dumps(result))
 
@@ -162,5 +172,9 @@ if __name__ == '__main__':
         prepare()
     elif sys.argv[1:] == ['score']:
         score()
+    elif sys.argv[1:] == ['prepare-release']:
+        prepare(LOCAL / 'h85', exclude_previous=True)
+    elif sys.argv[1:] == ['score-release']:
+        score(LOCAL / 'h85', 'bench/release-1.3.json', ('base',))
     else:
         raise SystemExit('Expected prepare or score')
