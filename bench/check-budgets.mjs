@@ -6,18 +6,28 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkBudgets } from './budgets.ts';
+import { checkBudgets, verifyMeasuredArtifacts } from './budgets.ts';
 
 const { values } = parseArgs({ options: { 'size-only': { type: 'boolean' } } });
 execFileSync(process.execPath, ['scripts/check-default-model.mjs'], { stdio: 'inherit' });
 
+function buildVariant(dir, minimal) {
+  const options = { env: { ...process.env, NEGAR_MINIMAL_MODEL: minimal }, stdio: ['ignore', 'ignore', 'inherit'] };
+  const vite = ['node_modules/vite/bin/vite.js', 'build', '--configLoader', 'bundle'];
+  execFileSync(process.execPath, [...vite, '--outDir', join(dir, 'dist')], options);
+  if (minimal === '1') {
+    execFileSync(process.execPath, [...vite, '--mode', 'web', '--outDir', join(dir, 'dist-web')], options);
+  }
+  execFileSync(process.execPath, ['extension/build.mjs', '--out-dir', join(dir, 'dist-extension')], options);
+}
+
 const temp = mkdtempSync(join(tmpdir(), 'negar-budgets-'));
 try {
-  const options = { env: { ...process.env, NEGAR_MINIMAL_MODEL: '0' }, stdio: ['ignore', 'ignore', 'inherit'] };
-  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--configLoader', 'bundle',
-    '--outDir', join(temp, 'dist')], options);
-  execFileSync(process.execPath, ['extension/build.mjs', '--out-dir', join(temp, 'dist-extension')], options);
-  const delta = path => statSync(path).size - statSync(join(temp, path)).size;
+  const standard = join(temp, 'standard'), smaller = join(temp, 'smaller');
+  buildVariant(standard, '1');
+  verifyMeasuredArtifacts(process.cwd(), standard);
+  buildVariant(smaller, '0');
+  const delta = path => statSync(join(standard, path)).size - statSync(join(smaller, path)).size;
   const extra = {
     desktop: delta('dist/index.html'),
     chrome: delta('dist-extension/negar-extension.zip'),

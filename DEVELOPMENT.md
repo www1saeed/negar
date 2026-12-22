@@ -910,8 +910,9 @@ throttling these were 379.9 and 27.2 ms. Heap before Leipzig pairs was
 
 Reference `964f4c9`, Windows, Chrome 159.0.8154.112. Run `npm run build`
 and `npm run build:extension` with both model variables unset, then
-`npm run bench:budgets`. The command verifies the default artifacts and
-builds the smaller variant in a temporary directory. Limits on package
+`npm run bench:budgets`. The command rebuilds both variants in temporary
+directories and rejects stale packages or editor assets before measuring.
+Timing and heap checks use unrounded medians. Limits on package
 growth use decimal bytes. CI runs `npm run bench:budgets -- --size-only`
 because the timing limits apply to the reference machine.
 

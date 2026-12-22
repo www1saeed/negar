@@ -1,3 +1,25 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** Match the packages and editor used for measurement, excluding dated site metadata. */
+export function verifyMeasuredArtifacts(root: string, fresh: string) {
+  const files = new Set([
+    'dist/index.html', 'dist-extension/negar-extension.zip', 'dist-extension/negar-firefox.zip',
+    'dist-web/en/index.html',
+  ]);
+  for (const dir of [root, fresh]) {
+    for (const name of readdirSync(join(dir, 'dist-web/assets'), { recursive: true, encoding: 'utf8' })) {
+      if (name.endsWith('.js') || name.endsWith('.css')) files.add('dist-web/assets/' + name);
+    }
+  }
+  for (const file of files) {
+    const built = join(root, file), expected = join(fresh, file);
+    if (!existsSync(built) || !existsSync(expected) || !readFileSync(built).equals(readFileSync(expected))) {
+      throw Error(`Stale or missing ${file}. Run npm run build and npm run build:extension again.`);
+    }
+  }
+}
+
 /** Keep full precision until a measurement is presented to the reader. */
 export function profileMedian(samples: number[], unrounded: boolean) {
   const value = [...samples].sort((a, b) => a - b)[Math.floor(samples.length / 2)];
