@@ -67,6 +67,29 @@ it('uses Minimal for ambiguous words while respecting written links, corrections
   }
 });
 
+it('retains the primary vocabulary and unrelated paths next to a dialogue pair', () => {
+  const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
+  const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
+  const lookup = vi.spyOn(model, 'lookup');
+  try {
+    expect(pinglishToPersian('ye bar dige seda ro avaz kon')).toBe('یه بار دیگه صدا رو عوض کن');
+    expect(lookup).toHaveBeenCalledWith('avaz');
+    expect(pinglishToPersian('avaz khund')).toBe('آواز خوند');
+    expect(pinglishToPersian('avaz\nkon')).toBe('آواز\nکن');
+    expect(pinglishToPersian('ghati kon')).toBe('قاتی کن');
+    expect(pinglishToPersian('be vasete')).toBe('به واسطه');
+    expect(pinglishToPersian('az vasate bagh')).toBe('از وسط باغ');
+    expect(pinglishToPersian('ye bar dige avaz kon', {
+      lookup: key => key === 'avaz' ? 'آواز' : undefined,
+    })).toBe('یه بار دیگه آواز کن');
+    get.mockReturnValue(undefined);
+    expect(pinglishToPersian('ye bar dige')).toBe('یه بار دیگه');
+  } finally {
+    lookup.mockRestore();
+    get.mockRestore();
+  }
+});
+
 it('projects only frequent allowed forms and prevents chaining lexical pairs', () => {
   const words = ['?', '<', '>', 'از', 'به', 'خانه', 'شهر', 'سرد', 'نام'];
   const V = words.length;

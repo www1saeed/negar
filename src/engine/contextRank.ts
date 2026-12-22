@@ -1,5 +1,5 @@
 /** Offline sequence decoder with dictionary and word-pair fallback. */
-import { getColloquialLM, supportedReadings } from './colloquial';
+import { dialogueBonus, getColloquialLM, supportedReadings } from './colloquial';
 import { getOfflineLM, DEFAULT_LM, type LMWeights } from './ngram';
 import { ADJECTIVES } from './adjectives';
 import type { Segment } from './engine';
@@ -18,7 +18,7 @@ export interface RankConfig {
   register?: (keys: string[], model: import('./ngram').OfflineLM) => Evidence | undefined;
 }
 export const DEFAULT_RANK: RankConfig = {pair:.5,lemma:.25,prior:1.3,morph:1,syntax:.2,width:8,lm:DEFAULT_LM};
-interface Candidate { fa:string; cost:number; kind:string; alignment?:number }
+interface Candidate { fa:string; cost:number; kind:string; alignment?:number; spatialLink?:boolean }
 const Z='\u200c';
 const stop=new Set(['از','در','به','با','و','یا','که','را','رو','تا','این','آن','اون','اگر','اگه','ولی','اما','برای','هم','نه','من','تو','او','ما','شما','آنها','اونها','یک','یه','است','بود','شد','هست','نیست']);
 const prep=new Set(['از','در','به','با','برای','روی','زیر','کنار','وسط','نزدیک','پشت','جلوی']);
@@ -27,6 +27,20 @@ const clauseEnd=(next:Segment|undefined)=>!next;
 // Compensate for disjoint Minimal contexts with the existing offline pair
 // index. Apply only in the second pass so the original spelling is the anchor.
 const MINIMAL_PAIR_SCALE = 6;
+
+// Require independent forms of the same light verb. A lone infinitive
+// or the reverse pair is weak evidence for a compound predicate.
+function compoundStrength(noun: string, verb: string): number {
+  const forms = /^(?:ن?می‌|ن|ب)?کن(?:م|ی|ه|د|یم|ین|ید|ند|ن)?$/.test(verb) ? ['کن', 'کند', 'کرد', 'کردن'] :
+    /^(?:ن?می‌|ن|ب)?ش(?:و|ه|م|ی|یم|ین|ید|ن|ود)$/.test(verb) ? ['شد', 'شود', 'شدن'] : undefined;
+  if (!forms) return 0;
+  let count = 0, strength = 0;
+  for (const form of forms) {
+    const pair = pairStrength(noun, form);
+    if (pair) { count++; strength += pair; }
+  }
+  return count >= 2 ? strength / count : 0;
+}
 function lemmas(fa:string,lex:LexLookup):string[] {
  const a=[fa];
  for(const suffix of ['‌هایشان','‌هایمان','‌هایتان','‌هایی','‌های','‌ها','‌تر','‌ترین','‌ی','شان','مان','تان','شون','مون','تون','های','ان','ام','اش','ات','ها','مو','شو','تو','م','ت','ش','و','ی']){
@@ -184,36 +198,40 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
   }}
   const lmConfig=cfg.lm===undefined?DEFAULT_LM:cfg.lm;
   const primary = lmConfig === false ? undefined : getOfflineLM();
-  // The small model can only rank existing alternatives in a phrase.
+  const anchor: number[] = [];
+  let q = dp.at(-1)!.reduce((m, v, i, a) => v < a[m] ? i : m, 0);
+  for (let i = ids.length - 1; i >= 0; i--) {
+    anchor[i] = q;
+    q = back[i][q];
+  }
+  // Corpus vocabulary broadens low-confidence candidate sets without modifying the curated lexicon.
+  if (primary) for(let i=0;i<ids.length;i++){
+   const seg=segments[ids[i]],list=lists[i],chosen=list[anchor[i]];
+   if(chosen.kind==='fixed'||['noun','verb','variant','ezafe'].includes(chosen.kind)||!seg.key||seg.key.length<3)continue;
+   if(seg.source!=='rule'&&seg.source!=='dictionary'&&seg.source!=='morph')continue;
+   const hits=lex.dict!.lookup(seg.key,1,true),best=hits[0];
+   const corpus=primary.lookup(seg.key).filter(h=>h.cost<=.8);
+   for(const h of corpus){
+    if(list.some(x=>x.fa===h.fa))continue;
+    // Keep the candidate alignment, and require stronger evidence for overriding a confident word.
+    const cost=(seg.source==='rule'&&(!best||best.cost>1.0)?.20:1.0)+h.cost*.60;
+    list.push({fa:h.fa,cost,kind:'corpus'});
+    if(list.length>=12)break;
+   }
+  }
+  // The pair decoder defines the anchor. Only the primary vocabulary can
+  // extend its shortlist. Dialogue support is evaluated on the final lists.
   const small = (!primary || primary.minimal) && lmConfig !== false && ids.length > 1 && lists.some(list => list.length > 1)
     ? getColloquialLM() : undefined;
   const dialogueTokens = small && lists.map(list => list.map(c => small.tokens(c.fa)));
-  const readings = small && dialogueTokens && supportedReadings(small, dialogueTokens);
-  const support = readings?.some(row => row.some(Boolean)) ? readings : undefined;
-  const lm = support ? small : primary;
+  const support = small && dialogueTokens && supportedReadings(small, dialogueTokens);
+  const lm = primary ?? (support?.some(row => row.some(Boolean)) ? small : undefined);
   if(lmConfig!==false && lm){
    const mix = cfg.register?.(ids.map(i => segments[i].key ?? ''), lm);
    // State consists of last two LM tokens and previous candidate; keeps trigram context.
-   const anchor:number[]=[];let q=dp.at(-1)!.reduce((m,v,i,a)=>v<a[m]?i:m,0);
-   for(let i=ids.length-1;i>=0;i--){anchor[i]=q;q=back[i][q];}
    type State={score:number,a:number,b:number,last:number,prev:State|null};
    let states:State[]=[{score:0,a:lm.start,b:lm.start,last:-1,prev:null}];
-   // Corpus vocabulary broadens low-confidence candidate sets without modifying the curated lexicon.
-   if (!support) for(let i=0;i<ids.length;i++){
-    const seg=segments[ids[i]],list=lists[i],chosen=list[anchor[i]];
-    if(chosen.kind==='fixed'||['noun','verb','variant','ezafe'].includes(chosen.kind)||!seg.key||seg.key.length<3)continue;
-    if(seg.source!=='rule'&&seg.source!=='dictionary'&&seg.source!=='morph')continue;
-    const hits=lex.dict!.lookup(seg.key,1,true),best=hits[0];
-    const corpus=lm.lookup(seg.key).filter(h=>h.cost<=.8);
-    for(const h of corpus){
-     if(list.some(x=>x.fa===h.fa))continue;
-     // Keep the candidate alignment, and require stronger evidence for overriding a confident word.
-     const cost=(seg.source==='rule'&&(!best||best.cost>1.0)?.20:1.0)+h.cost*.60;
-     list.push({fa:h.fa,cost,kind:'corpus'});
-     if(list.length>=12)break;
-    }
-   }
-   const tokens=support && dialogueTokens ? dialogueTokens : lists.map(list=>list.map(c=>lm.tokens(c.fa)));
+   const tokens = primary ? lists.map(list=>list.map(c=>lm.tokens(c.fa))) : dialogueTokens!;
    const compact=(s:string)=>s.replace(/[\s\u200c]/g,'');
    // Evaluate once per candidate, independent of the number of beam states.
    const allowed = lists.map((list, i) => {
@@ -231,7 +249,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     const attributive = ADJECTIVES.has(original.fa) && prev && carriesEzafe(prev.key ?? '', prev.src, ast);
     return list.map((cand, j) => {
       if (j === anchor[i]) return true;
-      if (support && !support[i][j]) return false;
+      if (!primary && support && !support[i][j]) return false;
       if (attributive || ['noun','verb','variant','ezafe'].includes(original.kind)) return false;
       if (!preservesSpelling(segment, original.fa, cand.fa, next)) return false;
       const after = compact(cand.fa);
@@ -243,6 +261,18 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
         if (key.endsWith('a') && before.endsWith('ا') && after.endsWith('ی')) return false;
       }
       if (/(?:a|o|i|ha|aye|ayi|aro|haaye)$/.test(key) && before.startsWith(after) && before.length > after.length) return false;
+      // Re-align a spatial linker without its unwritten Ezafe only when
+      // both the directional pair and the primary model attest this use.
+      if (lm.minimal && prev && linked && prep.has(prev.base) && prep.has(cand.fa) &&
+          /[^aeiou]e$/.test(key) && !/eh$/i.test(segment.src) && alignment(cand) - alignment(original) <= 1 &&
+          pairStrength(prev.base, cand.fa) &&
+          lm.pairCount(tokens[i-1][anchor[i-1]].at(-1)!, tokens[i][j][0])) {
+        const stem = bestReading(lookupReadings(parseUnits(key.slice(0, -1)), true), cand.fa);
+        if (stem.cost <= alignment(original)) {
+          cand.alignment = Math.min(alignment(cand), stem.cost);
+          cand.spatialLink = true;
+        }
+      }
       const extra = alignment(cand) - alignment(original);
       if (extra > 1) return false;
       // An unwritten Ezafe can explain a missing final heh before another word,
@@ -269,6 +299,17 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
       return true;
     });
    });
+   // Evaluate right-hand context once per candidate, before beam expansion.
+   const scales = lm.minimal && lists.map((list, i) => list.map((cand, j) => {
+     const original = list[anchor[i]], right = lists[i+1]?.[anchor[i+1]];
+     if (j === anchor[i] || !allowed[i][j] || cand.alignment! < original.alignment!) return MINIMAL_PAIR_SCALE;
+     // An incoming collocation should not displace a better-attested
+     // complement before a preposition, even if stop words were skipped.
+     if (right && prep.has(right.fa) && pairStrength(original.fa, right.fa) > pairStrength(cand.fa, right.fa)) return 1;
+     if (segments[ids[i]].source === 'lexicon' && cand.kind !== 'lex' &&
+         (!right || !pairStrength(cand.fa, right.fa))) return 1;
+     return MINIMAL_PAIR_SCALE;
+   }));
    for(let i=0;i<lists.length;i++){
     const next=new Map<string,State>();
     for(const s of states)for(let j=0;j<lists[i].length;j++){
@@ -276,8 +317,22 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
      const cand=lists[i][j];
      let a=s.a,b=s.b,cost=s.score+cand.cost;
      if(i){
-       const pair = connection(lists[i-1][s.last],cand);
-       cost -= lm.minimal && pair > 0 ? MINIMAL_PAIR_SCALE * pair : pair;
+       const left = lists[i-1][s.last];
+       const pair = connection(left,cand);
+       let reward = pair;
+       if (scales && pair > 0) {
+         const corroborated = scales[i][j] === 1 && lm.pairCount(s.b, tokens[i][j][0]);
+         reward *= corroborated ? MINIMAL_PAIR_SCALE : scales[i][j];
+       } else if (scales && !pair && cand.spatialLink && s.last === anchor[i-1]) {
+         // Ordinary stop words have no pair reward. A confirmed spatial
+         // complement also carries the direction of its governing preposition.
+         reward = cfg.pair * MINIMAL_PAIR_SCALE * pairStrength(left.fa, cand.fa);
+       } else if (scales && !pair && lists[i-1].length > 1 &&
+           left.alignment! <= lists[i-1][anchor[i-1]].alignment! + .3 &&
+           (!segments[ids[i-1]].key?.endsWith('i') || left.fa.endsWith('ی'))) {
+         reward = cfg.pair * MINIMAL_PAIR_SCALE * compoundStrength(left.fa, cand.fa);
+       }
+       cost -= reward;
      }
      // Every allowed alternative and its anchor were aligned above.
      const extra = j === anchor[i] ? 0 : cand.alignment! - lists[i][anchor[i]].alignment!;
@@ -285,13 +340,27 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
        // Vocabulary membership alone is not evidence against an unknown spelling.
        cost -= Math.min(1, Math.max(0, -extra));
      }
-     if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,extra);
+     if (j !== anchor[i]) {
+       let penalty = lmConfig.switchCost;
+       // Prefer a closer transcription if the actual left context also
+       // favors it. Compare counts only inside the same primary model.
+       if (lm.minimal && i && extra < 0 && s.b) {
+         const count = lm.pairCount(s.b, tokens[i][j][0]);
+         const prior = lm.pairCount(s.b, tokens[i][anchor[i]][0]);
+         if (count > prior) penalty *= (prior + 1) / (count + 1);
+       }
+       cost += penalty + .45 * Math.max(0, extra);
+     }
      // A frequent prepositional phrase can be a poor cue for a name.
      // If the original fits at least as well, keep unigram and right-hand
      // evidence, but do not reward the alternative for this preposition.
      const weakLeft = lm.minimal && i > 0 && j !== anchor[i] &&
-       extra >= 0 && prep.has(lists[i-1][s.last].fa);
+       extra >= 0 && prep.has(lists[i-1][s.last].fa) &&
+       !(cand.spatialLink && s.last === anchor[i-1]);
      const words = tokens[i][j];
+     if (primary && small && dialogueTokens && i && (support?.[i][j] || support?.[i-1][s.last])) {
+       cost -= dialogueBonus(small, dialogueTokens[i-1][s.last], dialogueTokens[i][j]);
+     }
      for(let k = 0; k < words.length; k++){
        const c = words[k];
        const base = weakLeft && k === 0 ? lm.evidence(0,0,c,lmConfig) : lm.evidence(a,b,c,lmConfig);
@@ -315,10 +384,8 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
    }
    return;
   }
-  let j=dp.at(-1)!.reduce((m,v,i,a)=>v<a[m]?i:m,0);
-  for(let i=ids.length-1;i>=0;i--){const s=segments[ids[i]],winner=lists[i][j].fa;
+  for(let i=ids.length-1;i>=0;i--){const s=segments[ids[i]],winner=lists[i][anchor[i]].fa;
    if(s.source!=='learned'&&s.source!=='stem'&&winner!==s.base){s.base=s.auto=winner;s.candidates=[winner,...s.candidates.filter(x=>x!==winner)];}
-   j=back[i][j];
   }
  };
  let ids:number[]=[];

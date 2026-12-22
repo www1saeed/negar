@@ -1,5 +1,5 @@
 import data from './colloquial.json';
-import { OfflineLM } from './ngram';
+import { DEFAULT_LM, OfflineLM } from './ngram';
 import { registerCounts } from './register';
 
 /** Project-authored Persian dialogue counts. No external vocabulary or candidate expansion. */
@@ -26,9 +26,16 @@ export function getColloquialLM(): OfflineLM {
   return model ??= createModel();
 }
 
+/** Both IDs belong to the dialogue vocabulary, independently of beam history. */
+export function dialogueBonus(lm: OfflineLM, left: number[], right: number[]): number {
+  const b = left.at(-1)!, c = right[0];
+  if (!lm.pairCount(b, c)) return 0;
+  return Math.min(2, Math.max(0, lm.evidence(0, b, c, DEFAULT_LM)));
+}
+
 /** Boundary counts alone must not change unrelated words in a long phrase. */
 export function supportedReadings(lm: OfflineLM, tokens: number[][][]) {
-  const pair = (a: number, b: number) => a !== 0 && b !== 0 && lm.counts(0, a, b).b > 0;
+  const pair = (a: number, b: number) => lm.pairCount(a, b) > 0;
   return tokens.map((list, i) => list.map(words => {
     if (list.length === 1) return false;
     return (i > 0 && tokens[i - 1].some(left => pair(left.at(-1)!, words[0]))) ||

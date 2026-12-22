@@ -29,6 +29,10 @@ export class OfflineLM {
  }
 
  get minimal() { return this.store.minimal; }
+ /** Sparse models reserve zero for unknown words, never a pair observation. */
+ pairCount(left: number, right: number): number {
+   return left && right ? this.store.bigram(left * this.V + right) : 0;
+ }
  lookup(key: string) { return this.store.lookup(key); }
  wordId(word: string) { return this.store.wordId(word); }
  /** Surface token sequence, same normalization as training script. */
