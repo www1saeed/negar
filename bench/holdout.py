@@ -1,6 +1,7 @@
 """Local data only. Run prepare before tuning and score only after prediction lock."""
 import csv
 import hashlib
+import io
 import json
 import random
 import re
@@ -32,10 +33,31 @@ def near(s, pool):
                len(a & b) * 9 >= 4 * (len(a) + len(b)) for b in pool)
 
 
+def write_selection(output, rows, release_lock=None):
+    inputs = json.dumps({i: x for i, x, _ in rows}).encode('utf8')
+    stream = io.StringIO(newline='')
+    writer = csv.writer(stream, delimiter='\t')
+    writer.writerow(['id', 'set', 'reference'])
+    writer.writerows((i, 'external', y) for i, _, y in rows)
+    sealed = stream.getvalue().encode('utf8')
+    if release_lock is not None:
+        for field, data in [('inputs', inputs), ('sealed', sealed)]:
+            if hashlib.sha256(data).hexdigest() != release_lock[field]:
+                raise ValueError(f'Frozen release selection mismatch: {field}')
+    output.mkdir(parents=True, exist_ok=True)
+    for name in ('inputs.json', 'sealed.tsv', 'selection.json'):
+        if (output / name).exists():
+            raise FileExistsError(output / name)
+    for name, data in [('inputs.json', inputs), ('sealed.tsv', sealed)]:
+        with (output / name).open('xb') as f:
+            f.write(data)
+
+
 def prepare(output=ROOT, exclude_previous=False):
     if digest(SOURCE) != '90c7801c911e7224c7c3600130e48336f0e41c83752e1c44fc67bc7b34fe510e':
         raise ValueError('Wrong evaluation source')
-    old = list(csv.DictReader((LOCAL / 'historical_regression_500.tsv').open(encoding='utf-8-sig'), delimiter='\t'))
+    with (LOCAL / 'historical_regression_500.tsv').open(encoding='utf-8-sig') as f:
+        old = list(csv.DictReader(f, delimiter='\t'))
     for path in Path('bench/data').glob('*.jsonl'):
         old.extend(json.loads(line) for line in path.read_text('utf8').splitlines() if line)
     if len(old) != 1172:
@@ -76,15 +98,12 @@ def prepare(output=ROOT, exclude_previous=False):
             break
     if len(rows) < 500:
         raise ValueError('Insufficient independent examples')
-    with (output / 'inputs.json').open('x', encoding='utf8') as f:
-        json.dump({i: x for i, x, _ in rows}, f)
-    with (output / 'sealed.tsv').open('x', encoding='utf8', newline='') as f:
-        writer = csv.writer(f, delimiter='\t')
-        writer.writerow(['id', 'set', 'reference'])
-        writer.writerows((i, 'external', y) for i, _, y in rows)
+    release_lock = json.loads(Path('bench/release-1.3.json').read_text('utf8')) if exclude_previous else None
+    write_selection(output, rows, release_lock)
     manifest = {s: digest(output / s) for s in ['inputs.json', 'sealed.tsv']}
     manifest['train.txt'] = digest(ROOT / 'train.txt')
-    (output / 'selection.json').write_text(json.dumps(manifest), 'utf8')
+    with (output / 'selection.json').open('x', encoding='utf8') as f:
+        json.dump(manifest, f)
     print(len(rows), 'selected;', skipped, 'near duplicates skipped;', len(training), 'training rows')
     print(manifest)
 
@@ -177,4 +196,4 @@ if __name__ == '__main__':
     elif sys.argv[1:] == ['score-release']:
         score(LOCAL / 'h85', 'bench/release-1.3.json', ('base',))
     else:
-        raise SystemExit('Expected prepare or score')
+        raise SystemExit('Expected prepare, score, prepare-release or score-release')

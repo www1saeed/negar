@@ -63,8 +63,10 @@ selected examples as applicable. No per-case review or tuning was performed.
    for both builds. The tagged engine and the candidate have identical
    performance entry modules.
 2. With the private snapshots from #84, run `python -B bench/holdout.py prepare-release`
-   in a clean workspace with an empty `bench/local/h85/`. The original run locked
-   input and reference hashes in 7c9b06b.
+   in a clean workspace. The original run locked input and reference hashes
+   in 7c9b06b. Preparation now verifies both hashes in memory before writing
+   to `bench/local/h85/` and refuses to replace an existing selection.
+   Run `python -B -m unittest bench.test_holdout` for synthetic checks.
 3. In separate Vite module runners with config disabled, call
    `addLeipzigPairs()` then `pinglishToPersian(input, {astMode:'zwnj', persianDigits:true})`
    for each input ID. Store ID-to-output JSON in base.json and candidate.json.
@@ -97,7 +99,7 @@ physical phone measurements.
 
 ### Verification and decision
 
-- Clean install, all 880 Vitest cases, Python manifest test, type checking,
+- Clean install, all 882 Vitest cases, three Python holdout tests, type checking,
   official and historical benchmarks, CI baseline gate, suggestion benchmark,
   desktop/web/extension builds, core ESM imports and npm pack dry run passed.
 - Offline standalone and PWA conversion passed. A local Chrome upgrade replaced
