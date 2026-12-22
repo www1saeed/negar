@@ -771,3 +771,48 @@ predictions matched their previous outputs on both sets. Checked the
 embedded bytes and notices in the Minimal web, desktop and extension builds.
 Offline PWA navigation, file conversion, saved corrections after reload
 and Chrome and Firefox extension smoke tests passed.
+
+## Issue #82 · V5 Minimal CPU time after #94
+
+The baseline is `f7f79d8` (same tree as `55e2111`). Plain keys can skip
+the ordered spelling rewrites. The decoder now uses whole-word alignment
+costs for exact dictionary matches and computes missing costs only when
+an alternative reaches the phonetic comparison. These values live on
+the current segment's candidates. No new input storage, network calls,
+weight changes or changes to the build default. The Minimal asset remains
+804,620 bytes, SHA-256
+`e4547f384156e1f2a4a61d7250a638ebc3ab7f223b0bbb449ca0e3e4f83ebd89`.
+
+With `NEGAR_LOCAL_MODEL=minimal`, both the spelling change alone and the
+combined changes reproduced every baseline prediction on the 672 public
+and 500 historical development cases. EM, CER and WER remained 640/672,
+0.81%, 2.31% and 188/500, 4.6770%, 14.1683% respectively.
+
+Chrome 159, `npm run bench:performance -- --model-profile`. Each run
+reports the median of five setups with 20 warm conversions per setup.
+The first 4× CPU run measured 41.5 ms warm at baseline, 34.9 ms with
+the spelling change and 29.4 ms with both changes. Two additional paired
+runs reversed the order and then restored it. The table shows medians
+across the three runs per version.
+
+| Metric | Baseline | Optimized |
+|---|---:|---:|
+| 4× CPU warm, ms | 45.6 | 29.4 |
+| 4× CPU first conversion, ms | 355.1 | 333.1 |
+| 4× CPU module / indexes / pairs, ms | 166.2 / 245.7 / 275.1 | 164.4 / 252.9 / 249.9 |
+| Desktop warm, ms | 4.7 | 3.6 |
+| Desktop first conversion, ms | 48.3 | 48.0 |
+| Heap / backing storage, MiB | 7.5 / 2.3 | 7.4 / 2.3 |
+
+Warm conversion took 35.5% less time under simulated 4× throttling
+(41.5–45.9 ms before, 29.3–30.4 ms after). Index setup was slightly
+slower at the median with overlapping ranges. This isolated workload
+does not measure end-to-end typing latency on physical phones.
+
+The separate built-editor benchmark measured 38.3 / 35.9 / 67.4 ms
+per edit at the 100 / 1,000 / 10,000 sizes under 4× CPU throttling.
+Typecheck passed. Default and Minimal passed 906 tests each. Packed V5
+passed 905 with one skipped. Default and packed V5 also reproduced
+their previous predictions on both sets. Verified the pinned asset and
+notices in the Minimal builds, offline PWA and standalone conversion
+with saved corrections, and Chrome and Firefox extension smoke tests.

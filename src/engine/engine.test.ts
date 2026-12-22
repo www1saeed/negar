@@ -18,6 +18,15 @@ describe('Canonicalization', () => {
   it('distinguishes a from aa', () => {
     expect(canonical('dar')).not.toBe(canonical('daar'));
   });
+  it('keeps plain keys equivalent to the full ordered spelling rewrites', () => {
+    // A separator forces the full path and disappears before the rewrites.
+    for (const word of [
+      'SALAM', "ba'd", 'phone', 'check', 'cafe', 'xak', 'qom', 'web',
+      'door', 'rouz', 'seeb', 'bia', 'rafteh', 'aia', 'ooiam', 'eeeh',
+    ]) {
+      expect(canonical(word)).toBe(canonical(word + '_'));
+    }
+  });
 });
 
 describe('ZWNJ in می‌ and نمی‌ prefixes', () => {

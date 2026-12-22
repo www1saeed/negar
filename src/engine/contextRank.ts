@@ -18,7 +18,7 @@ export interface RankConfig {
   register?: (keys: string[], model: import('./ngram').OfflineLM) => Evidence | undefined;
 }
 export const DEFAULT_RANK: RankConfig = {pair:.5,lemma:.25,prior:1.3,morph:1,syntax:.2,width:8,lm:DEFAULT_LM};
-interface Candidate { fa:string; cost:number; kind:string }
+interface Candidate { fa:string; cost:number; kind:string; alignment?:number }
 const Z='\u200c';
 const stop=new Set(['از','در','به','با','و','یا','که','را','رو','تا','این','آن','اون','اگر','اگه','ولی','اما','برای','هم','نه','من','تو','او','ما','شما','آنها','اونها','یک','یه','است','بود','شد','هست','نیست']);
 const prep=new Set(['از','در','به','با','برای','روی','زیر','کنار','وسط','نزدیک','پشت','جلوی']);
@@ -100,6 +100,12 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  if(entry?.alts.length&&next && advVerb.test(next.base))for(const a of [entry.fa,...entry.alts])if(ADJECTIVES.has(a))offer(a,-cfg.syntax,'adjective');
  if(entry?.alts.length&&prev && !stop.has(prev.base)&&!advVerb.test(prev.base))for(const a of entry.alts)if(ADJECTIVES.has(a)&&next && (stop.has(next.base)||advVerb.test(next.base)))offer(a,.05-cfg.syntax,'adjective');
  if(entry?.alts.length&&prev&&/e(?:h)?$/i.test(prev.src)&&!stop.has(prev.base)&&!advVerb.test(prev.base))for(const a of entry.alts)if(ADJECTIVES.has(a))offer(a,-cfg.syntax,'adjective');
+ // Whole-word dictionary hits already carry bestReading's cost. Only reuse
+ // it for the exact surface, since offer() may have changed the joiners.
+ for(const hit of hits){
+  const candidate=map.get(hit.fa);
+  if(candidate)candidate.alignment=hit.cost;
+ }
  return [...map.values()].sort((a,b)=>a.cost-b.cost).slice(0,cfg.width);
 }
 
@@ -178,14 +184,16 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     }
    }
    const tokens=support && dialogueTokens ? dialogueTokens : lists.map(list=>list.map(c=>lm.tokens(c.fa)));
-   const phonetics=lists.map((list,i)=>{
-    const readings=lookupReadings(parseUnits(segments[ids[i]].key??''),true);
-    return list.map(c=>bestReading(readings,c.fa).cost);
-   });
    const compact=(s:string)=>s.replace(/[\s\u200c]/g,'');
    // Evaluate once per candidate, independent of the number of beam states.
    const allowed = lists.map((list, i) => {
     const segment = segments[ids[i]], original = list[anchor[i]];
+    if (list.length === 1) return [true];
+    // Align only surviving alternatives and their anchor, once per segment.
+    let readings: ReturnType<typeof lookupReadings> | undefined;
+    const alignment = (c: Candidate) => c.alignment ??= bestReading(
+      readings ??= lookupReadings(parseUnits(segment.key ?? ''), true), c.fa
+    ).cost;
     const key = segment.key ?? '', before = compact(original.fa);
     const baseToken = tokens[i][anchor[i]][0];
     const prev = segments[ids[i - 1]], next = segments[ids[i + 1]];
@@ -205,7 +213,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
         if (key.endsWith('a') && before.endsWith('ا') && after.endsWith('ی')) return false;
       }
       if (/(?:a|o|i|ha|aye|ayi|aro|haaye)$/.test(key) && before.startsWith(after) && before.length > after.length) return false;
-      const extra = phonetics[i][j] - phonetics[i][anchor[i]];
+      const extra = alignment(cand) - alignment(original);
       if (extra > 1) return false;
       // An unwritten Ezafe can explain a missing final heh before another word,
       // but cannot justify changing the stem or dropping a clause-final copula.
@@ -241,17 +249,18 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
        const pair = connection(lists[i-1][s.last],cand);
        cost -= lm.minimal && pair > 0 ? MINIMAL_PAIR_SCALE * pair : pair;
      }
+     // Every allowed alternative and its anchor were aligned above.
+     const extra = j === anchor[i] ? 0 : cand.alignment! - lists[i][anchor[i]].alignment!;
      if (lm.minimal && j !== anchor[i]) {
        // Vocabulary membership alone is not evidence against an unknown spelling.
-       const original = anchor[i];
-       cost -= Math.min(1, Math.max(0, phonetics[i][original] - phonetics[i][j]));
+       cost -= Math.min(1, Math.max(0, -extra));
      }
-     if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,phonetics[i][j]-phonetics[i][anchor[i]]);
+     if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,extra);
      // A frequent prepositional phrase can be a poor cue for a name.
      // If the original fits at least as well, keep unigram and right-hand
      // evidence, but do not reward the alternative for this preposition.
      const weakLeft = lm.minimal && i > 0 && j !== anchor[i] &&
-       phonetics[i][j] >= phonetics[i][anchor[i]] && prep.has(lists[i-1][s.last].fa);
+       extra >= 0 && prep.has(lists[i-1][s.last].fa);
      const words = tokens[i][j];
      for(let k = 0; k < words.length; k++){
        const c = words[k];

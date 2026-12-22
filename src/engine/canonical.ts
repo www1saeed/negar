@@ -17,6 +17,9 @@ const ACCENTS: Record<string, string> = {
 
 export function canonical(raw: string): string {
   let s = raw.toLowerCase();
+  // Most lookups already use plain Latin keys. A conservative check also
+  // sends separators and accents through the full ordered rewrite below.
+  if (!/[^a-z']|ph|[cxqw]|oo|ou|ee|[aeiou]i[aeiou]|eh$/.test(s)) return s;
   s = s.replace(/[âāáàäêéèëîīíïôóòöûūúü]/g, (c) => ACCENTS[c] ?? c);
   s = s.replace(/[’‘`´ʼ]/g, "'");
   s = s.replace(/[^a-z']/g, ''); // strip separators such as spaces, hyphens and underscores
