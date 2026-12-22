@@ -17,9 +17,9 @@ and tabulated by `trainRegister`. No data is sent to a service.
 
 The upstream repository links pin revisions containing each reported source
 blob. All ten Git blob IDs matched the supplied provenance. The three MIT files
-also matched their upstream blobs byte for byte. The original processed corpus
-slices are unavailable for independent verification against their recorded
-SHA-256 hashes. This inventory does not grant permission to redistribute V5.
+also matched their upstream blobs byte for byte. The eleven reconstructed
+Wikipedia-based input slices matched the recorded SHA-256 digests. Verification
+of processed slices from the other sources remains open.
 
 | Repository and credit | Upstream notice and input | Verified Git blob ID |
 |---|---|---|
@@ -32,6 +32,29 @@ SHA-256 hashes. This inventory does not grant permission to redistribute V5.
 | [ParsTwiNER](https://github.com/overfit-ir/parstwiner/tree/3ff969e1cb9fc040d4af8fe6fcc46be5b21e7ece) · © 2020 overfit.ir | MIT repository, twitter_data/extracted_data.txt, posts | `d04505279fcafe7617491c04906049545f720456` |
 | [Shekasteh](https://github.com/rasoolims/Shekasteh/tree/0fa063b37d47579d4ce69dc6f355efd8bff4451c) · © 2020 Mohammad Sadegh Rasooli | MIT repository, dev.tsv and test.tsv, colloquial side only | `5b977bed0e4dad7051e0bddb65072886c12c91c0`, `9c240b3e8c4953b0dd1eebc5d2854075c6ad0587` |
 
+### Source checks
+
+For PQuAD, take each paragraph context followed by its questions in file
+order (9,061 test and 9,079 validation records). For PersianQA, take only
+the 901 contexts. Replace embedded LF characters with spaces and write each
+split in UTF-8 batches of up to 2,000 records, each terminated by LF.
+All 5 + 5 + 1 digests match the V5 training manifest.
+
+The 1,135 title fields yielded 1,100 distinct lookup keys after trimming and
+replacing spaces with underscores. Persian Wikipedia's API resolved 1,064
+keys to 1,046 page IDs after redirects and a Unicode NFC retry. Of those
+keys, 11 pointed to disambiguation pages. Another 36 keys had no match.
+Current page IDs are candidates, not proof of the historical text source.
+
+At the pinned ParsTwiNER revision, collect distinct two- and three-token
+person spans from the train, dev and test IOB2 annotations. Restrict each
+token to U+0622–U+06CC or U+200C. Of 2,227 spans, 1,263 pairs and 156
+triples occurred verbatim as whitespace-delimited tokens on a single line
+of the raw extracted file. This source-level check establishes neither
+retention in V5 nor identification of any individual. The processed PeQa
+and ParsTwiNER slice hashes could not be reproduced from simple line
+splitting, whitespace normalization and separator cleanup.
+
 ### Why the mixed table remains local
 
 - **Scope.** The training recipe normalizes Persian, segments and deduplicates
@@ -43,11 +66,10 @@ SHA-256 hashes. This inventory does not grant permission to redistribute V5.
   For example, German law distinguishes [mining copies](https://www.gesetze-im-internet.de/urhg/__44b.html)
   from [database rights](https://www.gesetze-im-internet.de/urhg/__87b.html).
   Applicability to this particular table would require a separate assessment.
-- **Wikipedia.** For both QA sources, recover the article/revision mapping or
-  equivalent contributor attribution and any additional credits. Check the
-  [Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
-  The reported exclusion of PersianQA annotations alone cannot establish that
-  all extracted material can be relicensed under the V5 label.
+- **Wikipedia.** Determine whether the counts exercise licensed rights.
+  For covered text, the [Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content)
+  accept article links for attribution without requiring a specific revision
+  for every link. Verify title matches and any additional credits where needed.
 - **Posts.** Determine collection terms and their applicability to downstream
   use. X describes [conditional aggregate analysis](https://docs.x.com/developer-terms/more-on-restricted-use-cases)
   and [redistribution limits](https://docs.x.com/developer-terms/policy).
