@@ -29,6 +29,14 @@ export function bodyContext(ctx: WordContext): boolean {
   return BODY_CONTEXT.has(ctx.afterNextFa);
 }
 
+/** Arabic loans can omit the initial ayn in speech and the final
+ * hamza in Persian writing. Require an attested plural spelling. */
+export function hamzaPlural(stem: string, lex: LexLookup): string | undefined {
+  if (!lex.dict || !/^a[^aeiou]+a$/.test(stem) || lex.get(stem)) return;
+  const plural = lex.dict.lookup("a'" + stem.slice(1)).find(h => h.cost <= DICT_CONFIDENT && /^اع.اء$/.test(h.fa));
+  return plural?.fa.slice(0, -1);
+}
+
 /**
   * Remove -ye after a vowel stem ending in ا or و and append ی
   * (hava → هوا → هوای). Use the same scoring rules as for consonant stems.
@@ -52,12 +60,8 @@ function vowelEzafeStem(
   const dict = lex.dict;
   if (!dict) return null;
   const entry = lex.get(stem);
-  // An unwritten ayn can precede a final alif and hamza in Arabic loans.
-  // Before the Persian Ezafe glide the final hamza is normally omitted.
-  if (!entry && /^a[^aeiou]+a$/.test(stem)) {
-    const plural = dict.lookup("a'" + stem.slice(1)).find(h => h.cost <= DICT_CONFIDENT && /^اع.اء$/.test(h.fa));
-    if (plural) return { fa: plural.fa.slice(0, -1) + 'ی', wins: true };
-  }
+  const plural = hamzaPlural(stem, lex);
+  if (plural) return { fa: plural + 'ی', wins: true };
   const hit = entry ? dict.lookup(stem).find((m) => m.fa === entry.fa) : dict.lookup(stem, 1)[0];
   if (!hit) {
     // A vowel-only word can have an empty skeleton (âvâ → آوا). Check rule spellings directly.

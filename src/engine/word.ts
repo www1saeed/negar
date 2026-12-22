@@ -1,10 +1,10 @@
 import { ADJECTIVES } from './adjectives';
 import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton } from './dictionary';
 import type { SegmentSource } from './engine';
-import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
+import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, hamzaPlural, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
 import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
-import { transliterate } from './translit';
+import { loanSpelling, transliterate } from './translit';
 import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, temporalContext, type WordContext } from './wordContext';
 
@@ -34,6 +34,10 @@ const LIGHT_VERB = /^(?:na|ne|mi|nemi)?(?:kard|kon|shod|shav|dad|dah)(?:am|i|ad|
 
 function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  if (ctx.afterNoun && /(?:haye|ate|ane)$/.test(prev)) {
+    const plural = hamzaPlural(c, lex);
+    if (plural) return plural;
+  }
   // Spatial and measurement nouns can introduce a definite complement
   // before the verb parser interprets a prefix or the final -e.
   if (lex.dict && ctx.ezafeNext && !ctx.typedEh && /[^aeiouy]e$/.test(c) && !lex.get(c) && !lex.stems?.has(c.slice(0, -1))) {
@@ -302,6 +306,29 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  // Final ayn may be silent in a predicate adjective before a copula.
+  if (!learnedPrefix && c.endsWith('i') &&
+      /^(?:na)?(?:bud|hast|nist)(?:am|i|im|id|and)$/.test(ctx.nextKey ?? '')) {
+    const adjective = hits.find(h => h.cost <= DICT_CONFIDENT && h.fa.endsWith('یع') && ADJECTIVES.has(h.fa));
+    if (adjective) return { fa: adjective.fa, alts: extra, source: 'dictionary' };
+  }
+  // A noun of quality after bā and before a copula can take the
+  // Arabic fi‘āl pattern, with a written long vowel in the second syllable.
+  if (!learnedPrefix && ctx.prevWord === 'ba' && copulaNext(ctx) && /^[^aeiou]+e[^aeiou]+a[^aeiou]+$/.test(c)) {
+    const quality = hits.find(h => h.cost <= DICT_CONFIDENT && /^..ا.$/.test(h.fa));
+    if (quality) return { fa: quality.fa, alts: extra, source: 'dictionary' };
+  }
+  // Distinguish the written vowel of an attributive stem from an
+  // accidental doubled letter in a whole-word skeleton match.
+  if (dict && !learnedPrefix && ctx.afterNoun && /^[^aeiou]h?o[^aeiou]i$/.test(c) &&
+      hits[0] && /(.)\1/.test(hits[0].fa)) {
+    const root = c.slice(0, -1);
+    const long = dictBest(dict, root.replace('o', 'u'));
+    if (long && long[1] === 'و' && !lex.get(root) &&
+        dict.lookup(root).some(h => h.fa === long && h.cost <= DICT_CONFIDENT)) {
+      return { fa: long + 'ی', alts: extra, source: 'morph' };
+    }
+  }
   if (dict && !learnedPrefix && /^mo[^aeiou]+a[^aeiou]+at$/.test(c)) {
     const root = nominalRoot(c.slice(0, -2), lex);
     if (root && /^م.ا.$/.test(root) && !hits.some(h => h.cost <= DICT_CONFIDENT)) {
@@ -463,6 +490,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (best && best.cost <= DICT_CONFIDENT) {
+    // A typed vowel hiatus can distinguish a written hamza from a
+    // single long vowel even when their alignment costs are equal.
+    if (/ue[^aeiou]/.test(c)) {
+      const marked = hits.find(h => h.cost <= best.cost && h.fa.includes('وئ') &&
+        h.fa.replace('وئ', 'و') === best.fa);
+      if (marked) return { fa: marked.fa, alts: extra, source: 'dictionary' };
+    }
     // At the start of a consonant cluster, prefer an attested madda
     // spelling over the same unmarked spelling at equal cost.
     if (/^a[^aeiou]{2}/.test(c) && best.fa.startsWith('ا')) {
@@ -538,13 +572,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       pairAlts: pairsAllowed ? closeHits(hits, best, ezafeForPairs) : undefined,
     };
   }
-  // In loanwords, retain the vowel of a closed syllable after an
-  // initial cluster, and written vowels of international suffixes.
-  const loan = c.replace(/^([bdfgkpt][rl])a(?=[^aeiou]{2})/, '$1aa')
-    .replace(/([^aeiou])ans(i?)$/, '$1aans$2')
-    .replace(/([iu][^aeiou])al$/, '$1aal')
-    .replace(/([^aeiou]{2})o([rn])$/, '$1u$2')
-    .replace(/o([^aeiou](?:ik|ism|izm)i?)$/, 'u$1');
+  const loan = loanSpelling(c);
   if (loan !== c) return { fa: transliterate(loan).text, alts: extra, source: 'rule' };
   return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };
 }

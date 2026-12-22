@@ -4,7 +4,7 @@ import { dictBest, getVerbStems } from './dictionary';
 import type { SegmentSource } from './engine';
 import { iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
-import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, type AstMode } from './morphology';
+import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, nominalRoot, type AstMode } from './morphology';
 import { normalizeChars, ZWNJ } from './orthography';
 import type { RawToken } from './tokenizer';
 import { convertWord, type WordResult } from './word';
@@ -123,7 +123,18 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
     if (c in DETACHED_SUFFIXES) fa += ZWNJ + DETACHED_SUFFIXES[c];
     else if (c in AUX_FA && endsWithE(prev)) fa += (c === 'ast' && astMode === 'space' ? ' ' : ZWNJ) + AUX_FA[c];
     else if (c === 'e') {
-      /* Ezafe after a consonant is unwritten. */
+      // A detached Ezafe can follow the plural -āt, whereas the
+      // possessive -at normally closes its noun phrase.
+      if (i === 1 && prev.endsWith('at') && fa.endsWith('ت') && !fa.endsWith('ات') && !lex.stems?.has(prev)) {
+        const key = prev.slice(0, -2);
+        const noun = nominalRoot(key, lex);
+        if (noun && fa === noun + 'ت' && !lex.stems?.has(key) &&
+            (lex.dict?.has(noun + 'ات') || /[ؤئ]ا.$/.test(noun))) {
+          alts = [fa, ...(lex.get(key)?.alts ?? []).map(a => a + 'ات'), ...alts];
+          fa = noun + 'ات';
+          source = 'morph';
+        }
+      }
     } else if (c === 'ye') fa += fa.endsWith('ه') ? ZWNJ + 'ی' : 'ی';
     else fa += ZWNJ + convertWord(c, lex, astMode).fa;
   });

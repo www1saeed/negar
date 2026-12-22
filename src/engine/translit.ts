@@ -85,6 +85,25 @@ export interface TranslitResult {
   candidates: string[];
 }
 
+/** Secondary transcription for unknown international words. Keep the
+ * ordinary Persian readings available even when a foreign spelling wins. */
+export function loanSpelling(key: string): string {
+  return key
+    // English consonant clusters and soft g in unstressed syllables.
+    .replace(/dge$/, 'j')
+    .replace(/([aei])g(?=e[nr][^aeiou])/, '$1j')
+    .replace(/^([bdfgkpt][rl])[au](?=[mn][pbktdg])/, '$1aa')
+    .replace(/^([bdfgkpt][rl])a(?=[^aeiou]{2})/, '$1aa')
+    // Scientific combining forms and vowels in closed syllables.
+    .replace(/^bio(?=[^aeiou].{3,})/, 'baayu')
+    .replace(/o([^aeiou])amin$/, 'u$1aamin')
+    .replace(/([^aeiou])ans(i?)$/, '$1aans$2')
+    .replace(/([iu][^aeiou])al$/, '$1aal')
+    .replace(/([^aeiou]{2})o([rn])$/, '$1u$2')
+    .replace(/o([^aeiou](?:ik|ism|izm)i?)$/, 'u$1')
+    .replace(/([^aeiou])ay(?=[^aeiou]$)/, '$1aay');
+}
+
 export function transliterate(c: string, maxCandidates = 8): TranslitResult {
   if (!c) return { text: '', candidates: [] };
   const units = parseUnits(c);

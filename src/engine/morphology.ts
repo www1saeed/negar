@@ -452,6 +452,23 @@ export function patternedNoun(key: string, dict: Dictionary): string | undefined
 export function derivedNominal(key: string, lex: LexLookup): string | undefined {
   const dict = lex.dict;
   if (!dict) return;
+  // In international spellings y between consonants may stand for
+  // an unwritten short vowel. Require an attested base before adding -i.
+  if (key.includes('y') && /^[^aeiou]*[aeiou].*[^aeiou]y[^aeiou]/.test(key)) {
+    const spelling = key.replace(/([^aeiou])y(?=[^aeiou])/, '$1e');
+    const word = dict.lookup(spelling, 1)[0];
+    if (word && word.cost <= DICT_CONFIDENT) return word.fa;
+    if (spelling.endsWith('i')) {
+      const base = nominalRoot(spelling.slice(0, -1), lex);
+      if (base && base.length >= 3 && !/[هاوی]$/.test(base)) return base + 'ی';
+    }
+  }
+  // Restore the Arabic definite article only with a confident noun stem.
+  if (/^al[^aeiou].{3,}$/.test(key)) {
+    const [noun, alt] = dict.lookup(key.slice(2), 2);
+    if (noun && noun.cost <= DICT_CONFIDENT && (!alt || alt.cost > noun.cost) &&
+        noun.fa.length >= 3 && !noun.fa.startsWith('ال')) return 'ال' + noun.fa;
+  }
   // The final ayn of a stem can be silent before the adjective suffix.
   if (key.endsWith('ei')) {
     const root = nominalRoot(key.slice(0, -1), lex);

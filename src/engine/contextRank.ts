@@ -49,11 +49,27 @@ function lemmas(fa:string,lex:LexLookup):string[] {
  }
  return a.slice(0,4);
 }
+const PRECIPITATION = new Set(['باران', 'بارون', 'برف', 'تگرگ', 'ژاله', 'رگبار']);
+
 // Keep the verb alternatives closed: an attested homophone is not a reason
 // to introduce arbitrary dictionary matches. Look only within this clause.
 function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:LexLookup,ast:AstMode,cfg:RankConfig,
   earlier: Segment | undefined, third: Segment | undefined):Candidate[]{
  const base=s.base,k=s.key??'', entry=lex.get(k),dict=lex.dict!;
+ // Third-person forms of بردن and باریدن can share the same Latin
+ // spelling. A precipitation subject licenses the long-vowel stem.
+ if (prev && PRECIPITATION.has(prev.base) && !prep.has(earlier?.base ?? '') &&
+     !entry && (s.source === 'morph' || s.source === 'dictionary' || s.source === 'rule')) {
+   const present = /^(?:nemi|mi|be|na)bar(?:ad|e)$/.test(k);
+   const past = /^(?:na|nemi|mi)?barid(?:e(?:ast)?)?$/.test(k);
+   const stem = present ? 'بر' : 'برید';
+   if ((present || past) && base.includes(stem)) {
+     return [
+       {fa:base.replace(stem, present ? 'بار' : 'بارید'), cost:-cfg.morph, kind:'verb'},
+       {fa:base, cost:0, kind:'verb'},
+     ];
+   }
+ }
  const verbs=verbAnalyses(k,ast);
  const reliableVerb=verbs[0]?.fa===base||(/^(?:mi|nemi)/.test(k)&&analyzeVerbWithStems(k,getVerbStems(),ast,true)===base);
  const frozen=(reliableVerb && verbs.length < 2)||s.source==='learned'||s.source==='stem'||!k||s.src.includes(' ')||s.src.includes('-')|| (entry && (entry.alts.length===0 || entry.fa!==base)) ||
@@ -275,6 +291,10 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
         if (linked && /aye[^aeiou]+e$/.test(key) && /ای.$/.test(before) && after === before.replace(/ای(.)$/, 'ی$1ه')) return false;
         if (linked && after === before + 'ه' && (ADJECTIVES.has(next.base) || afterNounReading(next.key ?? '', key, next.nextKey))) return false;
         if (key.endsWith('a') && before.endsWith('ا') && after.endsWith('ی')) return false;
+        // Retain a typed glide and a long a next to i. Removing them
+        // changes the spoken word, even if a shorter word is frequent.
+        if (key.endsWith('ay') && /[اأ]ی$/.test(before) && before.slice(0, -1).replace('أ', 'ا') === after) return false;
+        if (key.includes('ia') && before.includes('یا') && before.replace('یا', 'ی') === after) return false;
       }
       if (/(?:a|o|i|ha|aye|ayi|aro|haaye)$/.test(key) && before.startsWith(after) && before.length > after.length) return false;
       // Re-align a spatial linker without its unwritten Ezafe only when

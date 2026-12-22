@@ -8,6 +8,23 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('loanword spelling, hiatus and verbal context', () => {
+  it.each([
+    ['khyli', 'خیلی'], ['olympik', 'المپیک'], ['suez', 'سوئز'],
+    ['grand', 'گراند'], ['trunk', 'ترانک'], ['hedge', 'هج'],
+    ['tagarg barid', 'تگرگ بارید'], ['barun mi bare', 'بارون می‌باره'],
+    ['baran ra bebarad', 'باران را ببرد'], ['baran mibaram', 'باران می‌برم'],
+    ['u koni', 'او کنی'], ['gholi', 'قلی'],
+    ['soalat e shoma', 'سؤالات شما'], ['ketabat e man', 'کتابت من'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('respects a corrected verb after a precipitation noun', () => {
+    expect(p2f('baran mibare', { lookup: key => key === 'mibare' ? 'می‌بره' : undefined })).toBe('باران می‌بره');
+  });
+});
+
 describe('nominal complements and vowel-bearing suffixes', () => {
   it.each([
     ['moghabele un', 'مقابل اون'], ['moghabele ba bimari', 'مقابله با بیماری'],
