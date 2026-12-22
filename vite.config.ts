@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { singleFile } from './tools/single-file-plugin';
 import { sitePages } from './tools/site-plugin';
 import { localModelAlias } from './bench/model';
+import { minimalBuild, minimalNotice } from './tools/minimal-model';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -13,9 +14,10 @@ const root = fileURLToPath(new URL('.', import.meta.url));
  * Carry the project, data and font notices in both builds. Include them in the chunk hash
  * before the desktop plugin inlines the entry chunk.
  */
-function licenseBanner(): Plugin {
+function licenseBanner(minimal: boolean): Plugin {
   const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
-    'licenses/leipzig-corpora.txt', 'licenses/vazirmatn.txt']
+    'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt', 'licenses/vazirmatn.txt',
+    ...(minimal ? [minimalNotice] : [])]
     .map((file) => readFileSync(root + file, 'utf8').replace(/\*\//g, '* /').trimEnd());
   const banner = `/*!\n${notices.join('\n\n')}\n*/\n`;
   return {
@@ -53,12 +55,14 @@ export default defineConfig(({ mode, command }) => {
   const web = mode === 'web';
   // The dev server renders the same routes as the web build.
   const site = web || command === 'serve';
+  const model = command === 'build' ? minimalBuild(root) : undefined;
   return {
+    ...model,
     base: site ? '/' : './',
     publicDir: site ? 'public' : false,
     plugins: [
       react(),
-      licenseBanner(),
+      licenseBanner(Boolean(model)),
       ...(site ? [sitePages({ root, extraHead: web ? extraHead() : '' })] : []),
       ...(web ? [] : [singleFile(`${root}public/logo.svg`)]),
     ],

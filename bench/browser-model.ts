@@ -4,6 +4,7 @@ import { readModel } from './packed';
 // supplies a content-addressed URL served exclusively from loopback.
 declare const MODEL_URL: string;
 declare const CACHE_MODEL: boolean;
+declare const MINIMAL: boolean;
 
 async function preload() {
   const cache = CACHE_MODEL ? await caches.open('negar-profile') : undefined;
@@ -23,4 +24,4 @@ async function preload() {
 
 const bytes = await preload();
 export const hasOfflineLM = true;
-export const openStore = () => readModel(bytes);
+export const openStore = () => ({ ...readModel(bytes), preferDialogue: MINIMAL });

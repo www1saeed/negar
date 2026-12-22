@@ -1,0 +1,110 @@
+Negar V5 Minimal · src/engine/ngramData/minimal.bin
+SHA-256 e4547f384156e1f2a4a61d7250a638ebc3ab7f223b0bbb449ca0e3e4f83ebd89
+
+The aggregate data file is offered under Creative Commons Attribution-
+ShareAlike 4.0 International (CC BY-SA 4.0) to the extent rights apply.
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode.en
+Credit the contributors listed here, link the license, indicate changes
+and share covered adaptations under the same or a compatible license.
+No additional restrictions. No endorsement. Supplied without warranties.
+This notice applies separately from the MIT program and dialogue counts.
+
+Negar contributors adapted the CC BY-SA 4.0 V5 frequency table. V5 counted
+normalized, segmented and deduplicated Persian text. This edition queried
+only project vocabulary and generated forms, removed counts below four,
+rounded down to powers of two, restricted pairs to disjoint grammatical
+contexts and removed all triples except single words between boundaries.
+The search index was rebuilt. No corpus, personal corrections or V5 text
+excerpts are distributed. See https://github.com/www1saeed/negar for code
+and docs/MODEL_RIGHTS.md for pinned inputs and the assessment.
+
+Source credits
+
+PerDT · Mohammad Sadegh Rasooli, Pegah Safari, Amirsaeid Moloodi,
+Alireza Nourian · CC BY-SA 4.0
+https://github.com/UniversalDependencies/UD_Persian-PerDT
+Seraji · Mojgan Seraji, Filip Ginter, Joakim Nivre, Martin Popel,
+Daniel Zeman, Minoo Nassajian · CC BY-SA 4.0
+https://github.com/UniversalDependencies/UD_Persian-Seraji
+iPerUDT · Roya Kabiri, Simin Karimi, Mihai Surdeanu · CC0 1.0
+https://github.com/royakabiri/iPerUDT
+PQuAD · Kasra Darvishi, Newsha Shahbodaghkhan, Zahra Abbasiantaeb,
+Saeedeh Momtazi · CC BY-SA 4.0
+https://github.com/AUT-NLP/PQuAD
+PersianQA · Sajjad Ayobi · Wikipedia context statistics only
+https://github.com/sajjjadayobi/PersianQA
+Persian Wikipedia contributors · https://fa.wikipedia.org/ · CC BY-SA
+PeQa · Zahra Arshia · https://github.com/ZahraArshia/PeQa
+ParsTwiNER · overfit.ir · MohammadMahdi Aghajani, AliAkbar Badri,
+Hamid Beigy · https://github.com/overfit-ir/parstwiner
+Shekasteh · Mohammad Sadegh Rasooli · https://github.com/rasoolims/Shekasteh
+Hazm word and verb lists · Alireza Nourian · see accompanying Hazm notice.
+
+Repository notices
+
+MIT License
+
+Copyright (c) 2020 overfit.ir
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2022 Zahra Arshia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2020 Mohammad Sadegh Rasooli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

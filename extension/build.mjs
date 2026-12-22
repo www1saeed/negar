@@ -4,14 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { strToU8, zipSync } from 'fflate';
 import { build } from 'vite';
+import { minimalBuild } from '../tools/minimal-model.ts';
+import { extensionNotices } from './notices.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { values } = parseArgs({ options: { 'out-dir': { type: 'string' } } });
 const packageDir = resolve(root, values['out-dir'] ?? 'dist-extension');
 const outDir = join(packageDir, 'unpacked');
+const model = minimalBuild(root);
 
 async function bundle(name, format, emptyOutDir) {
   await build({
+    ...model,
     root,
     configFile: false,
     publicDir: false,
@@ -41,10 +45,7 @@ const files = [
   ['extension/README.md', 'README.md'],
   ['extension/icon-128.png', 'icon-128.png'],
   ['public/icon-192.png', 'icon-192.png'],
-  ['LICENSE', 'LICENSE'],
-  ['licenses/hazm.txt', 'licenses/hazm.txt'],
-  ['licenses/common-voice.txt', 'licenses/common-voice.txt'],
-  ['licenses/leipzig-corpora.txt', 'licenses/leipzig-corpora.txt'],
+  ...extensionNotices(Boolean(model)).map(path => [path, path]),
 ];
 await mkdir(join(outDir, 'licenses'), { recursive: true });
 await Promise.all(files.map(([source, destination]) => copyFile(join(root, source), join(outDir, destination))));

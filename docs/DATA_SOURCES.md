@@ -6,11 +6,14 @@
 | [Common Voice Persian sentence collection](https://github.com/common-voice/common-voice/tree/main/server/data/fa) | 13,537 frequent directional word pairs in `pairData.ts` and frequency ranks for 2,507 dictionary words in `frequencyData.ts` | [CC0 1.0 and source attribution](../licenses/common-voice.txt) |
 | [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), Persian news corpus 2024 (`fas_news_2024_1M`) | 109,391 frequent directional word pairs (count ≥ 10) in `leipzigPairData.ts`, loaded on demand and merged with the Common Voice pairs | [CC BY 4.0 and source attribution](../licenses/leipzig-corpora.txt) |
 | Negar contributors | Curated lexicon, rules, examples and the authored quality benchmark | [MIT](../LICENSE) |
+| Negar dialogue examples | 424 words and smoothed ranking from counts of single words, pairs and triples in 200 original Persian utterances | [MIT](../LICENSE) and [source notice](../licenses/colloquial.txt) |
+| [V5 Minimal](MODEL_RIGHTS.md#v5-minimal) | Optional offline aggregate, restricted to rounded frequency bands over project forms, grammatical pairs and boundaries | [CC BY-SA 4.0 and credits](../licenses/v5-minimal.txt) |
 | [Vazirmatn](https://github.com/rastikerdar/vazirmatn), packaged by [Fontsource](https://fontsource.org/fonts/vazirmatn) | App and website font files. The desktop HTML embeds WOFF2. | [SIL Open Font License 1.1 and copyright notice](../licenses/vazirmatn.txt) |
 
 The generated engine data ships with the web app, desktop HTML, and browser extension. The
 website and standalone file carry the engine data and font notices. Extension packages carry
-the app license and the three engine data notices as files. The extension ships no bundled font.
+the app license and the relevant engine data notices as files. The extension ships no bundled font.
+The [model rights review](MODEL_RIGHTS.md) records why the larger V5 table stays local.
 The benchmark dataset and reports are source-repository files. Runtime builds do not need them.
 
 The raw hazm lists, Common Voice sentences and Leipzig corpus files are inputs to local regeneration. Negar does

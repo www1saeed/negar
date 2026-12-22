@@ -16,10 +16,14 @@ All notable changes to Negar are listed here. The format follows
 - Rank alternative Persian spellings using neighboring words, dictionary
   evidence and morphology. Preserve manually learned readings.
 - Recognize additional colloquial object and plural endings.
-- Keep conversion offline across the PWA, standalone HTML and both browser
-  extensions. Research models remain excluded from published artifacts.
+- Rank ambiguous phrases offline with a compact colloquial Persian model in
+  the PWA, standalone HTML and both extensions.
+- Offer [V5 Minimal](docs/MODEL_RIGHTS.md#v5-minimal) as an optional offline
+  build with `NEGAR_MINIMAL_MODEL=1`. The reduced data file is licensed
+  separately under CC BY-SA 4.0. Full V5 remains excluded from distribution.
 - Add historical regression scoring and a [blinded comparison with 1.2.1](bench/release-1.3.md).
-  On 600 new examples, exact matches rose from 159 to 161 with two losses.
+  Before adding the colloquial model, exact matches rose from 159 to 161
+  with two losses on 600 new examples.
   First conversion took longer in the measured Chrome profiles.
 
 ## [1.2.1] – 2026-12-20

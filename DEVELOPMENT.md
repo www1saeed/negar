@@ -575,3 +575,123 @@ cases were separate from #84. Against 1.2.1 the RC gained four exact matches
 and lost two, reaching 161/600. First conversion rose from 28.0 to 32.5 ms
 in desktop Chrome. Keep the candidate in draft pending packaging review and
 maintainer approval. No tag or publication.
+
+## #82 — Data rights and independent register model
+
+Before changing the engine, fd3a327 scored 639/672 (CER 0.84%, WER 2.45%)
+and 173/500 historical (CER 4.8954%, WER 14.9178%). Chrome 159 desktop
+first conversion took 33.4 ms with 6.1 MiB heap after Leipzig. At 4× CPU
+throttling it took 231.1 ms. Standalone HTML was 1,198,515 bytes.
+
+See the [distribution decision and verified source revisions](docs/MODEL_RIGHTS.md).
+The shipping decoder uses the unchanged 26,056-byte colloquial table (10,596
+bytes gzip), independent word IDs and the prior fixed weight 0.9 and smoothing
+8. It adds no candidate words. It only reranks an alternative with a matching
+neighbor and respects learned and stem readings. Set `contextRank` to
+`{ ...DEFAULT_RANK, lm: false }` to use the previous pair ranking.
+Local V5 benchmarks still use the explicitly selected V5 store.
+
+| Chrome 159 on Windows | Prior | Colloquial | Colloquial with neighbor check and notices |
+|---|---:|---:|---:|
+| Desktop first conversion, ms | 33.4 | 41.0 | 37.5 |
+| First conversion at 4× CPU throttle, ms | 231.1 | 276.9 | 258.9 |
+| Desktop edit of 1,000 words, ms | 3.1 | 3.8 | 3.1 |
+| Heap including Leipzig, MiB | 6.1 | 6.2 | 6.2 |
+| Standalone HTML, bytes | 1,198,515 | 1,228,132 | 1,228,891 |
+
+Both experiments reproduced the 672 official outputs and historical scores
+above without normalized changes. No gain on either benchmark. A targeted
+check changed `ye bar dige` from یه بر دیگه to یه بار دیگه. The prior
+holdouts are retired. No blinded accuracy claim applies to this new combination.
+
+The web entry is 871,816 bytes. Chromium and Firefox ZIPs are 390,247 and
+390,342 bytes. Building with the local packed flag set and unset gave identical
+SHA-256 hashes for both ZIPs, standalone HTML and both web JS chunks.
+Offline PWA and file tests exercised the phrase and a saved correction after
+reload. Chrome and Firefox extension smoke tests covered offline conversion,
+learning and undo. Default tests passed 896/896. Packed V5 passed 895 with
+the production-only test skipped.
+
+### #82 — Packed V5 distribution review
+
+Verified the frozen source and packed SHA-256 values against the release
+snapshot. A local count lookup audit covered all ten pinned inputs. Eight
+ParsTwiNER chunks contained uniquely determined runs of 20 or more normalized
+words given the initial pair. The longest was 29. Separately, 856 normalized
+name candidates matched single occurrences. See the [method, results and
+license assessment](docs/MODEL_RIGHTS.md#packed-model-disclosure-check).
+Keep these exact bytes local. No retraining, fallback changes or product
+build changes were made during this review.
+
+### #82 — V5 Minimal, opt-in build
+
+The [source and distribution review](docs/MODEL_RIGHTS.md#v5-minimal) covers
+one pinned aggregate. No retraining or change to the original V5 weights.
+With the original packed file available, `node bench/prepare-minimal.mjs`
+recreated the reviewed bytes under `bench/local`. A regular checkout only
+needs the included aggregate. Set `NEGAR_MINIMAL_MODEL=1` for the Web/PWA,
+desktop or extension build. The independent dialogue model takes priority
+on supported phrases. Learned corrections and the LM-off fallback remain.
+
+For `npm run bench` and `npm run bench -- --historical`, select
+`NEGAR_LOCAL_MODEL=0`, `packed` or `minimal`. Two runs produced identical
+individual predictions per configuration. These are development results.
+No retired holdout was reused. CER and WER are percentages.
+
+| Model | Official EM /672 | CER | WER | Historical EM /500 | CER | WER |
+|---|---:|---:|---:|---:|---:|---:|
+| Default PR | 639 | 0.84 | 2.45 | 173 | 4.8954 | 14.9178 |
+| Full V5 | 647 | 0.65 | 1.75 | 217 | 4.2099 | 12.9352 |
+| V5 Minimal with dialogue priority | 639 | 0.82 | 2.38 | 174 | 4.8650 | 14.7969 |
+
+Compared with full V5, Minimal lost eight exact matches and gained none on
+the official set. It lost 45 and gained two historically. Compared with the
+default it had no official EM transitions, two historical gains and one loss.
+Keep the option off by default given the small net gain and bundle cost.
+
+Early trials used grammatical pairs in both directions. A threshold of eight
+gave 639/178 exact matches and 365,660 bytes. Adding generated word forms,
+standalone counts and a threshold of four gave 639/182 and 855,524 bytes,
+but failed two written Ezafe tests and preserved all adjacent edges in one
+long source chunk. Disjoint lexical edges fixed both issues (639/175).
+Keeping dialogue priority took precedence over one historical match.
+
+Chrome 159, Windows, `npm run bench:performance -- --model-profile`.
+Medians of five fresh setups. Warm values use 20 offline conversions per
+setup. Model assets were served over loopback for this comparison. Heap
+and backing storage are separate Chrome metrics after loading Leipzig.
+
+| Metric | Packed V5 | Minimal |
+|---|---:|---:|
+| Bytes | 11,793,920 | 804,620 |
+| Gzip bytes | 8,861,322 | 340,798 |
+| Desktop module / indexes / first conversion, ms | 135.3 / 43.1 / 67.6 | 74.9 / 42.7 / 48.5 |
+| Desktop warm, ms | 4.9 | 4.9 |
+| Heap / backing, MiB | 10.2 / 13.6 | 7.5 / 2.3 |
+| 4× CPU module / indexes / first conversion, ms | 361.2 / 288.8 / 425.7 | 177.8 / 333.1 / 401.1 |
+| 4× CPU warm, ms | 39.5 | 49.7 |
+
+Standard and optional builds passed typecheck, 900 tests each, offline PWA
+and standalone checks. Packed V5 passed 899 with the dialogue-only test
+skipped. Chrome and Firefox smoke tests passed with the optional build,
+including offline conversion, learning and undo. Rebuilding the Firefox
+package from the filtered source archive produced an identical SHA-256.
+Checked the binary and notices in both ZIPs, the web entry and desktop file,
+and their absence in default builds even with the packed research flag set.
+
+The embedded build uses native Base64 decoding with a byte-loop fallback.
+Compared with the first embedded prototype, desktop first conversion fell
+from 128.2 to 50.6 ms and 4× CPU from 873.3 to 330.3 ms. An additional
+decoder test and both archive tests passed after this change.
+
+| Actual build | Default | Embedded Minimal |
+|---|---:|---:|
+| Desktop HTML bytes | 1,229,445 | 2,310,404 |
+| Web entry bytes | 872,370 | 1,953,323 |
+| Chrome / Firefox ZIP bytes | 390,465 / 390,560 | 777,209 / 777,304 |
+| Desktop editor ready, ms | 300.5 | 319.4 |
+| Desktop first conversion, ms | 36.2 | 50.6 |
+| Desktop heap after Leipzig, MiB | 6.2 | 8.2 |
+| Desktop edit of 1,000 words, ms | 3.8 | 3.1 |
+| 4× CPU first conversion, ms | 249.7 | 330.3 |
+| 4× CPU edit of 1,000 words, ms | 30.6 | 37.6 |

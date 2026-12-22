@@ -28,10 +28,17 @@ punctuation. The Persian output is directly editable, and every correction you m
 
 The candidate uses neighboring words to rank alternative spellings offline.
 Your saved corrections still take priority. The desktop file, PWA and browser
-extensions use the existing dictionary and word pairs. Experimental language
-models are excluded from all four builds.
+extensions use the existing dictionary, word pairs and a small colloquial
+Persian model trained on 200 original dialogue lines. The model ranks existing
+alternatives in context, for example `ye bar dige` → یه بار دیگه.
+The full V5 table stays local. For an optional offline build, set
+`NEGAR_MINIMAL_MODEL=1` in the build environment before `npm run build`
+or `npm run build:extension`. This embeds [V5 Minimal](docs/MODEL_RIGHTS.md#v5-minimal),
+a separate CC BY-SA 4.0 data file. It keeps the dialogue model for phrases
+with matching neighbors. The default stays smaller and achieved the same
+exact match rate on the 672-item benchmark.
 
-On 600 previously unused external sentences, 161 matched exactly after
+Before the colloquial model was added, 161 of 600 external sentences matched exactly after
 normalization, compared with 159 for 1.2.1. Four sentences became correct and
 two lost an exact match. See the [release evaluation](bench/release-1.3.md)
 for error rates, performance costs and limitations. The candidate is pending

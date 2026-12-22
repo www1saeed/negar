@@ -54,9 +54,21 @@ export function compress(rows: Iterable<readonly [number, number]>) {
 export function pack({ META, WORDS, UNIGRAM, BIGRAM, TRIGRAM }: typeof import('./source-data')) {
   const uni = new Uint32Array(META.vocabulary);
   for (const [id, count] of entries(UNIGRAM, META.unigrams)) uni[id] = count;
+  const bytes = packTables(WORDS.split('\n'), uni, META.token_events,
+    entries(BIGRAM, META.bigrams), entries(TRIGRAM, META.trigrams));
+  const model = readModel(bytes);
+  for (const [key, n] of entries(BIGRAM, META.bigrams))
+    if (model.bigram(key) !== n) throw Error('Bigram mismatch');
+  for (const [key, n] of entries(TRIGRAM, META.trigrams))
+    if (model.trigram(key) !== n) throw Error('Trigram mismatch');
+  return bytes;
+}
+
+export function packTables(words: string[], uni: Uint32Array, events: number,
+  pairs: Iterable<readonly [number, number]>, triples: Iterable<readonly [number, number]>) {
+  if (uni.length !== words.length) throw Error('Invalid vocabulary size');
   const ranked = Uint32Array.from(uni.keys()).filter(id => id > 2 && uni[id] >= 2)
     .sort((a, b) => uni[b] - uni[a]);
-  const words = WORDS.split('\n');
   const ids = Uint32Array.from(words.keys()).sort((a, b) => words[a] < words[b] ? -1 : words[a] > words[b] ? 1 : 0);
   const buckets = new Map<string, number[]>();
   ranked.forEach((id, rank) => {
@@ -73,9 +85,8 @@ export function pack({ META, WORDS, UNIGRAM, BIGRAM, TRIGRAM }: typeof import('.
     offsets.push(postings.length);
   }
   const parts = [
-    new TextEncoder().encode(WORDS), new Uint8Array(uni.buffer), new Uint8Array(ranked.buffer),
-    compress(entries(BIGRAM, META.bigrams)),
-    compress(entries(TRIGRAM, META.trigrams)),
+    new TextEncoder().encode(words.join('\n')), new Uint8Array(uni.buffer, uni.byteOffset, uni.byteLength), new Uint8Array(ranked.buffer),
+    compress(pairs), compress(triples),
     new Uint8Array(ids.buffer), new TextEncoder().encode(keys.join('\n')),
     new Uint8Array(Uint32Array.from(offsets).buffer), new Uint8Array(Uint32Array.from(postings).buffer),
   ];
@@ -86,18 +97,14 @@ export function pack({ META, WORDS, UNIGRAM, BIGRAM, TRIGRAM }: typeof import('.
     header.set([length, part.length], 4 + 2 * i);
     length += part.length;
   }
-  header.set([magic, length, META.vocabulary, META.token_events]);
+  header.set([magic, length, words.length, events]);
   const bytes = new Uint8Array(length);
   bytes.set(new Uint8Array(header.buffer));
   parts.forEach((part, i) => bytes.set(part, header[4 + 2 * i]));
   const model = readModel(bytes);
   for (let id = 0; id < words.length; id++)
     if (model.wordId(words[id]) !== id) throw Error('Vocabulary mismatch');
-  for (const [key, n] of entries(UNIGRAM, META.unigrams))
+  for (const [key, n] of uni.entries())
     if (model.unigram(key) !== n) throw Error('Unigram mismatch');
-  for (const [key, n] of entries(BIGRAM, META.bigrams))
-    if (model.bigram(key) !== n) throw Error('Bigram mismatch');
-  for (const [key, n] of entries(TRIGRAM, META.trigrams))
-    if (model.trigram(key) !== n) throw Error('Trigram mismatch');
   return bytes;
 }
