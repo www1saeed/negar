@@ -172,9 +172,9 @@ export const PERF_CHECK = {
   heap: [5.7, 5.9],
 } as const;
 
-/** Build sizes in kB (gzip and raw): 1.0.0 → 1.1.0 (#40), then 1.1.0 → 1.2.0 check. */
+/** Build sizes in kB (gzip and raw): 1.0.0 → 1.1.0 (#40), 1.2.0 check and 1.3.0 candidate at f5e4de0 (bench:performance). */
 export const SIZES = [
-  { id: 'webMain', gzip: [301.8, 284.2, 287.7], raw: [872.4, 821.6, 831.4] },
-  { id: 'webLeipzig', gzip: [0, 0, 131.2], raw: [0, 0, 201.5] },
-  { id: 'desktop', gzip: [407.9, 390.5, 524.3], raw: [1033.9, 983.1, 1187.6] },
+  { id: 'webMain', gzip: [301.8, 284.2, 287.7, 488.4], raw: [872.4, 821.6, 831.4, 1266.5] },
+  { id: 'webLeipzig', gzip: [0, 0, 131.2, 132.8], raw: [0, 0, 201.5, 209.3] },
+  { id: 'desktop', gzip: [407.9, 390.5, 524.3, 725.5], raw: [1033.9, 983.1, 1187.6, 1623.6] },
 ] as const;

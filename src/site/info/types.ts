@@ -147,6 +147,7 @@ export interface BenchmarkContent extends PageHead {
   speed: {
     h2: string;
     intro: string;
+    reference: string;
     optimization: string;
     optimizationIntro: string;
     before: string;
@@ -162,7 +163,7 @@ export interface BenchmarkContent extends PageHead {
   size: {
     h2: string;
     intro: string;
-    versions: [string, string, string];
+    versions: [string, string, string, string];
     rows: Record<'webMain' | 'webLeipzig' | 'desktop', string>;
     gzip: string;
     raw: string;

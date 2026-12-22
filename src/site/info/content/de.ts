@@ -533,7 +533,8 @@ export const de: InfoContent = {
     },
     speed: {
       h2: 'Geschwindigkeit',
-      intro: 'Gemessen in Chrome 159 auf demselben Windows-Rechner mit Produktions-Builds: normal und mit 4-fach gedrosselter CPU als Ersatz für ein langsames Handy.',
+      intro: 'Die früheren Vergleiche unten zeigen normales Tempo und vierfache CPU-Drosselung auf einem Windows-PC.',
+      reference: 'Chrome 159 unter Windows mit vierfacher CPU-Drosselung. Mediane aus fünf Starts und 21 Einzelzeichenänderungen je Textlänge. Die erste Umwandlung folgt auf Modul- und Indexaufbau. Der Heap-Wert gilt nach Laden der Wortpaare und Speicherbereinigung. Auf einem Android-Handy dauerte eine Änderung in 10.000 Wörtern separat gemessen 7,1 ms.',
       optimization: 'Die Editor-Optimierung in 1.1.0',
       optimizationIntro: 'Vorher und nachher: Der Editor verwendet unveränderte Zeilen wieder und baut das Wörterbuch erst bei Bedarf. Logarithmische Skala.',
       before: 'vorher',
@@ -556,8 +557,8 @@ export const de: InfoContent = {
     },
     size: {
       h2: 'Dateigröße',
-      intro: 'Komprimierte Übertragungsgröße (gzip) von Negars eigener Build-Ausgabe.',
-      versions: ['vor 1.1.0', '1.1.0', 'Prüfung 1.2.0'],
+      intro: 'Größen vor und nach gzip in dezimalen kB. Die Spalte 1.3.0 zeigt den Referenzstand f5e4de0. Spätere Textänderungen können die Dateigröße beeinflussen.',
+      versions: ['vor 1.1.0', '1.1.0', 'Prüfung 1.2.0', '1.3.0'],
       rows: { webMain: 'Web-App (zum Start nötig)', webLeipzig: 'Leipzig-Wortpaare (nach dem Start)', desktop: 'Desktop-Datei (alles eingebettet)' },
       gzip: 'gzip',
       raw: 'unkomprimiert',

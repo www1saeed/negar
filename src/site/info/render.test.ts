@@ -84,6 +84,10 @@ describe('Informationsseiten', () => {
     expect(html).toContain('Release 1.0.0');
     expect(html).toContain('Development');
     expect(html).toContain('97.2%');
+    expect(html).toContain('365.5 ms');
+    expect(html).toContain('7.61 MiB');
+    expect(html).toContain('1,623.6 kB');
+    expect(html).toContain('f5e4de0');
     // Without benchmark data the page still renders the performance sections.
     const bare = renderInfoPage('de', 'benchmark', { head: '' });
     expect(bare).toContain('id="speed"');

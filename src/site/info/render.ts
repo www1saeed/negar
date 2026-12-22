@@ -783,7 +783,15 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
       note: sp.logNote,
     };
   };
-  const speed = `<p class="isec__intro">${inline(sp.intro)}</p>
+  const speed = `<h3>1.3.0 · <a href="${REPO_URL}/issues/85#issuecomment-7954945297">f5e4de0</a></h3>
+    <p class="isec__intro">${inline(sp.reference)}</p>
+    ${kpis([
+      [`${f.fix(365.5, 1)} ms`, sp.rows.first],
+      [`${f.fix(29.6, 1)} ms`, sp.rows.edit1000],
+      [`${f.fix(51.7, 1)} ms`, sp.rows.edit10000],
+      [`${f.fix(7.61)} MiB`, 'JS heap'],
+    ])}
+    <p class="isec__intro">${inline(sp.intro)}</p>
     <h3>${esc(sp.optimization)}</h3><p>${inline(sp.optimizationIntro)}</p>
     ${viz(sp.optimization, [optVariant('desktop'), optVariant('cpu4')], c)}
     <h3>${esc(sp.check)}</h3><p>${inline(sp.checkIntro)}</p>
@@ -798,7 +806,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
     id: kind,
     label: sz[kind],
     chart: bars({ series: sz.versions.map((n) => ({ name: n })), groups: SIZES.map((s) => ({ label: sz.rows[s.id], values: s[kind].map((v) => (v ? v : null)) })), fmt: f.kb }),
-    table: table('', ['', ...sz.versions].map(esc), SIZES.map((s) => [esc(sz.rows[s.id]), ...s[kind].map((v) => (v ? f.kb(v) : '–'))]), [1, 2, 3]),
+    table: table('', ['', ...sz.versions].map(esc), SIZES.map((s) => [esc(sz.rows[s.id]), ...s[kind].map((v) => (v ? f.kb(v) : '–'))]), [1, 2, 3, 4]),
     note: sz.note,
   });
   const size = `<p class="isec__intro">${inline(sz.intro)}</p>${viz(sz.h2, [sizeVariant('gzip'), sizeVariant('raw')], c)}`;

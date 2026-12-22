@@ -536,7 +536,8 @@ export const en: InfoContent = {
     },
     speed: {
       h2: 'Speed',
-      intro: 'Measured in Chrome 159 on the same Windows machine with production builds: normally and with 4× CPU throttling as a stand-in for a slow phone.',
+      intro: 'The earlier comparisons below use normal speed and 4× CPU slowdown on a Windows desktop.',
+      reference: 'Chrome 159 on Windows at 4× CPU slowdown. Medians of five setups and 21 single-character edits per length. First conversion follows module and index setup. Heap follows word pair loading and garbage collection. A separate Android phone test measured 7.1 ms per edit in 10,000 words.',
       optimization: 'The 1.1.0 editor optimization',
       optimizationIntro: 'Before and after: the editor now reuses unchanged lines and builds the dictionary only when needed. Logarithmic scale.',
       before: 'before',
@@ -559,8 +560,8 @@ export const en: InfoContent = {
     },
     size: {
       h2: 'File size',
-      intro: 'Compressed transfer size (gzip) of Negar’s own build output.',
-      versions: ['before 1.1.0', '1.1.0', '1.2.0 check'],
+      intro: 'Raw and gzip sizes in decimal kB. The 1.3.0 column records the reference build at f5e4de0. Later text changes can affect file size.',
+      versions: ['before 1.1.0', '1.1.0', '1.2.0 check', '1.3.0'],
       rows: { webMain: 'Web app (needed to start)', webLeipzig: 'Leipzig word pairs (after start)', desktop: 'Desktop file (everything inline)' },
       gzip: 'gzip',
       raw: 'uncompressed',
