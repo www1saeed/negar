@@ -24,14 +24,14 @@ Persian script with right-to-left layout, correct half-spaces (نیم‌فاصل
 punctuation. The Persian output is directly editable, and Negar can remember confirmed
 corrections in this browser profile while local storage is available.
 
-### Try the 1.3.0 release candidate
+### Try Negar 1.3.0
 
 Type `in chie dige?` in [Negar](https://negar.1irani.com/) to get **این چیه دیگه؟**.
 After the offline indicator appears, disconnect and reload to try it again.
 Close the correction keyboard to resume Latin typing in the original editor.
 [Read the research report](docs/RESEARCH.md) or [check the performance results](docs/PERFORMANCE.md).
 
-The candidate uses neighboring words to rank alternative spellings offline.
+Negar 1.3.0 uses neighboring words to rank alternative spellings offline.
 Your saved corrections still take priority. The desktop file, PWA and browser
 extensions use the existing dictionary, word pairs and a small colloquial
 Persian model trained on 200 original dialogue lines. The model ranks existing
@@ -49,8 +49,8 @@ from the 600 examples with synthetic romanization.
 Before the colloquial model was added, 161 of 600 external sentences matched exactly after
 normalization, compared with 159 for 1.2.1. Four sentences became correct and
 two lost an exact match. See the [release evaluation](bench/release-1.3.md)
-for error rates, performance costs and limitations. The candidate is pending
-review. Existing download links point to published versions.
+for error rates, performance costs and limitations. The [benchmark report](bench/results/v1.3.0.md) covers 672 development cases.
+Download links point to published versions.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="Negar screenshot" width="900">

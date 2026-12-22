@@ -1,6 +1,8 @@
 # Editor performance
 
-## 1.3.0 candidate at f5e4de0
+## 1.3.0 reference run at f5e4de0
+
+The [release verification](../bench/release-1.3.md) records the updated package sizes and timings after the documentation changes.
 
 [Reference run and package hashes](https://github.com/www1saeed/negar/issues/85#issuecomment-7954945297) on Windows with Chrome 159.0.8154.112. The first conversion follows module and index setup. Edit times cover a single character in multiline text, including synchronous DOM work and excluding paint. The budget run used five setups and 21 edits per length across three sessions. Limits apply to unrounded medians.
 

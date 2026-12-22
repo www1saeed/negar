@@ -27,11 +27,11 @@ Tippe `in chie dige?` in [Negar](https://negar.1irani.com/) und lies **این چ
 Sobald die App offline bereit ist, kannst du die Verbindung trennen und die Seite neu laden.
 Korrigiere einen Namen, schließe die persische Tastatur und tippe im ursprünglichen Feld weiter.
 
-Der Release-Kandidat kombiniert das Wissen aus 200 eigens verfassten Dialogzeilen
+Negar 1.3.0 kombiniert das Wissen aus 200 eigens verfassten Dialogzeilen
 mit dem komprimierten V5 Minimal. Beide Modelle arbeiten lokal. Auf 868 zurückgehaltenen
 Sätzen sank die Wortfehlerrate gegenüber dem Dialogmodell allein von 19,32 % auf 17,90 %.
 Der größte Anteil der Verbesserung entfiel auf synthetische Umschriften.
-[Studie und Grenzen](docs/RESEARCH.md) · [Leistung](docs/PERFORMANCE.md) · [Datenschutz](docs/PRIVACY.md)
+[Benchmark mit 672 Testfällen](bench/results/v1.3.0.md) · [Studie und Grenzen](docs/RESEARCH.md) · [Leistung](docs/PERFORMANCE.md) · [Datenschutz](docs/PRIVACY.md)
 
 Die Downloads verweisen auf veröffentlichte Versionen. Für einen kleineren eigenen Build
 setze `NEGAR_MINIMAL_MODEL=0` vor dem Build der App und der Erweiterung.

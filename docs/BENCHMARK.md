@@ -1,5 +1,13 @@
 # Quality benchmark
 
+## Negar 1.3.0
+
+The [summary](../bench/results/v1.3.0.md) and [predictions](../bench/results/v1.3.0.json)
+record the default model at `186f2c2`. Against [1.2.1](../bench/results/v1.2.1.json),
+`colloquial-085` gained an exact match and `chat-037` needed fewer edits.
+The remaining 670 predictions were unchanged. The Markdown summary rounds
+percentages to one decimal place. The JSON retains rates to four decimal places.
+
 For the [1.3.0 study](RESEARCH.md), run `npm run bench -- --no-write --compare bench/results/v1.2.1.json` with the default build settings. The 672 cases measure regressions. Run `npm run bench -- --historical` separately only with the local 500-case kit. That mode takes no other flags. Neither set is a blind test. Follow the [holdout protocol](../bench/holdout.md) with fresh data for new claims. The scored 600, 600 and 868 sentence sets are retired.
 
 Negar's conversion quality is measured with a fixed, versioned dataset of realistic Finglish

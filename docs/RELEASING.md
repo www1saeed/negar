@@ -8,8 +8,7 @@ from the preparation and QA work.
 ## Prepare the release revision
 
 1. Check the version in `package.json` and the lockfile before bumping.
-   The candidate already carries 1.3.0. Set the matching version in
-   `extension/manifest.json` when shipping the new extension. Release tags are named
+   The app and `extension/manifest.json` both carry 1.3.0. Release tags are named
    `v<version>`.
 2. Move the relevant `[Unreleased]` entries in [CHANGELOG.md](../CHANGELOG.md) to a dated
    release section, leaving an `[Unreleased]` heading for subsequent changes.
@@ -33,7 +32,7 @@ node extension/store/archive-source.mjs --out-dir dist-extension/release-1.3.0
 The [benchmark guide](BENCHMARK.md) explains the metrics and how to interpret the difference.
 The [performance guide](PERFORMANCE.md) covers the separate browser performance measurement.
 
-Use standard settings with model overrides unset. The budget check requires the default output paths. Compare the staged ZIPs byte for byte with those outputs. The extension includes its README. Recompute file sizes and SHA-256 digests after documentation changes before approving packages. Check the [candidate report](../bench/release-1.3.md), [model notices](MODEL_RIGHTS.md) and [rollback plan](../bench/release-1.3.md#rollback). Obtain explicit approval on [#85](https://github.com/www1saeed/negar/issues/85) before creating a tag or publishing. Update candidate labels in all three READMEs when publishing.
+Use standard settings with model overrides unset. The budget check requires the default output paths. Compare the staged ZIPs byte for byte with those outputs. The extension includes its README. Recompute file sizes and SHA-256 digests after documentation changes before approving packages. Check the [release report](../bench/release-1.3.md), [model notices](MODEL_RIGHTS.md) and [rollback plan](../bench/release-1.3.md#rollback). The [1.3.0 approval](https://github.com/www1saeed/negar/issues/85#issuecomment-7957696738) covers preparation and review. Wait for explicit instructions before tagging, publishing or submitting packages to stores.
 
 ## Manual smoke matrix
 
