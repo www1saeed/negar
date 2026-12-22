@@ -6,7 +6,7 @@ import type { LexLookup } from './lexicon';
 import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
 import { pairStrength } from './pairs';
-import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
+import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
 
 export interface WordResult {
   fa: string;
@@ -30,8 +30,40 @@ const COMPOUND_TAILS: Record<string, string> = {
 const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']);
 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
-function phraseReading(c: string, lex: LexLookup, ctx: WordContext, verb?: string): string | undefined {
+function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // Coordinated action nouns can pair two past stems or a past and
+  // present stem. Require a nominal link or an object marker afterwards.
+  if (lex.dict && ctx.coordinatedWith && !ctx.typedEh &&
+      ((ctx.ezafeNext && c.endsWith('e')) || ctx.nextKey === 'ra')) {
+    const { past, present } = getVerbStems();
+    const first = verbAnalyses(ctx.coordinatedWith, astMode)[0];
+    if (first && first.fa === first.stem && past.has(first.fa)) {
+      if (c.endsWith('e') && !lex.stems?.has(c.slice(0, -1))) {
+        const second = verbAnalyses(c.slice(0, -1), astMode)[0];
+        if (second && second.fa === second.stem && past.has(second.fa)) return second.fa;
+      } else if (c.endsWith('u') && !lex.get(c)) {
+        const second = present.lookup(c, 1)[0];
+        if (second && second.cost === 0) return second.fa;
+      }
+    }
+  }
+  // A pronoun completing an Ezafe chain can take the attached copula.
+  if (ctx.afterNoun && ctx.clauseEnd && c.endsWith('st')) {
+    const owner = lex.get(c.slice(0, -2))?.fa;
+    if (owner && PRONOUNS.has(owner) && /[او]$/.test(owner)) return owner + 'ست';
+  }
+  if ((ctx.afterNoun || PREPOSITIONS.has(prev)) && c.endsWith('an')) {
+    const demonstrative = lex.get(c.slice(0, -2))?.fa;
+    if (demonstrative === 'آن' || demonstrative === 'این') return demonstrative + 'ان';
+  }
+  // Verbal nouns use the past stem between two links of a noun phrase.
+  if (lex.dict && ctx.afterNoun && ctx.ezafeNext && !ctx.typedEh && !ctx.beforeAdjective &&
+      /[^aeiou]e$/.test(c) && !lex.get(c) && !PRONOUNS.has(ctx.nextFa ?? '')) {
+    const root = c.slice(0, -1);
+    const past = getVerbStems().past.lookup(root, 1)[0];
+    if (past && past.cost <= DICT_CONFIDENT && /[شخفس]ت$/.test(past.fa) && !lex.stems?.has(root)) return past.fa;
+  }
   // A written geminate, or a strong preceding collocation, can distinguish
   // short a from long ā in a monosyllable. Never drop an explicit aa.
   if (lex.dict && /^[^aeiou]h?a([^aeiou])\1?e?$/.test(c) && prev && !ctx.typedEh) {
@@ -170,10 +202,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
 
   if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
   if (!preferVerb && !lex.stems?.has(c)) {
-    const phrase = phraseReading(c, lex, ctx, verb);
+    const phrase = phraseReading(c, lex, ctx, astMode, verb);
     if (phrase) return { fa: phrase, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
   }
-  if (ctx.nextKey === 'az' && !ctx.afterNoun) {
+  const temporalLink = ctx.ezafeNext && !ctx.beforeAdjective && /^(?:be|ta)$/.test(ctx.prevWord ?? '') && c.endsWith('e');
+  if ((ctx.nextKey === 'az' || temporalLink) && !ctx.afterNoun && !lex.stems?.has(c)) {
     const temporal = temporalBeforeAz(c, lex, ctx.typedEh);
     if (temporal) return { fa: temporal, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
   }
@@ -214,6 +247,22 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  if (dict && !learnedPrefix && /^mo[^aeiou]+a[^aeiou]+at$/.test(c)) {
+    const root = nominalRoot(c.slice(0, -2), lex);
+    if (root && /^م.ا.$/.test(root) && !hits.some(h => h.cost <= DICT_CONFIDENT)) {
+      return { fa: root + 'ات', alts: extra, source: 'morph' };
+    }
+  }
+  // A dictionary-backed negative adjective outranks a speculative
+  // negated verb when the long prefix نا and the entire stem agree.
+  if (dict && c.startsWith('na') && hits[0]?.fa.startsWith('نا') && hits[0].cost <= 1 && !learnedPrefix) {
+    const root = nominalRoot(c.slice(2), lex);
+    if (root && hits[0].fa === 'نا' + root) return { fa: hits[0].fa, alts: extra, source: 'dictionary' };
+  }
+  if (dict && !learnedPrefix && copulaNext(ctx) && /[^aeiou]ai[^aeiou]/.test(c)) {
+    const adjective = hits.find(h => h.cost <= DICT_CONFIDENT && h.fa.includes('عی'));
+    if (adjective) return { fa: adjective.fa, alts: extra, source: 'dictionary' };
+  }
   if (!learnedPrefix && /ha(?:ye)?$/.test(c)) {
     const root = lex.get(c.replace(/ha(?:ye)?$/, ''));
     const unit = root?.alts.find(fa => COUNT_UNITS.has(fa));
@@ -230,6 +279,14 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (dict && !learnedPrefix && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    // Productive agent nouns may pluralize a present stem that is
+    // absent from the standalone noun dictionary.
+    if (c.endsWith('an') && !hits.length) {
+      const root = getVerbStems().present.lookup(c.slice(0, -2), 1)[0];
+      if (root && root.cost === 0 && root.fa.length >= 3 && !/[هاوی]$/.test(root.fa)) {
+        return { fa: root.fa + 'ان', alts: extra, source: 'morph' };
+      }
+    }
     // French loans may be typed with j for ژ. Require dictionary support
     // for the corrected stem and preserve a following unwritten Ezafe.
     if (c.includes('j') && !hits.length) {
@@ -401,7 +458,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
         if (hit && hit.cost <= 1 && hit.fa.includes('ئ')) return { fa: hit.fa + 'اً', alts: extra, source: 'morph' };
       }
       const stem = ctx.ezafeNext && c.endsWith('ane') ? c.slice(0, -1) : c;
-      if (stem.length >= 7 && /ani?$/.test(stem)) {
+      if (stem.length >= 6 && /ani?$/.test(stem)) {
         const plural = formalPlural(stem, lex);
         if (plural) return { fa: plural, alts: extra, source: 'morph' };
       }

@@ -460,12 +460,14 @@ export function derivedNominal(key: string, lex: LexLookup): string | undefined 
       .find(h => h.cost <= 1.5 && h.fa.includes(ZWNJ + 'ال'));
     if (hit && (!marked || hit.fa.endsWith('ه'))) return hit.fa + (marked ? ZWNJ + 'ای' : '');
   }
-  const compound = /^(.{3,})(shodegi|zade|tari|ian)$/.exec(key);
+  const compound = /^(.{3,})(shodegi|zade|tari|ian|chi|ran)$/.exec(key);
   if (compound) {
     const base = nominalRoot(compound[1], lex);
     if (base && base.length >= 3) {
       switch (compound[2]) {
         case 'shodegi': return base + ZWNJ + 'شدگی';
+        case 'chi': return base + 'چی';
+        case 'ran': return base + 'ران';
         case 'zade':
           // A complete word ending in zad can instead carry Ezafe.
           if (!dict.has(base + 'زد')) return base + ZWNJ + 'زاده';

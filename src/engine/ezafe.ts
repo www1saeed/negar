@@ -135,7 +135,13 @@ export function ezafeStem(
   // Written Ezafe after a/o/u: havaye bad → هوای بد, paye man → پای من.
   if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty, ctx);
   // Ezafe after -i: abie or abiye → آبی, farsie → فارسی.
-  if (/[^aeiou']i(?:ye|e)$/.test(c)) return iEzafeStem(c, lex, whole);
+  if (/[^aeiou']i(?:ye|e)$/.test(c)) {
+    const linked = iEzafeStem(c, lex, whole);
+    // Prefer a known attributive adjective inside an Ezafe chain.
+    if (linked && ctx.afterNoun && c.endsWith('iye') && whole?.fa === linked.fa + 'ه' &&
+        ADJECTIVES.has(linked.fa)) return { ...linked, wins: true };
+    return linked;
+  }
   // The remaining case is consonant + e. The written Ezafe after ه is -eye.
   // Short stems also use the score comparison: abe sard → آب سرد.
   if (!/[^aeiou']e$/.test(c) || /[aeiou]ye$/.test(c) || c.length < 3) return null;

@@ -230,9 +230,11 @@ function neighbourContext(
   const own = items[idx];
   const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
   const prevWord = !prev ? undefined : 'words' in prev ? prev.words.map(canonical).join('') : stripPersianPunct(prev.text);
+  const first = prevWord === 'o' || prevWord === 'va' ? items[adjacent(items, prevIndex, -1)] : undefined;
+  const coordinatedWith = first && 'words' in first && first.words.length === 1 ? canonical(first.words[0]) : undefined;
   const subject = prevWord?.endsWith('e') ? items[adjacent(items, prevIndex, -1)] : undefined;
   const possessiveSubject = subject && 'words' in subject && possessiveEnding(canonical(subject.words.at(-1)!));
-  return { nextKey, nextFa, afterNextFa, afterNextKey, thirdKey, afterNoun, typedEh, prevWord, possessiveSubject };
+  return { nextKey, nextFa, afterNextFa, afterNextKey, thirdKey, afterNoun, typedEh, prevWord, possessiveSubject, coordinatedWith };
 }
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);

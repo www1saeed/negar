@@ -30,6 +30,8 @@ export interface WordContext {
   finalDoubleE?: boolean;
   /** The preceding word's learning key or Persian spelling. */
   prevWord?: string;
+  /** First conjunct across a standalone o or va. */
+  coordinatedWith?: string;
   /**
    * Keep dare as داره before an mi- present (dare dars mikhune)
    * or after a subject with no other verb (in ketab dare aks).

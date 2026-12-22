@@ -8,6 +8,24 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('nominal links and coordinated stems', () => {
+  it.each([
+    ['sahme mast', 'سهم ماست'], ['ketabe ust', 'کتاب اوست'],
+    ['sahme anan', 'سهم آنان'], ['az anan', 'از آنان'],
+    ['raveshe pokhte berenj', 'روش پخت برنج'], ['ketabe neveshte man', 'کتاب نوشته من'],
+    ['raft o amade mashinha', 'رفت و آمد ماشین‌ها'], ['raft o amade shod', 'رفت و آماده شد'],
+    ['be bade kelas', 'به بعد کلاس'], ['be bade shadid', 'به باد شدید'],
+    ['baid nist', 'بعید نیست'], ['baid beram', 'باید برم'],
+    ['namayeshchi', 'نمایشچی'], ['nadorost', 'نادرست'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('keeps a learned word in a possessive phrase', () => {
+    expect(p2f('sahme mast', { stems: new Map([['mast', 'مست']]) })).toBe('سهم مست');
+  });
+});
+
 describe('written vowels and nominal derivation', () => {
   it.each([
     ['sedayeman', 'صدایمان'], ['sedayeshan', 'صدایشان'],
