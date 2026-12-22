@@ -1,5 +1,33 @@
 # Editor performance
 
+## 1.3.0 candidate at f5e4de0
+
+[Reference run and package hashes](https://github.com/www1saeed/negar/issues/85#issuecomment-7954945297) on Windows with Chrome 159.0.8154.112. The first conversion follows module and index setup. Edit times cover a single character in multiline text, including synchronous DOM work and excluding paint. The budget run used five setups and 21 edits per length across three sessions. Limits apply to unrounded medians.
+
+| 4× CPU slowdown | Median | Limit |
+|---|---:|---:|
+| First conversion | 365.5 ms | 450 ms |
+| Edit in 1,000 words | 29.6 ms | 50 ms |
+| Edit in 10,000 words | 51.7 ms | 80 ms |
+| JS heap after loading pairs and collecting garbage | 7.61 MiB | 10 MiB |
+
+Additional bytes over the dialogue build were 393,480 of 500,000 allowed for desktop and 189,290 of 200,000 for each ZIP. A separate normal-speed desktop run measured 57.8 ms for first conversion and 7.6 ms per edit in 10,000 words. On a [physical Android phone](../DEVELOPMENT.md#mobile-editor-measurements-83), Chrome took 206.3 ms to editor readiness and 116.5 ms for the first 63 words. Its approximate 33.5 MiB browser heap includes editor activity without forced collection. It cannot be used to judge the isolated engine limit.
+
+Run with Node 24, Chrome and both model overrides unset from the repository root.
+
+```sh
+npm ci
+npm run build
+npm run build:extension
+npm run bench:performance -- --offline-check
+npm run bench:performance
+npm run bench:budgets
+```
+
+Use `npm run bench:budgets -- --size-only` for the portable size checks. The command rebuilds both variants, verifies the measured files and rejects stale artifacts. See the [experiment report](RESEARCH.md) for the cost of the first conversion and rejected optimizations.
+
+## Earlier editor optimization
+
 Results for [issue #40](https://github.com/www1saeed/negar/issues/40) against the original `main`
 at `e090121`. Both runs used Chrome 159 on the same Windows machine and served production builds
 locally. The desktop profile ran at normal CPU speed. The mobile profile used 4× CPU throttling

@@ -1,5 +1,7 @@
 # Negar for Chrome, Edge and Firefox
 
+The 1.3.0 build includes the dialogue table and compressed V5 Minimal. Test the unpacked extension on a disposable draft before using it on a live form. The extension stores confirmed corrections separately from the PWA. See [installation and checks](https://github.com/www1saeed/negar/blob/main/docs/EXTENSION.md) and [model notices](https://github.com/www1saeed/negar/blob/main/docs/MODEL_RIGHTS.md).
+
 Run `npm ci` and `npm run build:extension`.
 
 - **Chrome or Edge** — Open `chrome://extensions` or `edge://extensions`, turn on developer mode, and choose **Load unpacked**. Select `dist-extension/unpacked`. The package is `dist-extension/negar-extension.zip`.

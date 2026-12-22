@@ -1,5 +1,7 @@
 # Negar store submission kit
 
+For 1.3.0, leave model overrides unset for both packaging commands. Verify the ZIP manifests, project LICENSE and all five data notices against the release checkout. Generate the Firefox source ZIP from that same checkout. Match the downloaded packages to the [approved revision](../../docs/RELEASING.md) before submission.
+
 Use the same Chromium ZIP for Chrome and Edge. The Firefox ZIP has its own manifest. Build from the same working tree or release revision before generating the source archive. A dedicated output directory keeps these files separate from any temporary add-on already loaded for development.
 
 If you are following the [release checklist](../../docs/RELEASING.md#prepare-the-release-revision),

@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe('Benchmark-Daten der Website', () => {
   it('liest die Releases mit ihrer eigenen Version', () => {
-    expect(loadReleases(resolve(__dirname, '..')).map((r) => r.label)).toEqual(['1.0.0', '1.1.0', '1.2.0']);
+    expect(loadReleases(resolve(__dirname, '..')).map((r) => r.label)).toEqual(['1.0.0', '1.1.0', '1.2.0', '1.2.1']);
   });
 
   it('vergleicht Kategorien und Schwierigkeit auf den Originalfällen, Gesamtwerte auf allen', () => {

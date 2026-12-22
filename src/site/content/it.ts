@@ -45,7 +45,7 @@ export const it: SiteContent = {
       },
       {
         title: 'Capisce il contesto',
-        text: 'Negar guarda le parole vicine: circa 13.500 coppie di parole frequenti e le regole dell’ezafe scelgono la lettura giusta – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
+        text: 'Negar considera le parole vicine e l’ezafe per scegliere la grafia. `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Ogni grafia del Finglish',
@@ -145,7 +145,7 @@ export const it: SiteContent = {
       {
         id: 'spelling',
         q: 'Come fa Negar a conoscere la grafia giusta?',
-        a: 'Il finglish omette le vocali brevi e non ha un’ortografia fissa, quindi una parola digitata può corrispondere a più parole persiane. Negar confronta ciò che scrivi con un dizionario di circa 27.000 parole e radici verbali persiane, controlla le parole vicine con circa 13.500 coppie di parole frequenti e applica la grammatica persiana, come le desinenze verbali e l’ezafe. Le altre opzioni restano a un clic.',
+        a: 'Negar usa 27.123 parole e 690 coppie di radici verbali. Dopo il caricamento dei dati di Lipsia consulta 113.873 coppie di parole distinte. La versione standard combina un modello di dialogo con V5 Minimal. Le desinenze verbali e l’ezafe aiutano nella scelta. Puoi scegliere un altro suggerimento.',
       },
       {
         id: 'accuracy',

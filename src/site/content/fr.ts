@@ -45,7 +45,7 @@ export const fr: SiteContent = {
       },
       {
         title: 'Comprend le contexte',
-        text: 'Negar regarde les mots voisins : environ 13 500 paires de mots fréquentes et les règles de l’ezafe choisissent la bonne lecture – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
+        text: 'Negar tient compte des mots voisins et de l’ezafé pour choisir une graphie. `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Toutes les graphies du Finglish',
@@ -145,7 +145,7 @@ export const fr: SiteContent = {
       {
         id: 'spelling',
         q: 'Comment Negar connaît-il la bonne graphie ?',
-        a: 'Le finglish omet les voyelles brèves et n’a pas d’orthographe fixe : un mot tapé peut donc correspondre à plusieurs mots persans. Negar compare la saisie à un dictionnaire d’environ 27 000 mots et radicaux verbaux persans, vérifie les mots voisins grâce à environ 13 500 paires de mots fréquentes et applique la grammaire persane, comme les terminaisons verbales et l’ezafe. Les autres candidats restent à un clic.',
+        a: 'Negar utilise 27 123 mots et 690 paires de radicaux verbaux. Après le chargement des données de Leipzig, il consulte 113 873 paires de mots distinctes. La version standard associe un modèle de dialogue à V5 Minimal. Les terminaisons verbales et l’ezafé guident le choix. Vous pouvez choisir une autre suggestion.',
       },
       {
         id: 'accuracy',

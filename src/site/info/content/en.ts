@@ -28,35 +28,33 @@ export const en: InfoContent = {
   teaser: {
     algorithm: {
       title: 'How Negar finds the right word',
-      text: 'The algorithm step by step: skeleton lookup, alignment costs, Ezafe, word pairs and every exception – with interactive diagrams.',
+      text: 'How Negar converts Finglish into Persian using a dictionary, Ezafe, word pairs, a dialogue model and V5 Minimal. Explore the calculations and examples.',
     },
     extension: {
       title: 'Negar for Firefox, Chrome and Edge',
-      text: 'Convert Finglish in any text field – Gmail, WhatsApp Web, Instagram and more. Offline, without data collection.',
+      text: 'Convert Finglish to Persian offline in supported browser fields. Install Negar for Firefox, Chrome or Edge and check which editors work.',
     },
     benchmark: {
       title: 'Benchmark and performance',
-      text: 'How accurate and how fast Negar is: 672 test sentences, 11 categories, editor timings and file sizes per version.',
+      text: 'How accurate and how fast Negar is: 672 test items, 11 categories, editor timings and file sizes per version.',
     },
   },
 
   algorithm: {
     title: 'How Negar converts Finglish to Persian – the algorithm',
-    description:
-      'How Negar picks the correct Persian word: consonant skeletons, alignment costs, frequency ranking, Ezafe, word pairs and exceptions, with interactive diagrams.',
+    description: 'How Negar converts Finglish into Persian using a dictionary, Ezafe, word pairs, a dialogue model and V5 Minimal. Explore the calculations and examples.',
     h1: 'How Negar finds the right Persian word',
-    lead:
-      'Finglish leaves out most of what Persian script needs: short vowels are often unwritten, one Latin letter can stand for up to four Persian letters, and the same word is typed in many ways. Negar does not swap letters. It looks for **real words** that could have been meant and ranks them by how well they fit what was typed, how common they are and what stands next to them. Everything below runs on your device, and every number on this page was calculated by the same engine during the website build.',
+    lead: 'One Latin spelling can suggest several Persian words. Negar compares sounds and spelling, then checks the surrounding phrase. Conversion runs locally. The examples below show the final output of the engine at build time.',
     kpis: {
       words: 'dictionary words',
       lexicon: 'curated spellings',
       stems: 'verb stems',
       pairs: 'known word pairs',
-      network: 'network requests',
+      network: 'remote conversion calls',
     },
     toc: {
       pipeline: 'Pipeline',
-      trace: 'Live calculation',
+      trace: 'Dictionary calculation',
       scoring: 'Cost model',
       cascade: 'Decision order',
       ezafe: 'Ezafe',
@@ -68,8 +66,7 @@ export const en: InfoContent = {
     },
     pipeline: {
       h2: 'The pipeline at a glance',
-      intro:
-        'Every keystroke runs the text through seven stages. Select a stage to see what it does and how it changes an example.',
+      intro: 'These eight views explain the conversion. The editor reuses unchanged lines. It also formats punctuation and digits while processing tokens. Select a step to see an example.',
       play: 'Play',
       pause: 'Pause',
       stages: {
@@ -99,7 +96,7 @@ export const en: InfoContent = {
         },
         word: {
           name: 'Word decision',
-          short: 'Twelve steps, first match wins',
+          short: 'Choose an initial reading',
           text:
             'A cascade tries the reliable sources first: learned corrections, the curated lexicon with context pairs, verb and noun morphology, Ezafe stems, colloquial forms, then the dictionary of about 27,000 words ranked by alignment cost and frequency, and only then letter rules.',
         },
@@ -108,6 +105,11 @@ export const en: InfoContent = {
           short: 'Settle close calls',
           text:
             'When a dictionary reading was close to another one, a second pass checks known word pairs with the actual neighbour. A candidate that forms a known pair wins over a first reading that does not: fasle bahar → فصل بهار instead of فاصله بهار.',
+        },
+        rank: {
+          name: 'Context ranking',
+          short: 'Compare sequences',
+          text: 'Negar retains up to eight candidates per position. It checks grammar and phonetic fit, then keeps up to 64 sequences at each model step. Saved corrections and learned stems keep priority. When neighboring words support a reading from the 200 dialogue lines, that model takes priority for the phrase. Otherwise the standard build uses V5 Minimal, which stores rounded counts and restricted pairs.',
         },
         orthography: {
           name: 'Orthography',
@@ -118,7 +120,7 @@ export const en: InfoContent = {
       },
     },
     trace: {
-      h2: 'Live calculation: one word, all numbers',
+      h2: 'Dictionary calculation',
       intro:
         'Pick a word. You see how its key is built, which consonant skeleton it has, which dictionary words share that skeleton, what each one costs, and the full alignment table of the chosen word. The table is the dynamic programme that computes the cost; the highlighted path is the cheapest alignment.',
       pick: 'Choose a word',
@@ -190,8 +192,7 @@ export const en: InfoContent = {
     },
     cascade: {
       h2: 'Decision order',
-      intro:
-        'For every word group the engine tries these steps in order and stops at the first one that gives an answer. Reliable, specific knowledge comes before general statistics; letter rules come last. Open a step for details – every example was converted during the build.',
+      intro: 'These rules produce an initial reading. A saved correction can replace it before the pair and sequence passes. The examples show the final output, so later decisions can affect them.',
       steps: {
         verbContext: {
           title: 'Participle before an auxiliary',
@@ -295,6 +296,7 @@ export const en: InfoContent = {
         'Only candidates within a score margin of **0.35** of the best reading take part, plus the Ezafe stem after a consonant.',
         'The pass runs after all words have a first reading and looks at the real neighbour across spaces; punctuation is a boundary. Pronouns are no evidence, because they follow almost any noun.',
         'A candidate wins only if it forms a known pair and the first reading does not. Lexicon, morphology, context and learned decisions are never overridden.',
+        'This pair check forms a preliminary reading. The context pass can still revise eligible alternatives.',
       ],
       count: 'known pairs in this build',
     },
@@ -355,11 +357,9 @@ export const en: InfoContent = {
 
   extension: {
     title: 'Negar browser extension for Firefox, Chrome and Edge',
-    description:
-      'Convert Finglish to Persian in any text field of your browser – Gmail, WhatsApp Web, Instagram. Offline, no data collection. Install for Firefox, Chrome and Edge.',
-    h1: 'Negar in every text field of your browser',
-    lead:
-      'The browser extension brings the Negar engine to the sites you already use. Type Finglish, press a shortcut, and the text becomes correct Persian – right in the message box. Conversion runs completely on your device.',
+    description: 'Convert Finglish to Persian offline in supported browser fields. Install Negar for Firefox, Chrome or Edge and check which editors work.',
+    h1: 'Negar in supported browser fields',
+    lead: 'Select text or place the cursor in a supported field and press the conversion shortcut. Negar converts locally. Passwords and read-only fields are excluded. The website can still read text in its own fields.',
     status: { available: 'Available', install: 'Install' },
     stores: {
       firefox: { name: 'Firefox', note: 'Firefox Add-ons (AMO), Firefox 140 or later' },
@@ -466,8 +466,7 @@ export const en: InfoContent = {
     description:
       'How accurate and fast is Negar? Exact match, CER and WER on 672 Finglish test items in 11 categories, editor timings and build sizes per version.',
     h1: 'Benchmark and performance',
-    lead:
-      'Every change to the engine is measured against a fixed, versioned dataset of realistic Finglish with its correct Persian spelling. CI fails a change that makes the engine worse overall. This page shows the results per version – the numbers for the current development state were computed during the website build.',
+    lead: 'The website build runs the converter on a development set with no saved corrections. Results describe these examples. The independent test below addresses a different question.',
     toc: {
       quality: 'Accuracy',
       categories: 'Categories',
@@ -485,16 +484,17 @@ export const en: InfoContent = {
       items: 'test items',
       time: 'for the whole benchmark',
     },
-    kpiNote: 'Current development state on all {items} items of dataset {dataset}.',
-    versions: { current: 'Development', release: 'Release', currentNote: 'Development state (upcoming 1.2.0)' },
+    kpiNote: '{run} on {items} items from dataset {dataset}. The time covers the benchmark in Node, including scoring.',
+    holdout: 'On 868 separate sentences, adding V5 Minimal to the dialogue model raised exact matches from 88 to 98. Word error fell from 19.321% to 17.896%. Synthetic romanization accounted for 222 of the 236 fewer word edits. This test did not compare the final model with 1.2.1.',
+    versions: { current: 'Development', release: 'Release' },
     quality: {
       h2: 'Accuracy over the versions',
-      intro: 'Exact match on the 580 original items: the share of inputs that need no correction at all. All versions are scored on the same items, so they are directly comparable.',
+      intro: 'The first table covers the complete dataset. The chart and the category and difficulty breakdowns use the 580 original items common to all versions.',
       chart: 'Exact match on the original 580 items',
     },
     categories: {
       h2: 'By category',
-      intro: 'Where Negar is strong and where it still learns. Chat messages are hardest: abbreviations, colloquial forms and missing vowels all at once. Hover a bar for details.',
+      intro: 'Lower CER and WER mean fewer edits per reference character or word. Select a metric to compare the original items.',
       metric: { exact: 'Exact match', cer: 'CER', wer: 'WER' },
       names: {
         chat: 'Chat',
@@ -534,7 +534,8 @@ export const en: InfoContent = {
     },
     speed: {
       h2: 'Speed',
-      intro: 'Measured in Chrome 159 on the same Windows machine with production builds: normally and with 4× CPU throttling as a stand-in for a slow phone.',
+      intro: 'The earlier comparisons below use normal speed and 4× CPU slowdown on a Windows desktop.',
+      reference: 'Chrome 159 on Windows at 4× CPU slowdown. Medians of five setups and 21 single-character edits per length. First conversion follows module and index setup. Heap follows word pair loading and garbage collection. A separate Android phone test measured 7.1 ms per edit in 10,000 words.',
       optimization: 'The 1.1.0 editor optimization',
       optimizationIntro: 'Before and after: the editor now reuses unchanged lines and builds the dictionary only when needed. Logarithmic scale.',
       before: 'before',
@@ -557,8 +558,8 @@ export const en: InfoContent = {
     },
     size: {
       h2: 'File size',
-      intro: 'Compressed transfer size (gzip) of Negar’s own build output.',
-      versions: ['before 1.1.0', '1.1.0', '1.2.0 check'],
+      intro: 'Raw and gzip sizes in decimal kB. The 1.3.0 column records the reference build at f5e4de0. Later text changes can affect file size.',
+      versions: ['before 1.1.0', '1.1.0', '1.2.0 check', '1.3.0'],
       rows: { webMain: 'Web app (needed to start)', webLeipzig: 'Leipzig word pairs (after start)', desktop: 'Desktop file (everything inline)' },
       gzip: 'gzip',
       raw: 'uncompressed',
@@ -566,10 +567,10 @@ export const en: InfoContent = {
     },
     method: {
       h2: 'Method',
-      intro: 'Everything is reproducible with the repository:',
+      intro: 'The public development benchmark runs offline after installation.',
       points: [
-        'The benchmark is deterministic, needs no network and runs in a few hundred milliseconds.',
-        'Comparisons re-score older outputs against the current references, so a corrected reference never looks like an engine change.',
+        'For each normalized output the scorer selects the accepted spelling with the fewest character edits. CER and WER use total edits divided by total reference length.',
+        'This page uses archived release reports. The command below also scores older predictions against current references. CI uses 1.0.0 as its quality baseline.',
         'Timings are medians of several page loads and edits; edit time includes the React update and DOM writes.',
         'Hardware-dependent timings say more about relative change than absolute speed on your device.',
       ],

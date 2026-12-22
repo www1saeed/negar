@@ -1,5 +1,11 @@
 # Privacy and offline operation
 
+## Local language models in 1.3.0
+
+The application bundles a fixed dialogue table and compressed V5 Minimal. Conversion needs no external model service. Confirming a correction updates local preferences. It does not retrain either table. Clearing site or extension storage can erase those preferences. The [model review](MODEL_RIGHTS.md) explains what the shipped data retains.
+
+## Network and storage
+
 Negar converts text on the device. It uses no remote conversion service or account. The
 website needs ordinary requests for page files during its first online visit and for updates.
 The website loads Google Tag Manager for site analytics. The converter processes text and

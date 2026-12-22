@@ -670,7 +670,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
   const f = numberFormat(lang);
   const data: BenchData = assets.bench ?? { releases: [] };
   const runs: BenchRun[] = [...data.releases, ...(data.current ? [data.current] : [])];
-  const runName = (r: BenchRun) => (data.current && r === data.current ? b.versions.current : `${b.versions.release} ${r.label}`);
+  const runName = (r: BenchRun) => (data.current && r === data.current ? `${b.versions.current} ${version}` : `${b.versions.release} ${r.label}`);
   const latest = runs[runs.length - 1];
   const series = runs.map((r) => ({ name: runName(r) }));
 
@@ -686,10 +686,13 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
         ...(data.current ? [[f.ms(data.current.ms), b.kpis.time] as [string, string]] : []),
       ]
     : [];
-  const kpiNote = kpiRun ? b.kpiNote.replace('{items}', f.int(kpiRun.overall.items)).replace('{dataset}', kpiRun.datasetVersion) : '';
+  const kpiNote = kpiRun ? b.kpiNote.replace('{run}', runName(kpiRun)).replace('{items}', f.int(kpiRun.overall.items)).replace('{dataset}', kpiRun.datasetVersion) : '';
 
   // Accuracy over versions (original items).
   const qualityRows = runs.map((r) => [esc(runName(r)), f.pct(r.original.exactMatch), f.pct(r.original.cer), f.pct(r.original.wer)]);
+  const complete = runs.filter(r =>
+    r.datasetVersion === latest.datasetVersion && r.overall.items === latest.overall.items,
+  );
   const quality = runs.length
     ? viz(b.quality.chart, [{
         id: 'q',
@@ -699,7 +702,14 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
       }], c)
     : '';
 
-  // By category: comparable scope = original items. Releases only have original items.
+  const comparable = complete.length ? table(
+    `${f.int(latest.overall.items)} ${b.kpis.items}`,
+    [b.versions.release, b.categories.metric.exact, b.categories.metric.cer, b.categories.metric.wer].map(esc),
+    complete.map(r => [esc(runName(r)), ...[r.overall.exactMatch, r.overall.cer, r.overall.wer].map(v => f.pct(v, 2))]),
+    [1, 2, 3],
+  ) : '';
+
+  // Compare categories on the original items shared by every release.
   const cats = latest ? Object.keys(latest.byCategory) : [];
   const catLabel = (k: string) => b.categories.names[k] ?? k;
   const metric = (m: 'exactMatch' | 'cer' | 'wer') => {
@@ -775,7 +785,15 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
       note: sp.logNote,
     };
   };
-  const speed = `<p class="isec__intro">${inline(sp.intro)}</p>
+  const speed = `<h3>1.3.0 · <a href="${REPO_URL}/issues/85#issuecomment-7954945297">f5e4de0</a></h3>
+    <p class="isec__intro">${inline(sp.reference)}</p>
+    ${kpis([
+      [`${f.fix(365.5, 1)} ms`, sp.rows.first],
+      [`${f.fix(29.6, 1)} ms`, sp.rows.edit1000],
+      [`${f.fix(51.7, 1)} ms`, sp.rows.edit10000],
+      [`${f.fix(7.61)} MiB`, 'JS heap'],
+    ])}
+    <p class="isec__intro">${inline(sp.intro)}</p>
     <h3>${esc(sp.optimization)}</h3><p>${inline(sp.optimizationIntro)}</p>
     ${viz(sp.optimization, [optVariant('desktop'), optVariant('cpu4')], c)}
     <h3>${esc(sp.check)}</h3><p>${inline(sp.checkIntro)}</p>
@@ -790,24 +808,27 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
     id: kind,
     label: sz[kind],
     chart: bars({ series: sz.versions.map((n) => ({ name: n })), groups: SIZES.map((s) => ({ label: sz.rows[s.id], values: s[kind].map((v) => (v ? v : null)) })), fmt: f.kb }),
-    table: table('', ['', ...sz.versions].map(esc), SIZES.map((s) => [esc(sz.rows[s.id]), ...s[kind].map((v) => (v ? f.kb(v) : '–'))]), [1, 2, 3]),
+    table: table('', ['', ...sz.versions].map(esc), SIZES.map((s) => [esc(sz.rows[s.id]), ...s[kind].map((v) => (v ? f.kb(v) : '–'))]), [1, 2, 3, 4]),
     note: sz.note,
   });
   const size = `<p class="isec__intro">${inline(sz.intro)}</p>${viz(sz.h2, [sizeVariant('gzip'), sizeVariant('raw')], c)}`;
 
-  const method = `<p class="isec__intro">${inline(b.method.intro)}</p><ul class="checks">${b.method.points.map((p) => `<li>${inline(p)}</li>`).join('')}</ul>
+  const method = `<p>${inline(b.holdout)} <a href="${REPO_URL}/blob/main/bench/compression.md">#97</a></p>
+    <p class="isec__intro">${inline(b.method.intro)}</p><ul class="checks">${b.method.points.map((p) => `<li>${inline(p)}</li>`).join('')}</ul>
     <h3>${esc(b.method.reproduce)}</h3>
     <pre class="cmd"><code>npm ci
-npm run bench -- --compare bench/results/v1.1.0.json
+npm run bench -- --no-write --compare bench/results/v1.2.1.json
 npm run build
-npm run bench:performance</code></pre>
+npm run build:extension
+npm run bench:performance
+npm run bench:budgets</code></pre>
     <p><a href="${REPO_URL}/blob/main/docs/BENCHMARK.md">BENCHMARK.md</a> · <a href="${PERF_OPTIMIZATION.source}">PERFORMANCE.md</a> · <a href="${REPO_URL}/tree/main/bench/data">bench/data</a></p>`;
 
   const body = `${hero(c.nav.benchmark, b.h1, b.lead, `${kpis(kpiItems)}${kpiNote ? `<p class="hint">${esc(kpiNote)}</p>` : ''}`)}
     <div class="wrap ilayout">
       ${toc(c, b.toc)}
       <div>
-        ${section('quality', b.quality.h2, `<p class="isec__intro">${inline(b.quality.intro)}</p>${quality}`)}
+        ${section('quality', b.quality.h2, `<p class="isec__intro">${inline(b.quality.intro)}</p>${comparable}${quality}`)}
         ${section('categories', b.categories.h2, `<p class="isec__intro">${inline(b.categories.intro)}</p>${categories}`)}
         ${section('difficulty', b.difficulty.h2, `<p class="isec__intro">${inline(b.difficulty.intro)}</p>${difficulty}`)}
         ${section('dataset', b.dataset.h2, dataset)}

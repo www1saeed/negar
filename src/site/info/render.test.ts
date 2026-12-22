@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { alignmentCost, alignmentTrace, costTables } from '../../engine/dictionary';
 import { parseUnits } from '../../engine/translit';
+import { DICT } from '../../ui/i18n';
 import { SITE_URL } from '../config';
 import { renderPages } from '../render';
 import { INFO_LANGS, INFO_PAGES, infoLangFor, infoPath, TRACE_WORDS, type BenchData, type BenchRun } from './config';
@@ -78,11 +79,30 @@ describe('Informationsseiten', () => {
     expect(src).not.toMatch(/__vite_ssr|import\(|require\(/);
   });
 
+  it('compares complete results only for the same dataset version and item count', () => {
+    const releases = [
+      { ...run('older', 0.81, 672), datasetVersion: '1.0.1' },
+      run('partial', 0.82, 671),
+      run('matching', 0.83, 672),
+    ];
+    const html = renderInfoPage('en', 'benchmark', { ...assets, bench: { ...bench, releases } });
+    const comparison = html.split('id="quality"')[1].split('</table>')[0];
+    expect(comparison).toContain('Release matching');
+    expect(comparison).toContain('Development');
+    expect(comparison).not.toContain('Release older');
+    expect(comparison).not.toContain('Release partial');
+    expect(html).toContain('Release older');
+  });
+
   it('der Benchmark zeigt Releases und den Entwicklungsstand', () => {
     const html = renderInfoPage('en', 'benchmark', assets);
     expect(html).toContain('Release 1.0.0');
     expect(html).toContain('Development');
     expect(html).toContain('97.2%');
+    expect(html).toContain('365.5 ms');
+    expect(html).toContain('7.61 MiB');
+    expect(html).toContain('1,623.6 kB');
+    expect(html).toContain('f5e4de0');
     // Without benchmark data the page still renders the performance sections.
     const bare = renderInfoPage('de', 'benchmark', { head: '' });
     expect(bare).toContain('id="speed"');
@@ -161,4 +181,24 @@ describe('Rechnungen der Algorithmus-Seite', () => {
     expect(r.stem?.fa).toBe('مورد');
     expect(r.penalty).toBe(0.25);
   });
+});
+
+it('keeps the About figures in sync with the combined dictionary and pair index', () => {
+  const { dictionaryWords, verbStems, wordPairs } = engineFacts();
+  for (const { about } of Object.values(DICT)) {
+    const digits = about.points.map(p => p.text).join(' ')
+      .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x6f0)).replace(/[^0-9]/g, '');
+    for (const n of [dictionaryWords, verbStems, wordPairs]) expect(digits).toContain(String(n));
+    expect(about.sources).toContain('V5 Minimal (CC BY-SA 4.0)');
+  }
+});
+
+it('shows context ranking after the pair pass with a real example in every locale', () => {
+  for (const lang of INFO_LANGS) {
+    const html = renderInfoPage(lang, 'algorithm', assets);
+    expect(html.indexOf('id="pipe-rank"')).toBeGreaterThan(html.indexOf('id="pipe-pairs"'));
+    const panel = html.split('id="pipe-rank"')[1].split('id="pipe-orthography"')[0];
+    expect(panel).toContain('V5 Minimal');
+    expect(panel).toContain(convert('in chie dige?'));
+  }
 });

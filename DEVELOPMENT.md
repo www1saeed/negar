@@ -1,5 +1,7 @@
 # Negar 1.3.0 development baseline
 
+For the current configuration, see the [research report](docs/RESEARCH.md) and [performance guide](docs/PERFORMANCE.md). The sections below preserve the original experiments, including superseded candidates.
+
 Branch `develop/negar-v1.3.0` starts at `v1.2.1` (`d1e5c49618a1649d797a421bd294009fc3c20275`).
 The baseline used the unmodified engine. Measurements used Windows, Node 24.19.0,
 npm 11.17.0 and Python 3.13.15.
@@ -959,3 +961,49 @@ The mobile test reads `performance.memory.usedJSHeapSize` after the
 10,000-word workload without forcing garbage collection. It cannot isolate
 the model's retained memory. The 10 MiB limit applies only to the reference
 engine after loading Leipzig pairs and forcing garbage collection (7.6 MiB).
+
+## 1.3.0 documentation and package verification
+
+The [research report](docs/RESEARCH.md) separates development results from the
+three retired evaluations. The comparison with `bench/results/v1.2.1.json`
+passed both quality gates on the default model. Two examples improved in
+edit distance and one gained an exact match. No new holdout was scored.
+
+Updating the embedded extension README changes the ZIP hashes recorded for
+`f5e4de0`. Both rebuilt packages contained exactly the same files as the
+downloaded CI packages. Only the README contents differed in each ZIP.
+The source archive includes that README and excludes the private V5 file.
+All three size checks passed with the previous growth values.
+
+| Local artifact | Bytes | SHA-256 |
+|---|---:|---|
+| Chrome / Edge | 580,258 | `f3f6e8d32f48daef2d673fe019bf1f028525e44b976f184fbc6e23d5f1eba07a` |
+| Firefox | 580,353 | `8ba7ccf1afb7c7f3dc049d698c319553d3f1b5a094904da57213b86312cfc25f` |
+
+Verify the approved build again before publishing.
+
+## Public documentation audit for #85
+
+The previous website renderer loaded the fallback engine while the editor
+embedded Minimal. Its 95.1% headline described the dialogue build. The site
+now renders examples and scores predictions under the same model setting
+as the app. On 672 development items the standard build scored 640 exact
+(95.24%, CER 0.81%, WER 2.31%). The smaller build scored 639 (95.09%).
+The historical run scored 188/500. Neither set estimates conversational
+accuracy. The public performance tables identify their frozen reference
+build, `f5e4de0`, separately from the fresh quality run.
+
+Chrome 159 on Windows passed offline PWA and standalone conversion. A fresh
+4× budget run measured 393.1 ms for first conversion, 35.1 and 55.0 ms
+for edits in 1,000 and 10,000 words and 7.61 MiB after loading pairs.
+All seven checks passed. The separate performance run measured 57.9 ms
+for first conversion on desktop and 407.6 ms at 4×. The updated dialog
+copy changed desktop HTML to 1,624,805 bytes (725,924 gzip) with SHA-256
+`8b70fa5182be9a0ec5407f2991bf5e5c05556839d020997d6f5b7f236ace2893`.
+The web entry measured 1,267,727 bytes (488,832 gzip). Both extension
+hashes above stayed unchanged.
+
+Checked the six About and Guide translations and all nine localized
+information pages in Chrome at widths of 390 and 1,440 CSS pixels.
+The site tests cover both model configurations and the sequence scoring
+example. These results cover the local production build.

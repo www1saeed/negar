@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import type { Plugin } from 'vite';
+import { relative, resolve } from 'node:path';
+import { normalizePath, runnerImport, type Plugin } from 'vite';
 import { SITE_LANGS } from '../src/site/config';
 import { INFO_LANGS, INFO_PAGES, isInfoLang, isInfoPage } from '../src/site/info/config';
-import { renderInfoPage } from '../src/site/info/render';
-import { loadBenchData } from './bench-data';
-import { renderLangPage, renderPages, renderRootPage, renderRobots, renderSitemap, type PageAssets } from '../src/site/render';
+import type { PageAssets } from '../src/site/render';
+import { minimalBuild } from './minimal-model';
 import type { Lang } from '../src/ui/i18n';
 
 interface Options {
@@ -25,6 +24,15 @@ function assetTags(html: string): string {
   return tags.join('\n    ');
 }
 
+export async function siteRenderer(root: string) {
+  const model = minimalBuild(root);
+  const { module } = await runnerImport<typeof import('./site-runtime')>(resolve(root, 'tools/site-runtime.ts'), {
+    root, configFile: false, ...model,
+  });
+  if (module.hasOfflineLM !== Boolean(model)) throw new Error('Site renderer model mismatch');
+  return module;
+}
+
 /**
  * Web mode emits the following from the shared app source:
  *   /index.html             language-neutral home page with the full app
@@ -41,6 +49,16 @@ export function sitePages(opts: Options): Plugin {
     enforce: 'post',
 
     configureServer(server) {
+      let runtime: ReturnType<typeof siteRenderer> | undefined;
+      // runnerImport has its own module graph outside the dev server's HMR cache.
+      const invalidate = (file: string) => {
+        const path = normalizePath(relative(opts.root, file));
+        if (path === 'package.json' || /^(src|tools|bench\/data|bench\/results)\//.test(path) || /^bench\/[^/]+\.ts$/.test(path)) {
+          runtime = undefined;
+        }
+      };
+      server.watcher.on('change', invalidate).on('add', invalidate).on('unlink', invalidate);
+      const load = () => runtime ??= siteRenderer(opts.root);
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '/').split(/[?#]/)[0];
         const info = /^\/([a-z]{2})\/([a-z]+)\/?$/.exec(path);
@@ -50,6 +68,7 @@ export function sitePages(opts: Options): Plugin {
             res.setHeader('Location', `${path}/`);
             return res.end();
           }
+          const { renderInfoPage, loadBenchData } = await load();
           const raw = renderInfoPage(info[1], info[2], { head: '', bench: loadBenchData(opts.root) });
           const html = await server.transformIndexHtml(path, raw);
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -63,6 +82,7 @@ export function sitePages(opts: Options): Plugin {
           return res.end();
         }
         const assets: PageAssets = { head: '<script type="module" src="/src/main.tsx"></script>' };
+        const { renderLangPage, renderRootPage } = await load();
         const raw = lang ? renderLangPage(lang, assets) : renderRootPage(assets);
         const html = await server.transformIndexHtml(path, raw);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -70,7 +90,8 @@ export function sitePages(opts: Options): Plugin {
       });
     },
 
-    generateBundle(_o, bundle) {
+    async generateBundle(_o, bundle) {
+      const { renderPages, renderSitemap, renderRobots, loadBenchData } = await siteRenderer(opts.root);
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') throw new Error('site-plugin: index.html fehlt im Bundle');
       const font = Object.keys(bundle).find((f) => /vazirmatn-arabic-400-normal[^/]*\.woff2$/.test(f));

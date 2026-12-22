@@ -45,7 +45,7 @@ export const en: SiteContent = {
       },
       {
         title: 'Understands context',
-        text: 'Negar looks at the neighbouring words: about 13,500 frequent word pairs and the rules of Ezafe pick the right reading – `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
+        text: 'Negar checks nearby words and Ezafe to choose between spellings. `daste rast` → دست راست, `raise jomhur` → رئیس جمهور, `nane barbari` → نان بربری.',
       },
       {
         title: 'Any Finglish spelling',
@@ -145,7 +145,7 @@ export const en: SiteContent = {
       {
         id: 'spelling',
         q: 'How does Negar know the right spelling?',
-        a: 'Finglish leaves out short vowels and has no fixed spelling, so one typed word can fit several Persian words. Negar compares your input with a dictionary of about 27,000 Persian words and verb stems, checks the neighbouring words against about 13,500 frequent word pairs and applies Persian grammar such as verb endings and Ezafe. The other candidates stay one click away.',
+        a: 'Negar uses 27,123 dictionary words and 690 verb stem pairs. After loading Leipzig data, it checks 113,873 distinct word pairs. The standard build combines a dialogue model with V5 Minimal. Verb endings and Ezafe help narrow the choices. You can pick a different suggestion.',
       },
       {
         id: 'accuracy',

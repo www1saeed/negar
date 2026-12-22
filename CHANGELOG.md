@@ -13,6 +13,9 @@ All notable changes to Negar are listed here. The format follows
 
 ### 1.3.0 release candidate
 
+- Reduce the Minimal payload from 804,620 to 288,342 bytes before Base64. Both encodings produced identical output on 868 held-out sentences. The [study](docs/RESEARCH.md) reports accuracy by source and first-use costs.
+- Add [size and timing checks](docs/PERFORMANCE.md) for the default build.
+
 - Rank alternative Persian spellings using neighboring words, dictionary
   evidence and morphology. Preserve manually learned readings.
 - Recognize additional colloquial object and plural endings.
