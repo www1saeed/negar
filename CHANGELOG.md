@@ -6,6 +6,11 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Keep typing in the original editor after applying or dismissing a correction.
+  The Persian keyboard no longer reopens when the next Pinglish word starts
+  ([#91](https://github.com/www1saeed/negar/issues/91)).
+
 ### 1.3.0 release candidate
 
 - Rank alternative Persian spellings using neighboring words, dictionary

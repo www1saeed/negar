@@ -65,18 +65,20 @@ export function WordComposer({ t, src, initial, resetKey, stemAvailable, stemIni
       apply();
       return;
     }
-    if (e.key === 'Escape') {
+    handlePhysicalKey(e, { insert, pulse });
+  };
+
+  const onGroupKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
       e.preventDefault();
       onClose();
-      return;
     }
-    handlePhysicalKey(e, { insert, pulse });
   };
 
   const keep = (e: React.MouseEvent) => e.preventDefault(); // Keep focus in the field.
 
   return (
-    <div className="kb" role="group" aria-label={t.kb.title}>
+    <div className="kb" role="group" aria-label={t.kb.title} onKeyDown={onGroupKeyDown}>
       <div className="kb__bar">
         {src && (
           <span className="kb__src" dir="ltr" title={t.sourceTitle}>
