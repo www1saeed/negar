@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { minimalBuild, readMinimal } from '../tools/minimal-model';
 import { minimalModel } from './minimal';
 import { readModel } from './packed';
-import { openStore } from './embedded-model';
+import { openStore, restoreMinimal } from './embedded-model';
 import * as ngram from '../src/engine/ngram';
 import { pinglishToPersian } from '../src/engine/engine';
 import { DEFAULT_RANK } from '../src/engine/contextRank';
@@ -92,22 +92,36 @@ it('projects only frequent allowed forms and prevents chaining lexical pairs', (
   expect(m.trigram((a * m.V + c) * m.V + b)).toBe(0);
 });
 
-it('decodes the pinned offline data with and without native base64 support', () => {
+it('restores every pinned byte through both fromBase64 and atob', () => {
   const native = Uint8Array;
-  const bytes = readMinimal();
+  // Node 24 lacks fromBase64. Exercise the API branch even on that runtime.
+  const fromBase64 = vi.fn((data: string) => native.from(Buffer.from(data, 'base64')));
+  class ModernBytes extends native {}
+  Object.defineProperty(ModernBytes, 'fromBase64', { value: fromBase64 });
   class LegacyBytes extends native {}
   Object.defineProperty(LegacyBytes, 'fromBase64', { value: undefined });
   try {
-    vi.stubGlobal('NEGAR_MINIMAL_BYTES', bytes.toString('base64'));
+    vi.stubEnv('NEGAR_MINIMAL_MODEL', '1');
+    const encoded = JSON.parse(minimalBuild('.')!.define.NEGAR_MINIMAL_BYTES);
+    vi.stubGlobal('NEGAR_MINIMAL_BYTES', encoded);
+    const fallback = vi.spyOn(globalThis, 'atob');
+    vi.stubGlobal('Uint8Array', ModernBytes);
+    expect(Buffer.from(restoreMinimal(encoded)).equals(readMinimal())).toBe(true);
     const current = openStore();
+    expect(fromBase64).toHaveBeenCalledTimes(2);
+    expect(fallback).not.toHaveBeenCalled();
     vi.stubGlobal('Uint8Array', LegacyBytes);
+    expect(Buffer.from(restoreMinimal(encoded)).equals(readMinimal())).toBe(true);
     const legacy = openStore();
+    expect(fallback).toHaveBeenCalledTimes(2);
     expect(legacy.V).toBe(21559);
     expect(legacy.events).toBe(current.events);
     expect(legacy.lookup('salam')).toEqual(current.lookup('salam'));
     expect(legacy.lookup('salam').length).toBeGreaterThan(0);
   } finally {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });
 
@@ -122,7 +136,9 @@ it('embeds the pinned Minimal asset by default regardless of local research flag
     const config = minimalBuild('.')!;
     vi.stubEnv('NEGAR_MINIMAL_MODEL', '1');
     expect(minimalBuild('.')).toEqual(config);
-    const bytes = Buffer.from(JSON.parse(config.define.NEGAR_MINIMAL_BYTES), 'base64');
+    const encoded = JSON.parse(config.define.NEGAR_MINIMAL_BYTES);
+    expect(encoded.length).toBeLessThan(450000);
+    const bytes = Buffer.from(restoreMinimal(encoded));
     expect(bytes.equals(readMinimal())).toBe(true);
     expect(readModel(bytes).V).toBe(21559);
   } finally {

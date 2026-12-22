@@ -53,7 +53,18 @@ def write_selection(output, rows, release_lock=None):
             f.write(data)
 
 
-def prepare(output=ROOT, exclude_previous=False):
+def write_frozen_selection(output, rows, *, exclude_previous, compression):
+    lock = None
+    if compression:
+        lock = json.loads(Path('bench/compression.json').read_text('utf8'))
+    elif exclude_previous:
+        lock = json.loads(Path('bench/release-1.3.json').read_text('utf8'))
+    write_selection(output, rows, lock)
+
+
+def prepare(output=ROOT, exclude_previous=False, compression=False):
+    if compression and not exclude_previous:
+        raise ValueError('Both previous selections must be excluded')
     if digest(SOURCE) != '90c7801c911e7224c7c3600130e48336f0e41c83752e1c44fc67bc7b34fe510e':
         raise ValueError('Wrong evaluation source')
     with (LOCAL / 'historical_regression_500.tsv').open(encoding='utf-8-sig') as f:
@@ -77,29 +88,53 @@ def prepare(output=ROOT, exclude_previous=False):
         latin.extend(grams(key(x)) for x in previous.values())
         with (ROOT / 'sealed.tsv').open(encoding='utf8', newline='') as f:
             fa.extend(grams(key(row['reference'])) for row in csv.DictReader(f, delimiter='\t'))
+    def sources():
+        for line in sorted(SOURCE.read_text('utf-8-sig').splitlines(), key=lambda s: hashlib.sha256(s.encode()).digest()):
+            yield 'H', *map(str.strip, line.split('\t'))
+        if compression:
+            import duckdb
+            shard = output / 'short.parquet'
+            if digest(shard) != 'e1e3843487dc1e8fc4faf27a3982ed4a5288649e54b4e8ce0e1bb835d7363dd4':
+                raise ValueError('Unexpected evaluation shard')
+            query = """SELECT finglish_input, persian_output FROM read_parquet(?)
+                       WHERE length(finglish_input) BETWEEN 10 AND 300
+                         AND length(persian_output) BETWEEN 10 AND 300
+                       ORDER BY sha256(finglish_input || chr(9) || persian_output)"""
+            for x, y in duckdb.execute(query, [str(shard)]).fetchall():
+                if not re.search(r'[\r\n\t]', x + y):
+                    yield 'S', x.strip(), y.strip()
+    if compression:
+        prior = LOCAL / 'h85'
+        lock = json.loads(Path('bench/release-1.3.json').read_text('utf8'))
+        for name, field in [('inputs.json', 'inputs'), ('sealed.tsv', 'sealed')]:
+            if digest(prior / name) != lock[field]:
+                raise ValueError('Release selection mismatch')
+        latin.extend(grams(key(x)) for x in json.loads((prior / 'inputs.json').read_text('utf8')).values())
+        with (prior / 'sealed.tsv').open(encoding='utf8', newline='') as f:
+            fa.extend(grams(key(row['reference'])) for row in csv.DictReader(f, delimiter='\t'))
     rows = []
     skipped = 0
-    for line in sorted(SOURCE.read_text('utf-8-sig').splitlines(), key=lambda s: hashlib.sha256(s.encode()).digest()):
-        x, y = map(str.strip, line.split('\t'))
+    for source, x, y in sources():
         n, m = len(x.split()), len(y.split())
         if not (4 <= n <= 30 and 4 <= m <= 30 and .7 <= n/m <= 1.4):
             continue
         if not re.fullmatch('[a-z]+', key(x)) or not re.fullmatch('[آ-ی]+', key(y)):
             continue
-        if re.search(r'\d', line) or min(len(key(x)), len(key(y))) < 10:
+        if re.search(r'\d', x + y) or min(len(key(x)), len(key(y))) < 10:
             continue
         if near(key(x), latin) or near(key(y), fa):
             skipped += 1
             continue
-        rows.append((f'H{len(rows)+1:04}', x, y))
+        rows.append((f'{source}{len(rows)+1:04}', x, y))
         latin.append(grams(key(x)))
         fa.append(grams(key(y)))
-        if len(rows) == 600:
+        if len(rows) == (868 if compression else 600):
             break
+    if compression and (len(rows) != 868 or sum(i.startswith('H') for i, _, _ in rows) != 268):
+        raise ValueError('Expected 268 TTS and 600 synthetic pairs')
     if len(rows) < 500:
         raise ValueError('Insufficient independent examples')
-    release_lock = json.loads(Path('bench/release-1.3.json').read_text('utf8')) if exclude_previous else None
-    write_selection(output, rows, release_lock)
+    write_frozen_selection(output, rows, exclude_previous=exclude_previous, compression=compression)
     manifest = {s: digest(output / s) for s in ['inputs.json', 'sealed.tsv']}
     manifest['train.txt'] = digest(ROOT / 'train.txt')
     with (output / 'selection.json').open('x', encoding='utf8') as f:
@@ -154,11 +189,27 @@ def score(root=ROOT, lock_file='bench/candidate.json', baselines=('base', 'v3', 
             x = outputs[row['id']]
             e = dist(chars, norm(x))
             errors[mode].append((int(e == 0), e, dist(words, norm(x, True))))
-    def rates(totals, nc, nw):
-        return [100*x/d for x, d in zip(totals, (len(ids), nc, nw))]
+    def rates(totals, nc, nw, n=len(ids)):
+        return [100*x/d for x, d in zip(totals, (n, nc, nw))]
     for mode, rows in errors.items():
         totals = list(map(sum, zip(*rows)))
         result['scores'][mode] = {'totals': totals, 'percent': rates(totals, *map(sum, zip(*lengths)))}
+    if 'raw' in baselines:
+        if predictions['candidate'] != predictions['raw']:
+            raise ValueError('Lossless transport changed predictions')
+        result['strata'] = {}
+        for prefix, count in [('H', 268), ('S', 600)]:
+            indices = [i for i, name in enumerate(ids) if name.startswith(prefix)]
+            if len(indices) != count:
+                raise ValueError('Unexpected stratum size')
+            nc, nw = map(sum, zip(*(lengths[i] for i in indices)))
+            group = {'n': count}
+            for mode in ('base', 'candidate'):
+                totals = list(map(sum, zip(*(errors[mode][i] for i in indices))))
+                group[mode] = {'totals': totals, 'percent': rates(totals, nc, nw, count)}
+            delta = [errors['candidate'][i][0] - errors['base'][i][0] for i in indices]
+            group.update(gains=delta.count(1), losses=delta.count(-1))
+            result['strata'][prefix] = group
     for mode in baselines:
         pairs = list(zip(errors['candidate'], errors[mode]))
         changes = [tuple(x-y for x, y in zip(a, b)) for a, b in pairs]
@@ -195,5 +246,9 @@ if __name__ == '__main__':
         prepare(LOCAL / 'h85', exclude_previous=True)
     elif sys.argv[1:] == ['score-release']:
         score(LOCAL / 'h85', 'bench/release-1.3.json', ('base',))
+    elif sys.argv[1:] == ['prepare-compression']:
+        prepare(LOCAL / 'h97', exclude_previous=True, compression=True)
+    elif sys.argv[1:] == ['score-compression']:
+        score(LOCAL / 'h97', 'bench/compression.json', ('base', 'raw'))
     else:
-        raise SystemExit('Expected prepare, score, prepare-release or score-release')
+        raise SystemExit('Expected prepare or score, optionally suffixed by -release or -compression')

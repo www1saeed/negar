@@ -18,7 +18,7 @@ All notable changes to Negar are listed here. The format follows
 - Recognize additional colloquial object and plural endings.
 - Rank ambiguous phrases offline with a compact colloquial Persian model in
   the PWA, standalone HTML and both extensions.
-- Include [V5 Minimal](docs/MODEL_RIGHTS.md#v5-minimal) by default in the
+- Include losslessly compressed [V5 Minimal](docs/MODEL_RIGHTS.md#v5-minimal) by default in the
   PWA, desktop HTML and both extensions. Set `NEGAR_MINIMAL_MODEL=0` to
   build without it. The reduced data file is licensed
   separately under CC BY-SA 4.0. Full V5 remains excluded from distribution.

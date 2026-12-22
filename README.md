@@ -31,13 +31,15 @@ Your saved corrections still take priority. The desktop file, PWA and browser
 extensions use the existing dictionary, word pairs and a small colloquial
 Persian model trained on 200 original dialogue lines. The model ranks existing
 alternatives in context, for example `ye bar dige` → یه بار دیگه.
-Standard builds also embed [V5 Minimal](docs/MODEL_RIGHTS.md#v5-minimal),
+Standard builds also embed the losslessly compressed [V5 Minimal](docs/MODEL_RIGHTS.md#v5-minimal),
 an offline aggregate licensed separately under [CC BY-SA 4.0](licenses/v5-minimal.txt).
 The dialogue model takes priority for phrases with matching neighbors.
 The full V5 table stays local. For a smaller build without Minimal, set
 `NEGAR_MINIMAL_MODEL=0` before `npm run build` or `npm run build:extension`.
-On the [development benchmarks](DEVELOPMENT.md#82--improve-v5-minimal-ranking-after-93),
-Minimal matched 640 of 672 examples exactly. The smaller build matched 639.
+On the [868-sentence holdout](DEVELOPMENT.md#issue-82--lossless-compression-and-independent-evaluation),
+Minimal matched 98 sentences exactly, compared with 88 for the smaller build.
+The word error rate fell from 19.32% to 17.90%. Most of this reduction came
+from the 600 examples with synthetic romanization.
 
 Before the colloquial model was added, 161 of 600 external sentences matched exactly after
 normalization, compared with 159 for 1.2.1. Four sentences became correct and

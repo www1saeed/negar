@@ -647,7 +647,7 @@ No retired holdout was reused. CER and WER are percentages.
 Compared with full V5, Minimal lost eight exact matches and gained none on
 the official set. It lost 45 and gained two historically. Compared with the
 default it had no official EM transitions, two historical gains and one loss.
-At this stage the option stayed off given the small net gain and bundle cost.
+Keep the option off by default given the small net gain and bundle cost.
 
 Early trials used grammatical pairs in both directions. A threshold of eight
 gave 639/178 exact matches and 365,660 bytes. Adding generated word forms,
@@ -735,7 +735,7 @@ exact, with zero losses on either set. Historical character edits decreased
 on 25 sentences and increased on none. Against full V5, Minimal now gains
 zero and loses seven official matches, gains six and loses 35 historical
 matches. Relative to the default it gains 16 and loses one historically.
-The option was still off by default in #94.
+The option remains off by default.
 
 Chrome 159 on Windows, same machine and isolated loopback model profiles.
 Run `npm run bench`, `npm run bench -- --historical` and, after building,
@@ -817,41 +817,91 @@ their previous predictions on both sets. Verified the pinned asset and
 notices in the Minimal builds, offline PWA and standalone conversion
 with saved corrections, and Chrome and Firefox extension smoke tests.
 
-## Issue #82 · Default production model after #95
+## Issue #82 · Lossless compression and independent evaluation
 
-Starting from `42f6188`, the desktop, web/PWA, Chrome and Firefox builds
-embed the same reviewed 804,620-byte [Minimal aggregate](docs/MODEL_RIGHTS.md#v5-minimal)
-and [CC BY-SA 4.0 notice](licenses/v5-minimal.txt) by default. No changes
-to the weights, decoder, dialogue priority or correction storage. Full V5
-remains excluded. This supersedes the earlier opt-in decision.
+The #97 evaluation used the default from `42f6188` and enabled Minimal
+with `NEGAR_MINIMAL_MODEL=1`. The uncompressed comparator is the same
+Minimal runtime and bytes as #96. Only its build representation changes.
+The [protocol](bench/compression.md) and selection were locked at
+`8007ef5`, predictions at `e239cb4`. The 868-sentence holdout is retired.
 
-Run `npm test`, `npm run bench`, `npm run bench -- --historical`,
-`npm run build` and `npm run build:extension` with both model variables
-unset. Run `node scripts/check-default-model.mjs` to verify the four
-artifacts. Set `NEGAR_MINIMAL_MODEL=0` for the previous smaller build.
-Explicit `NEGAR_LOCAL_MODEL` overrides apply only to isolated measurements
-and tests. The production selector rejects unknown values and checks
-the pinned hash before embedding Minimal.
+### Accuracy
 
-| Development metric | Previous default | New default |
-|---|---:|---:|
-| Public EM / 672, CER, WER | 639, 0.84%, 2.45% | 640, 0.81%, 2.31% |
-| Historical EM / 500, CER, WER | 173, 4.8954%, 14.9178% | 188, 4.6770%, 14.1683% |
-| Desktop HTML bytes | 1,230,094 | 2,311,028 |
-| Web entry bytes | 873,024 | 1,953,948 |
-| Chrome / Firefox ZIP bytes | 390,782 / 390,877 | 777,572 / 777,667 |
+| Independent data | Default exact | Minimal exact | Default CER / WER | Minimal CER / WER |
+|---|---:|---:|---:|---:|
+| TTS, 268 | 71 (26.49%) | 75 (27.99%) | 7.755% / 29.683% | 7.471% / 29.050% |
+| Synthetic romanization, 600 | 17 (2.83%) | 23 (3.83%) | 5.548% / 17.726% | 5.136% / 16.179% |
+| Pooled, 868 | 88 (10.14%) | 98 (11.29%) | 5.822% / 19.321% | 5.427% / 17.896% |
 
-Both configurations reproduced their respective #95 predictions on all
-1,172 cases. Switching defaults gained one exact match with no losses on
-the public set and gained 16 with one loss on the historical set. Neither
-set is a new holdout. The extra bundle size is the main trade-off.
+Both Minimal builds produced identical raw output on all 868 sentences.
+Against the default, 244 outputs changed, with ten exact gains (four TTS,
+six synthetic) and zero exact losses. This does not rule out individual
+errors on non-exact sentences. Character edits fell from 3,946 to 3,678
+and word edits from 3,200 to 2,964. Paired 95% bootstrap intervals for
+Minimal minus default in percentage points were EM [+0.46, +1.96],
+CER [−0.456, −0.337], WER [−1.618, −1.239]. The synthetic group accounted
+for 222 of the 236 fewer word edits. These pooled gains should not be
+extrapolated to casual typing.
 
-The standard `npm run bench:performance` run on Chrome 159 measured
-49.1 ms for first conversion and 3.8 ms per 1,000-word edit on desktop.
-At simulated 4× CPU throttling these were 341.4 and 31.8 ms. The separate
-`--model-profile` run measured 29.1 ms per warm conversion at 4× CPU.
-Heap before loading Leipzig pairs in the app benchmark was 8.1 MiB.
-Typecheck and 907 tests passed for
-both builds. Checked model and notice presence in all standard artifacts
-and absence in the smaller builds. Offline PWA and standalone conversion,
-saved corrections, and Chrome and Firefox extension smoke tests passed.
+### Cost
+
+| Metric | Default | Minimal as in #96 | Compact Minimal |
+|---|---:|---:|---:|
+| Desktop HTML bytes | 1,230,094 | 2,311,028 | 1,623,574 |
+| Web entry bytes | 873,024 | 1,953,948 | 1,266,496 |
+| Web entry gzip bytes | 305,109 | 686,138 | 488,423 |
+| Chrome ZIP bytes | 390,782 | 777,572 | 580,072 |
+| Firefox ZIP bytes | 390,877 | 777,667 | 580,167 |
+| Node 24, 868 sentences, median ms | 1,469 | 1,787 | 1,922 |
+| Chrome 159 desktop first conversion, ms | 35.7 | 50.6 | 56.1 |
+| 4× CPU first conversion, ms | 254.7 | 333.3 | 360.1 |
+| 4× CPU editor ready, ms | 2,037 | 2,013 | 2,253 |
+| 4× CPU 1,000-word edit, ms | 27.1 | 29.3 | 30.4 |
+| Heap before Leipzig pairs, MiB | 6.0 | 8.1 | 7.4 |
+
+The three warm Node passes took 1,466–1,551 / 1,735–1,862 / 1,721–1,932
+ms respectively. The two Minimal ranges overlap. The one-time unpack
+precedes all measured Node passes. Browser timings use the built app
+benchmark on Windows with simulated throttling. They include unpacking
+on first use. These are local comparisons, not device guarantees.
+
+Prefix coding and compact frequency, offset and posting fields reduce
+the embedded payload from 804,620 to 288,342 bytes before Base64. The
+decoder reconstructs the original sort orders and bytes. The pinned
+aggregate, separate license, offline operation and learned corrections
+are unchanged. Additional DEFLATE reduced desktop HTML to 1,450,693
+bytes but took 429.2 ms on first conversion at 4× CPU. The selected
+version meets both size targets without that extra decompression step.
+
+Typecheck, 906 tests in each configuration and three holdout checks
+passed. Both development suites reproduced their respective #95
+predictions. Verified byte-for-byte reconstruction on both Base64 paths,
+the payload and notices in all four artifacts, offline PWA and file
+conversion with retained corrections, and both browser extension tests.
+
+## Issue #82 · Compressed Minimal by default
+
+After #97, standard builds use the compact column above. The previous
+default is available with `NEGAR_MINIMAL_MODEL=0`. The desktop HTML grows
+by 393,480 bytes and each extension ZIP by 189,290 bytes relative to the
+smaller build. The independent dialogue model still ranks supported phrases
+and saved corrections retain priority. The [distribution decision](docs/MODEL_RIGHTS.md#v5-minimal)
+covers the same hash-pinned aggregate and its separate CC BY-SA 4.0 notice.
+Full V5 remains excluded.
+
+With both model variables unset, run `npm run build`, `npm run build:extension`
+and `node scripts/check-default-model.mjs`. CI checks the compressed payload
+and notices in all four artifacts and rejects extra uncompressed copies.
+The smaller builds omitted the payload and notice. Typecheck, four holdout
+protocol tests and 907 unit tests in each configuration passed.
+
+The public and historical development predictions matched the corresponding
+#97 runs byte for byte. The new default scored 640/672 and 188/500 exact,
+compared with 639/672 and 173/500 for the smaller build. The independent
+holdout remains retired. Offline PWA and standalone conversion with saved
+corrections and Chrome and Firefox smoke tests passed.
+
+The standard build rerun on Chrome 159 measured 57.6 ms for first
+conversion and 3.3 ms for a 1,000-word edit on desktop. At 4× CPU
+throttling these were 379.9 and 27.2 ms. Heap before Leipzig pairs was
+7.4 MiB. The four artifact sizes matched the compact column exactly.

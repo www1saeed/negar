@@ -48,8 +48,9 @@ with this narrow use but does not itself grant downstream rights.
 
 The [notice](../licenses/v5-minimal.txt) accompanies the file in the
 repository, inlined web and desktop builds, and both extension packages
-by default. The switch from opt-in to default distributes the same bytes,
-credits and change history under the same terms. The [license, sections
+by default. The lossless encoding embeds 288,342 bytes before Base64 and
+restores the approved 804,620-byte file exactly. Credits, change history
+and data terms remain unchanged. The [license, sections
 2–4](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en) allows
 redistribution without a build opt-in. Keep the aggregate available without
 additional restrictions. The MIT code and dialogue table keep their own terms.
