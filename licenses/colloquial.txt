@@ -1,0 +1,9 @@
+Negar colloquial Persian counts (src/engine/colloquial.json)
+
+Distributed under the Negar project MIT license included with this build.
+Derived solely from 200 original dialogue lines written for Negar. Persian
+words were normalized and counted as unigrams, bigrams and trigrams. The
+table includes no user corrections, third-party corpus or V5 weights.
+
+SHA-256 of compact UTF-8 JSON
+ba82ca824193712c55943f77013a0a552dc460ee199b79705e752db60cc59791
