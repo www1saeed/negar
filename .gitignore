@@ -9,4 +9,5 @@ scripts/*.ico
 .idea
 bench/results/latest.*
 bench/local/
+/.local-eval/
 /src/engine/ngramData.ts

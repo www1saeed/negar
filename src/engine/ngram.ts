@@ -1,4 +1,5 @@
 import type { DictMatch } from './dictionary';
+import { ngramWords } from './ngramWords';
 import { hasOfflineLM, openStore } from './ngramData/index';
 
 export { hasOfflineLM };
@@ -14,9 +15,6 @@ export interface ModelStore {
 
 export interface LMWeights { bigram:number; trigram:number; unigram:number; switchCost:number }
 export const DEFAULT_LM:LMWeights={bigram:.8,trigram:.6,unigram:.07,switchCost:.55};
-function normalize(s:string):string{
- return s.normalize('NFC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ۀة]/g,'ه').replace(/[\u200c\u200dـ\p{M}]/gu,'');
-}
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 export class OfflineLM {
  readonly start = 1;
@@ -30,15 +28,11 @@ export class OfflineLM {
  }
 
  lookup(key: string) { return this.store.lookup(key); }
+ wordId(word: string) { return this.store.wordId(word); }
  /** Surface token sequence, same normalization as training script. */
  tokens(s:string):number[]{
-  const words=normalize(s).match(/[\u0621-\u063a\u0641-\u064a\u066e-\u06d3]+/g)??[];
-  const result:number[]=[];
-  for(let i=0;i<words.length;i++){
-   let word=words[i];if((word==='می'||word==='نمی')&&i+1<words.length)word+=words[++i];
-   result.push(this.store.wordId(word));
-  }
-  return result.length?result:[0];
+  const words = ngramWords(s);
+  return words.length ? words.map(word => this.store.wordId(word)) : [0];
  }
  /** Smoothed conditional ratios. Backoff and clipping keep sparse counts bounded. */
  evidence(a:number,b:number,c:number,w:LMWeights):number{

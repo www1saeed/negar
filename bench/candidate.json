@@ -1,0 +1,12 @@
+{
+  "protocol": "f4c4da5bcd1137d1460022cc2a68449a9241f2b5",
+  "commit": "2863628223ba753eaeebb4c40cd844abbee3dc71",
+  "manifest": "558912d46a64429a3f81b25d5f774e5d0bb8f659f0faa8dd293f3e25ba65be35",
+  "baseline": "5117cb0f242906b9f456efc0f992d6cd68adf36c",
+  "inputs": "1a692245bbe9a940a7df822713fd609c8324112fd032e1bf007f2af3ed8c08d8",
+  "sealed": "74495b8a5cddedac8f196598add8dc7c55c8253dd974ae5323866e660184d634",
+  "training": "8085957cff54af1f10ab83fc82012a07339ec8702b3e28a3725f23aca22c4990",
+  "model": "ba82ca824193712c55943f77013a0a552dc460ee199b79705e752db60cc59791",
+  "v5": "2d3771c881b74668d1af1ac8869c677280420280135441f58ea537d67708f08e",
+  "parameters": { "weight": 0.9, "adaptive": false, "smoothing": 8, "boostOnly": true }
+}

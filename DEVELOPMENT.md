@@ -429,3 +429,140 @@ Offline PWA navigation and standalone conversion passed. The ordinary browser
 benchmark measured first conversion at 32.8 / 233.1 ms, 1,000-word edits at
 4.0 / 27.0 ms and 10,000-word edits at 7.7 / 50.9 ms. Heap after Leipzig pairs
 remained 6.1 MiB. Extension packaging was tested without installing the ZIPs.
+
+## #84 — Independent comparison and colloquial Persian
+
+**Decision.** Keep the supplement experimental. Only four of 600 predictions
+changed against original V5. One more sentence matched exactly. The interval
+for exact accuracy includes zero, and this sample cannot establish an effect
+specific to chat. Product builds remain model-free pending #82. With local V5,
+omitting the optional callback, zero weight or unsupported transitions retain
+the V5 score. Learned corrections still take precedence. No runtime service,
+training on user input or changes to V5 data are involved.
+
+### Data and frozen sequence
+
+- Merged baseline 5117cb0, [protocol](bench/holdout.md) f4c4da5,
+  [candidate and hashes](bench/candidate.json) 2863628. SHA-256 of the local
+  four-way prediction manifest before scoring was
+  `558912d46a64429a3f81b25d5f774e5d0bb8f659f0faa8dd293f3e25ba65be35`.
+- Training used only 200 newly written Persian conversational utterances for
+  this experiment. No external corpus, evaluation examples or reference labels
+  entered the counts. The evaluation-only upstream TTS pairs and MIT notice
+  remain local. The selection script processed both sides without displaying
+  them. It skipped 44 similar or duplicate pairs before reaching 600, checking
+  against 1,172 development cases, accepted variants, training and prior picks.
+  This was procedural blinding on one machine. No independent native-speaker
+  adjudication was available. Overlap with the original V5 sources is unknown.
+- The first prediction attempt stopped after two engines because a timing
+  process held the same temporary entry name. Before scoring, a complete run
+  with identical code reproduced both hashes. Temporary entry names now include
+  task and process ID. No model or parameter change followed scoring. Retire
+  these cases from future model selection and confirmatory evaluations.
+
+### Development only
+
+The supplement contains 424 words and 425 / 973 / 1,074 distinct unigram,
+bigram and trigram entries including boundaries. JSON adds 26,056 bytes
+(10,596 gzip) alongside the unchanged 15,044,737-byte V5 source. Training IDs
+join V5 IDs only at inference. A 0.25 unigram pseudocount and successive
+lower-order priors smooth conditional scores. Positive log ratios are clipped
+and discounted for low support. Adaptive weighting uses typed register markers.
+
+| Development run | Official exact /672 | CER / WER % | Historical exact /500 | CER / WER % |
+|---|---:|---:|---:|---:|
+| Original V5 | 647 | 0.65 / 1.75 | 217 | 4.210 / 12.935 |
+| Adaptive boost 0.6 | 647 | 0.65 / 1.75 | 218 | 4.198 / 12.911 |
+| Fixed boost 0.9 | 648 | 0.64 / 1.68 | 218 | 4.186 / 12.887 |
+
+Compared interpolation and positive boosts, fixed and adaptive, weights
+0.15 / 0.35 / 0.6 / 0.9 and smoothing 1 / 8 / 32 against zero weight.
+Interpolation failed to improve on V5 under the selection rule. Fixed boost
+0.9 reduced historical character edits from 694 to 690. All three smoothing
+values tied there, so the middle value 8 was frozen.
+
+### One blinded evaluation
+
+| Engine | Exact /600 | EM % | CER % | WER % | Changed vs candidate | Candidate gains / losses |
+|---|---:|---:|---:|---:|---:|---:|
+| 1.2.1 | 158 | 26.33 | 7.707 | 29.836 | 110 | 33 / 4 |
+| Post-review V3 | 157 | 26.17 | 7.665 | 29.896 | 96 | 33 / 3 |
+| Original V5 | 186 | 31.00 | 7.096 | 28.660 | 4 | 1 / 0 |
+| Fixed boost | 187 | 31.17 | 7.069 | 28.600 | — | — |
+
+Paired 95% bootstrap intervals in percentage points, candidate minus reference,
+10,000 sentence resamples with seed 84. Negative error differences favor the candidate.
+
+| Reference | EM | CER | WER |
+|---|---:|---:|---:|
+| 1.2.1 | [3.00, 6.83] | [-0.802, -0.484] | [-1.633, -0.854] |
+| V3 | [3.17, 7.00] | [-0.756, -0.448] | [-1.703, -0.908] |
+| V5 | [0.00, 0.50] | [-0.058, -0.005] | [-0.138, 0.000] |
+
+### Local audit and checks
+
+Use a clean checkout at 2863628 with Node 24, Python 3 and the private
+snapshots. Extract Git archives of `src/engine` and `packages/core/src` from
+v1.2.1 and 5117cb0 into `.local-eval/base` and `.local-eval/frozen` respectively,
+preserving paths and bytes. Use the existing local V5, historical TSV and
+scorer. Place the pinned upstream file, license and original `train.txt` under
+`bench/local/h84/`. The recorded sequence in a fresh directory was:
+
+1. `python -B bench/holdout.py prepare` separates and filters the pairs.
+2. `node bench/register-run.mjs tune` runs only on development material.
+3. `node bench/register-run.mjs predict` checks the snapshots and locks outputs.
+4. `python -B bench/holdout.py score` checks the manifest and reports aggregates.
+
+Run timing separately. The repository alone cannot regenerate private inputs.
+No training text, evaluation pairs, predictions or weights ship in this change.
+
+Typecheck passed. All 877 tests passed in both default and original V5 modes.
+Official and historical benchmarks reproduced 639/672 and 173/500 without
+a model, 647/672 and 217/500 with V5. Desktop, web and extension builds,
+browser performance, offline PWA navigation and standalone conversion passed.
+
+### Conversion timings
+
+Median of five separate Node runs of `node bench/register-run.mjs time` after
+the other checks finished. Each run used the same engine order and 54 official
+chat inputs. The first batch includes lazy model initialization and reading
+the supplement, excludes module imports and Leipzig setup. Warm numbers are
+medians over 15 passes after an extra warm-up pass.
+
+| Engine | First batch ms | Warm ms/input |
+|---|---:|---:|
+| 1.2.1 | 131.7 | 0.187 |
+| V3 | 130.5 | 0.272 |
+| V5 | 579.5 | 0.475 |
+| Fixed boost | 586.4 | 0.435 |
+
+Warm ranges overlap (V5 0.428–0.545, candidate 0.413–0.442 ms). An earlier
+five-run series overlapping other work gave 0.433 and 0.475 ms respectively.
+The ordering is unstable and does not establish a speedup.
+
+### #89 review — training and V5 tokenization
+
+Training now shares the V5 word splitter, including punctuation removal,
+Arabic letter normalization and joining separated verb prefixes. A regression
+test failed on the old trainer and passes with the shared implementation.
+Rebuilding the supplement in memory from the same 200 lines produced the
+identical 26,056 bytes and SHA-256 recorded in `bench/candidate.json`.
+The blinded evaluation remains sealed against further tuning.
+
+### #89 review — retire the scored sample
+
+The current runner refuses new predictions for #84 before reading private
+data. The audit scorer verifies the original prediction manifest SHA-256
+and candidate commit from the recorded run independently of the current
+checkout. Test the checks with `python -B -m unittest bench.test_holdout`.
+The historical commands above refer to the frozen checkout only.
+
+### #89 review — sentence boundaries
+
+The optional register scorer now receives the end token on each surviving
+path, just as it receives ordinary words. Previously only V5 contributed to
+the final transition despite the auxiliary model counting sentence endings.
+With the original fixed parameters and unchanged model bytes the development
+results remain 648/672 and 218/500, with 44 and 690 character edits respectively.
+The blinded results above belong exclusively to 2863628. This revised decoder
+has not been tested on those cases and needs fresh data for confirmation.
