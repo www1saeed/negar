@@ -141,6 +141,8 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
 // against the pair decoder's reading before scoring any paths through the beam.
 function preservesSpelling(segment: Segment, original: string, alternative: string, next?: Segment): boolean {
   const key = segment.key ?? '';
+  // A single-token dictionary hit cannot erase a resolved copula before که.
+  if (segment.source === 'morph' && original.endsWith('ه که') && !alternative.endsWith('ه که')) return false;
   if (original.endsWith('ه' + Z + 'ی')) {
     // An omitted Ezafe must retain the noun. Keep the written link when it
     // determines the following attributive reading.

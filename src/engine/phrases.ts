@@ -8,7 +8,7 @@ import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, type AstM
 import { normalizeChars, ZWNJ } from './orthography';
 import type { RawToken } from './tokenizer';
 import { convertWord, type WordResult } from './word';
-import { afterNounReading, PROGRESSIVE_AUX, type WordContext } from './wordContext';
+import { afterNounReading, possessiveEnding, PROGRESSIVE_AUX, type WordContext } from './wordContext';
 
 const PREFIX_FA: Record<string, string> = { mi: 'می' + ZWNJ, nemi: 'نمی' + ZWNJ };
 /** Words ending in -e that cannot be followed by the auxiliaries am, i or ast. */
@@ -128,9 +128,26 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
     else fa += ZWNJ + convertWord(c, lex, astMode).fa;
   });
   if (pending) fa = pending === 'mi' ? 'می' : 'نمی';
-  // For a detached Ezafe (abru ye man), include alternatives ending in ی.
-  if (cs.length === 2 && cs[1] === 'ye') {
+  // Compare readings over the original span so corrections keep their key.
+  // After final ی the link is unwritten. An article can open a new NP
+  // after a prepositional phrase or a direct object marker.
+  if (cs.length === 2 && cs[1] === 'ye' && !(cs[0] in PREFIX_FA)) {
+    const head = fa.slice(0, -1).replace(/\u200c$/, '');
+    if (head.endsWith('ی')) fa = head;
     alts = alts.flatMap((a) => (a.endsWith('ه') ? [a + ZWNJ + 'ی'] : /[او]$/.test(a) ? [a + 'ی'] : []));
+    if (ctx.spacedYe && ctx.nextKey && (ctx.nextKey === 'bar' || !NO_EZAFE_BEFORE.has(ctx.nextKey))) {
+      const article = head + ' یه';
+      const measure = /^(?:livan|fenjun|botri|ghashogh|adad|nafar|kam|meghdar|zare|dafe|bare?|saat|daghighe|lahze)$/.test(ctx.nextKey);
+      const object = cs[0] === 'ro' && ctx.prevWord && !NO_EZAFE_BEFORE.has(ctx.prevWord) &&
+        !isVerbGroup([ctx.prevWord]) && (measure || ctx.ezafeCandidateOnly);
+      const opensPhrase = NO_EZAFE_BEFORE.has(cs[0]) || /^(?:ruye|tuye|baraye|kashki|vali|vaghti)$/.test(cs[0]);
+      const quantified = ctx.prevWord === 'har' && ctx.nextKey.endsWith('e');
+      if (object || (opensPhrase && cs[0] !== 'ro') ||
+          ((measure || quantified) && head.endsWith('ی') && !ctx.beforeAdjective)) {
+        return { fa: article, alts: [fa, ...alts], source };
+      }
+      alts.unshift(article);
+    }
   }
 
   // Offer spaced, joined and single-word readings.
@@ -171,7 +188,7 @@ function neighbourContext(
   idx: number,
   lex: LexLookup,
   astMode: AstMode,
-): Pick<WordContext, 'nextKey' | 'nextFa' | 'afterNextFa' | 'thirdKey' | 'afterNoun' | 'typedEh' | 'prevWord'> {
+): WordContext {
   const nextIndex = adjacent(items, idx, 1);
   const next = items[nextIndex];
   const afterNextIndex = next ? adjacent(items, nextIndex, 1) : -1;
@@ -179,6 +196,7 @@ function neighbourContext(
   const faOf = (it: Group | RawToken | undefined) =>
     !it ? undefined : 'words' in it ? resolve(canonical(it.words[0]), lex) : stripPersianPunct(it.text);
   const afterNextFa = faOf(afterNext);
+  const afterNextKey = afterNext && 'words' in afterNext ? afterNext.words.map(canonical).join('') : undefined;
   // The next word may sit in the same group (shekast khord) or follow it.
   const third = afterNext ? items[adjacent(items, afterNextIndex, 1)] : undefined;
   const thirdKey = !afterNext
@@ -188,7 +206,8 @@ function neighbourContext(
       : third && 'words' in third
         ? canonical(third.words[0])
         : undefined;
-  const prev = items[adjacent(items, idx, -1)];
+  const prevIndex = adjacent(items, idx, -1);
+  const prev = items[prevIndex];
   let nextKey: string | undefined;
   let nextFa: string | undefined;
   if (next && 'words' in next) {
@@ -211,7 +230,9 @@ function neighbourContext(
   const own = items[idx];
   const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
   const prevWord = !prev ? undefined : 'words' in prev ? prev.words.map(canonical).join('') : stripPersianPunct(prev.text);
-  return { nextKey, nextFa, afterNextFa, thirdKey, afterNoun, typedEh, prevWord };
+  const subject = prevWord?.endsWith('e') ? items[adjacent(items, prevIndex, -1)] : undefined;
+  const possessiveSubject = subject && 'words' in subject && possessiveEnding(canonical(subject.words.at(-1)!));
+  return { nextKey, nextFa, afterNextFa, afterNextKey, thirdKey, afterNoun, typedEh, prevWord, possessiveSubject };
 }
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
@@ -423,6 +444,7 @@ export function readWordContext(
 ): WordContext {
   const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, lex, astMode);
   return {
+    spacedYe: item.words.length === 2 && /\s/.test(item.src),
     ezafeNext: next === 'word' || next === 'adjective',
     ezafeCandidateOnly: next === 'verb',
     beforeAdjective: next === 'adjective',

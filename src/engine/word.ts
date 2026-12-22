@@ -5,7 +5,7 @@ import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, 
 import type { LexLookup } from './lexicon';
 import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
-import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
+import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
 
 export interface WordResult {
   fa: string;
@@ -17,6 +17,49 @@ export interface WordResult {
 
 /** Maximum score gap for a candidate to be considered by the pair pass. */
 export const PAIR_MARGIN = 0.35;
+
+const COUNT_UNITS = new Set(['دفعه', 'بار', 'مرتبه', 'لحظه', 'ساعت', 'دقیقه', 'ثانیه', 'روز', 'هفته', 'ماه', 'سال']);
+const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']);
+
+/** Recover omitted spaces and distinguish predicate -e from a nominal link. */
+function phraseReading(c: string, lex: LexLookup, ctx: WordContext, verb?: string): string | undefined {
+  const prev = ctx.prevWord ?? '';
+  if (c.startsWith('ye') && c.length >= 5 && !lex.get(c)) {
+    const unit = lex.get(c.slice(2));
+    const reading = unit && [unit.fa, ...unit.alts].find(fa => COUNT_UNITS.has(fa));
+    if (reading) return 'یه ' + reading;
+  }
+  // A demonstrative plus copula introduces a complement after a subject.
+  // Keep the conjunction اینکه initially and after a preposition.
+  const demonstrative = /^(in|un|an)e(ke)?$/.exec(c);
+  if (demonstrative && prev && !PREPOSITIONS.has(prev) && !ctx.afterNoun &&
+      (demonstrative[2] || ctx.nextKey === 'ke')) {
+    const pronoun = lex.get(demonstrative[1]);
+    if (pronoun) return pronoun.fa + 'ه' + (demonstrative[2] ? ' که' : '');
+  }
+  if (ctx.possessiveSubject && lex.get(c)?.alts.some(fa => fa.endsWith('اً')) &&
+      [ctx.nextKey, ctx.afterNextKey].some(k => k && /^(?:ne)?mi.{3,}$/.test(k))) {
+    return lex.get(c)?.alts.find(fa => fa.endsWith('اً'));
+  }
+  if (!/[^aeiou']e$/.test(c) || ctx.typedEh || !ctx.nextKey) return;
+  if (lex.get(c)) return;
+  // A phrase-initial action noun needs stronger evidence than one governed
+  // by a preposition. Keep independently attested participles intact.
+  if (verb && !/^(?:baraye|vase|bara|az)$/.test(prev) &&
+      (prev || !lex.get(ctx.nextKey) || lex.dict?.has(verb))) return;
+  const root = c.slice(0, -1);
+  const entry = lex.get(root);
+  if ((prev === 'ye' || prev === 'roye') && ctx.nextFa === 'دیگه' && entry) {
+    return [entry.fa, ...entry.alts].find(fa => COUNT_UNITS.has(fa));
+  }
+  const stem = entry?.fa ?? dictBest(lex.dict, root);
+  if (!stem || stem.endsWith('ه')) return;
+  if (!verb && predicateBoundary(stem, ctx)) return stem + 'ه';
+  if (ctx.ezafeNext && !ctx.beforeAdjective && !copulaNext(ctx)) {
+    if (verb === stem + 'ه' && lex.dict?.has(stem)) return stem;
+    if (['نصف', 'ثلث', 'ربع'].includes(stem) && ctx.nextFa !== 'نیمه') return stem;
+  }
+}
 
 /** Minimum learned stem length for the general prefix rule. */
 const MIN_PREFIX_STEM = 3;
@@ -82,6 +125,10 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (verbs.length > 1) extra.unshift(verbs[1].fa);
 
   if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
+  if (!preferVerb && !lex.stems?.has(c)) {
+    const phrase = phraseReading(c, lex, ctx, verb);
+    if (phrase) return { fa: phrase, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
+  }
   if (ctx.nextKey === 'az' && !ctx.afterNoun) {
     const temporal = temporalBeforeAz(c, lex, ctx.typedEh);
     if (temporal) return { fa: temporal, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };

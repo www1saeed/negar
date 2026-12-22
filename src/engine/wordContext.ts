@@ -3,6 +3,8 @@ import { canonical } from './canonical';
 import type { LexLookup } from './lexicon';
 
 export interface WordContext {
+  /** A space permits two words in the same editable span. A hyphen binds them. */
+  spacedYe?: boolean;
   /** A following non-verb allows attached Ezafe unless the input ends in -eh. */
   ezafeNext?: boolean;
   /** A following verb rules out Ezafe, while the stem remains a candidate. */
@@ -14,6 +16,9 @@ export interface WordContext {
   nextFa?: string;
   /** Persian spelling of the word after the next word (paye man dard → درد). */
   afterNextFa?: string;
+  afterNextKey?: string;
+  /** A possessive ending on the word before the preceding predicate. */
+  possessiveSubject?: boolean;
   /** Pinglish key of the word after afterNextFa, for compound predicates such as shekast khord. */
   thirdKey?: string;
   /** The preceding noun carries Ezafe, so this word can be attributive. */
@@ -29,6 +34,23 @@ export interface WordContext {
   keepProgressive?: boolean;
   /** Only punctuation, a line break or the end of the text follows (no word, number or literal). */
   clauseEnd?: boolean;
+}
+
+// Predicate nouns and modal adjectives take a clausal complement. With a
+// nominal complement the same stems can take Ezafe instead.
+const PREDICATES = new Set(['قرار', 'وقت', 'زمان', 'نوبت', 'لازم', 'بهتر', 'ممکن', 'مهم', 'معلوم', 'مشخص', 'درست', 'خوب', 'بد']);
+const SUBJUNCTIVE = /^b(?:e|i|a|o)[a-z']+(?:am|im|id|in|an|and|ad|i|e)$/;
+export const possessiveEnding = (key?: string) => !!key && /^.{3,}(?:m|t|sh|mun|tun|shun)$/.test(key);
+
+export function predicateBoundary(stem: string, ctx: WordContext): boolean {
+  if (ctx.typedEh || copulaNext(ctx)) return false;
+  if (ctx.nextKey === 'ke' || ctx.nextFa === 'که') {
+    return PREDICATES.has(stem) || ADJECTIVES.has(stem);
+  }
+  if (ctx.nextKey && SUBJUNCTIVE.test(ctx.nextKey) && ctx.ezafeCandidateOnly) return PREDICATES.has(stem);
+  // An adverb between clauses can precede a compound verb.
+  return possessiveEnding(ctx.prevWord) && /^(?:baadan|badan|alan|emruz|farda|hala)$/.test(ctx.nextKey ?? '') &&
+    /^(?:ne)?mi.{3,}$/.test(ctx.thirdKey ?? '') && !ctx.afterNoun;
 }
 
 /** Nouns after which felan is the determiner فلان (felan shakhs → فلان شخص). */
