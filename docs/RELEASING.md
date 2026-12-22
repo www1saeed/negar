@@ -8,13 +8,16 @@ from the preparation and QA work.
 ## Prepare the release revision
 
 1. Check the version in `package.json` and the lockfile before bumping.
-   The candidate already carries 1.3.0. Set the matching version in
-   `extension/manifest.json` when shipping the new extension. Release tags are named
+   The app and `extension/manifest.json` both carry 1.3.0. Release tags are named
    `v<version>`.
 2. Move the relevant `[Unreleased]` entries in [CHANGELOG.md](../CHANGELOG.md) to a dated
    release section, leaving an `[Unreleased]` heading for subsequent changes.
-3. Generate and commit the final JSON and Markdown benchmark reports after the version bump.
-   Read the regressions and keep the earlier release reports as references.
+3. Generate and commit the versioned JSON and Markdown reports once, after the
+   version bump. For 1.3.0 these are already archived at
+   [bench/results](../bench/results/v1.3.0.md) from application revision `186f2c2`.
+   Repeat QA in the ignored `bench/local/` directory. Review regressions against
+   1.2.1 and compare the entire new report with the archive, allowing only the
+   engine commit ID to differ.
 
 ```sh
 npm ci
@@ -24,7 +27,8 @@ npm run build
 npm run build:extension
 npm run bench:budgets
 npm run bench:performance
-npm run bench -- --label v1.3.0 --out bench/results/v1.3.0.json --compare bench/results/v1.2.1.json --max-exact-drop 0 --max-cer-increase 0
+npm run bench -- --label v1.3.0 --out bench/local/verify-1.3.0.json --compare bench/results/v1.2.1.json --max-exact-drop 0 --max-cer-increase 0
+node -e "const a = require('./bench/results/v1.3.0.json'), b = require('./bench/local/verify-1.3.0.json'); b.engine.commit = a.engine.commit; require('node:assert/strict').deepEqual(b, a)"
 npm run bench:performance -- --offline-check
 npm run build:extension -- --out-dir dist-extension/release-1.3.0
 node extension/store/archive-source.mjs --out-dir dist-extension/release-1.3.0
@@ -33,7 +37,7 @@ node extension/store/archive-source.mjs --out-dir dist-extension/release-1.3.0
 The [benchmark guide](BENCHMARK.md) explains the metrics and how to interpret the difference.
 The [performance guide](PERFORMANCE.md) covers the separate browser performance measurement.
 
-Use standard settings with model overrides unset. The budget check requires the default output paths. Compare the staged ZIPs byte for byte with those outputs. The extension includes its README. Recompute file sizes and SHA-256 digests after documentation changes before approving packages. Check the [candidate report](../bench/release-1.3.md), [model notices](MODEL_RIGHTS.md) and [rollback plan](../bench/release-1.3.md#rollback). Obtain explicit approval on [#85](https://github.com/www1saeed/negar/issues/85) before creating a tag or publishing. Update candidate labels in all three READMEs when publishing.
+Use standard settings with model overrides unset. The budget check requires the default output paths. Compare the staged ZIPs byte for byte with those outputs. The extension includes its README. Recompute file sizes and SHA-256 digests after documentation changes before approving packages. Check the [release report](../bench/release-1.3.md), [model notices](MODEL_RIGHTS.md) and [rollback plan](../bench/release-1.3.md#rollback). The [1.3.0 approval](https://github.com/www1saeed/negar/issues/85#issuecomment-7957696738) covers preparation and review. Wait for explicit instructions before tagging, publishing or submitting packages to stores.
 
 ## Manual smoke matrix
 
@@ -46,6 +50,9 @@ Use standard settings with model overrides unset. The budget check requires the 
 
 ## Publish and verify
 
+- **Changelog** — once the tag exists, use `v1.3.0` in place of the application
+  revision in both comparison links. Remove the temporary comparison note and
+  use the actual publication date in the version heading.
 - **GitHub release** — from the approved release revision build with `npm run build`, rename a
   copy of `dist/index.html` to **`negar.html`**, and attach it to the matching GitHub release.
   Start with a draft and verify the download by opening it via `file:`. Publish the release

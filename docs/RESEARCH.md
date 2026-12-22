@@ -2,7 +2,7 @@
 
 Type **in chie dige?** in the [editor](https://negar.1irani.com/) and read **این چیه دیگه؟**. Once the web app is ready offline, disconnect and reload. The same compact language model runs on the device. Correct a name, close the Persian keyboard and keep typing in Latin letters. Saved readings take priority.
 
-**Research question.** Can a small, locally stored model improve spelling choices on unseen sentences while keeping long drafts responsive? We tested the production configuration at [f5e4de0](https://github.com/www1saeed/negar/commit/f5e4de0). It includes the dialogue model and compressed V5 Minimal. This report describes a release candidate.
+**Research question.** Can a small, locally stored model improve spelling choices on unseen sentences while keeping long drafts responsive? We tested the production configuration at [f5e4de0](https://github.com/www1saeed/negar/commit/f5e4de0). It includes the dialogue model and compressed V5 Minimal. The [1.3.0 benchmark](../bench/results/v1.3.0.md) confirms the same scores at `186f2c2`.
 
 **Main result.** Adding Minimal to the dialogue build reduced word error from 19.321% to 17.896% on 868 held-out sentences. Compression preserved every output and cut the model payload by 64.2%. The additional context costs time on first use. Most of the word error reduction came from synthetic inputs.
 
@@ -31,11 +31,11 @@ We tuned on 672 versioned examples and 500 historical regressions. We froze code
 | Initial Minimal with dialogue | 639 | 0.82% | 2.38% | 174 | 4.865% | 14.797% |
 | **Reviewed Minimal with dialogue** | **640** | **0.81%** | **2.31%** | **188** | **4.677%** | **14.168%** |
 
-The production candidate improved on 1.2.1 by one exact result on the versioned set and 27 on the historical set. Full V5 scored higher but retains information excluded from distribution. The [development log](../DEVELOPMENT.md) includes rejected alternatives and per-stage regressions.
+Negar 1.3.0 improved on 1.2.1 by one exact result on the versioned set and 27 on the historical set. Full V5 scored higher but retains information excluded from distribution. The [development log](../DEVELOPMENT.md) includes rejected alternatives and per-stage regressions.
 
 ### Two examples from the versioned benchmark
 
-| Input | 1.2.1 | Candidate | Interpretation |
+| Input | 1.2.1 | 1.3.0 | Interpretation |
 |---|---|---|---|
 | `in chie dige?` | این چی دیگه؟ | این چیه دیگه؟ | The colloquial ending now matches the reference. |
 | `man daram miam, ye rob dige oonjam` | من دارم میام، یه رب دیگه اونجم | من دارم میام، یه ربع دیگه اونجم | The quarter-hour expression improves. The last word still differs from اونجام. |
@@ -50,7 +50,7 @@ Run `npm run bench -- --no-write --compare bench/results/v1.2.1.json` to see the
 | [Early release evaluation](../bench/release-1.3.md), another 600 | 1.2.1 versus the candidate before dialogue and Minimal | 159 → 161 |
 | [Minimal evaluation](../bench/compression.md), 868 | Dialogue alone versus dialogue with Minimal | 88 → 98 |
 
-The early release test gained four matches and lost two. These studies do not establish the final candidate's blinded advantage over 1.2.1. That question requires a fresh paired evaluation.
+The early release test gained four matches and lost two. These studies do not establish a blinded advantage for 1.3.0 over 1.2.1. That question requires a fresh paired evaluation.
 
 ### What changed on the 868 sentences?
 

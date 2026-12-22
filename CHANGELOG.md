@@ -6,16 +6,19 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] – approved 2026-12-22
+
+The comparison links use the verified application revision `186f2c2` until the release is tagged.
+
 ### Fixed
 - Keep typing in the original editor after applying or dismissing a correction.
   The Persian keyboard no longer reopens when the next Pinglish word starts
   ([#91](https://github.com/www1saeed/negar/issues/91)).
 
-### 1.3.0 release candidate
+### Changed
 
 - Reduce the Minimal payload from 804,620 to 288,342 bytes before Base64. Both encodings produced identical output on 868 held-out sentences. The [study](docs/RESEARCH.md) reports accuracy by source and first-use costs.
 - Add [size and timing checks](docs/PERFORMANCE.md) for the default build.
-
 - Rank alternative Persian spellings using neighboring words, dictionary
   evidence and morphology. Preserve manually learned readings.
 - Recognize additional colloquial object and plural endings.
@@ -26,9 +29,14 @@ All notable changes to Negar are listed here. The format follows
   build without it. The reduced data file is licensed
   separately under CC BY-SA 4.0. Full V5 remains excluded from distribution.
 - Add historical regression scoring and a [blinded comparison with 1.2.1](bench/release-1.3.md).
-  Before adding the colloquial model, exact matches rose from 159 to 161
+  Before adding the colloquial model and V5 Minimal, exact matches rose from 159 to 161
   with two losses on 600 new examples.
   First conversion took longer in the measured Chrome profiles.
+
+### Quality
+- On the [672 development cases](bench/results/v1.3.0.md), exact matches increased
+  from 639 to 640 compared with 1.2.1. Character error fell from 0.84% to 0.81%
+  and word error from 2.45% to 2.31%. Two outputs improved and none regressed.
 
 ## [1.2.1] – 2026-12-20
 
@@ -243,7 +251,8 @@ written Persian script while you type, fully on your device.
   phone keyboard open (#5, #33).
 - Static landing pages in six languages with SEO metadata and structured data (#1, #33).
 
-[Unreleased]: https://github.com/www1saeed/negar/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/www1saeed/negar/compare/186f2c2b1e6d50a06b3442a8c8540a6afcf4d2d4...HEAD
+[1.3.0]: https://github.com/www1saeed/negar/compare/v1.2.1...186f2c2b1e6d50a06b3442a8c8540a6afcf4d2d4
 [1.2.1]: https://github.com/www1saeed/negar/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/www1saeed/negar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/www1saeed/negar/compare/v1.0.0...v1.1.0

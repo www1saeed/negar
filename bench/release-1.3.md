@@ -1,16 +1,8 @@
-# Negar 1.3.0 release review for #85
+# Negar 1.3.0 release notes and verification
 
-The [final technical check at f5e4de0](https://github.com/www1saeed/negar/issues/85#issuecomment-7954945297) confirmed 916 tests, all seven budgets and byte-identical CI and local packages. See the [study](../docs/RESEARCH.md) for comparisons by model. Publication still requires approval.
+The maintainer [approved 1.3.0 for final preparation](https://github.com/www1saeed/negar/issues/85#issuecomment-7957696738) on 2026-12-22. The changelog date records this decision. Tagging, publication and store submission remain on hold.
 
-## Current candidate after #96
-
-The production configuration at `964f4c9` includes the dialogue model and
-the losslessly compressed [V5 Minimal aggregate](../docs/MODEL_RIGHTS.md#v5-minimal).
-The older freeze below covers the earlier model-free candidate. Full V5
-remains excluded under #98. No tag, upload or store submission is authorized
-by this report.
-
-### Draft release notes
+## Release notes
 
 Negar 1.3.0 uses neighboring words to choose Persian spellings offline,
 including conversational phrases. Your saved corrections still take
@@ -23,7 +15,29 @@ The desktop file is about 1.62 MB and each browser extension is about
 The [Minimal data license](../licenses/v5-minimal.txt) is CC BY-SA 4.0.
 The application and independent dialogue counts remain MIT licensed.
 
-### Verification at 964f4c9
+## Release verification
+
+The [verification at 186f2c2](https://github.com/www1saeed/negar/issues/85#issuecomment-7957134085) covers the application and extension sources for this release. The standard build includes the dialogue model and compressed V5 Minimal. Full V5 remains excluded under [#98](https://github.com/www1saeed/negar/issues/98).
+
+| Development set | Version | Exact | CER | WER |
+|---|---|---:|---:|---:|
+| Versioned | [1.2.1](results/v1.2.1.json) | 639/672 | 0.84% | 2.45% |
+| Versioned | [1.3.0](results/v1.3.0.json) | 640/672 | 0.81% | 2.31% |
+| Historical | 1.2.1 | 161/500 | 5.150% | 15.546% |
+| Historical | 1.3.0 | 188/500 | 4.677% | 14.168% |
+
+The [benchmark summary](results/v1.3.0.md) covers the public set. Two predictions improved and none regressed. Neither development set estimates accuracy on unseen messages. The [868-sentence study](compression.md) compared Minimal with dialogue alone. The 600-sentence comparison below predates both models.
+
+All 923 tests passed. In Chrome 159 on Windows at 4× CPU slowdown, the budget run measured 377.7 ms for first conversion, 29.3 ms and 56.5 ms for edits in 1,000 and 10,000 words, and 7.61 MiB of JS heap after loading word pairs. All seven [limits](../docs/PERFORMANCE.md) passed.
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| Desktop HTML | 1,624,805 | `8b70fa5182be9a0ec5407f2991bf5e5c05556839d020997d6f5b7f236ace2893` |
+| Chromium ZIP | 580,258 | `f3f6e8d32f48daef2d673fe019bf1f028525e44b976f184fbc6e23d5f1eba07a` |
+| Firefox ZIP | 580,353 | `8ba7ccf1afb7c7f3dc049d698c319553d3f1b5a094904da57213b86312cfc25f` |
+| Firefox source ZIP (Windows) | 2,320,996 | `c7f13f5a3cb53add9ddd88150945d37f8113986c3a0d8e1fe8cb71baf0de8e33` |
+
+### Earlier browser verification at 964f4c9
 
 - Both manifests and the app report version 1.3.0. Chrome and Firefox
   packages have the same 15 paths and identical contents except for
@@ -49,7 +63,6 @@ The application and independent dialogue counts remain MIT licensed.
   and 7.1 ms per edit in 10,000 words. Its approximate browser heap
   includes the editor workload. All seven reference budgets passed in #99.
 
-**Still pending** — obtain maintainer approval for the final artifacts.
 Follow the [rollback plan](#rollback)
 if necessary. Preserve saved corrections and restore the whole web tree,
 including the service worker. For a model-only fallback, rebuild every
@@ -183,11 +196,9 @@ physical phone measurements.
   record for Leipzig. No new permission was obtained. Research data and weights
   remain excluded pending [#82](https://github.com/www1saeed/negar/issues/82).
 
-**Pending approval.** Review the two exact losses and cold-start cost.
-Confirm target-device coverage
-before publishing. No store submission, release or tag is part of this PR.
+The two exact losses and cold-start measurements above apply to the early evaluation build. See [release verification](#release-verification) for the final model.
 
-### Rollback
+## Rollback
 
 Before deployment retain the 1.2.1 static build and the previous 1.2.0
 extension packages. Restore the complete previous web tree and service worker
