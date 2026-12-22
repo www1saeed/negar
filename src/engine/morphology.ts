@@ -57,6 +57,7 @@ const PAST_STEMS: Stem[] = [
   { key: 'shost', fa: 'شست' }, { key: 'shenakht', fa: 'شناخت' }, { key: 'andakht', fa: 'انداخت' },
   { key: 'pazireft', fa: 'پذیرفت' }, { key: 'zist', fa: 'زیست' }, { key: 'gardid', fa: 'گردید' },
   { key: 'ferestad', fa: 'فرستاد' },
+  { key: 'avord', fa: 'آورد' }, { key: 'khond', fa: 'خوند' }, { key: 'rikht', fa: 'ریخت' },
 ];
 
 const byLengthDesc = (a: Stem, b: Stem) => b.key.length - a.key.length;
@@ -119,8 +120,38 @@ function matchEnding(tail: string, endings: Record<string, string>): { ending: s
   return null;
 }
 
-/** Analyze a verb form and return null if it has no plausible parse. */
-export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null {
+export interface Analysis {
+  fa: string;
+  stem: string;
+  suffix: string;
+  kind: 'verb' | 'noun' | 'plural' | 'object' | 'participle';
+  cost: number;
+}
+
+function verb(stem: string, suffix: string, prefix: Prefix, cost = 0): Analysis {
+  return { fa: attachPrefix(prefix, stem) + suffix, stem, suffix, kind: 'verb', cost };
+}
+
+// Spoken آمدن and آوردن lose the initial long vowel after the prefix.
+// The optional Latin glide in miyam belongs to the stem, not the ending.
+const COMING: Record<string, string> = { m: 'م', y: 'ی', d: 'د', n: 'ن', ym: 'یم', yn: 'ین' };
+function spokenVerb(c: string): Analysis | undefined {
+  const come = /^(nemi|mi|bi)y?a(m|y|d|n|ym|yn)$/.exec(c);
+  if (come && (come[1] !== 'bi' || c.startsWith('biy'))) {
+    const head = come[1] === 'bi' ? 'بیا' : come[1] === 'mi' ? 'میا' : 'نمیا';
+    return verb(head, COMING[come[2]], '');
+  }
+  const bring = /^(nemi|mi|bi)y?ar(am|i|e|im|id|in|an)?$/.exec(c);
+  if (bring && (bring[2] || bring[1] === 'bi')) {
+    const head = bring[1] === 'bi' ? 'بیار' : bring[1] === 'mi' ? 'میار' : 'نمیار';
+    return verb(head, PRESENT_ENDINGS[bring[2] ?? ''], '');
+  }
+}
+
+/** Return the preferred parse without allocating an alternative list for ordinary verbs. */
+function parseVerb(c: string, astMode: AstMode): Analysis | null {
+  const spoken = spokenVerb(c);
+  if (spoken) return spoken;
   for (const prefix of PREFIXES) {
     if (!c.startsWith(prefix)) continue;
     const rest = c.slice(prefix.length);
@@ -140,7 +171,7 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
         if (!m) continue;
         if (m.ending === '' && withMi) continue; // mi also requires a personal ending
         const glide = stem.glide && m.fa !== '' ? 'ی' : '';
-        return attachPrefix(prefix, stem.fa) + glide + m.fa;
+        return verb(stem.fa, glide + m.fa, prefix);
       }
     }
 
@@ -150,16 +181,42 @@ export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null
     for (const stem of PAST_STEMS) {
       if (!past.startsWith(stem.key) || (past !== rest && !/^[aeiou]/.test(stem.key))) continue;
       const tail = past.slice(stem.key.length);
-      const head = attachPrefix(prefix, stem.fa);
       const adjective = stem.noPerfect && prefix === '';
       const perfect = adjective ? null : perfectEnding(tail, astMode);
-      if (perfect) return head + perfect;
+      if (perfect) return verb(stem.fa, perfect, prefix);
       const m = matchEnding(tail, PAST_ENDINGS);
       if (m && adjective && (m.ending === 'e' || m.ending === 'eh')) continue;
-      if (m) return head + m.fa;
+      if (m) return verb(stem.fa, m.fa, prefix);
     }
   }
   return null;
+}
+
+/** Keep homophones in a closed set, without opening unrelated dictionary spellings. */
+export function verbAnalyses(c: string, ast: AstMode = 'zwnj'): Analysis[] {
+  const imperative = /^bogzar(am|i|ad|im|id|and|in|an|e)?$/.exec(c);
+  if (imperative) {
+    const suffix = PRESENT_ENDINGS[imperative[1] ?? ''];
+    const place = verb('گذار', suffix, 'bo');
+    const pass = verb('گذر', suffix, 'bo', 0.6);
+    return [place, pass];
+  }
+  const first = parseVerb(c, ast);
+  if (!first) return [];
+  if (first.fa === 'داشت') {
+    return [first, { stem: 'دشت', suffix: '', fa: 'دشت', kind: 'noun', cost: 0.8 }];
+  }
+  if (first.stem === 'گذاشت' && !first.suffix.startsWith('ه')) {
+    return [first, { ...first, stem: 'گذشت', fa: first.fa.replace('گذاشت', 'گذشت'), cost: 0.6 }];
+  }
+  if (first.fa === 'ریخت') {
+    return [first, { ...first, fa: first.fa + 'ه', suffix: 'ه', kind: 'participle', cost: 1.2 }];
+  }
+  return [first];
+}
+
+export function analyzeVerb(c: string, astMode: AstMode = 'zwnj'): string | null {
+  return verbAnalyses(c, astMode)[0]?.fa ?? null;
 }
 
 /** Maximum alignment cost for a suitable verb stem. */
@@ -254,6 +311,57 @@ const POSS_FA = { shun: 'شون', mun: 'مون', tun: 'تون', m: 'م', t: 'ت'
 const SHORT_OBJECT_STEMS = new Set(['harf', 'bahs', 'ketab', 'dars']);
 const SHORT_PLURAL_STEMS = new Set(['chiz']);
 const NOT_PLURAL_STEMS = new Set(['dar', 'bar']);
+
+/** Competing spoken noun parses. Only extend a known stem, never a raw transliteration. */
+export function nounAnalyses(key: string, lex: LexLookup): Analysis[] {
+  const out: Analysis[] = [];
+  const add = (stem: string, suffix: string, kind: Analysis['kind'], cost: number) => {
+    out.push({ stem, suffix, kind, cost, fa: stem + suffix });
+  };
+  const possessive = /^(.{3,}?)(am|at|ash|esh|esham|asham|esho|asho)$/.exec(key);
+  if (possessive) {
+    const [, root, tail] = possessive;
+    const stem = lex.get(root)?.fa;
+    if (stem && stemClass(stem, root) === 'cons' && !NOT_PLURAL_STEMS.has(root)) {
+      if (tail.endsWith('sho')) add(stem, 'شو', 'object', 0);
+      else if (tail.endsWith('sham')) add(stem, 'شم', 'noun', 0.3);
+      else {
+        const ending = tail.endsWith('sh') ? 'ش' : tail.slice(-1) === 'm' ? 'م' : 'ت';
+        add(stem, ending, 'noun', 0);
+        if (tail.startsWith('a')) add(stem, 'ا' + ending, 'plural', 0.65);
+      }
+    }
+  }
+  // Long ā + enclitic: the a belongs to the stem. Keep consonant parses above.
+  if (/a[mt]$/.test(key) && key.length >= 3) {
+    const root = key.slice(0, -1);
+    // In a longer word the a may start -am/-at. Require a curated stem
+    // or an explicit doubled vowel before accepting that split.
+    const hit = root.length === 2 || root.endsWith('aa') ? lex.dict?.lookup(root, 1)[0] : undefined;
+    const stem = lex.get(root)?.fa ?? (hit && hit.cost <= DICT_CONFIDENT ? hit.fa : undefined);
+    if (stem?.endsWith('ا') && !out.some(v => v.kind === 'plural' && v.stem + 'ا' === stem)) {
+      add(stem, key.endsWith('m') ? 'م' : 'ت', 'noun', 0.45);
+    }
+  }
+  if (key.length >= 4 && key.endsWith('o')) {
+    const root = key.slice(0, -1);
+    const entry = lex.get(root);
+    if (entry && !entry.alts.length && stemClass(entry.fa, root) === 'cons') {
+      add(entry.fa, 'و', 'object', 0.35);
+    }
+    if (key.endsWith('ro') && key.length >= 5) {
+      const bare = key.slice(0, -2);
+      // Some accents write the unstressed final vowel as a instead of e.
+      const normalized = bare.replace(/a$/, 'e');
+      const hit = lex.dict?.lookup(normalized, 1)[0];
+      const stem = lex.get(bare)?.fa ?? lex.get(normalized)?.fa ??
+        (hit && hit.cost <= DICT_CONFIDENT ? hit.fa : undefined);
+      if (stem?.endsWith('ه') && normalized.endsWith('e')) add(stem, ' رو', 'object', 0.4);
+      else if (stem?.endsWith('ا')) add(stem, 'رو', 'object', 0.4);
+    }
+  }
+  return out;
+}
 
 const NOUN_SUFFIXES: {
   key: string;

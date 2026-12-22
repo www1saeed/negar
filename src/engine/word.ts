@@ -3,7 +3,7 @@ import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton
 import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
-import { analyzeNoun, analyzeVerb, analyzeVerbWithStems, splitUnknownMiVerb, type AstMode } from './morphology';
+import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
 
@@ -77,7 +77,9 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
   const extra = [...hitFa, t.text, ...t.candidates.slice(0, 4)];
   const entry = lex.get(c);
-  const verb = analyzeVerb(c, astMode);
+  const verbs = verbAnalyses(c, astMode);
+  const verb = verbs[0]?.fa;
+  if (verbs.length > 1) extra.unshift(verbs[1].fa);
 
   if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
   if (ctx.nextKey === 'az' && !ctx.afterNoun) {

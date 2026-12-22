@@ -4,7 +4,7 @@ import { getOfflineLM, DEFAULT_LM, type LMWeights } from './ngram';
 import { ADJECTIVES } from './adjectives';
 import type { Segment } from './engine';
 import type { LexLookup } from './lexicon';
-import { analyzeVerb, analyzeVerbWithStems, type AstMode } from './morphology';
+import { analyzeVerb, analyzeVerbWithStems, nounAnalyses, verbAnalyses, type AstMode } from './morphology';
 import { getVerbStems, bestReading, lookupReadings } from './dictionary';
 import { parseUnits } from './translit';
 import { pairStrength } from './pairs';
@@ -34,24 +34,27 @@ function lemmas(fa:string,lex:LexLookup):string[] {
  }
  return a.slice(0,4);
 }
-// A generated spelling may be absent from the word list even when the
-// stem is curated. Require agreement on both sides of the suffix boundary.
-function attestedContraction(key: string, fa: string, lex: LexLookup): boolean {
-  if (fa.endsWith('شم') && key.length >= 8 && /[ea]sham$/.test(key)) {
-    const stem = lex.get(key.slice(0, -5))?.fa;
-    return !!stem && !/[هاوی]$/.test(stem) && fa === stem + 'شم';
-  }
-  if (key.length < 4 || !key.endsWith('o') || !fa.endsWith('و')) return false;
-  const stem = lex.get(key.slice(0, -1))?.fa;
-  return !!stem && !stop.has(stem) && !/[هاوی]$/.test(stem) && fa === stem + 'و';
-}
-
-function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:LexLookup,ast:AstMode,cfg:RankConfig):Candidate[]{
+// Keep the verb alternatives closed: an attested homophone is not a reason
+// to introduce arbitrary dictionary matches. Look only within this clause.
+function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:LexLookup,ast:AstMode,cfg:RankConfig,
+  earlier: Segment | undefined, third: Segment | undefined):Candidate[]{
  const base=s.base,k=s.key??'', entry=lex.get(k),dict=lex.dict!;
- const reliableVerb=analyzeVerb(k,ast)===base||(/^(?:mi|nemi)/.test(k)&&analyzeVerbWithStems(k,getVerbStems(),ast,true)===base);
- const frozen=reliableVerb||s.source==='learned'||s.source==='stem'||!k||s.src.includes(' ')||s.src.includes('-')|| (entry && (entry.alts.length===0 || entry.fa!==base)) ||
+ const verbs=verbAnalyses(k,ast);
+ const reliableVerb=verbs[0]?.fa===base||(/^(?:mi|nemi)/.test(k)&&analyzeVerbWithStems(k,getVerbStems(),ast,true)===base);
+ const frozen=(reliableVerb && verbs.length < 2)||s.source==='learned'||s.source==='stem'||!k||s.src.includes(' ')||s.src.includes('-')|| (entry && (entry.alts.length===0 || entry.fa!==base)) ||
   (s.prevKey!==undefined&&LEXICON_AFTER.has(s.prevKey+' '+k))||(s.nextKey!==undefined&&LEXICON_PAIRS.has(k+' '+s.nextKey));
  if(frozen)return [{fa:s.auto,cost:0,kind:'fixed'}];
+ if (reliableVerb) {
+   const left = [prev, earlier, third].map(w => w?.key);
+   const from = left.includes('az') && !left.some(w => w === 'ra' || w === 'ro');
+   const nominal = prev && (prep.has(prev.base) || (prev.key?.endsWith('e') && earlier && prep.has(earlier.base)))
+     && !/^(?:mi|nemi)/.test(next?.key ?? '');
+   return verbs.map(v => {
+     const preferred = (v.kind === 'noun' && nominal) ||
+       (from && (v.stem === 'گذشت' || v.stem === 'گذر'));
+     return { ...v, cost: cfg.morph * (preferred ? -0.5 : v.cost) };
+   }).slice(0, cfg.width);
+ }
  const hits=dict.lookup(k,8,true), best=hits[0]; const map=new Map<string,Candidate>();
  const offer=(fa:string|undefined,cost:number,kind:string)=>{if(!fa)return;fa=cleanZwnj(fa);if(fa===base)cost=Math.min(cost,0);if(!map.has(fa)||map.get(fa)!.cost>cost)map.set(fa,{fa,cost,kind});};
  offer(base,0,'base');
@@ -64,7 +67,17 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  // Dictionary-attested candidates from the existing word generator, incl. transliteration variants.
  for(const [i,fa] of s.candidates.entries()){
   if(dict.has(fa))offer(fa,cfg.prior+.10*i,'existing');
-  else if(fa!==base && attestedContraction(k,fa,lex))offer(fa,cfg.prior+.10*i,'noun');
+ }
+ if (!entry && !stop.has(base)) {
+   for (const form of nounAnalyses(k, lex)) {
+     if (stop.has(form.stem) || form.fa === base) continue;
+     const plural = form.kind === 'plural' && prev?.key === 'hame' &&
+       lex.get(k.replace(/(?:sh|[mt])$/, ''))?.fa === form.stem + 'ا';
+     const object = form.kind === 'object' && base === form.stem;
+     const fallback = s.source === 'rule' && !dict.has(base) && form.kind !== 'plural';
+     const cost = plural || object || fallback ? -0.4 : cfg.prior + form.cost;
+     offer(form.fa, cost * cfg.morph, 'noun');
+   }
  }
  // Vowel-bearing plural and productive nominal suffixes: rank stem hypotheses, not a word allowlist.
  const morphs:[RegExp,string][]=[[/^(.{3,})yan$/,'یان'],[/^(.{3,})gan$/,'گان'],[/^(.{3,})aan$/,'ان'],[/^(.{3,})an$/,'ان'],[/^(.{3,})ha$/,'‌ها'],[/^(.{3,})haro$/,'‌ها رو'],[/^(.{3,})aro$/,'ا رو'],[/^(.{3,})o$/,'و'],[/^(.{3,})a$/,'ا'],[/^(.{3,})shuno$/,'شونو'],[/^(.{3,})muno$/,'مونو']];
@@ -159,7 +172,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
  };
  const run=(ids:number[])=>{
   if(!ids.length)return;
-  const lists=ids.map((i,j)=>options(segments[i],j?segments[ids[j-1]]:undefined,j+1<ids.length?segments[ids[j+1]]:undefined,lex,ast,cfg));
+  const lists=ids.map((i,j)=>options(segments[i],j?segments[ids[j-1]]:undefined,j+1<ids.length?segments[ids[j+1]]:undefined,lex,ast,cfg,segments[ids[j-2]],segments[ids[j-3]]));
   // No alternative path or corpus expansion is possible for a fixed phrase.
   if (lists.every(list => list.length === 1 && list[0].kind === 'fixed')) return;
   const dp:number[][]=[],back:number[][]=[];
