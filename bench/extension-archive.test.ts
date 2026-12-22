@@ -18,7 +18,13 @@ it.each(['0', '1'])('keeps research artifacts out of Firefox source archives wit
     expect(Boolean(files['src/engine/ngramData/minimal.bin'])).toBe(mode === '1');
     expect(Boolean(files['licenses/v5-minimal.txt'])).toBe(mode === '1');
     expect(new TextDecoder().decode(files['README.md'])).toContain('to `' + mode + '`');
-    expect(files['licenses/colloquial.txt']).toBeDefined();
+    expect(files['extension/notices.mjs']).toBeDefined();
+    const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
+      'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt'];
+    if (mode === '1') notices.push('licenses/v5-minimal.txt');
+    for (const path of notices) {
+      expect(Buffer.from(files[path]).equals(readFileSync(path)), path).toBe(true);
+    }
     expect(Object.keys(files).some(path => path.startsWith('bench/local/'))).toBe(false);
   } finally {
     rmSync(dir, { recursive: true, force: true });

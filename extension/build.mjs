@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { strToU8, zipSync } from 'fflate';
 import { build } from 'vite';
-import { minimalBuild, minimalNotice } from '../tools/minimal-model.ts';
+import { minimalBuild } from '../tools/minimal-model.ts';
+import { extensionNotices } from './notices.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { values } = parseArgs({ options: { 'out-dir': { type: 'string' } } });
@@ -44,12 +45,7 @@ const files = [
   ['extension/README.md', 'README.md'],
   ['extension/icon-128.png', 'icon-128.png'],
   ['public/icon-192.png', 'icon-192.png'],
-  ['LICENSE', 'LICENSE'],
-  ['licenses/hazm.txt', 'licenses/hazm.txt'],
-  ['licenses/common-voice.txt', 'licenses/common-voice.txt'],
-  ['licenses/leipzig-corpora.txt', 'licenses/leipzig-corpora.txt'],
-  ['licenses/colloquial.txt', 'licenses/colloquial.txt'],
-  ...(model ? [[minimalNotice, minimalNotice]] : []),
+  ...extensionNotices(Boolean(model)).map(path => [path, path]),
 ];
 await mkdir(join(outDir, 'licenses'), { recursive: true });
 await Promise.all(files.map(([source, destination]) => copyFile(join(root, source), join(outDir, destination))));

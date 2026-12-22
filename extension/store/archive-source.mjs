@@ -3,7 +3,8 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { zipSync } from 'fflate';
-import { minimalBuild, minimalNotice } from '../../tools/minimal-model.ts';
+import { minimalBuild } from '../../tools/minimal-model.ts';
+import { extensionNotices } from '../notices.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const { values } = parseArgs({ options: { 'out-dir': { type: 'string' } } });
@@ -17,18 +18,14 @@ async function sourceFiles(dir, recursive = false) {
 }
 
 const files = [
-  'LICENSE',
-  'licenses/common-voice.txt',
-  'licenses/colloquial.txt',
-  'licenses/hazm.txt',
-  'licenses/leipzig-corpora.txt',
+  ...extensionNotices(minimal),
   'package-lock.json',
   'package.json',
   'public/icon-192.png',
   'src/ui/keyboard/layout.ts',
   'tsconfig.json',
   'tools/minimal-model.ts',
-  ...(minimal ? [minimalNotice, 'src/engine/ngramData/minimal.bin', 'bench/embedded-model.ts', 'bench/packed.ts'] : []),
+  ...(minimal ? ['src/engine/ngramData/minimal.bin', 'bench/embedded-model.ts', 'bench/packed.ts'] : []),
   ...await sourceFiles('extension'),
   // src/engine/orthography.ts re-exports the @1irani/negar sources.
   ...await sourceFiles('packages/core/src', true),
