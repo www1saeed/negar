@@ -15,12 +15,14 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 import { localModelAlias, localModelMode } from './model.ts';
+import { profileMedian } from './budgets.ts';
 
 // Only the isolated in-memory benchmark can opt in. Never change app builds.
 const { values } = parseArgs({ options: {
   'model-profile': { type: 'boolean' },
   'offline-check': { type: 'boolean' },
   'cache-model': { type: 'boolean' },
+  unrounded: { type: 'boolean', default: false },
 } });
 const profileModel = values['model-profile'];
 const smokeOnly = values['offline-check'];
@@ -163,8 +165,7 @@ const workload = [
   'bade nahar baraye madare bozorg ye payam ferestadam.',
 ].map((line) => line.split(' '));
 const coldSample = workload.flat().join(' ');
-const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-const round = (n) => Math.round(n * 10) / 10;
+const median = samples => profileMedian(samples, values.unrounded);
 
 async function open(path, rate, action, bypassServiceWorker = true) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
@@ -332,7 +333,7 @@ async function measure() {
   for (const [name, rate] of [['desktop', 1], ['mobileCpu', 4]]) {
     const setups = [];
     for (let i = 0; i < 5; i++) setups.push(await setup(rate));
-    const metric = (i) => round(median(setups.map((sample) => sample[i])));
+    const metric = (i) => median(setups.map((sample) => sample[i]));
     if (profileModel) {
       profiles[name] = {
         moduleMs: metric(0), indexesMs: metric(1), firstMs: metric(2),
@@ -346,9 +347,9 @@ async function measure() {
       cpuThrottle: rate, moduleMs: metric(0), indexesMs: metric(1),
       firstConversionMs: metric(2), heapMiB: metric(3),
       leipzigPairsMs: metric(4), heapWithLeipzigPairsMiB: metric(5),
-      editorReadyMs: round(median(editors.map(({ ready }) => ready))),
+      editorReadyMs: median(editors.map(({ ready }) => ready)),
       editMs: Object.fromEntries([100, 1000, 10000].map((count) =>
-        [count, round(median(editors.flatMap(({ edits }) => edits[count])))],
+        [count, median(editors.flatMap(({ edits }) => edits[count]))],
       )),
     };
   }

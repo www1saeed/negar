@@ -1,3 +1,9 @@
+/** Keep full precision until a measurement is presented to the reader. */
+export function profileMedian(samples: number[], unrounded: boolean) {
+  const value = [...samples].sort((a, b) => a - b)[Math.floor(samples.length / 2)];
+  return unrounded ? value : Math.round(value * 10) / 10;
+}
+
 export interface CpuProfile {
   cpuThrottle: number;
   firstConversionMs: number;

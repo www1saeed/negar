@@ -25,7 +25,7 @@ try {
   };
   let profile;
   if (!values['size-only']) {
-    const report = JSON.parse(execFileSync(process.execPath, ['bench/performance.mjs'], { encoding: 'utf8' }));
+    const report = JSON.parse(execFileSync(process.execPath, ['bench/performance.mjs', '--unrounded'], { encoding: 'utf8' }));
     profile = report.profiles.mobileCpu;
     assert(profile, 'Missing CPU measurements');
     console.log(report.browser, '4x CPU throttling');
