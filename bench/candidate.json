@@ -1,5 +1,7 @@
 {
   "protocol": "f4c4da5bcd1137d1460022cc2a68449a9241f2b5",
+  "commit": "2863628223ba753eaeebb4c40cd844abbee3dc71",
+  "manifest": "558912d46a64429a3f81b25d5f774e5d0bb8f659f0faa8dd293f3e25ba65be35",
   "baseline": "5117cb0f242906b9f456efc0f992d6cd68adf36c",
   "inputs": "1a692245bbe9a940a7df822713fd609c8324112fd032e1bf007f2af3ed8c08d8",
   "sealed": "74495b8a5cddedac8f196598add8dc7c55c8253dd974ae5323866e660184d634",

@@ -79,11 +79,18 @@ def prepare():
     print(manifest)
 
 
+def frozen_manifest(data, lock):
+    if hashlib.sha256(data).hexdigest() != lock['manifest']:
+        raise ValueError('Prediction manifest mismatch')
+    manifest = json.loads(data)
+    if manifest['commit'] != lock['commit']:
+        raise ValueError('Score the frozen candidate only')
+    return manifest
+
+
 def score():
     lock = json.loads(Path('bench/candidate.json').read_text('utf8'))
-    manifest = json.loads((ROOT / 'predictions.json').read_text('utf8'))
-    if manifest['commit'] != subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip():
-        raise ValueError('Score the frozen candidate only')
+    manifest = frozen_manifest((ROOT / 'predictions.json').read_bytes(), lock)
     if subprocess.check_output(['git', 'status', '--porcelain']):
         raise ValueError('Uncommitted changes')
     if digest(SCORER) != 'd65ab7b28af7711b054a15fb33203fb3c29d5c9f30136b831629a3948aee00d1':

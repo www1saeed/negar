@@ -548,3 +548,11 @@ test failed on the old trainer and passes with the shared implementation.
 Rebuilding the supplement in memory from the same 200 lines produced the
 identical 26,056 bytes and SHA-256 recorded in `bench/candidate.json`.
 The blinded evaluation remains sealed against further tuning.
+
+### #89 review — retire the scored sample
+
+The current runner refuses new predictions for #84 before reading private
+data. The audit scorer verifies the original prediction manifest SHA-256
+and candidate commit from the recorded run independently of the current
+checkout. Test the checks with `python -B -m unittest bench.test_holdout`.
+The historical commands above refer to the frozen checkout only.

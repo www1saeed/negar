@@ -16,18 +16,15 @@ if (task === 'tune') {
   const { module } = await runnerImport(resolve('bench/register-dev.ts'), config);
   module.tune();
   module.tune(true);
-} else if (['predict', 'time'].includes(task)) {
+} else if (task === 'predict') {
+  throw Error('Holdout retired. Only the original frozen checkout can generate predictions.');
+} else if (task === 'time') {
   const lock = JSON.parse(readFileSync('bench/candidate.json', 'utf8'));
   const check = (actual, expected) => { if (actual !== expected) throw Error('Frozen artifact mismatch'); };
   check(hash(read('register.json')), lock.model);
   check(hash(readFileSync('src/engine/ngramData.ts')), lock.v5);
   const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim();
-  if (task === 'predict') {
-    check(git('status','--porcelain'), '');
-    check(hash(read('inputs.json')), lock.inputs);
-  }
   const modes = ['base','v3','v5','candidate'];
-  const manifest = {commit:git('rev-parse','HEAD'), predictions:{}};
   for (const [dirName, ref] of [['base', 'v1.2.1'], ['frozen', lock.baseline]]) {
     const records = git('ls-tree', '-r', ref, 'src/engine', 'packages/core/src').split('\n');
     for (const record of records) {
@@ -63,26 +60,16 @@ if (task === 'tune') {
         options.contextRank = {...m.DEFAULT_RANK, register:m.withRegister({...lock.parameters, model})};
       }
       const convert = input => m.pinglishToPersian(input, options);
-      if (task === 'predict') {
-        const inputs = JSON.parse(read('inputs.json'));
-        const predictions = Object.fromEntries(Object.entries(inputs).map(([id,input]) => [id,convert(input)]));
-        const data = JSON.stringify(predictions);
-        writeFileSync(dir+name+'.json', data, {flag:'wx'});
-        manifest.predictions[name] = hash(data);
-        console.log(name, Object.keys(predictions).length);
-      } else {
+      cases.forEach(convert);
+      const cold = performance.now()-start;
+      cases.forEach(convert);
+      const samples = [];
+      for (let i=0;i<15;i++) {
+        const t = performance.now();
         cases.forEach(convert);
-        const cold = performance.now()-start;
-        cases.forEach(convert);
-        const samples = [];
-        for (let i=0;i<15;i++) {
-          const t = performance.now();
-          cases.forEach(convert);
-          samples.push((performance.now()-t)/cases.length);
-        }
-        console.log(name, 'first batch / median warm per input ms', cold, samples.sort((a,b)=>a-b)[7]);
+        samples.push((performance.now()-t)/cases.length);
       }
+      console.log(name, 'first batch / median warm per input ms', cold, samples.sort((a,b)=>a-b)[7]);
     } finally { unlinkSync(entry); }
   }
-  if (task === 'predict') writeFileSync(dir+'predictions.json', JSON.stringify(manifest), {flag:'wx'});
-} else throw Error('Expected tune, time or predict');
+} else throw Error('Expected tune or time');

@@ -22,6 +22,14 @@ it('rejects a mistyped local model instead of measuring the fallback', () => {
   }
 });
 
+it('rejects new predictions on the retired holdout before loading private data', () => {
+  const result = spawnSync(process.execPath, [resolve(__dirname, 'register-run.mjs'), 'predict'], {
+    encoding: 'utf8', cwd: tmpdir(), timeout: 10000,
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Holdout retired');
+});
+
 it('cannot report an app offline check as a successful model profile', () => {
   const result = spawnSync(process.execPath, [resolve(__dirname, 'performance.mjs'), '--model-profile', '--offline-check'], {
     encoding: 'utf8',
