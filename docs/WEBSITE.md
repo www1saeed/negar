@@ -136,14 +136,14 @@ Known platform limits:
 ## 5. Performance
 
 - The six landing pages in the SEO audit are about 6.6–7.6 kB gzipped. The content is visible before JavaScript runs.
-- At `f5e4de0` the 1.3.0 web entry is 1,266,496 bytes (488,423 gzip).
+- After the [dialog updates](../DEVELOPMENT.md#public-documentation-audit-for-85), the 1.3.0 web entry is 1,267,727 bytes (488,832 gzip).
   The word pair chunk adds 209,259 bytes (132,831 gzip). The service worker
   caches versioned assets so the model works offline.
 - Fonts: Vazirmatn 400/700 per Unicode subset (arabic, latin, latin-ext) – the browser only
   loads what a page uses; the Persian page preloads `arabic-400`. No remote fonts or CDNs.
 - The converter area reserves its height before the app mounts → no layout shift (CLS 0 measured
   in the earlier local audit). See [network and storage](PRIVACY.md) for website analytics.
-- The standalone desktop build is 1,623,574 bytes (725,533 gzip). It inlines the app and WOFF2
+- The standalone desktop build is 1,624,805 bytes (725,924 gzip). It inlines the app and WOFF2
   fonts. The [engine performance report](PERFORMANCE.md) includes the before/after editor timings
   and the offline checks. The [SEO audit](SEO-AUDIT.md) records the earlier Lighthouse results.
 

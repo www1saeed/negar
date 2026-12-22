@@ -9,6 +9,17 @@ report its effect on this benchmark: before and after, overall and per category.
 The benchmark runs fully offline, needs no extra dependency and is deterministic: the same
 engine and dataset always give the same report.
 
+### Reading the public results
+
+The [public benchmark](https://negar.1irani.com/en/benchmark/) computes the
+current engine score at build time with the application model selection
+and Leipzig pairs. The top figures cover all 672 development items. The
+first table compares versions with the same full dataset. The trend chart
+and the category and difficulty plots cover the original 580 items.
+Node timing includes scoring. The separate Chrome measurements identify
+the reference build. See the [audit](../DEVELOPMENT.md#public-documentation-audit-for-85)
+for the previous discrepancy and the verified scores.
+
 ## Running it
 
 ```bash

@@ -981,3 +981,29 @@ All three size checks passed with the previous growth values.
 | Firefox | 580,353 | `8ba7ccf1afb7c7f3dc049d698c319553d3f1b5a094904da57213b86312cfc25f` |
 
 Verify the approved build again before publishing.
+
+## Public documentation audit for #85
+
+The previous website renderer loaded the fallback engine while the editor
+embedded Minimal. Its 95.1% headline described the dialogue build. The site
+now renders examples and scores predictions under the same model setting
+as the app. On 672 development items the standard build scored 640 exact
+(95.24%, CER 0.81%, WER 2.31%). The smaller build scored 639 (95.09%).
+The historical run scored 188/500. Neither set estimates conversational
+accuracy. The public performance tables identify their frozen reference
+build, `f5e4de0`, separately from the fresh quality run.
+
+Chrome 159 on Windows passed offline PWA and standalone conversion. A fresh
+4× budget run measured 393.1 ms for first conversion, 35.1 and 55.0 ms
+for edits in 1,000 and 10,000 words and 7.61 MiB after loading pairs.
+All seven checks passed. The separate performance run measured 57.9 ms
+for first conversion on desktop and 407.6 ms at 4×. The updated dialog
+copy changed desktop HTML to 1,624,805 bytes (725,924 gzip) with SHA-256
+`8b70fa5182be9a0ec5407f2991bf5e5c05556839d020997d6f5b7f236ace2893`.
+The web entry measured 1,267,727 bytes (488,832 gzip). Both extension
+hashes above stayed unchanged.
+
+Checked the six About and Guide translations and all nine localized
+information pages in Chrome at widths of 390 and 1,440 CSS pixels.
+The site tests cover both model configurations and the sequence scoring
+example. These results cover the local production build.
