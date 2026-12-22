@@ -247,8 +247,15 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
        cost -= Math.min(1, Math.max(0, phonetics[i][original] - phonetics[i][j]));
      }
      if(j!==anchor[i])cost+=lmConfig.switchCost+.45*Math.max(0,phonetics[i][j]-phonetics[i][anchor[i]]);
-     for(const c of tokens[i][j]){
-       const base = lm.evidence(a,b,c,lmConfig);
+     // A frequent prepositional phrase can be a poor cue for a name.
+     // If the original fits at least as well, keep unigram and right-hand
+     // evidence, but do not reward the alternative for this preposition.
+     const weakLeft = lm.minimal && i > 0 && j !== anchor[i] &&
+       phonetics[i][j] >= phonetics[i][anchor[i]] && prep.has(lists[i-1][s.last].fa);
+     const words = tokens[i][j];
+     for(let k = 0; k < words.length; k++){
+       const c = words[k];
+       const base = weakLeft && k === 0 ? lm.evidence(0,0,c,lmConfig) : lm.evidence(a,b,c,lmConfig);
        cost -= mix ? mix(a,b,c,base) : base;
        a=b;b=c;
      }

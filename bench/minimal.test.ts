@@ -37,6 +37,18 @@ it('preserves an unknown name next to a preposition without supporting context',
   }
 });
 
+it('does not let a preposition alone displace an equally good or closer name reading', () => {
+  const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
+  const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
+  try {
+    expect(pinglishToPersian('az yasaman porsidam')).toBe('از یاسمن پرسیدم');
+    expect(pinglishToPersian('be arash goftam')).toBe('به آرش گفتم');
+    expect(pinglishToPersian('az yashar porsidam')).toBe('از یاشار پرسیدم');
+  } finally {
+    get.mockRestore();
+  }
+});
+
 it('uses Minimal for ambiguous words while respecting written links, corrections and opt-out', () => {
   const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
   const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
