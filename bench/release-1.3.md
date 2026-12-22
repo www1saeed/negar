@@ -41,9 +41,14 @@ The application and independent dialogue counts remain MIT licensed.
 - The [independent evaluation](compression.md) and [measurements](../DEVELOPMENT.md)
   cover the model change. No retired holdout was reused. The smaller build
   remains available with `NEGAR_MINIMAL_MODEL=0`.
+- The [standalone mobile test](../DEVELOPMENT.md#mobile-editor-measurements-83)
+  ran in Chrome on a physical Android phone for #83. The maintainer
+  recorded 206.3 ms to editor readiness, 116.5 ms for the first 63 words
+  and 7.1 ms per edit in 10,000 words. Its approximate browser heap
+  includes the editor workload. All seven reference budgets passed in #99.
 
-**Still pending** — check physical mobile hardware under #83 and obtain
-maintainer approval for the final artifacts. Follow the [rollback plan](#rollback)
+**Still pending** — obtain maintainer approval for the final artifacts.
+Follow the [rollback plan](#rollback)
 if necessary. Preserve saved corrections and restore the whole web tree,
 including the service worker. For a model-only fallback, rebuild every
 channel with Minimal disabled and check that its payload and notice are absent.

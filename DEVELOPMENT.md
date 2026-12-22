@@ -930,6 +930,32 @@ The last four rows use 4× CPU throttling, five setup samples and 21 edits
 per length across three editor sessions. Heap excludes backing storage.
 An independent `npm run bench:performance` run measured 55.4 / 362.7 ms
 for first conversion on desktop / 4× CPU and 7.3 / 52.8 ms for a
-10,000-word edit. No physical phone was connected during these checks.
-Device testing remains open. See the [release review](bench/release-1.3.md)
+10,000-word edit. See the [release review](bench/release-1.3.md)
 for browser, package and rollback results.
+
+### Mobile editor measurements (#83)
+
+The maintainer ran the standalone offline test in Chrome on a physical
+Android phone and reported the medians below.
+The embedded editor matched the desktop HTML with the test instrumentation
+from `964f4c9`. PR #99 changed no application code or model data.
+
+| Metric | Median |
+|---|---:|
+| Editor ready inside the frame | 206.3 ms |
+| First input of 63 words | 116.5 ms |
+| Edit in 100 words | 4.0 ms |
+| Edit in 1,000 words | 3.7 ms |
+| Edit in 10,000 words | 7.1 ms |
+| Approximate browser JS heap after edits | 33.5 MiB |
+
+Three fresh frames used in-memory preferences. Each text length contributed
+seven single-character edits per frame (21 samples). Timings include
+synchronous conversion and DOM updates, excluding the next paint.
+The first input includes editor work. The reference first-conversion test
+measures the engine alone.
+
+The mobile test reads `performance.memory.usedJSHeapSize` after the
+10,000-word workload without forcing garbage collection. It cannot isolate
+the model's retained memory. The 10 MiB limit applies only to the reference
+engine after loading Leipzig pairs and forcing garbage collection (7.6 MiB).
