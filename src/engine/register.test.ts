@@ -11,6 +11,20 @@ const lm = new OfflineLM({
   wordId: word => ({ 'من': 11, 'رفتم': 12, 'او': 13, 'آمد': 14 }[word] ?? 0),
 });
 
+it('counts the same words as V5 across punctuation, Arabic forms and spaced prefixes', () => {
+  const phrase = '«مَن»، مي رم؟ نمى کنم! كیف، خانۀ مدرسَة';
+  const canonical = ['من', 'میرم', 'نمیکنم', 'کیف', 'خانه', 'مدرسه'];
+  const trained = trainRegister([phrase, '؟!']);
+  expect(trained.words).toEqual(canonical);
+  expect(trained).toEqual(trainRegister([canonical.join(' ')]));
+  const reader = new OfflineLM({
+    V: 12, events: 0, lookup: () => [], unigram: () => 0, bigram: () => 0, trigram: () => 0,
+    wordId: word => trained.words.indexOf(word) + 3,
+  });
+  expect(reader.tokens(phrase)).toEqual([3, 4, 5, 6, 7, 8]);
+  expect(reader.tokens('؟!')).toEqual([0]);
+});
+
 it('backs off to unchanged evidence on unknown and unseen transitions', () => {
   const score = withRegister(config)([], lm)!;
   expect(score(1,11,0,-1)).toBe(-1);

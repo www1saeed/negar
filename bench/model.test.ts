@@ -37,6 +37,7 @@ it('bundles the empty module even when a sibling model file exists', async () =>
   try {
     const engine = resolve(__dirname, '../src/engine');
     copyFileSync(join(engine, 'ngram.ts'), join(root, 'ngram.ts'));
+    copyFileSync(join(engine, 'ngramWords.ts'), join(root, 'ngramWords.ts'));
     mkdirSync(join(root, 'ngramData'));
     copyFileSync(join(engine, 'ngramData/index.ts'), join(root, 'ngramData/index.ts'));
     // Fail at build time if resolution ever selects the private file.

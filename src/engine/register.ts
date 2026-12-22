@@ -1,4 +1,5 @@
 import type { RankConfig } from './contextRank';
+import { ngramWords } from './ngramWords';
 
 /** Optional, separately trained register model. No text or model bundled here. */
 export interface RegisterModel {
@@ -32,8 +33,7 @@ export function registerWeight(keys: string[], config: RegisterOptions): number 
 /** Train on one utterance per line. IDs 0/1/2 denote unknown, start and end. */
 export function trainRegister(lines: string[]): RegisterModel {
   const ids = new Map<string, number>();
-  const sentences = lines.map(line => line.normalize('NFC').replace(/[\u200c\u200dـ\p{M}]/gu, '')
-    .split(/\s+/).filter(Boolean).map(word => {
+  const sentences = lines.map(line => ngramWords(line).map(word => {
       if (!ids.has(word)) ids.set(word, ids.size + 3);
       return ids.get(word)!;
     }));

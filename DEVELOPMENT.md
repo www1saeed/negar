@@ -539,3 +539,12 @@ medians over 15 passes after an extra warm-up pass.
 Warm ranges overlap (V5 0.428–0.545, candidate 0.413–0.442 ms). An earlier
 five-run series overlapping other work gave 0.433 and 0.475 ms respectively.
 The ordering is unstable and does not establish a speedup.
+
+### #89 review — training and V5 tokenization
+
+Training now shares the V5 word splitter, including punctuation removal,
+Arabic letter normalization and joining separated verb prefixes. A regression
+test failed on the old trainer and passes with the shared implementation.
+Rebuilding the supplement in memory from the same 200 lines produced the
+identical 26,056 bytes and SHA-256 recorded in `bench/candidate.json`.
+The blinded evaluation remains sealed against further tuning.
