@@ -114,6 +114,7 @@ export function iEzafeStem(
   const baseKey = stem.slice(0, -1);
   if (baseKey.length < 2) return null;
   const base = nominalRoot(baseKey, lex);
+  if (base?.endsWith('ه') && baseKey.endsWith('e')) return { fa: base + '\u200cای', wins, derived: true };
   if (!base || /[اوی]$/.test(base) || (base.endsWith('ه') && !baseKey.endsWith('h'))) return null;
   return { fa: base + 'ی', wins, derived: true };
 }
@@ -129,13 +130,13 @@ export function ezafeStem(
   if (ctx.doubleEStem && !lex.stems?.has(c.slice(0, -2))) {
     const hit = lex.dict?.lookup(ctx.doubleEStem, 1)[0];
     if (hit && hit.cost <= DICT_CONFIDENT && hit.fa.endsWith('عه')) {
-      return { fa: hit.fa + '\u200cی', wins: true };
+      return { fa: hit.fa + '\u200cی', wins: true, alts: [hit.fa] };
     }
   }
   // Written Ezafe after a/o/u: havaye bad → هوای بد, paye man → پای من.
   if (/[aou]ye$/.test(c)) return vowelEzafeStem(c, lex, whole, penalty, ctx);
   // Ezafe after -i: abie or abiye → آبی, farsie → فارسی.
-  if (/[^aeiou']i(?:ye|e)$/.test(c)) {
+  if (/[^aiou']i(?:ye|e)$/.test(c)) {
     const linked = iEzafeStem(c, lex, whole);
     // Prefer a known attributive adjective inside an Ezafe chain.
     if (linked && ctx.afterNoun && c.endsWith('iye') && whole?.fa === linked.fa + 'ه' &&
@@ -161,6 +162,12 @@ export function ezafeStem(
     return { fa: entry.fa, wins: !whole || (whole.cost ?? 0) > DICT_CONFIDENT };
   }
   if (!hit) return null;
+  // Before an indefinite adjective, prefer the noun with unwritten
+  // Ezafe over a participle formed by adding a final heh.
+  if (!ctx.typedEh && ctx.beforeAdjective && ctx.nextKey?.endsWith('i') &&
+      hit.cost <= DICT_CONFIDENT && whole?.fa === hit.fa + 'ه' && /[تد]$/.test(hit.fa)) {
+    return { fa: hit.fa, wins: true };
+  }
   if (!entry && stem.length >= 3 && !/([a-z])\1$|[aeiouy]$/.test(stem) &&
       hit.cost <= DICT_CONFIDENT && /(.)\1$/.test(hit.fa)) {
     const direct = transliterate(stem).text;

@@ -250,10 +250,11 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
     const linked = lm.minimal && next && carriesEzafe(key, segment.src, ast, next.key);
     // A consonant-final stem with unwritten Ezafe consumes the final -e.
     // Charging it as a deletion makes a spurious written suffix look closer.
-    if (linked && segment.source === 'morph' && original.fa === segment.base &&
+    if (linked && (segment.source === 'morph' || segment.source === 'dictionary') && original.fa === segment.base &&
         /[^aeiouy']e$/.test(key) && !/[اوی]$/.test(before)) {
       const root = key.slice(0, -1);
-      if (lex.get(root)?.fa === original.fa) {
+      if (lex.get(root)?.fa === original.fa ||
+          (segment.source === 'dictionary' && lex.dict!.lookup(root, 1)[0]?.fa === original.fa)) {
         const stem = bestReading(lookupReadings(parseUnits(root), true), original.fa);
         original.alignment = Math.min(alignment(original), stem.cost + EZAFE_PENALTY);
       }
@@ -269,6 +270,9 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
         // Pair frequency cannot justify removing written Ezafe, adding a
         // final heh before an adjective or replacing explicit long a with i.
         if (linked && key.endsWith('ye') && /[هاو]ی$/.test(before)) return false;
+        // A written alif in a broken plural is not interchangeable
+        // with the singular's final heh when the glide was explicit.
+        if (linked && /aye[^aeiou]+e$/.test(key) && /ای.$/.test(before) && after === before.replace(/ای(.)$/, 'ی$1ه')) return false;
         if (linked && after === before + 'ه' && (ADJECTIVES.has(next.base) || afterNounReading(next.key ?? '', key, next.nextKey))) return false;
         if (key.endsWith('a') && before.endsWith('ا') && after.endsWith('ی')) return false;
       }

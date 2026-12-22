@@ -247,9 +247,11 @@ function isAdjectiveKey(key: string, lex: LexLookup, typedEh = false): boolean {
   const fa = resolve(key, lex);
   if (fa && ADJECTIVES.has(fa)) return true;
   if (key.length < 3) return false;
+  // The indefinite ending can attach to the adjective of a noun phrase.
+  if (!fa && key.endsWith('i') && ADJECTIVES.has(resolve(key.slice(0, -1), lex) ?? '')) return true;
   // Ezafe after -i can yield a derived adjective: tarikhie → تاریخی.
   // Require the same reading to win in conversion: marziye stays the name مرضیه.
-  if (/[^aeiou']i(?:ye|e)$/.test(key)) {
+  if (/[^aiou']i(?:ye|e)$/.test(key)) {
     const r = iEzafeStem(key, lex, lex.dict?.lookup(key, 1)[0]);
     return !!r && r.wins && (ADJECTIVES.has(r.fa) || !!r.derived);
   }

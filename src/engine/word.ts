@@ -6,7 +6,7 @@ import type { LexLookup } from './lexicon';
 import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
 import { transliterate } from './translit';
 import { pairStrength } from './pairs';
-import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, type WordContext } from './wordContext';
+import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, temporalContext, type WordContext } from './wordContext';
 
 export interface WordResult {
   fa: string;
@@ -28,10 +28,53 @@ const COMPOUND_TAILS: Record<string, string> = {
   giri: 'گیری', sazi: 'سازی', shenasi: 'شناسی', nevisi: 'نویسی', dari: 'داری', rani: 'رانی',
 };
 const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']);
+const SPATIAL_NOUNS = new Set(['مقابل', 'کنار', 'پشت', 'روبرو', 'وسط', 'میان', 'نزدیک', 'زیر']);
+const MEASURES = new Set(['میزان', 'وزن', 'حجم', 'طول', 'ارتفاع', 'عرض', 'تعداد', 'مقدار', 'اندازه']);
+const LIGHT_VERB = /^(?:na|ne|mi|nemi)?(?:kard|kon|shod|shav|dad|dah)(?:am|i|ad|im|id|and|e)?$/;
+
+function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
+  const prev = ctx.prevWord ?? '';
+  // Spatial and measurement nouns can introduce a definite complement
+  // before the verb parser interprets a prefix or the final -e.
+  if (lex.dict && ctx.ezafeNext && !ctx.typedEh && /[^aeiouy]e$/.test(c) && !lex.get(c) && !lex.stems?.has(c.slice(0, -1))) {
+    const definite = /^(?:in|an|un|hamin|haman|hamun)$/.test(ctx.nextKey ?? '');
+    const spatial = definite || temporalContext(ctx) || PRONOUNS.has(ctx.nextFa ?? '');
+    const measure = definite || ctx.nextKey?.endsWith('e');
+    // In a predicate after the object marker, initial ayn may be
+    // unwritten in a fā‘il participle. Require the long-vowel pattern.
+    if (definite && prev === 'ra' && /^a[^aeiou]+e[^aeiou]+e$/.test(c)) {
+      const hit = lex.dict.lookup("'a" + c.slice(0, -1), 1)[0];
+      if (hit && hit.cost <= DICT_CONFIDENT && /^عا..$/.test(hit.fa)) return hit.fa;
+    }
+    if (spatial || measure) {
+      const root = lex.dict.lookup(c.slice(0, -1), 1)[0];
+      if (root && root.cost <= 1 && ((spatial && SPATIAL_NOUNS.has(root.fa)) ||
+          (measure && MEASURES.has(root.fa)))) return root.fa;
+    }
+  }
+  // The productive -dār adjective competes with a prefixed verb.
+  // Require both an independently attested noun and the whole adjective.
+  if (lex.dict && /dari?$/.test(c) && (ctx.afterNoun ||
+      (c.endsWith('i') && (PREPOSITIONS.has(prev) || ctx.coordinatedWith)))) {
+    const key = c.replace(/i$/, '');
+    const stem = key.slice(0, -3);
+    if (stem.length >= 2 && !lex.stems?.has(key)) {
+      const root = lex.get(stem);
+      const nouns = root ? [root.fa, ...root.alts] :
+        lex.dict.lookup(stem, 3).filter(h => h.cost <= DICT_CONFIDENT).map(h => h.fa);
+      const adjectives = lex.dict.lookup(key).filter(h => h.cost <= DICT_CONFIDENT && h.fa.endsWith('دار'));
+      for (const noun of nouns) {
+        if (noun.length >= 3 && adjectives.some(h => h.fa === noun + 'دار')) return noun + (c.endsWith('i') ? 'داری' : 'دار');
+      }
+    }
+  }
+}
 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  const complement = nominalComplement(c, lex, ctx);
+  if (complement) return complement;
   // Coordinated action nouns can pair two past stems or a past and
   // present stem. Require a nominal link or an object marker afterwards.
   if (lex.dict && ctx.coordinatedWith && !ctx.typedEh &&
@@ -200,6 +243,18 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   const verb = verbs[0]?.fa;
   if (verbs.length > 1) extra.unshift(verbs[1].fa);
 
+  // Before an inflected light verb, a full noun is more likely than a
+  // second colloquial finite verb recovered from just one consonant.
+  if (!entry && !preferVerb && LIGHT_VERB.test(ctx.nextKey ?? '')) {
+    if (verb && verbs[0].stem.length === 1 && hits[0]?.cost <= DICT_CONFIDENT && hits[0].fa.length > verb.length) {
+      return { fa: hits[0].fa, alts: [verb, ...extra], source: 'dictionary' };
+    }
+    // In Arabic intensive adjectives, aa may represent a silent ayn.
+    if (/^[^aeiou]+aa[^aeiou]+$/.test(c)) {
+      const intensive = hits.find(h => h.cost <= DICT_CONFIDENT && /^.عا.$/.test(h.fa));
+      if (intensive) return { fa: intensive.fa, alts: extra, source: 'dictionary' };
+    }
+  }
   if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
   if (!preferVerb && !lex.stems?.has(c)) {
     const phrase = phraseReading(c, lex, ctx, astMode, verb);
@@ -487,6 +542,8 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   // initial cluster, and written vowels of international suffixes.
   const loan = c.replace(/^([bdfgkpt][rl])a(?=[^aeiou]{2})/, '$1aa')
     .replace(/([^aeiou])ans(i?)$/, '$1aans$2')
+    .replace(/([iu][^aeiou])al$/, '$1aal')
+    .replace(/([^aeiou]{2})o([rn])$/, '$1u$2')
     .replace(/o([^aeiou](?:ik|ism|izm)i?)$/, 'u$1');
   if (loan !== c) return { fa: transliterate(loan).text, alts: extra, source: 'rule' };
   return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };

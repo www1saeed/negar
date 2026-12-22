@@ -8,6 +8,24 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('nominal complements and vowel-bearing suffixes', () => {
+  it.each([
+    ['moghabele un', 'مقابل اون'], ['moghabele ba bimari', 'مقابله با بیماری'],
+    ['vasate shab', 'وسط شب'], ['vazne in ketab', 'وزن این کتاب'],
+    ['mizane in kar', 'میزان این کار'], ['mizane be divar', 'می‌زنه به دیوار'],
+    ['dar hesabdari', 'در حسابداری'], ['bardar', 'بردار'],
+    ['khaneiye bozorg', 'خانه‌ای بزرگ'], ['pishrafte bozorgi', 'پیشرفت بزرگی'],
+    ['aghayede u', 'عقاید او'], ['neshan midahad', 'نشان می‌دهد'],
+    ['hamantor', 'همان‌طور'], ['barani', 'بارانی'], ['feshargir', 'فشارگیر'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('keeps learned readings ahead of a light verb', () => {
+    expect(p2f('faal shod', { stems: new Map([['faal', 'فال']]) })).toBe('فال شد');
+  });
+});
+
 describe('nominal links and coordinated stems', () => {
   it.each([
     ['sahme mast', 'سهم ماست'], ['ketabe ust', 'کتاب اوست'],

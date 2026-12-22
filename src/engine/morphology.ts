@@ -452,6 +452,20 @@ export function patternedNoun(key: string, dict: Dictionary): string | undefined
 export function derivedNominal(key: string, lex: LexLookup): string | undefined {
   const dict = lex.dict;
   if (!dict) return;
+  // The final ayn of a stem can be silent before the adjective suffix.
+  if (key.endsWith('ei')) {
+    const root = nominalRoot(key.slice(0, -1), lex);
+    if (root?.endsWith('ع')) return root + 'ی';
+  }
+  // Relational -āni after a doubled consonant (written once in Persian).
+  if (key.endsWith('ani') && !nominalRoot(key.slice(0, -1), lex)) {
+    const root = nominalRoot(key.slice(0, -3), lex);
+    if (root?.length === 2 && !/[هاوی]$/.test(root)) return root + 'انی';
+  }
+  if (key.endsWith('tor')) {
+    const determiner = lex.get(key.slice(0, -3))?.fa;
+    if (determiner && /^(?:این|آن|همین|همان)$/.test(determiner)) return determiner + ZWNJ + 'طور';
+  }
   // The article ال is often pronounced ol in Persian compounds.
   if (/^.{2,}ol.{2,}$/.test(key)) {
     const spelling = key.replace(/ol(?=.{2,}$)/, 'al');
@@ -460,7 +474,7 @@ export function derivedNominal(key: string, lex: LexLookup): string | undefined 
       .find(h => h.cost <= 1.5 && h.fa.includes(ZWNJ + 'ال'));
     if (hit && (!marked || hit.fa.endsWith('ه'))) return hit.fa + (marked ? ZWNJ + 'ای' : '');
   }
-  const compound = /^(.{3,})(shodegi|zade|tari|ian|chi|ran)$/.exec(key);
+  const compound = /^(.{3,})(shodegi|zade|tari|ian|chi|ran|gir)$/.exec(key);
   if (compound) {
     const base = nominalRoot(compound[1], lex);
     if (base && base.length >= 3) {
@@ -468,6 +482,7 @@ export function derivedNominal(key: string, lex: LexLookup): string | undefined 
         case 'shodegi': return base + ZWNJ + 'شدگی';
         case 'chi': return base + 'چی';
         case 'ran': return base + 'ران';
+        case 'gir': return base + 'گیر';
         case 'zade':
           // A complete word ending in zad can instead carry Ezafe.
           if (!dict.has(base + 'زد')) return base + ZWNJ + 'زاده';
@@ -489,7 +504,7 @@ export function formalPlural(key: string, lex: LexLookup): string | undefined {
   const parts = /^(.{2,}e)(gan)(i?)$/.exec(key) ?? /^(.{3,})(an)(i?)$/.exec(key);
   if (!parts) return;
   const [, root, ending, article] = parts;
-  const fa = nominalRoot(root, lex);
+  const fa = lex.get(root)?.fa ?? (lex.dict && patternedNoun(root, lex.dict)) ?? nominalRoot(root, lex);
   if (!fa || fa.length < 3) return;
   const tail = article ? 'ی' : '';
   if (ending === 'gan') {
