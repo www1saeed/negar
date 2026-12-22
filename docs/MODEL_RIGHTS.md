@@ -18,8 +18,10 @@ and tabulated by `trainRegister`. No data is sent to a service.
 The upstream repository links pin revisions containing each reported source
 blob. All ten Git blob IDs matched the supplied provenance. The three MIT files
 also matched their upstream blobs byte for byte. The eleven reconstructed
-Wikipedia-based input slices matched the recorded SHA-256 digests. Verification
-of processed slices from the other sources remains open.
+Wikipedia-based input slices and both Shekasteh slices matched the recorded
+SHA-256 digests. For Shekasteh, write the first TSV field verbatim followed
+by LF for each of the 917 development and 1,012 test rows in UTF-8.
+Verification of processed slices from the other sources remains open.
 
 | Repository and credit | Upstream notice and input | Verified Git blob ID |
 |---|---|---|
@@ -55,7 +57,73 @@ retention in V5 nor identification of any individual. The processed PeQa
 and ParsTwiNER slice hashes could not be reproduced from simple line
 splitting, whitespace normalization and separator cleanup.
 
-### Why the mixed table remains local
+### Packed model disclosure check
+
+The [local packed store](../bench/packed-model.ts) accepted the pinned
+11,793,920-byte file. We tested known source sequences against its count
+interface without enumerating the vocabulary or recording any excerpts.
+Use UD sentence text, QA and Shekasteh fields as above, PeQa tab fields
+with underscores replaced by spaces, and ParsTwiNER lines. Apply the
+archived training recipe's normalization and splitting only. Deduplicate
+within each file and consider chunks of at least 11 words.
+
+All overlapping triples in the tested chunks returned positive counts.
+For a stronger check, count consecutive triples where both the triple and
+its leading pair occur exactly once in the entire model. Given the starting
+pair, each such step has only one possible observed continuation. Nine
+steps give an 11-word run. Count each qualifying chunk once per file.
+
+| Input | Distinct chunks tested | With a run of 11+ words | Longest run in words |
+|---|---:|---:|---:|
+| PerDT | 14,802 | 18 | 13 |
+| Seraji | 3,862 | 5 | 17 |
+| iPerUDT | 1,077 | 2 | 12 |
+| PQuAD test | 6,996 | 6 | 13 |
+| PQuAD validation | 7,194 | 5 | 13 |
+| PersianQA | 5,732 | 17 | 15 |
+| PeQa | 10,443 | 42 | 14 |
+| ParsTwiNER | 7,518 | 160 | 29 |
+| Shekasteh dev | 815 | 13 | 14 |
+| Shekasteh test | 801 | 4 | 13 |
+
+Eight ParsTwiNER chunks had runs of at least 20 words. Separately, after
+applying the same normalization to the 1,419 source name matches above,
+856 distinct two- or three-word forms had model count one. Shared sources
+prevent attribution of a count to a particular input. Name tags may refer
+to public figures or ambiguous terms. This test neither identifies people
+nor demonstrates that the converter displays these passages.
+
+### Distribution decision for the frozen bytes
+
+The concrete concern is that the downloadable table preserves longer
+sequences from third-party texts and rare name matches. Eleven words is
+a diagnostic length, never a legal threshold. In [Infopaq, paragraph 51](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A62008CJ0005),
+the court made protection of a short extract depend on creative expression.
+This audit cannot establish that any particular sequence is protected.
+The [EDPB opinion, paragraphs 38–40](https://www.edpb.europa.eu/system/files/documents/2024-12/edpb_opinion_202428_ai-models_en.pdf)
+also supports assessing practical extraction and identification risk.
+We cannot assume the artifact is anonymous or that all retained passages
+are covered by the proposed grant. Withhold this exact file from public
+distribution pending a basis for disclosing those sequences or a separately
+evaluated replacement. This is a risk decision, not a finding of infringement.
+
+- **PeQa.** The same contributor uploaded the identical blob to the
+  [MIT repository](https://github.com/ZahraArshia/PeQa/commit/5efe34df67119d1aa04b4eeebd39681c859a3e96)
+  and the [GPL repository](https://github.com/mut-deep/PEQA/commit/79210fe6f01b1794f9728b4f7d431faf20e6492b).
+  The second copy does not by itself invalidate the MIT offer.
+- **ParsTwiNER and Shekasteh.** The [ParsTwiNER paper](https://aclanthology.org/2021.wnut-1.16/)
+  describes crawling public accounts. [Shekasteh](https://github.com/rasoolims/Shekasteh)
+  describes evaluation material including subtitles, blog posts and forums.
+  We found no express noncommercial condition in the pinned MIT grants.
+  Neither repository establishes a separate license from every author of
+  underlying expression preserved in the counts.
+- **PersianQA.** Verified extraction excludes questions and annotations.
+  Rely on Wikipedia terms for covered Wikipedia text. Do not assume a right
+  to convert any GPL-covered adaptation to BY-SA under the
+  [one-way compatibility rule](https://creativecommons.org/share-your-work/licensing-considerations/compatible-licenses/).
+- **Treebanks and PQuAD.** No additional prohibition on count tables was
+  found in the cited grants. The original iPerUDT repository above is the
+  CC0 source used here.
 
 - **Scope.** The training recipe normalizes Persian, segments and deduplicates
   utterances, then stores vocabulary and unigram, bigram and trigram counts,
@@ -75,13 +143,13 @@ splitting, whitespace normalization and separator cleanup.
   and [redistribution limits](https://docs.x.com/developer-terms/policy).
   The [developer agreement](https://docs.x.com/developer-terms/agreement)
   addresses foundation and frontier model training. That clause alone does
-  not decide the status of a small count table. No blanket prohibition is assumed.
+  not decide the status of a small count table. The current API terms do
+  not establish which contract applied to collection or whether it binds
+  a downstream GitHub user.
 - **Underlying works and privacy.** Verify authority over blog posts, forum
   text, subtitles and books, or establish a documented alternative legal basis.
-  Repository licenses alone do not resolve those questions. No evidence was
-  supplied that identifiers or rare sequences are safe to disclose. Assess
-  identifiability and extraction risk for the actual artifact where applicable,
-  following the [EDPB guidance](https://www.edpb.europa.eu/news/news/2024/edpb-opinion-ai-models-gdpr-principles-support-responsible-ai_en).
+  Repository licenses alone do not resolve those questions. If individuals
+  can be identified, assess the legal basis for public disclosure separately.
 
 ### Packaging if V5 is cleared later
 

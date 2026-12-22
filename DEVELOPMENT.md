@@ -611,3 +611,14 @@ Offline PWA and file tests exercised the phrase and a saved correction after
 reload. Chrome and Firefox extension smoke tests covered offline conversion,
 learning and undo. Default tests passed 896/896. Packed V5 passed 895 with
 the production-only test skipped.
+
+### #82 — Packed V5 distribution review
+
+Verified the frozen source and packed SHA-256 values against the release
+snapshot. A local count lookup audit covered all ten pinned inputs. Eight
+ParsTwiNER chunks contained uniquely determined runs of 20 or more normalized
+words given the initial pair. The longest was 29. Separately, 856 normalized
+name candidates matched single occurrences. See the [method, results and
+license assessment](docs/MODEL_RIGHTS.md#packed-model-disclosure-check).
+Keep these exact bytes local. No retraining, fallback changes or product
+build changes were made during this review.
