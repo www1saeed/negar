@@ -29,6 +29,11 @@ const AT_NOUNS = new Set(['پیشنهاد', 'تعهد', 'سؤال', 'اظهار'
   'نظر', 'آزمایش', 'سفارش', 'انتخاب', 'اعتراض', 'اختلاف', 'ارتباط', 'امتحان']);
 const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند', 'مدیر', 'معلم',
   'پدر', 'مادر', 'برادر', 'خواهر', 'اسیر', 'معترض', 'هم‌وطن', 'هموطن', 'کارگر', 'شهروند', 'بیمار', 'مسافر', 'پزشک']);
+export function personNoun(key: string, lex: LexLookup): string | undefined {
+  const word = nominalRoot(key, lex);
+  return word && PERSON_NOUNS.has(word) ? word : undefined;
+}
+
 const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
 const PERSIAN_MONTH = /^(?:farvardin|ordibehesht|khordad|tir|mordad|amordad|shahrivar|mehr|aban|azar|dey|bahman|esfand)$/;
 const INSTITUTION_HEAD = /^(?:shoraye|dadgahe|divane|majmae|komiteye|madreseye|amuzeshe|maghamate|heyate)$/;

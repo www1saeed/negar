@@ -11,6 +11,7 @@ import { loanAlternatives, parseUnits } from './translit';
 import { pairStrength } from './pairs';
 import { cleanZwnj } from './orthography';
 import { carriesEzafe } from './phrases';
+import { personNoun } from './word';
 import { afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
 
 type Evidence = (a: number, b: number, c: number, base: number) => number;
@@ -51,6 +52,11 @@ function lemmas(fa:string,lex:LexLookup):string[] {
 }
 const PRECIPITATION = new Set(['باران', 'بارون', 'برف', 'تگرگ', 'ژاله', 'رگبار']);
 const FOREIGN_RELATIONS = new Set(['تحریم', 'تهدید', 'حمایت', 'محاصره', 'مذاکره', 'میانجیگری']);
+function isHumanPlural(key: string, reading: string, lex: LexLookup): boolean {
+  const stem = key.slice(0, -2);
+  return reading.endsWith('ان') && personNoun(stem, lex) === reading.slice(0, -2);
+}
+
 const COUNTRY_HEADS = new Set(['کشور', 'دولت', 'حکومت', 'پایتخت', 'وزیر', 'سفیر', 'سفارت', 'امیر', 'مردم', 'نمایندگان', 'نماینده', 'کنسول', 'رئیس‌جمهور']);
 const COUNTRIES = new Set(['قطر', 'عمان', 'سودان', 'یمن', 'مصر', 'هند', 'چین', 'کره', 'اردن', 'کوبا', 'پرتغال']);
 const DIPLOMACY = new Set(['تحریم', 'مذاکره', 'مذاکرات', 'محاصره', 'تروریسم', 'میانجیگری', 'سفیر', 'سفارت', 'پیمان', 'توافقنامه']);
@@ -303,7 +309,7 @@ function options(segments: Segment[], ids: number[], index: number, lex: LexLook
   const e=lex.get(variant);if(e)offer(e.fa,(!best||best.cost>1.2?-.25:cfg.prior+.30)*cfg.morph,'variant');
   const h=dict.lookup(variant,1,true)[0];if(h&&h.cost<=.4&&s.source==='rule')offer(h.fa,(!best||best.cost>1.2?-.22:cfg.prior+.3)*cfg.morph,'variant');
  }
- if(/.{3,}(?:an|in|im|ad|and|e)$/.test(k)&&!entry&&(!best||best.cost>1.0)&&(s.source==='rule'||/an$/.test(k))&&!/^(?:mi|nemi|be|na|ne)/.test(k)){
+ if(/.{3,}(?:an|in|im|ad|and|e)$/.test(k)&&!entry&&(!best||best.cost>1.0)&&(s.source==='rule'||(/an$/.test(k)&&!isHumanPlural(k, base, lex)))&&!/^(?:mi|nemi|be|na|ne)/.test(k)){
   const v=analyzeVerb('be'+k,ast);
   if(v?.startsWith('ب')&&!v.startsWith('بی')&&v.slice(1)!==base)offer(v.slice(1),(clauseEnd(next)||next?.base==='که'?-.30:cfg.prior+.25)*cfg.morph,'verb');
  }

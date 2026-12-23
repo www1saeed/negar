@@ -767,3 +767,7 @@ it('keeps tired with a conjugated auxiliary before a purpose clause', () => {
 it('preserves did not let before a colloquial dependent verb', () => {
   expect(p2f('az madrese nagozasht beram birun')).toContain('نگذاشت برم');
 });
+
+it('preserves a human plural at the end of a nominal phrase', () => {
+  expect(p2f('hoghughe zanan')).toBe('حقوق زنان');
+});
