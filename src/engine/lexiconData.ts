@@ -724,7 +724,7 @@ sinama = سینما
 metro = مترو
 hotel = هتل
 bank = بانک
-futbal = فوتبال
+futbal, futbol, football = فوتبال
 # Adjectives
 khub = خوب
 khubi = خوبی
@@ -889,4 +889,50 @@ khodaya = خدایا
 khoda = خدا
 inshallah, ishala, ishalla = ان‌شاءالله | ایشالا
 mashallah = ماشاءالله
+# Pronouns, quantifiers and adverbs
+anan, aanan = آنان | عنان
+hichkodam = هیچ‌کدام
+hichyek = هیچ‌یک
+hameja = همه‌جا
+inbar = این‌بار
+gahi, gaahi = گاهی | گهی
+omdatan = عمدتاً | عمدتا
+osulan = اصولاً | اصولا
+# Administrative and legal terminology
+nezarat = نظارت | نظرات
+nezarati = نظارتی
+modir = مدیر
+moalem, moallem = معلم
+modiriyat = مدیریت
+mojazat = مجازات
+baraat, bara'at = برائت
+marbute = مربوطه
+molaghat = ملاقات
+hemayat = حمایت
+dekhalat = دخالت
+payamad = پیامد
+tose'e = توسعه
+amuzeshi = آموزشی
+vizhe = ویژه
+payamak = پیامک
+sharayet = شرایط
+bayan = بیان
+omidvar = امیدوار
+nahayi, nahaei = نهایی
+mohemat, mohemmat = مهمات
+# International vocabulary
+mask, maask = ماسک
+sharzh, charge = شارژ
+koment, comment = کامنت
+infografik, infographic = اینفوگرافیک
+grafik, graphic = گرافیک
+servis, service = سرویس
+estres, stress = استرس
+komision, commission = کمیسیون
+finland = فنلاند | فینلند
+okrayn, ukraine = اوکراین
+# Common given names
+kasra, kasraa = کسری | کسرا
+yaser, yasser = یاسر
+abdollah, abdullah = عبدالله
 `;

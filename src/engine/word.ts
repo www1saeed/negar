@@ -25,8 +25,9 @@ const GLIDE_POSSESSIVES: Record<string, string> = {
 };
 // Only stems taking the learned Arabic plural accept -āt ahead of
 // the second-person possessive -at. The plural can itself take a clitic.
-const AT_NOUNS = new Set(['پیشنهاد', 'تعهد', 'سؤال', 'اظهار', 'انتقاد', 'تغییر', 'تصمیم', 'اقدام', 'اشتباه', 'گزارش']);
-const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند']);
+const AT_NOUNS = new Set(['پیشنهاد', 'تعهد', 'سؤال', 'اظهار', 'انتقاد', 'تغییر', 'تصمیم', 'اقدام', 'اشتباه', 'گزارش',
+  'نظر', 'آزمایش', 'سفارش', 'انتخاب', 'اعتراض', 'اختلاف', 'ارتباط', 'امتحان']);
+const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند', 'مدیر', 'معلم']);
 const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
 const COMPOUND_TAILS: Record<string, string> = {
   giri: 'گیری', sazi: 'سازی', shenasi: 'شناسی', nevisi: 'نویسی', dari: 'داری', rani: 'رانی',
@@ -198,6 +199,15 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
   const prev = ctx.prevWord ?? '';
   const compound = compoundReading(c, lex, ctx);
   if (compound) return compound;
+  if (c === 'bad' && /^(?:saniye|daghighe|saat|ruz|hafte|mah|sal|lahze|marhale|daghayeghi)$/.test(prev)) return 'بعد';
+  if (ctx.finalDoubleE && lex.dict && !lex.get(c)) {
+    // Canonical ee becomes i. Recover final ayn + silent heh only
+    // when the original spelling is supported by the dictionary.
+    const form = lex.dict.lookup(c, 6).find(h => h.fa.endsWith('عه') && h.cost <= 2.4);
+    if (form) return form.fa;
+  }
+  if (/^ghaza(?:yi|i)$/.test(c) &&
+      /^(?:hoghughi|edari|entezami|dolati|ghanuni|amniyati)$/.test(ctx.coordinatedWith ?? '')) return 'قضایی';
   if (verb && c.endsWith('i') && !lex.stems?.has(c.slice(0, -1)) &&
       (PREPOSITIONS.has(prev) || ctx.afterNoun)) {
     // Attributive -i on an adjective competes with the second person past.
@@ -215,14 +225,14 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
   // Preserve explicit final heh and independently learned stems.
   if (ctx.ezafeNext && !ctx.typedEh && !lex.stems?.has(c.slice(0, -1))) {
     if (prev === 'dar' && c === 'peye') return 'پی';
-    if (prev === 'dar' && c === 'miyane') return 'میان';
+    if ((prev === 'dar' || prev === 'az') && c === 'miyane') return 'میان';
     if (c === 'eyalate' && ctx.nextKey === 'motahede') return 'ایالات';
     // Agent nouns and job titles after a count or in a coordination.
     if ((CARDINAL.test(prev) || prev === 'va' || prev === 'o') && /[^aeiou]e$/.test(c)) {
       const base = lex.get(c.slice(0, -1))?.fa;
       if (base && /^(?:عامل|مسئول|داور|معلم|مدیر|وزیر|نماینده|کارمند)$/.test(base)) return base;
     }
-    if (c === 'daste' && /^(?:be|dar|az)$/.test(prev) && !ctx.beforeAdjective &&
+    if (c === 'daste' && /^(?:be|dar|az|tavasote|ba)$/.test(prev) && !ctx.beforeAdjective &&
         !/^(?:gol|aval|dovom|sevom|\d+)$/.test(ctx.nextKey ?? '')) return 'دست';
     if (c === 'tavile' && (ctx.afterNoun || prev === 'o' || prev === 'va')) return 'طویل';
     if (c === 'bare' && /^(?:in|an|hamin|haman)$/.test(prev)) return 'باره';
@@ -291,6 +301,7 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
   }
   // Verbal nouns use the past stem between two links of a noun phrase.
   if (lex.dict && ctx.afterNoun && ctx.ezafeNext && !ctx.typedEh && !ctx.beforeAdjective &&
+      !/^bash(?:am|i|ad|im|id|and)$/.test(ctx.nextKey ?? '') &&
       /[^aeiou]e$/.test(c) && !lex.get(c) && !PRONOUNS.has(ctx.nextFa ?? '')) {
     const root = c.slice(0, -1);
     const past = getVerbStems().past.lookup(root, 1)[0];
@@ -519,6 +530,27 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (!learnedPrefix && c.length >= 5) {
+    // Possessives following long i attach without an intervening vowel.
+    const clitic = /^(.{3,}i)(man|tan|shan|ash|am)$/.exec(c);
+    if (clitic && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+      const base = nominalRoot(clitic[1], lex) ?? derivedNominal(clitic[1], lex);
+      if (base?.endsWith('ی')) {
+        const tail = clitic[2].startsWith('a') ? 'ا' + GLIDE_POSSESSIVES[clitic[2]].slice(1)
+          : GLIDE_POSSESSIVES['e' + clitic[2]].slice(1);
+        return { fa: base + '‌' + tail, alts: extra, source: 'morph' };
+      }
+    }
+    // Arabic nouns ending in silent heh form plurals in -āt. An
+    // attested plural avoids misreading -at as a possessive.
+    if (dict && /^[^aeiou]+a[^aeiou]+a[^aeiou]+at$/.test(c) && !lex.stems?.has(c.slice(0, -2))) {
+      const plural = hits.find(h => h.cost <= 1 && h.fa.endsWith('ات') &&
+        dict.has(h.fa.slice(0, -2) + 'ه'));
+      if (plural) return { fa: plural.fa, alts: extra, source: 'dictionary' };
+    }
+    if (c.endsWith('an') && OCCUPATIONS.has(c.slice(0, -2))) {
+      const base = nominalRoot(c.slice(0, -2), lex);
+      if (base && PERSON_NOUNS.has(base)) return { fa: base + 'ان', alts: extra, source: 'morph' };
+    }
     if ((!hits[0] || hits[0].cost > DICT_CONFIDENT) && /(?:eone|real|uer[dtkgs]?)$/.test(c)) {
       const loan = loanHiatus(c);
       if (loan) return { fa: loan, alts: extra, source: 'rule' };

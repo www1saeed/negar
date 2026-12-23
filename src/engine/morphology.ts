@@ -167,6 +167,8 @@ function parseVerb(c: string, astMode: AstMode, beforeAuxiliary = false): Analys
     const rest = c.slice(prefix.length + (prefix === 'bi' && c.startsWith('biya') ? 1 : 0));
     if (!rest) continue;
     const withMi = prefix === 'mi' || prefix === 'nemi';
+    // The full past stem dād precedes the colloquial present d + ad.
+    if (withMi && rest === 'dad') return verb('داد', '', prefix);
 
     // A few formal stems also occur unprefixed in the subjunctive.
     if (prefix !== '' || /^(?:(?:nama|farma)y?|yab)(?:am|i|ad|im|id|and)$/.test(rest)) {

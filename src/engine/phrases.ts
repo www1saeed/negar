@@ -86,6 +86,22 @@ export function group(tokens: RawToken[]): (RawToken | Group)[] {
 // In running text, prepositions and quantifiers commonly leave their
 // link unwritten. Keep a separately typed ye explicit.
 const UNMARKED_LINKS = new Set(['درباره', 'همه', 'کلیه', 'بقیه', 'عمده']);
+// Formal temporal expressions and partitives normally omit the written
+// link. Keep it before possessors and when ye was typed separately.
+const TEMPORAL_HEADS = new Set(['ثانیه', 'دقیقه', 'مرحله', 'نیمه']);
+const PARTITIVE_HEADS = new Set(['جمله', 'زمره', 'گزیده', 'دسته', 'بخش', 'گروه', 'مجموعه']);
+function implicitLink(head: string, ctx: WordContext): boolean {
+  const next = ctx.nextKey ?? '';
+  if (TEMPORAL_HEADS.has(head) &&
+      /^(?:bad|ghabl|ayande|gozashte|jari|aval|dovom|sevom|chaharom|panjom|dahom|akhar|moghadamati|nahayi)$/.test(next)) return true;
+  if (/^(?:az|dar)$/.test(ctx.prevWord ?? '') && PARTITIVE_HEADS.has(head)) return true;
+  if (/^(?:in|an|hamin|haman)$/.test(next)) {
+    return /^(?:نتیجه|خلاصه|گزیده|ادامه|اندازه|دامنه|محدوده|سابقه|پیشینه)$/.test(head);
+  }
+  // Arabic verbal noun patterns ef'āl, fo'ul and taf'il.
+  return /^(?:اجازه|شیوه|نحوه|هزینه)$/.test(head) &&
+    /^(?:e[^aeiou]+a[^aeiou]+|[^aeiou]+o[^aeiou]+u[^aeiou]*|ta[^aeiou]+i[^aeiou]+)$/.test(next);
+}
 const PREPOSITIONAL_HEADS = new Set([
   'گفته', 'نوشته', 'عقیده', 'واسطه', 'وسیله', 'منزله', 'عهده', 'مثابه',
 ]);
@@ -183,7 +199,7 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
       const location = (LOCALITIES.has(head) && REGIONS.has(ctx.nextFa ?? '')) ||
         (GEOGRAPHIC_LIMITS.has(head) && ADMINISTRATIVE_UNITS.has(ctx.nextKey ?? '')) ||
         (LOCAL_EVENTS.has(head) && (LOCALITIES.has(ctx.nextFa ?? '') || REGIONS.has(ctx.nextFa ?? '')));
-      if (medialLink(ctx, lex) || prepositional || location || UNMARKED_LINKS.has(head) ||
+      if (medialLink(ctx, lex) || prepositional || location || UNMARKED_LINKS.has(head) || implicitLink(head, ctx) ||
           implicitComplement(head, ctx, lex) || compoundAgent(head, ctx.prevWord, lex)) {
         return { fa: head, alts: [result.fa, ...result.alts], source: 'morph' };
       }

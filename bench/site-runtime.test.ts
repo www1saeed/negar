@@ -54,7 +54,7 @@ it.each(['1', '0'])('renders the website with the selected application model (%s
     expect(html).toContain('bench/results/v1.2.1.json');
     // Check the selected build's row independently of archived releases.
     const current = html.match(/<th scope="row">Development [^<]+<\/th><td class="num">([^<]+)<\/td>/);
-    const correct = mode === '1' ? 649 : 643;
+    const correct = mode === '1' ? 650 : 644;
     expect(current?.[1]).toBe((100 * correct / 672).toFixed(2) + '%');
   } finally {
     vi.unstubAllEnvs();

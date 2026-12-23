@@ -8,6 +8,30 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('formal noun inflection and predicate boundaries', () => {
+  it.each([
+    ['safahat', 'صفحات'],
+    ['karat', 'کارت'],
+    ['moaleman', 'معلمان'],
+    ['modiraneman', 'مدیرانمان'],
+    ['zendegishan', 'زندگی‌شان'],
+    ['amuzeshiman', 'آموزشی‌مان'],
+    ['tasmime vizhe dashte bashid', 'تصمیم ویژه داشته باشید'],
+    ['edari va ghazayi', 'اداری و قضایی'],
+    ['ghazayi', 'غذایی'],
+    ['daghigheye panjom', 'دقیقه پنجم'],
+    ['marhaleye nahayi', 'مرحله نهایی'],
+    ['nemidad', 'نمی‌داد'],
+    ['tosee', 'توسعه'],
+    ['tosi', 'توسی'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('retains explicit corrections in coordinated adjectives', () => {
+    const stems = new Map([['ghazayi', 'غذایی']]);
+    expect(p2f('edari va ghazayi', { stems })).toBe('اداری و غذایی');
+  });
+});
+
 describe('optional spellings in the correction menu', () => {
   it.each([
     ['khane ye man', 'خانه‌ی', 'خانه'],
