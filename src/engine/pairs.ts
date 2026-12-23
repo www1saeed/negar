@@ -1,4 +1,4 @@
-import { dictionaryFingerprint, getDictionaryWords } from './dictionary';
+import { getDictionaryFingerprint, getUniqueDictionaryWords } from './dictionary';
 import { WORD_PAIRS, WORD_PAIRS_COUNT, WORD_PAIRS_DICTIONARY } from './pairData';
 
 /** Packed word pairs: delta-encoded IDs derived from the dictionary word list. */
@@ -13,13 +13,9 @@ export interface WordPairData {
 const extra: WordPairData[] = [];
 let index: { words: Map<string, number>; ids: Uint32Array; outgoing: Uint32Array; incoming: Uint32Array } | undefined;
 
-function uniqueWords(): string[] {
-  return [...new Set(getDictionaryWords())];
-}
-
 /** Whether the generated pair IDs still point to the correct dictionary words. */
 export function pairsMatchDictionary(data: Pick<WordPairData, 'dictionary'> = { dictionary: WORD_PAIRS_DICTIONARY }): boolean {
-  return dictionaryFingerprint(uniqueWords()) === data.dictionary;
+  return getDictionaryFingerprint() === data.dictionary;
 }
 
 function decode(data: WordPairData, into: Uint32Array, offset: number): number {
@@ -43,8 +39,8 @@ function decode(data: WordPairData, into: Uint32Array, offset: number): number {
 }
 
 function buildIndex() {
-  const words = uniqueWords();
-  const fingerprint = dictionaryFingerprint(words);
+  const words = getUniqueDictionaryWords();
+  const fingerprint = getDictionaryFingerprint();
   const sources = [{ dictionary: WORD_PAIRS_DICTIONARY, count: WORD_PAIRS_COUNT, pairs: WORD_PAIRS }, ...extra]
     .filter((data) => data.dictionary === fingerprint);
   let ids: Uint32Array = new Uint32Array();
@@ -54,7 +50,9 @@ function buildIndex() {
   }
   const outgoing = new Uint32Array(words.length), incoming = new Uint32Array(words.length);
   for (const id of ids) { outgoing[Math.floor(id / words.length)]++; incoming[id % words.length]++; }
-  return { words: new Map(words.map((word, i) => [word, i])), ids, outgoing, incoming };
+  const wordIds = new Map<string, number>();
+  for (let i = 0; i < words.length; i++) wordIds.set(words[i], i);
+  return { words: wordIds, ids, outgoing, incoming };
 }
 
 /** Merge two sorted ID lists, keeping pairs listed by both sources once. */
