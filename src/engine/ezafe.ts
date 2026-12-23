@@ -190,7 +190,8 @@ export function ezafeStem(
   // Before an indefinite adjective, prefer the noun with unwritten
   // Ezafe over a participle formed by adding a final heh.
   if (!ctx.typedEh && ctx.beforeAdjective && ctx.nextKey?.endsWith('i') &&
-      hit.cost <= DICT_CONFIDENT && whole?.fa === hit.fa + 'ه' && /[تد]$/.test(hit.fa)) {
+      hit.cost <= DICT_CONFIDENT && whole?.fa === hit.fa + 'ه' &&
+      (/[تد]$/.test(hit.fa) || (entry && ctx.nextKey.endsWith('ayi') && entry.fa === hit.fa))) {
     return { fa: hit.fa, wins: true };
   }
   if (!entry && stem.length >= 3 && !/([a-z])\1$|[aeiouy]$/.test(stem) &&

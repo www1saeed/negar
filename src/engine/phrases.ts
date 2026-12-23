@@ -126,20 +126,30 @@ const LOCAL_EVENTS = new Set(['زلزله', 'زمین‌لرزه', 'حادثه',
 const CLASSIFIERS = new Set(['رده', 'دسته', 'طبقه', 'رشته', 'شاخه', 'درجه', 'توسعه', 'برنامه‌ریزی']);
 const ACTION_HEADS = new Set(['وسیله', 'شیوه', 'انگیزه', 'بهانه', 'شایسته', 'آماده', 'تشنه']);
 const MILITARY_HEADS = new Set(['حمله', 'مداخله', 'مبارزه', 'مقابله', 'محاصره']);
-const EVENT_HEADS = new Set(['صحنه', 'لحظه', 'محدوده', 'منطقه']);
-const INCIDENTS = new Set(['جرم', 'قتل', 'حادثه', 'تصادف', 'سرقت', 'انفجار', 'درگیری', 'سقوط', 'خطا', 'تخلف']);
+const EVENT_HEADS = new Set(['صحنه', 'لحظه', 'محدوده', 'منطقه', 'فرضیه', 'احتمال']);
+const INCIDENTS = new Set(['جرم', 'قتل', 'حادثه', 'تصادف', 'سرقت', 'انفجار', 'درگیری', 'سقوط', 'خطا', 'تخلف', 'سکته', 'مسمومیت', 'خودکشی']);
+// Lexical compounds with an unwritten link, in contrast to free
+// possessive phrases such as the page of a particular book.
+const COMPOUND_HEADS = new Map([
+  ['صفحه', /^(?:namayesh|kelid|asli|avval|aval|web|veb)e?$/],
+  ['نقشه', /^(?:rah|metro|jahan|shahr|sakhteman)e?$/],
+  ['برگه', /^(?:ray|emtehan|vorud|khoruj)e?$/],
+  ['دفترچه', /^(?:bime|rahnama|yaddasht|telefon)e?$/],
+]);
 
 /** Leave the link implicit in category labels and predicate complements.
  * The written form remains an alternative, including for learned corrections. */
 function implicitComplement(head: string, ctx: WordContext, lex: LexLookup): boolean {
   const key = ctx.nextKey ?? '';
+  if (COMPOUND_HEADS.get(head)?.test(key)) return true;
   if (CLASSIFIERS.has(head)) {
     return /^(?:senni|seni|vazni|shoghli|tahsili|varzeshi|elmi|ejtemai|eghtesadi|nezami|edari)$/.test(key);
   }
   if (MILITARY_HEADS.has(head)) {
     return /^(?:nezami|zamini|havay?i|daryayi|mushaki|shimiy?ayi|hastei|sayberi|terr?oristi)$/.test(key);
   }
-  if (EVENT_HEADS.has(head)) return INCIDENTS.has(ctx.nextFa ?? nominalRoot(key, lex) ?? '');
+  if (EVENT_HEADS.has(head)) return INCIDENTS.has(ctx.nextFa ?? nominalRoot(key, lex) ?? '') ||
+    (key.endsWith('e') && INCIDENTS.has(nominalRoot(key.slice(0, -1), lex) ?? ''));
   if (!ACTION_HEADS.has(head) || !lex.dict) return false;
   // An infinitive may carry its own unwritten link to an object.
   if (/[dt]ane?$/.test(key)) {
@@ -410,11 +420,14 @@ function neighbourContext(
   const own = items[idx];
   const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
   const prevWord = !prev ? undefined : 'words' in prev ? prev.words.map(canonical).join('') : stripPersianPunct(prev.text);
-  const first = prevWord === 'o' || prevWord === 'va' ? items[adjacent(items, prevIndex, -1)] : undefined;
-  const coordinatedWith = first && 'words' in first && first.words.length === 1 ? canonical(first.words[0]) : undefined;
-  const subject = prevWord?.endsWith('e') ? items[adjacent(items, prevIndex, -1)] : undefined;
+  const first = prev && (prevWord === 'o' || prevWord === 'va' || prevWord?.endsWith('e') ||
+      (nextKey && 'words' in own && /e$/i.test(own.src)))
+    ? items[adjacent(items, prevIndex, -1)] : undefined;
+  const beforePrev = first && 'words' in first && first.words.length === 1 ? canonical(first.words[0]) : undefined;
+  const coordinatedWith = prevWord === 'o' || prevWord === 'va' ? beforePrev : undefined;
+  const subject = prevWord?.endsWith('e') ? first : undefined;
   const possessiveSubject = subject && 'words' in subject && possessiveEnding(canonical(subject.words.at(-1)!));
-  return { nextKey, nextFa, afterNextFa, afterNextKey, thirdKey, afterNoun, typedEh, prevWord, possessiveSubject, coordinatedWith };
+  return { nextKey, nextFa, afterNextFa, afterNextKey, thirdKey, afterNoun, typedEh, prevWord, beforePrev, possessiveSubject, coordinatedWith };
 }
 
 const resolve = (key: string, lex: LexLookup) => lex.get(key)?.fa ?? dictBest(lex.dict, key);
@@ -427,6 +440,12 @@ function isAdjectiveKey(key: string, lex: LexLookup, typedEh = false): boolean {
   const fa = resolve(key, lex);
   if (fa && ADJECTIVES.has(fa)) return true;
   if (key.length < 3) return false;
+  // Indefinite -i after long ā is written with a glide, even when
+  // the resulting adjective is also a standalone abstract noun.
+  if (!typedEh && key.endsWith('ayi')) {
+    const root = lex.get(key.slice(0, -2))?.fa;
+    if (root?.endsWith('ا') && ADJECTIVES.has(root)) return true;
+  }
   // The indefinite ending can attach to the adjective of a noun phrase.
   if (!fa && key.endsWith('i') && ADJECTIVES.has(resolve(key.slice(0, -1), lex) ?? '')) return true;
   // Ezafe after -i can yield a derived adjective: tarikhie → تاریخی.

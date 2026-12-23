@@ -129,10 +129,21 @@ export function loanSpelling(key: string): string {
     // written a. Romance -oria and -ola also retain their rounded vowel.
     .replace(/^([bdfgklmnprstvz])a(?!.*dge$)(?=m[bp][^aeiou]|n[dt][rl])/, '$1aa')
     .replace(/([^aeiou])o(?=(?:ria|rio|la|na)$)/, '$1u')
-    // The short support vowel in a Latin onset with l is unwritten.
-    .replace(/^([bfgkp])e?la(?=s[ktp])/, '$1laa')
+    // The short support vowel in a Latin onset with l or r is unwritten.
+    .replace(/^([bfgkptv])e?([lr])a(?=[sb][ktpz])/, '$1$2aa')
+    // In foreign clusters a before a liquid or a voiced stop is often
+    // written long. Leave native suffixes and explicit aa alone.
+    .replace(/^([^aeiou]+)a(?=[lr](?:sh|ch|t|k|s)$|[bdg][vlr][iu])/, '$1aa')
+    // A single yeh carries the glide in -iya- and -iyo-. Retain the
+    // following vowel instead of emitting two adjacent yeh characters.
+    .replace(/([^aeiou])iya(?=[^aeiou]+i$)/, '$1iaa')
+    .replace(/([^aeiou])iyo(?=ng$)/, '$1iu')
+    .replace(/([^aeiou])ie(?=s[tp][aeo])/, '$1i')
     .replace(/a([lr][mpv])as$/, 'aa$1aas')
     .replace(/([^aeiou])olar$/, '$1ulaar')
+    // Retain long final -ār in multisyllabic names with repeated a.
+    // Exclude the Persian agent suffix -gar.
+    .replace(/^([^aeiou]+a[^aeiou]+a[^aeiou]*[^aeioug])ar$/, '$1aar')
     // English consonant clusters and soft g in unstressed syllables.
     .replace(/dge$/, 'j')
     .replace(/([aei])g(?=e[nr][^aeiou])/, '$1j')

@@ -134,11 +134,17 @@ function options(segments: Segment[], ids: number[], index: number, lex: LexLook
  if (reliableVerb) {
    const left = [prev, earlier, third].map(w => w?.key);
    const from = left.includes('az') && !left.some(w => w === 'ra' || w === 'ro');
+   // A time subject with a progressive past can express elapsed time.
+   // Avoid the bare infinitive and vaght gozāshtan (to make time).
+   const elapsed = /^(?:ne)?mi/.test(k) && verbs.some(v => v.stem === 'گذشت') &&
+     ![...left, segments[ids[index - 4]]?.key].some(w => w === 'ra' || w === 'ro') &&
+     [prev, earlier, third, segments[ids[index - 4]]].some(w =>
+       w && /^(?:زمان|عمر|لحظات|دقایق|(?:ساعت|روز|سال|ماه|هفته)‌?ها)$/.test(w.base));
    const nominal = prev && (prep.has(prev.base) || (prev.key?.endsWith('e') && earlier && prep.has(earlier.base)))
      && !/^(?:mi|nemi)/.test(next?.key ?? '');
    return verbs.map(v => {
      const preferred = (v.kind === 'noun' && nominal) ||
-       (from && (v.stem === 'گذشت' || v.stem === 'گذر'));
+       (from && (v.stem === 'گذشت' || v.stem === 'گذر')) || (elapsed && v.stem === 'گذشت');
      return { ...v, cost: cfg.morph * (preferred ? -0.5 : v.cost) };
    }).slice(0, cfg.width);
  }

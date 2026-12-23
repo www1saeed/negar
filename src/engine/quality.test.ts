@@ -8,6 +8,28 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('loan vowels, name components and nominal links', () => {
+  it.each([
+    ['fiesta', 'فیستا'],
+    ['liyong', 'لیونگ'],
+    ['intersolar', 'اینترسولار'],
+    ['amiromid', 'امیرامید'],
+    ['ali ebne hasan', 'علی بن حسن'],
+    ['safheye kelid', 'صفحه کلید'],
+    ['naghsheye shahr', 'نقشه شهر'],
+    ['shabe zibayi', 'شب زیبایی'],
+    ['kase zibayi', 'کاسه زیبایی'],
+    ['zaman migozasht', 'زمان می‌گذشت'],
+    ['vaght gozashtan', 'وقت گذاشتن'],
+    ['ketab ra migozasht', 'کتاب را می‌گذاشت'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('keeps a learned transitive verb after a time expression', () => {
+    const lookup = (key: string) => key === 'migozasht' ? 'می‌گذاشت' : undefined;
+    expect(p2f('zaman migozasht', { lookup })).toBe('زمان می‌گذاشت');
+  });
+});
+
 describe('formal noun phrases, derivation and prefixed verbs', () => {
   it.each([
     ['ta yekome mehr', 'تا یکم مهر'],

@@ -47,6 +47,7 @@ const GIVEN_NAMES = new Set([
   'maryam', 'zahra', 'fateme', 'sara', 'amir', 'jafar', 'karim', 'saeed', 'hashem',
   'ali', 'hasan', 'hassan', 'hosein', 'hossein', 'reza', 'morteza', 'mohammad', 'mohamad',
   'mahmud', 'ahmad', 'akbar', 'abbas', 'mehdi', 'ebrahim', 'javad', 'mostafa', 'ghasem',
+  'khalil', 'yusef', 'daniyal', 'esmail', 'shahriyar', 'omid', 'majid', 'hamid',
 ]);
 const WESTERN_GIVEN_NAMES = new Set([
   'michael', 'maykel', 'mike', 'mayk', 'jonathan', 'jonatan', 'valter', 'moses', 'mozes',
@@ -155,6 +156,15 @@ const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barnam
 /** Resolve homophones in compound nouns and prepositional phrases. */
 function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // A separated past stem may complete a noun with its own Ezafe.
+  // Require a preposition before the compound to exclude perfect verbs.
+  if (ctx.ezafeNext && !ctx.typedEh && ctx.beforePrev && PREPOSITIONS.has(ctx.beforePrev) &&
+      c.endsWith('e') && prev.length >= 3 && lex.dict && !lex.stems?.has(prev) && !lex.stems?.has(c.slice(0, -1))) {
+    const root = c.slice(0, -1);
+    const past = dictBest(getVerbStems().past, root);
+    const head = past && nominalRoot(prev, lex);
+    if (past && head && lex.dict.has(head + past)) return past;
+  }
   // Verify a separated compound against the joined dictionary entry.
   // Preserve the two editable spans and any independently learned head.
   const tail = DETACHED_TAILS.get(c);
@@ -214,6 +224,14 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // Between two personal names the Arabic patronymic loses its alif.
+  if (/^(?:ebn|ibn)e?$/.test(c) && GIVEN_NAMES.has(prev) && GIVEN_NAMES.has(ctx.nextKey ?? '') &&
+      !ctx.typedEh && !lex.stems?.has(c.replace(/e$/, ''))) return 'بن';
+  if (c === 'gozashteye' && ctx.afterNoun && !lex.stems?.has('gozashte') &&
+      !lex.stems?.has('gozasht') && PRONOUNS.has(ctx.nextFa ?? '')) return 'گذشته';
+  if (c === 'yang' && /(?:ong|ung|ing|ang)$/.test(prev)) return 'یانگ';
+  if (c === 'areze' && /^(?:in|an|yek|har|hich|chenin)$/.test(prev) &&
+      !LIGHT_VERB.test(ctx.nextKey ?? '')) return 'عارضه';
   if (c === 'yekome' && !ctx.typedEh && PERSIAN_MONTH.test(ctx.nextKey ?? '') && !lex.stems?.has('yekom')) return 'یکم';
   if (ctx.ezafeNext && !ctx.typedEh && !lex.stems?.has(c.slice(0, -1))) {
     // A linked infinitive can share its skeleton with an adjective
@@ -601,6 +619,16 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (!learnedPrefix && c.length >= 5) {
+    // Joined Persian given names and family names retain an initial
+    // alef on the second component. Require both readings to be known.
+    if (!hits.length && c.length >= 8) {
+      const name = /^(amir|mir|seyed|mohamm?ad|ali|shah)([aeiou].{3,})$/.exec(c);
+      if (name) {
+        const head = nominalRoot(name[1], lex);
+        const second = nominalRoot(name[2], lex);
+        if (head && second && /^[اآ]/.test(second)) return { fa: head + second, alts: extra, source: 'morph' };
+      }
+    }
     // Productive stems ending in silent heh: -egi replaces the heh,
     // whereas the agent suffix -gar leaves the spelling intact.
     const derived = /^(.{3,}e)(gi|gar)(ha|haye|an)?$/.exec(c);
