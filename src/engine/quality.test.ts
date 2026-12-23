@@ -757,3 +757,9 @@ it.each([undefined, new Map([['amad', 'آمد']])])('keeps an arrival before a p
   expect(p2f('az shiraz amade am ke komak konam', { stems })).toContain('آمده‌ام که');
   expect(p2f('be inja amade am ke komak konam', { stems })).toContain('آمده‌ام که');
 });
+
+it('keeps tired with a conjugated auxiliary before a purpose clause', () => {
+  expect(p2f('az dars khaste shodim ke beravim')).toContain('خسته شدیم که');
+  expect(p2f('az tamrin khaste budam ke beram')).toContain('خسته بودم');
+  expect(p2f('az hamkaram khaste am ke komak konad')).toContain('خواسته‌ام');
+});

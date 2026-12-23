@@ -212,7 +212,8 @@ function sourceReading(key: string, result: WordResult, lex: LexLookup, ctx: Wor
     reading = fa.replace('نگذاشت', 'نگذشت');
   }
   // Asking someone to do something takes a following subordinate clause.
-  if (key === 'khaste' && fa === 'خسته' && !lex.stems?.has('khast') && ctx.subjunctiveComplement) {
+  if (key === 'khaste' && fa === 'خسته' && !lex.stems?.has('khast') &&
+      ctx.subjunctiveComplement && !/^(?:na|ne|mi|nemi|be)?(?:shod|shav|sh)(?:am|i|ad|im|id|and|an|in|e|o)?$/.test(ctx.nextKey ?? '')) {
     reading = 'خواسته';
   }
   return reading ? { fa: reading, alts: [fa, ...result.alts], source: 'morph' } : result;
@@ -356,14 +357,22 @@ function adjacent(items: (RawToken | Group)[], idx: number, dir: 1 | -1): number
 
 const stripPersianPunct = (t: string) => t.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
 
-function followsSource(items: (RawToken | Group)[], idx: number, includeDestination = false): boolean {
+function followsSource(
+  items: (RawToken | Group)[], idx: number, mode: 'source' | 'movement' | 'request' = 'source',
+): boolean {
   for (let distance = 1; distance <= 8; distance++) {
     idx = adjacent(items, idx, -1);
     if (idx < 0) break;
     const item = items[idx];
     const key = 'words' in item ? canonical(item.words[0]) : stripPersianPunct(item.text);
-    if (key === 'az' || key === 'از' || (includeDestination && /^(?:be|ta|به|تا)$/.test(key))) {
-      return distance > 1;
+    if (key === 'az' || key === 'از' || (mode === 'movement' && /^(?:be|ta|به|تا)$/.test(key))) {
+      if (distance <= 1) return false;
+      if (mode !== 'request') return true;
+      // These activity nouns describe what someone is tired of. Unknown
+      // names and institutions can still be recipients of a request.
+      const object = items[adjacent(items, idx, 1)];
+      const head = object && ('words' in object ? canonical(object.words[0]) : stripPersianPunct(object.text));
+      return !head || !/^(?:kar|dars|tamrin|varzesh|davandegi|khab|entezar|کار|درس|تمرین|ورزش|خواب|انتظار)(?:e|am|at|ash|ha|haye)?$/.test(head);
     }
     if (/^(?:ra|ro|ke|vali|ama|ast|bud|را|که|اما|ولی)$/.test(key)) break;
   }
@@ -667,11 +676,12 @@ export function readWordContext(
   items: (RawToken | Group)[], idx: number, item: Group, key: string, lex: LexLookup, astMode: AstMode,
 ): WordContext {
   const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, lex, astMode);
-  const afterAz = (key === 'khaste' || /^nago?zasht/.test(key)) && followsSource(items, idx);
+  const request = canonical(item.words[0]) === 'khaste';
+  const afterAz = request ? followsSource(items, idx, 'request') : /^nago?zasht/.test(key) && followsSource(items, idx);
   return {
-    subjunctiveComplement: ((key === 'khaste' && afterAz) ||
+    subjunctiveComplement: ((request && afterAz) ||
       (item.words.length === 2 && /^a?amade(?:ast|am|im|id|and)$/.test(key) &&
-        !lex.stems?.has('amad') && !followsSource(items, idx, true))) &&
+        !lex.stems?.has('amad') && !followsSource(items, idx, 'movement'))) &&
       !lex.stems?.has(canonical(item.words[0])) &&
       hasSubjunctive(items, idx, astMode),
     afterAz,
