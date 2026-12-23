@@ -13,11 +13,26 @@ describe('optional written links and ambiguous possessives', () => {
     ['masraf konandeye ab', 'مصرف کننده آب'],
     ['tolid konandeye film', 'تولید کننده فیلم'],
     ['konandeye kar', 'کننده‌ی کار'],
+    ['tabligh konandeye film', 'تبلیغ کننده فیلم'],
+    ['be neveshteye u', 'به نوشته او'],
+    ['esme khaneye ma', 'اسم خانه ما'],
+    ['esme khane ye ma', 'اسم خانه‌ی ما'],
+    ['barnameye toseeye shahr', 'برنامه‌ی توسعه شهر'],
+    ['ye khaneye ziba', 'یه خانه‌ی زیبا'],
+    ['panjshanbe hafteye pish', 'پنج‌شنبه هفته‌ی پیش'],
   ])('converts %s', (src, fa) => expect(convert(src)).toBe(fa));
 
   it('keeps the explicit link selectable and respects a learned preference', () => {
     expect(convertText('hameye ma')[0].candidates).toContain('همه‌ی');
     expect(convert('hameye ma', { stems: new Map([['hameye', 'همه‌ی']]) })).toBe('همه‌ی ما');
+  });
+
+  it('keeps a medial link editable under its original key', () => {
+    const text = 'esme khaneye ma';
+    const middle = convertText(text)[2];
+    expect(middle.key).toBe('khaneye');
+    expect(middle.candidates).toContain('خانه‌ی');
+    expect(convert(text, { stems: new Map([['khaneye', 'خانه‌ی']]) })).toBe('اسم خانه‌ی ما');
   });
 
   it.each([

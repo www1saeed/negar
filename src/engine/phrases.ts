@@ -82,15 +82,30 @@ export function group(tokens: RawToken[]): (RawToken | Group)[] {
 }
 
 // In running text, prepositions and quantifiers commonly leave their
-// link unwritten. Keep a separately typed ye and noun links explicit.
+// link unwritten. Keep a separately typed ye explicit.
 const UNMARKED_LINKS = new Set(['درباره', 'همه', 'کلیه', 'بقیه', 'عمده']);
+const PREPOSITIONAL_HEADS = new Set([
+  'گفته', 'نوشته', 'عقیده', 'واسطه', 'وسیله', 'منزله', 'عهده', 'مثابه',
+]);
+
+// A preceding final e alone is ambiguous: it may be a lexical heh
+// (panjshanbe) or a standalone article (ye), not an Ezafe link.
+function medialLink(ctx: WordContext, lex: LexLookup): boolean {
+  const prev = ctx.prevWord;
+  if (!ctx.afterNoun || !prev || prev.length < 3 || !prev.endsWith('e')) return false;
+  if (/[aeiou]ye$/.test(prev)) return true;
+  if (resolve(prev, lex)?.endsWith('ه')) return false;
+  return !!nominalRoot(prev.slice(0, -1), lex);
+}
 
 // A separated agent suffix may function as part of a single lexical
-// compound. Require dictionary evidence for the joined form.
+// compound. Allow productive taf‘il action nouns with the light verb
+// kardan even when the dictionary only lists the first component.
 function compoundAgent(head: string, previous: string | undefined, lex: LexLookup): boolean {
   if (!previous || !lex.dict || !head.endsWith('نده')) return false;
   const first = nominalRoot(previous, lex);
-  return !!first && (lex.dict.has(first + ZWNJ + head) || lex.dict.has(first + head));
+  return !!first && (lex.dict.has(first + ZWNJ + head) || lex.dict.has(first + head) ||
+    (head === 'کننده' && /^ت..ی.$/.test(first) && lex.dict.has(first)));
 }
 
 export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: WordContext = {}): WordResult {
@@ -98,10 +113,13 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
   if (cs.length === 1) {
     if (cs[0] === 'mi' || cs[0] === 'nemi') return { fa: cs[0] === 'mi' ? 'می' : 'نمی', alts: [], source: 'morph' };
     const result = convertWord(cs[0], lex, astMode, false, ctx);
-    if (ctx.ezafeNext && cs[0].endsWith('eye') && result.fa.endsWith('ه' + ZWNJ + 'ی') &&
+    if (ctx.ezafeNext && (cs[0].endsWith('eye') || ctx.doubleEStem) && result.fa.endsWith('ه' + ZWNJ + 'ی') &&
         !lex.stems?.has(cs[0]) && !lex.stems?.has(cs[0].slice(0, -2))) {
       const head = result.fa.slice(0, -2);
-      if (UNMARKED_LINKS.has(head) || compoundAgent(head, ctx.prevWord, lex)) {
+      // In an Ezafe chain the preceding link already signals the
+      // construction. Leave medial links implicit in running text.
+      const prepositional = ctx.prevWord === 'be' && PREPOSITIONAL_HEADS.has(head);
+      if (medialLink(ctx, lex) || prepositional || UNMARKED_LINKS.has(head) || compoundAgent(head, ctx.prevWord, lex)) {
         return { fa: head, alts: [result.fa, ...result.alts], source: 'morph' };
       }
     }
