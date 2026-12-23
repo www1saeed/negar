@@ -131,6 +131,12 @@ function options(segments: Segment[], ids: number[], index: number, lex: LexLook
  const frozen=(reliableVerb && verbs.length < 2)||s.source==='learned'||s.source==='stem'||!k||s.src.includes(' ')||s.src.includes('-')|| (entry && (entry.alts.length===0 || entry.fa!==base)) ||
   (s.prevKey!==undefined&&LEXICON_AFTER.has(s.prevKey+' '+k))||(s.nextKey!==undefined&&LEXICON_PAIRS.has(k+' '+s.nextKey));
  if(frozen)return [{fa:s.auto,cost:0,kind:'fixed'}];
+ // Preserve a spelled-out broken plural or final ayn under attached
+ // Ezafe. A frequent singular or silent-heh noun can share its skeleton.
+ if (s.source === 'morph' && k.endsWith('e') && lex.get(k.slice(0, -1))?.fa === base &&
+     ((base.endsWith('ع') && /[iu]e$/.test(k)) || (/^ت.ا.ی.$/.test(base) && /^ta.+a.+i.+e$/.test(k)))) {
+   return [{fa:base,cost:0,kind:'noun'}];
+ }
  // A written geminate in a linked noun can distinguish a short vowel
  // from an inserted alef. Keep the contextual reading over a common
  // homophone when the only difference is that vowel.

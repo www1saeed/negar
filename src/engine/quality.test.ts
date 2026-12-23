@@ -8,6 +8,23 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('agent nouns, surnames and linked noun readings', () => {
+  it.each([
+    ['shatranjbazan', 'شطرنج‌بازان'],
+    ['rezapur', 'رضاپور'],
+    ['dar makane jadid', 'در مکان جدید'],
+    ['ketabe sherash', 'کتاب شعرش'],
+    ['dar jayi nabud', 'در جایی نبود'],
+    ['paye miz', 'پایه میز'],
+    ['shoyue bimari', 'شیوع بیماری'],
+    ['mashruhe akhbar', 'مشروح اخبار'],
+    ['adi shod', 'عادی شد'],
+    ['ali be nazar miresad', 'عالی به نظر می‌رسد'],
+  ])('%s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('human plurals, ordinal links and ambiguous predicates', () => {
   it.each([
     ['in moalleman', 'این معلمان'],

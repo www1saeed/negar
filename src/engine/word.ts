@@ -28,7 +28,7 @@ const GLIDE_POSSESSIVES: Record<string, string> = {
 const AT_NOUNS = new Set(['پیشنهاد', 'تعهد', 'سؤال', 'اظهار', 'انتقاد', 'تغییر', 'تصمیم', 'اقدام', 'اشتباه', 'گزارش',
   'نظر', 'آزمایش', 'سفارش', 'انتخاب', 'اعتراض', 'اختلاف', 'ارتباط', 'امتحان']);
 const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند', 'مدیر', 'معلم',
-  'پدر', 'مادر', 'برادر', 'خواهر', 'اسیر', 'معترض', 'هموطن', 'کارگر', 'شهروند', 'بیمار', 'مسافر', 'پزشک']);
+  'پدر', 'مادر', 'برادر', 'خواهر', 'اسیر', 'معترض', 'هم‌وطن', 'هموطن', 'کارگر', 'شهروند', 'بیمار', 'مسافر', 'پزشک']);
 const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
 const PERSIAN_MONTH = /^(?:farvardin|ordibehesht|khordad|tir|mordad|amordad|shahrivar|mehr|aban|azar|dey|bahman|esfand)$/;
 const INSTITUTION_HEAD = /^(?:shoraye|dadgahe|divane|majmae|komiteye|madreseye|amuzeshe|maghamate|heyate)$/;
@@ -164,7 +164,27 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
   if (c === 'hak' && /^(?:kard|mikon|shod|mishav)/.test(next) &&
       !/^(?:ruye|bar|sang|chub|felez|esme?|name?)$/.test(prev) &&
       !/^(?:esm|nam|harf|matn|tarh|ruye|sang)e?$/.test(ctx.afterNextKey ?? '')) return 'هک';
-  if (c === 'ali' && /^(?:kheyli|besyar|vaghean|kamelan)$/.test(prev)) return 'عالی';
+  if (c === 'ali' && (/^(?:kheyli|besyar|vaghean|kamelan)$/.test(prev) ||
+      /^(?:khub|ziba|monaseb|daghigh|ghavi)$/.test(ctx.coordinatedWith ?? '') ||
+      (next === 'be' && ctx.afterNextKey === 'nazar' && /^mires/.test(ctx.thirdKey ?? '')))) return 'عالی';
+  if (c === 'adi' && ((ctx.afterNoun && !PERSONAL_HEAD.test(prev)) ||
+      /^(?:mi|ne|nemi)?(?:shav|shod|gard|kon|kard|bud)(?:an|and|ad|am|id|im|i|e)?$/.test(next))) return 'عادی';
+  if (c === 'sale' && PERSONAL_HEAD.test(prev) && ctx.typedEh) return 'صالح';
+  if (c === 'mesri' && /(?:an|ha|haye|ane)$/.test(prev) && !/^(?:bimari|maraz|virus|afunat)/.test(prev)) return 'مصری';
+  if (c === 'shiye' && /^(?:mazhab|emami|esna|alavi|esmaili|sonni)/.test(next)) return 'شیعه';
+  if (c === 'shebhe' && /^(?:nezami|dolati|jazire|ghare|elmi|ghanuni|ensani)/.test(next)) return 'شبه';
+  if (c === 'sarayi' && /^(?:naghme|sher|madihe|marsiye|ghazal|dastan|hemase|avaz)$/.test(prev)) return 'سرایی';
+  if (c === 'noi' && prev === 'be') return 'نوعی';
+  if (c === 'jayi' && /^(?:be|dar|az|ta)$/.test(prev) && /^(?:na|ne|nemi)(?:r[ae]s|raft|rav|bud|dar|did|yaf|mand)/.test(next)) return 'جایی';
+  if (c === 'bad' && next === 'az' && /^(?:belafasele|kami|modati|dorost|andaki)$/.test(prev)) return 'بعد';
+  if (c === 'paye' && /^(?:kar|sandogh|saf|dars|sohbat|sahne)(?:ha|haye|e)?$/.test(next) &&
+      !ctx.typedEh && !lex.stems?.has('pa')) return 'پای';
+  if (c === 'damha' && /^(?:zebhe|khurake|galleye|negahdariye|parvareshe|goshte)$/.test(prev)) return 'دام‌ها';
+  if (/^(?:ketabe|majmueye|daftare|ghalebe|matne)$/.test(prev) && !lex.stems?.has('sher')) {
+    const poem = /^sher(am|at|ash|eman|etan|eshan)$/.exec(c);
+    if (poem) return 'شعر' + GLIDE_POSSESSIVES[poem[1]].slice(1);
+  }
+  if (c === 'flashe' && /^(?:durbin|aksi|mobile|gushi)/.test(next) && !lex.stems?.has('flash')) return 'فلاش';
   if (c === 'jozve' && /^(?:yek[i]?|in|an|behtarin|mohemtarin|avalin|akharin)$/.test(next)) return 'جزو';
   if (c === 'hast' && /^(?:modat|sal|mah|ruz|hafte|gharn)$/.test(prev) &&
       /^(?:ke|.+(?:ad|and|im|id|am))$/.test(next)) return 'هاست';
@@ -274,6 +294,25 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
     if (c === 'shomare' && /(?:an|ha|haye)$/.test(next) && !/^(?:telefon|hesab|pelak)/.test(next)) return 'شمار';
     if (c === 'omre' && !/^(?:mofrade|tamato|haj)$/.test(next)) return 'عمر';
     if (c === 'tebbe' && !lex.stems?.has('teb')) return 'طب';
+    if (c === 'name' && WESTERN_GIVEN_NAMES.has(next)) return 'نام';
+    if (c === 'manteghe' && /^(?:in|an|hamin|haman|man|to|u|ma|shoma|anha)$/.test(next)) return 'منطق';
+    if (c === 'mane' && /^(?:shamele|ghanune|tarhe|dasture|hokme)$/.test(prev) && !PRONOUNS.has(ctx.nextFa ?? '')) return 'منع';
+    if (c === 'eslahe' && /^(?:ghanun|vaziyat|sakhtar|ayinname|raftar|ravish)/.test(next)) return 'اصلاح';
+    if (c === 'shekare' && prev === 'az' && /^(?:in|an|heyvan|ahu|parande|mahi|hadef|hadaf)/.test(next)) return 'شکار';
+    if (c === 'makane' && !GIVEN_NAMES.has(next)) return 'مکان';
+    if (c === 'mashruhe' && !ctx.afterNoun) return 'مشروح';
+    // Final ayn may be pronounced only as a vowel before Ezafe.
+    if (/[iu]e$/.test(c)) {
+      const base = lex.get(c.slice(0, -1))?.fa;
+      if (base?.endsWith('ع')) return base;
+    }
+    if (c === 'badiye' && /^(?:gozine|marhale|jalase|hafte|dore|safhe|mosabeghe)ye$/.test(prev)) return 'بعدی';
+    if (c === 'kharide' && /(?:omin|avvalin|avalin|akharin)$/.test(prev)) return 'خرید';
+    if (c === 'ghazayiye' && /^(?:dastgahe|nezame|maghamate|marajee|parvandeye|hokme)$/.test(prev)) return 'قضایی';
+    if (c === 'foriye' && ctx.afterNoun && !CARDINAL.test(next) && !/^(?:mah|tarikh|ruz|sale?)e?$/.test(prev)) return 'فوری';
+    if (c === 'madarhaye' && /^(?:chapi|elektriki|elektroniki|barghi|manteghi|mojtame)/.test(next)) return 'مدارهای';
+    if (c === 'polhaye' && /^(?:khiaban|shahr|rud|jade|otuban|bozorgrah)/.test(next)) return 'پل‌های';
+    if (c === 'suthaye' && /^(?:davar|morabbi|payan|shoru)/.test(next)) return 'سوت‌های';
     if (c === 'nabude' && /^(?:dalile|ellate|sababe|khatere)$/.test(prev)) return 'نبود';
     if (c === 'halle' && /^(?:tamame|hameye|moshkel|masale|ekhtelaf|bohran|moama)/.test(ctx.nextKey ?? '')) return 'حل';
     if (c === 'jame' && /^(?:jahani|hazfi|mellat|ghahreman|bashgah|orupa|asia)/.test(ctx.nextKey ?? '')) return 'جام';
@@ -717,6 +756,22 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     if ((!hits[0] || hits[0].cost > DICT_CONFIDENT) && /(?:eone|real|uer[dtkgs]?)$/.test(c)) {
       const loan = loanHiatus(c);
       if (loan) return { fa: loan, alts: extra, source: 'rule' };
+    }
+    // Productive agent nouns in -bāz and -garā take -ān and -yān.
+    if ((!hits.length || hits[0].cost > DICT_FALLBACK) && /(?:bazan|garayan)e?$/.test(c) && (!c.endsWith('e') || ctx.ezafeNext)) {
+      const agent = /^(.{3,})(bazan|garayan)e?$/.exec(c);
+      if (agent && !lex.stems?.has(agent[1])) {
+        const head = nominalRoot(agent[1], lex);
+        if (head && head.length >= 3 && !head.includes(' ')) {
+          return { fa: head + (agent[2] === 'bazan' ? '‌بازان' : '‌گرایان'), alts: extra, source: 'morph' };
+        }
+      }
+    }
+    // Family names formed with -pur retain the given name's spelling.
+    if (!hits.length && c.endsWith('pur') && GIVEN_NAMES.has(c.slice(0, -3)) && !lex.stems?.has(c.slice(0, -3))) {
+      const key = c.slice(0, -3);
+      const given = lex.get(key)?.fa ?? dict?.lookup(key, 1)[0]?.fa;
+      if (given && !given.includes(' ')) return { fa: given + 'پور', alts: extra, source: 'morph' };
     }
     // A surname or place name can be written as a single Latin word.
     const compound = /^(.{3,})(nejad|yar|abad)$/.exec(c);
