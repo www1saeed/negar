@@ -104,7 +104,7 @@ function implicitLink(head: string, ctx: WordContext): boolean {
       /^(?:dadgah|majles|shora|dolat|komite|heyat|komision)(?:ye|e)?$/.test(next)) return true;
   if (/^(?:کره|ایرلند|آلمان|سودان|آفریقا)$/.test(head) && /^(?:shomali|jonubi|sharghi|gharbi)$/.test(next)) return true;
   if (TEMPORAL_HEADS.has(head) &&
-      /^(?:bad|ghabl|ayande|gozashte|jari|aval|dovom|sevom|chaharom|panjom|dahom|akhar|moghadamati|nahayi)$/.test(next)) return true;
+      /^(?:bad|badi|ghabl|ayande|gozashte|jari|aval|dovom|sevom|chaharom|panjom|dahom|akhar|moghadamati|nahayi)$/.test(next)) return true;
   if (/^(?:az|dar)$/.test(ctx.prevWord ?? '') && PARTITIVE_HEADS.has(head)) return true;
   if (/^(?:in|an|hamin|haman)$/.test(next)) {
     return /^(?:نتیجه|خلاصه|گزیده|ادامه|اندازه|دامنه|محدوده|سابقه|پیشینه)$/.test(head);
@@ -146,7 +146,7 @@ function implicitComplement(head: string, ctx: WordContext, lex: LexLookup): boo
     return /^(?:senni|seni|vazni|shoghli|tahsili|varzeshi|elmi|ejtemai|eghtesadi|nezami|edari)$/.test(key);
   }
   if (MILITARY_HEADS.has(head)) {
-    return /^(?:nezami|zamini|havay?i|daryayi|mushaki|shimiy?ayi|hastei|sayberi|terr?oristi)$/.test(key);
+    return /^(?:nezami|zamini|havay?i|daryayi|mushaki|shimiy?ayi|hastei|sayberi|terr?oristi|badi|ghabli)$/.test(key);
   }
   if (EVENT_HEADS.has(head)) return INCIDENTS.has(ctx.nextFa ?? nominalRoot(key, lex) ?? '') ||
     (key.endsWith('e') && INCIDENTS.has(nominalRoot(key.slice(0, -1), lex) ?? ''));
@@ -420,7 +420,7 @@ function neighbourContext(
   const own = items[idx];
   const typedEh = 'words' in own && /eh$/i.test(own.words[own.words.length - 1]);
   const prevWord = !prev ? undefined : 'words' in prev ? prev.words.map(canonical).join('') : stripPersianPunct(prev.text);
-  const first = prev && (prevWord === 'o' || prevWord === 'va' || prevWord?.endsWith('e') ||
+  const first = prev && (prevWord === 'o' || prevWord === 'va' || prevWord === 'ra' || prevWord === 'ro' || prevWord?.endsWith('e') ||
       (nextKey && 'words' in own && /e$/i.test(own.src)))
     ? items[adjacent(items, prevIndex, -1)] : undefined;
   const beforePrev = first && 'words' in first && first.words.length === 1 ? canonical(first.words[0]) : undefined;

@@ -169,6 +169,8 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
   // Preserve the two editable spans and any independently learned head.
   const tail = DETACHED_TAILS.get(c);
   if (tail && lex.dict && prev.length >= 2 && !lex.stems?.has(prev)) {
+    // Productive sweepers and clearing tools can lack a joined entry.
+    if (c === 'rub' && /^(?:min|barf|khak|ghobar|kuche|khiaban|dud|ab)$/.test(prev)) return tail;
     const joined = lex.dict.lookup(prev + c, 4).find(h => h.cost <= 1.5 && h.fa.endsWith(tail));
     if (joined) {
       const head = joined.fa.slice(0, -tail.length).replace(/‌$/, '');
@@ -200,7 +202,8 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
     if (typeof tail === 'string') return 'حل' + tail;
   }
   if (c === 'ja' && prev === 'be' && /^(?:ne)?mi(?:gozar|zar)/.test(ctx.nextKey ?? '')) return 'جای';
-  if (c === 'badi' && /^(?:magham|rotbe|marhale|ghesmat|safhe|jalase|nobat|ruz|sal|mah|hafte)haye$/.test(prev)) return 'بعدی';
+  if (c === 'badi' && /^(?:magham|rotbe|marhale|ghesmat|safhe|jalase|nobat|ruz|sal|mah|hafte|hamle|mosabeghe|bazi)haye$/.test(prev)) return 'بعدی';
+  if (c === 'badi' && !copulaNext(ctx) && /^(?:marhale|safhe|jalase|hafte|hamle|mosabeghe)ye$/.test(prev)) return 'بعدی';
   if (c === 'velayat' && /^(?:hameye|tamame|sayer|chand)$/.test(prev)) return 'ولایات';
   if (c === 'zade' && /(?:ari|ani|adi|avi|ei)$/.test(prev) && !copulaNext(ctx) &&
       /^(?:be|az|dar|ba|ra|va|goft)$/.test(ctx.nextKey ?? '')) return 'زاده';
@@ -249,6 +252,12 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
     if (c === 'name' && /^(?:pedar|madar|khanevadegi|shenasname|karbari)/.test(ctx.nextKey ?? '')) return 'نام';
   }
   if (c === 'arz' && FINANCIAL_HEAD.test(prev)) return 'ارز';
+  if (c === 'fasle' && PREPOSITIONS.has(prev) && !ctx.typedEh && !lex.stems?.has('fasl') &&
+      /^(?:bahar|tabestan|payiz|paiz|zemestan)e?$/.test(ctx.nextKey ?? '')) return 'فصل';
+  // The formal verb noun vaq' takes nahādan or gozāshtan.
+  if (c === 'vaghi' && /^(?:na|ne|mi|nemi)?(?:nah|neh|gozar|gozasht)(?:am|i|ad|im|id|and|e)?$/.test(ctx.nextKey ?? '')) return 'وقعی';
+  if (c === 'bad' && /^(?:ra|ro)$/.test(prev) && /^(?:khod|khodam|khodat|khodash|khodeman|khodetan|khodeshan|lastik|tup|badkonak)$/.test(ctx.beforePrev ?? '') &&
+      /^(?:ne)?mi(?:zan|zad)(?:am|i|ad|im|id|and|e|an)?$/.test(ctx.nextKey ?? '')) return 'باد';
   if (/^a?ali(?:ye)?$/.test(c) && INSTITUTION_HEAD.test(prev) && !ctx.typedEh && !lex.stems?.has('ali')) return 'عالی';
   // In coordinated binomials the second term may share its consonants
   // with the first while retaining a distinct long vowel.
@@ -715,6 +724,9 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
         }
       }
       if (base && ADJECTIVES.has(base) && !/[هاوی]$/.test(base)) {
+        if (ctx.clauseEnd && /^(?:niz|ham|hame)$/.test(ctx.prevWord ?? '')) {
+          return { fa: base + '‌اند', alts: [base + 'ند', ...extra], source: 'morph' };
+        }
         return { fa: base + 'ند', alts: extra, source: 'morph' };
       }
     }
@@ -833,6 +845,14 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (!learnedPrefix && /ha(?:ye)?$/.test(c)) {
     const key = c.replace(/ha(?:ye)?$/, '');
     const root = lex.get(key);
+    // A single h can serve both the digraph gh/kh/sh and the plural
+    // suffix. Prefer a known complete root over an unknown fragment.
+    if (!root && /[gks]$/.test(key) && c.endsWith('haye') && !lex.stems?.has(key)) {
+      const full = lex.get(key + 'h')?.fa;
+      if (full && full.length >= 3 && /[قغخش]$/.test(full)) {
+        return { fa: full + '‌های', alts: extra, source: 'morph' };
+      }
+    }
     // Under a plural suffix a participial noun can outrank its
     // adjective homophone. Verify both the silent vav and past stem.
     if (dict && /^kha.+e$/.test(key) && root && ADJECTIVES.has(root.fa)) {

@@ -981,4 +981,16 @@ sandogh = صندوق
 baravarde = برآورده
 shora = شورا
 shahrdari = شهرداری
+# Final sh followed by a vowel can be confused with the plural -ha.
+mansha, mensha, mansha' = منشأ | منشا
+ensha, ensha' = انشا | انشاء
+efsha = افشا
+gosha = گشا
+# Common regional and organizational vocabulary
+enkeshaf = انکشاف
+enkeshafi = انکشافی
+husi, huthi, houthi = حوثی
+husian, husiyan = حوثیان
+anadolu, aanadolu = آنادولو
+anatomi, anatomy = آناتومی
 `;

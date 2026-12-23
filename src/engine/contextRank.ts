@@ -131,6 +131,13 @@ function options(segments: Segment[], ids: number[], index: number, lex: LexLook
  const frozen=(reliableVerb && verbs.length < 2)||s.source==='learned'||s.source==='stem'||!k||s.src.includes(' ')||s.src.includes('-')|| (entry && (entry.alts.length===0 || entry.fa!==base)) ||
   (s.prevKey!==undefined&&LEXICON_AFTER.has(s.prevKey+' '+k))||(s.nextKey!==undefined&&LEXICON_PAIRS.has(k+' '+s.nextKey));
  if(frozen)return [{fa:s.auto,cost:0,kind:'fixed'}];
+ // A written geminate in a linked noun can distinguish a short vowel
+ // from an inserted alef. Keep the contextual reading over a common
+ // homophone when the only difference is that vowel.
+ if (s.source === 'morph' && /([^aeiou])\1e$/.test(k) && base.length === 2 &&
+     !base.includes('ا') && lex.get(k.slice(0, -2))?.fa === base[0] + 'ا' + base[1]) {
+   return [{fa:base,cost:0,kind:'noun'}];
+ }
  if (reliableVerb) {
    const left = [prev, earlier, third].map(w => w?.key);
    const from = left.includes('az') && !left.some(w => w === 'ra' || w === 'ro');

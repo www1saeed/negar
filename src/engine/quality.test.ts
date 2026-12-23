@@ -8,6 +8,21 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('linked nouns and compound predicates', () => {
+  it.each([
+    ['dar fasle tabestan', 'در فصل تابستان'],
+    ['barf rub', 'برف روب'],
+    ['sandoghaye man', 'صندوق‌های من'],
+    ['halle ekhtelaf', 'حل اختلاف'],
+    ['vaghi neminahad', 'وقعی نمی‌نهاد'],
+    ['khodam ra bad mizanam', 'خودم را باد می‌زنم'],
+    ['shishe ra bad mizanad', 'شیشه را بد می‌زند'],
+    ['mardom ham khuband', 'مردم هم خوب‌اند'],
+  ])('%s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('loan vowels, name components and nominal links', () => {
   it.each([
     ['fiesta', 'فیستا'],
