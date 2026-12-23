@@ -305,8 +305,20 @@ async function checkMobileLayout() {
           await waitFor('.editor--in');
           const toolFirst = document.querySelector('#tool').getBoundingClientRect().top <
             document.querySelector('.lang-main > .hero').getBoundingClientRect().top;
+          // On iOS the visual viewport resize can outlive a mode switch
+          // while the native keyboard is still dismissing.
+          const landscape = innerWidth > innerHeight;
+          if (landscape) {
+            document.documentElement.classList.add('kb-open');
+            document.documentElement.style.setProperty('--vvh', '240px');
+          }
           (await waitFor('.modeswitch__opt:last-child')).click();
           const head = await waitFor('.pane__head--keyboard');
+          const heightDuringDismissal = head.closest('.app--embedded').getBoundingClientRect().height;
+          if (landscape) {
+            document.documentElement.classList.remove('kb-open');
+            document.documentElement.style.removeProperty('--vvh');
+          }
           const mode = head.querySelector('.modeswitch').getBoundingClientRect();
           const actions = head.querySelector('.pane__actions').getBoundingClientRect();
           const pane = head.closest('.pane');
@@ -326,12 +338,15 @@ async function checkMobileLayout() {
             fits: head.scrollWidth <= head.clientWidth,
             editorVisible,
             lastKeyVisible: key.bottom <= Math.min(visible.bottom, innerHeight) + 1,
+            heightDuringDismissal,
           };
         })()`);
-        const { editorVisible, lastKeyVisible, ...checks } = layout;
+        const { editorVisible, lastKeyVisible, heightDuringDismissal, ...checks } = layout;
         const target = `${lang} at ${viewport.width} × ${viewport.height}`;
         assert.deepEqual(checks, { touch: true, toolFirst: true, separateRows: true, fits: true }, target);
         if (viewport.height < viewport.width) {
+          assert.ok(heightDuringDismissal >= 600,
+            `${target}: Persian keyboard app shrank to ${heightDuringDismissal}px during native keyboard dismissal`);
           assert.ok(lastKeyVisible && editorVisible >= 70, `${target}: last key visible: ${lastKeyVisible}, editor visible: ${editorVisible}px`);
         }
       }, true, viewport);
@@ -364,7 +379,7 @@ async function checkMobileLayout() {
         `Focused editor after resizing to ${width} × ${keyboardHeight}`);
     }, true, { width, height });
   }
-  console.log('Mobile layout verified in portrait, landscape and simulated keyboard resizing.');
+  console.log('Mobile layout verified in portrait, landscape, simulated keyboard resizing and mode switching.');
 }
 
 async function checkOffline() {

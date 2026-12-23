@@ -148,7 +148,7 @@ html[lang='fa'] .hero__lead { font-size: 16.5px; line-height: 1.9; }
   .app--embedded:has(.panes--single) { height: auto; min-height: 600px; }
 }
 :root.kb-open .site #root { min-height: 0; }
-:root.kb-open .app--embedded { min-height: 0; height: var(--vvh, 100dvh); }
+:root.kb-open .app--embedded:not(:has(.panes--single)) { min-height: 0; height: var(--vvh, 100dvh); }
 :root.kb-open .app--embedded .editor { min-height: 72px; }
 /* A device keyboard can resize the viewport. Keep the content order stable. */
 @media (max-width: 760px), (max-width: 1024px) and (pointer: coarse) {
