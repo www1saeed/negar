@@ -8,6 +8,32 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('participles, compounds and ambiguous nominal readings', () => {
+  it.each([
+    ['nemude ast', 'نموده‌است'],
+    ['farmude ast', 'فرموده‌است'],
+    ['karde ast', 'کرده‌است'],
+    ['ezhare omidvari', 'اظهار امیدواری'],
+    ['mozhe', 'مژه'],
+    ['shabe yalda', 'شب یلدا'],
+    ['danesh amuz', 'دانش آموز'],
+    ['moze giri', 'موضع گیری'],
+    ['hazineye sakht', 'هزینه‌ی ساخت'],
+    ['raveshe sakhtash', 'روش ساختش'],
+    ['kare sakht', 'کار سخت'],
+    ['dorane kudaki', 'دوران کودکی'],
+    ['zaman va makanash', 'زمان و مکانش'],
+    ['banabarin', 'بنابراین'],
+    ['yod', 'ید'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('keeps learned stems before an auxiliary', () => {
+    expect(p2f('nemude ast', { stems: new Map([['nemude', 'نمونه']]) })).toBe('نمونه‌است');
+  });
+});
+
 describe('loanword spelling, hiatus and verbal context', () => {
   it.each([
     ['khyli', 'خیلی'], ['olympik', 'المپیک'], ['suez', 'سوئز'],

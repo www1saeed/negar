@@ -166,6 +166,10 @@ export function ezafeStem(
     return { fa: entry.fa, wins: !whole || (whole.cost ?? 0) > DICT_CONFIDENT };
   }
   if (!hit) return null;
+  // A silent ayn inside a strong whole-word match is not an ending.
+  // Stripping both it and final heh would change the lexical stem.
+  if (!entry && whole && (whole.cost ?? 1) <= DICT_CONFIDENT && whole.fa.endsWith('ه') &&
+      whole.fa.includes('ع') && whole.fa.slice(0, -1).replace('ع', '') === hit.fa) return null;
   // Before an indefinite adjective, prefer the noun with unwritten
   // Ezafe over a participle formed by adding a final heh.
   if (!ctx.typedEh && ctx.beforeAdjective && ctx.nextKey?.endsWith('i') &&

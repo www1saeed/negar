@@ -176,7 +176,9 @@ function applyPairs(segments: Segment[], pairAlts: Map<number, string[]>): void 
     if (left === undefined && right === undefined) return;
     const fits = (c: string) => isKnownPair(left, c) || isKnownPair(c, right);
     if (fits(s.base)) return;
-    const better = alts.find(fits);
+    // A collocation cannot drop a typed initial consonantal y.
+    const preserveY = s.key?.startsWith('y') && s.base.startsWith('ی');
+    const better = alts.find(candidate => (!preserveY || candidate.startsWith('ی')) && fits(candidate));
     if (better === undefined) return;
     // Update the computed base while retaining any learned output in auto.
     if (s.source !== 'learned') s.auto = better;

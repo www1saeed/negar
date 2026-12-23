@@ -30,10 +30,23 @@ const COMPOUND_TAILS: Record<string, string> = {
 const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']);
 const SPATIAL_NOUNS = new Set(['مقابل', 'کنار', 'پشت', 'روبرو', 'وسط', 'میان', 'نزدیک', 'زیر']);
 const MEASURES = new Set(['میزان', 'وزن', 'حجم', 'طول', 'ارتفاع', 'عرض', 'تعداد', 'مقدار', 'اندازه']);
+// Ezafe heads that normally take an activity as their complement.
+const ACTIVITY_HEADS = new Set([
+  'nahveye', 'tarze', 'raveshe', 'marahele', 'moghadamate', 'farayande',
+  'hazineye', 'zamane', 'moddate', 'dasture', 'tarhe', 'amaliyate',
+]);
 const LIGHT_VERB = /^(?:na|ne|mi|nemi)?(?:kard|kon|shod|shav|dad|dah)(?:am|i|ad|im|id|and|e)?$/;
 
 function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  if (lex.dict && ctx.afterNoun && ACTIVITY_HEADS.has(prev)) {
+    const root = c.replace(/(?:am|at|ash)$/, '');
+    const entry = lex.get(root);
+    if (entry?.alts.length && ADJECTIVES.has(entry.fa)) {
+      const action = entry.alts.find(fa => getVerbStems().past.has(fa));
+      if (action) return action + (root === c ? '' : GLIDE_POSSESSIVES[c.slice(root.length)].slice(1));
+    }
+  }
   if (ctx.afterNoun && /(?:haye|ate|ane)$/.test(prev)) {
     const plural = hamzaPlural(c, lex);
     if (plural) return plural;
@@ -260,6 +273,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (preferVerb && verb) return { fa: verb, alts: entry ? [entry.fa, ...entry.alts] : [], source: 'morph' };
+  // A perfect auxiliary requires the participle, even if the dictionary
+  // only lists its past stem and the trailing e looks like Ezafe.
+  if (dict && !entry && (preferVerb || ctx.ezafeCandidateOnly) && c.endsWith('e') &&
+      !lex.stems?.has(c.slice(0, -1)) && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    const past = dictBest(getVerbStems().past, c.slice(0, -1));
+    if (past && hits[0]?.fa === past) return { fa: past + 'ه', alts: extra, source: 'morph' };
+  }
   if (!preferVerb && !lex.stems?.has(c)) {
     const phrase = phraseReading(c, lex, ctx, astMode, verb);
     if (phrase) return { fa: phrase, alts: [...(entry ? [entry.fa, ...entry.alts] : []), ...extra], source: 'morph' };
@@ -306,6 +326,15 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  // A coordinated possessive favors the common noun over the same
+  // consonants read as a name with an extra alif (maCān vs māCān).
+  if (dict && ctx.coordinatedWith && !learnedPrefix) {
+    const owner = /^(ma[^aeiou]+an)(am|at|ash)$/.exec(c);
+    if (owner) {
+      const head = dict.lookup(owner[1]).find(h => h.cost <= DICT_CONFIDENT && /^م.ان$/.test(h.fa));
+      if (head) return { fa: head.fa + GLIDE_POSSESSIVES[owner[2]].slice(1), alts: extra, source: 'morph' };
+    }
+  }
   // Final ayn may be silent in a predicate adjective before a copula.
   if (!learnedPrefix && c.endsWith('i') &&
       /^(?:na)?(?:bud|hast|nist)(?:am|i|im|id|and)$/.test(ctx.nextKey ?? '')) {
@@ -361,6 +390,14 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (dict && !learnedPrefix && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    // At a syllable boundary z and h need not be the digraph ژ.
+    if (c.includes('zh')) {
+      const key = ctx.ezafeNext ? c.replace(/e$/, '') : c;
+      const hit = dict.lookup(key.replace('zh', "z'h"), 1)[0];
+      if (hit && hit.cost <= DICT_CONFIDENT && /[زذضظ][حه]/.test(hit.fa)) {
+        return { fa: hit.fa, alts: extra, source: 'dictionary' };
+      }
+    }
     // Productive agent nouns may pluralize a present stem that is
     // absent from the standalone noun dictionary.
     if (c.endsWith('an') && !hits.length) {
@@ -490,6 +527,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (best && best.cost <= DICT_CONFIDENT) {
+    // An initial e followed by a consonant cluster can encode the
+    // Arabic if‘āl pattern. Resolve tied spellings using the final ā.
+    if (/^e[^aeiou]{2,}a[^aeiou]+$/.test(c)) {
+      const long = hits.find(h => h.cost <= best.cost && /^ا..ا.$/.test(h.fa) &&
+        h.fa.slice(0, -2) + h.fa.slice(-1) === best.fa);
+      if (long) return { fa: long.fa, alts: extra, source: 'dictionary' };
+    }
     // A typed vowel hiatus can distinguish a written hamza from a
     // single long vowel even when their alignment costs are equal.
     if (/ue[^aeiou]/.test(c)) {
@@ -571,6 +615,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       source: 'dictionary',
       pairAlts: pairsAllowed ? closeHits(hits, best, ezafeForPairs) : undefined,
     };
+  }
+  // Compounds can contain an extra initial alif at an internal word
+  // boundary. Recover it only when the entire spelling is attested.
+  if (best && c.length >= 7 && c.includes('a') && best.fa.length > t.text.length &&
+      best.fa.replace(/ا/g, '') === t.text.replace(/ا/g, '')) {
+    return { fa: best.fa, alts: extra, source: 'dictionary' };
   }
   const loan = loanSpelling(c);
   if (loan !== c) return { fa: transliterate(loan).text, alts: extra, source: 'rule' };

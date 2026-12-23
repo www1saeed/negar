@@ -100,6 +100,29 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
   if(dict.has(fa))offer(fa,cfg.prior+.10*i,'existing');
  }
  if (!entry && !stop.has(base)) {
+   // A plural followed by unwritten Ezafe has the same spelling as
+   // its unlinked form. Keep the usual stem ambiguity and stop filters.
+   if (s.source === 'rule' && next && !best && /[^aeiou]ane$/.test(k) && !/eh$/i.test(s.src)) {
+     const root = k.slice(0, -3);
+     for (const h of dict.lookup(root, 3)) {
+       if (h.cost <= .6 && h.fa.length >= 3 && !stop.has(h.fa) && !/[هاوی]$/.test(h.fa)) {
+         offer(h.fa + 'ان', (-.42 + .3*h.cost)*cfg.morph, 'noun');
+       }
+     }
+   }
+   // A space may separate the halves of a dictionary compound. Resolve
+   // the reading without changing the editable boundaries or learning keys.
+   if (next && next.base.length >= 3 && !stop.has(next.base) && hits.length > 1 &&
+       !dict.has(base + Z + next.base)) {
+     const head = hits.find(h => h.cost <= .8 && dict.has(h.fa + Z + next.base));
+     if (head) offer(head.fa, -.5 * cfg.morph, 'noun');
+   }
+   if (prev && prev.base.length >= 3 && !stop.has(prev.base) && (!best || best.cost > 1)) {
+     const tail = getVerbStems().present.lookup(k, 1)[0];
+     if (tail && tail.cost <= .6 && dict.has(prev.base + Z + tail.fa)) {
+       offer(tail.fa, -.5 * cfg.morph, 'noun');
+     }
+   }
    for (const form of nounAnalyses(k, lex)) {
      if (stop.has(form.stem) || form.fa === base) continue;
      const plural = form.kind === 'plural' && prev?.key === 'hame' &&
