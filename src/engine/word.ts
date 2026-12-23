@@ -133,6 +133,14 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // Prepositional complements take the noun with unwritten Ezafe.
+  // Preserve explicit final heh and independently learned stems.
+  if (ctx.ezafeNext && !ctx.typedEh && !lex.stems?.has(c.slice(0, -1))) {
+    if (c === 'daste' && /^(?:be|dar|az)$/.test(prev) && !ctx.beforeAdjective &&
+        !/^(?:gol|aval|dovom|sevom|\d+)$/.test(ctx.nextKey ?? '')) return 'دست';
+    if (c === 'tavile' && (ctx.afterNoun || prev === 'o' || prev === 'va')) return 'طویل';
+    if (c === 'bare' && /^(?:in|an|hamin|haman)$/.test(prev)) return 'باره';
+  }
   // A publication title can start with an English s-cluster typed
   // with an initial support vowel (star, sport, sky).
   if (MEDIA_HEADS.has(prev) && /^e?s[ptk]/.test(c)) {
@@ -298,6 +306,9 @@ const nounStem = (lex: LexLookup) => (s: string): string => {
     const derived = analyzeNoun(s, dictStemLex(lex), key => transliterate(key).text);
     if (derived) return derived;
   }
+  // Multiple short vowels each incur alignment cost. Do not lose the
+  // dictionary spelling just because the word acquired a plural suffix.
+  if (lex.dict && s.length >= 6) return nominalRoot(s, lex) ?? transliterate(s).text;
   return transliterate(s).text;
 };
 
@@ -477,6 +488,15 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     const adjective = hits.find(h => h.cost <= DICT_CONFIDENT && h.fa.includes('عی'));
     if (adjective) return { fa: adjective.fa, alts: extra, source: 'dictionary' };
   }
+  // Indefinite -i after silent heh is written ای, unlike the link -eye.
+  if (!learnedPrefix && c.endsWith('eyi') && c.length >= 5) {
+    const root = nominalRoot(c.slice(0, -2), lex);
+    if (root?.endsWith('ه')) return { fa: root + '‌ای', alts: extra, source: 'morph' };
+  }
+  if (!learnedPrefix && ctx.ezafeNext && !ctx.typedEh && /[iu]yane$/.test(c)) {
+    const plural = formalPlural(c.slice(0, -1), lex);
+    if (plural) return { fa: plural, alts: extra, source: 'morph' };
+  }
   if (!learnedPrefix && /ha(?:ye)?$/.test(c)) {
     const key = c.replace(/ha(?:ye)?$/, '');
     const root = lex.get(key);
@@ -493,6 +513,11 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     const unit = root?.alts.find(fa => COUNT_UNITS.has(fa));
     if (unit && root && !COUNT_UNITS.has(root.fa)) {
       return { fa: unit + (c.endsWith('ye') ? 'های' : 'ها'), alts: extra, source: 'morph' };
+    }
+    // Keep an explicit plural link intact before attempting a singular
+    // vowel-final Ezafe, including stems ending in h.
+    if (root && key.length >= 3 && c.endsWith('haye') && !root.fa.includes(' ')) {
+      return { fa: root.fa + '‌های', alts: extra, source: 'morph' };
     }
   }
   // An explicit glide after a long vowel separates the possessive ending.

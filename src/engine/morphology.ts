@@ -19,6 +19,7 @@ interface Stem {
 }
 
 const PRESENT_STEMS: Stem[] = [
+  { key: 'yab', fa: 'یاب' },
   { key: 'kar', fa: 'کار' }, { key: 'rav', fa: 'رو' }, { key: 'khor', fa: 'خور' }, { key: 'gu', fa: 'گو', glide: true },
   { key: 'dan', fa: 'دان' }, { key: 'dun', fa: 'دون' }, { key: 'kon', fa: 'کن' },
   { key: 'shav', fa: 'شو' }, { key: 'a', fa: 'آ', glide: true }, { key: 'bin', fa: 'بین' },
@@ -40,6 +41,7 @@ const PRESENT_STEMS: Stem[] = [
 ];
 
 const PAST_STEMS: Stem[] = [
+  { key: 'yaft', fa: 'یافت' },
   { key: 'raft', fa: 'رفت' }, { key: 'khord', fa: 'خورد' }, { key: 'goft', fa: 'گفت' },
   { key: 'danest', fa: 'دانست' }, { key: 'kard', fa: 'کرد' }, { key: 'shod', fa: 'شد' },
   { key: 'amad', fa: 'آمد' }, { key: 'umad', fa: 'اومد' }, { key: 'did', fa: 'دید' },
@@ -543,6 +545,15 @@ export function derivedNominal(key: string, lex: LexLookup): string | undefined 
 /** Formal plural stems can themselves carry Ezafe or indefinite -i.
  * The final silent heh of a noun in -e is replaced before -gan. */
 export function formalPlural(key: string, lex: LexLookup): string | undefined {
+  // Plural -an uses a glide after long u, but the final i already
+  // supplies the written yeh (daneshju → دانشجویان, hami → حامیان).
+  const linked = /^(.{3,}[iu])yan(i?)$/.exec(key);
+  if (linked) {
+    const base = nominalRoot(linked[1], lex);
+    if (base && base.length >= 3 && /[وی]$/.test(base)) {
+      return base + (base.endsWith('و') ? 'یان' : 'ان') + (linked[2] ? 'ی' : '');
+    }
+  }
   const parts = /^(.{2,}e)(gan)(i?)$/.exec(key) ?? /^(.{3,})(an)(i?)$/.exec(key);
   if (!parts) return;
   const [, root, ending, article] = parts;

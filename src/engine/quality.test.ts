@@ -8,6 +8,27 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('written stems and linked endings', () => {
+  it.each([
+    ['time dovom', 'تیم دوم'],
+    ['timhaye jadid', 'تیم‌های جدید'],
+    ['rahhaye digar', 'راه‌های دیگر'],
+    ['daneshjuyane jadid', 'دانشجویان جدید'],
+    ['hamiyane honar', 'حامیان هنر'],
+    ['khaneyi kuchak', 'خانه‌ای کوچک'],
+    ['bacheyi', 'بچه‌ای'],
+    ['tavile asb', 'طویله اسب'],
+    ['be daste gol', 'به دسته گل'],
+    ['miyabim', 'می‌یابیم'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('keeps saved spellings before plural and linking suffixes', () => {
+    const stems = new Map([['tim', 'گروه']]);
+    expect(p2f('timhaye jadid', { stems })).toBe('گروه‌های جدید');
+    expect(p2f('time dovom', { stems })).toBe('گروه دوم');
+  });
+});
+
 describe('geographical names and homographs', () => {
   it.each([
     ['dar kabul', 'در کابل'],

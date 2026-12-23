@@ -51,7 +51,7 @@ function lemmas(fa:string,lex:LexLookup):string[] {
 }
 const PRECIPITATION = new Set(['باران', 'بارون', 'برف', 'تگرگ', 'ژاله', 'رگبار']);
 const FOREIGN_RELATIONS = new Set(['تحریم', 'تهدید', 'حمایت', 'محاصره', 'مذاکره', 'میانجیگری']);
-const COUNTRY_HEADS = new Set(['کشور', 'دولت', 'پایتخت', 'وزیر', 'سفیر', 'سفارت', 'امیر', 'مردم']);
+const COUNTRY_HEADS = new Set(['کشور', 'دولت', 'حکومت', 'پایتخت', 'وزیر', 'سفیر', 'سفارت', 'امیر', 'مردم']);
 const COUNTRIES = new Set(['قطر', 'عمان', 'سودان', 'یمن', 'مصر', 'هند', 'چین', 'کره', 'اردن', 'کوبا']);
 
 // Keep the verb alternatives closed: an attested homophone is not a reason
@@ -92,6 +92,11 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  const hits=dict.lookup(k,8,true), best=hits[0]; const map=new Map<string,Candidate>();
  const offer=(fa:string|undefined,cost:number,kind:string)=>{if(!fa)return;fa=cleanZwnj(fa);if(fa===base)cost=Math.min(cost,0);if(!map.has(fa)||map.get(fa)!.cost>cost)map.set(fa,{fa,cost,kind});};
  offer(base,0,'base');
+ // Coordinated spatial expressions use بر rather than the noun بار.
+ if (k === 'bare' && (prev?.key === 'o' || prev?.key === 'va') &&
+     /^(?:dor|dur)$/.test(earlier?.key ?? '') && !lex.stems?.has('bar') && !/eh$/i.test(s.src)) {
+   return [{fa:'بر',cost:0,kind:'fixed'}];
+ }
  // In an agent noun split across two words, the first part supplies
  // the context for the following place name, not the generic کننده.
  if (prev && (COUNTRY_HEADS.has(prev.base) ||
@@ -227,6 +232,8 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
 // against the pair decoder's reading before scoring any paths through the beam.
 function preservesSpelling(segment: Segment, original: string, alternative: string, next?: Segment): boolean {
   const key = segment.key ?? '';
+  if (key.endsWith('eyi') && original.endsWith('ه' + Z + 'ای') && !alternative.endsWith('ای')) return false;
+  if (key.endsWith('haye') && original.endsWith('های') && !alternative.endsWith('های')) return false;
   // A single-token dictionary hit cannot erase a resolved copula before که.
   if (segment.source === 'morph' && original.endsWith('ه که') && !alternative.endsWith('ه که')) return false;
   if (original.endsWith('ه' + Z + 'ی')) {

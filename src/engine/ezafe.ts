@@ -163,6 +163,11 @@ export function ezafeStem(
   // A lexical stem absent from the dictionary can win if the whole word lacks
   // a confident match (kuchike man → کوچیک من).
   if (!hit && entry && !EZAFE_STEM_BLOCKLIST.has(entry.fa)) {
+    // A doubled final consonant may be the possessive -m or -t.
+    // Keep the attested single consonant when it matches the input.
+    if (!ctx.typedEh && stem.length >= 3 && !/([a-z])\1$|[aeiouy]$/.test(stem) &&
+        dict.lookup(stem, 1)[0]?.fa === entry.fa + entry.fa.slice(-1) &&
+        transliterate(stem).text === entry.fa) return { fa: entry.fa, wins: true };
     // An explicit plural in -āt retains its alif before unwritten Ezafe,
     // even when a singular in -eh shares the consonant skeleton.
     if (!ctx.typedEh && stem.endsWith('at') && entry.fa.endsWith('ات') &&
