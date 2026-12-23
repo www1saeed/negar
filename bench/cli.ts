@@ -19,13 +19,14 @@
  *   --failures <n>             print the first n items that are not an exact match
  *   --category <name>          only items of this category (repeatable)
  *   --ast-mode zwnj|space      perfect ending رفته‌است / رفته است (default: zwnj, as in the app)
+ *   --language-style auto|colloquial|written
  *   --latin-digits             keep 0–9 (default: Persian digits, as in the app)
  *   --no-leipzig               without the lazily loaded Leipzig word pairs (default: with them, as in the app)
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { pinglishToPersian, type AstMode } from '../src/engine';
+import { pinglishToPersian, type AstMode, type LanguageStyle } from '../src/engine';
 import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 import { hasOfflineLM } from '../src/engine/ngram';
 import { localModelMode } from './model';
@@ -43,6 +44,7 @@ interface Args {
   failures: number;
   categories: string[];
   astMode: AstMode;
+  languageStyle?: LanguageStyle;
   persianDigits: boolean;
   leipzig: boolean;
   historical?: boolean;
@@ -78,6 +80,13 @@ function parseArgs(argv: string[]): Args {
         a.astMode = m;
         break;
       }
+      case '--language-style': {
+        const style = v();
+        if (style !== 'auto' && style !== 'colloquial' && style !== 'written')
+          throw new Error('--language-style is auto, colloquial or written');
+        a.languageStyle = style;
+        break;
+      }
       case '--latin-digits': a.persianDigits = false; break;
       case '--no-leipzig': a.leipzig = false; break;
       default: throw new Error(`unknown option ${k}`);
@@ -110,7 +119,10 @@ export function main(argv: string[], root: string): number {
   console.log(hasOfflineLM ? 'Using local ' + modelLabel : 'Using bundled colloquial ranking');
   if (args.historical && argv.length !== 1) throw new Error('Use --historical on its own');
   if (args.leipzig) addLeipzigPairs();
-  const options = { astMode: args.astMode, persianDigits: args.persianDigits };
+  const options = {
+    astMode: args.astMode, persianDigits: args.persianDigits,
+    ...(args.languageStyle ? { languageStyle: args.languageStyle } : {}),
+  };
   const convert = (input: string) => pinglishToPersian(input, options);
   if (args.historical) return scoreHistorical(root, convert);
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };

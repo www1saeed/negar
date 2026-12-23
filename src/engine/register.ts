@@ -19,6 +19,12 @@ export interface RegisterOptions {
 const spoken = /^(?:ye|ro|vas[ea]|mige|mishe|mishem|khune|dige|age|akhe|injori|baha[mts]|midunam|mikh[aou]m|mikhay|mitun\w*|nemidun\w*|miri|miram|miam|un|una|chetor[iy]|chikar|baram|barat|behet|bebin|biam|mikoni|mikonam|mikonan)$/;
 const formal = /^(?:ra|agar|baraye|ast|mibash\w*|khahad|khahand|khahim|mitavan\w*|midan\w*|mikhah\w*|namud\w*|gardid\w*|mishavad|mishavand|shan|anha|injaneb|tavasot|tavas[s]ot|mikonand|mikonad|nemitavan\w*)$/;
 
+/** Keep disambiguation evidence for short phrases and conversational clauses. */
+export function needsDialogueEvidence(keys: readonly string[]): boolean {
+  return keys.length <= 2 || keys.some(key => spoken.test(key) ||
+    /^(?:na|ne)(?:bash|kon|shav)(?:i|id|in|an)?$/.test(key));
+}
+
 /** Score the typed phrase once. No reference text or predicted reading is involved. */
 export function registerWeight(keys: string[], config: RegisterOptions): number {
   if (!config.adaptive) return config.weight;

@@ -9,6 +9,9 @@ import { convertGroup, group, nextWordKey, PERSIAN_WORD, rawKey, readWordContext
 import { tokenize, type RawToken } from './tokenizer';
 import { PRONOUNS } from './wordContext';
 import { rankContext, type RankConfig } from './contextRank';
+import { spellingInStyle, type LanguageStyle } from './languageStyle';
+
+export type { LanguageStyle } from './languageStyle';
 
 export { convertWord } from './word';
 export type { WordContext } from './wordContext';
@@ -44,6 +47,8 @@ export interface ConvertOptions {
   lookup?: LearnedLookup;
   /** Experimental sequence reranking; false disables the new pass. */
   contextRank?: RankConfig | false;
+  /** Choose written or spoken spellings for unambiguous equivalents. */
+  languageStyle?: LanguageStyle;
   astMode?: AstMode;
   persianDigits?: boolean;
   lexicon?: LexLookup;
@@ -141,9 +146,17 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
 
   if (lex.dict) {
     applyPairs(segments, pairAlts);
-    if (opts.contextRank !== false) rankContext(segments, lex, astMode, opts.contextRank);
+    if (opts.contextRank !== false) rankContext(segments, lex, astMode, opts.contextRank, opts.languageStyle);
   }
   for (const s of segments) {
+    if ((opts.languageStyle === 'written' || opts.languageStyle === 'colloquial') &&
+        s.kind === 'word' && s.source !== 'learned' && s.source !== 'stem') {
+      const styled = spellingInStyle(s.auto, opts.languageStyle);
+      if (styled && !hasLearnedPrefix(s.key, opts.stems)) {
+        s.candidates = [styled, s.auto, ...s.candidates.filter(c => c !== styled && c !== s.auto)];
+        s.base = s.auto = styled;
+      }
+    }
     // Offer informal spellings after decoding so they cannot compete
     // with the standard form or alter the context of adjacent words.
     if (s.kind === 'word' && (s.base.includes('أ') || s.base.includes('ه‌مند'))) {
@@ -155,6 +168,14 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   // The sentinel receives manual text inserted after the last segment.
   segments.push({ kind: 'end', src: '', auto: '', base: '', candidates: [] });
   return segments;
+}
+
+function hasLearnedPrefix(key: string | undefined, stems: ConvertOptions['stems']): boolean {
+  if (!key || !stems?.size) return false;
+  for (let length = key.length; length >= 3; length--) {
+    if (stems.has(key.slice(0, length))) return true;
+  }
+  return false;
 }
 
 /**

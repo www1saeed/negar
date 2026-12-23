@@ -22,12 +22,15 @@ const { values } = parseArgs({ options: {
   'model-profile': { type: 'boolean' },
   'offline-check': { type: 'boolean' },
   'cache-model': { type: 'boolean' },
+  'language-styles': { type: 'boolean' },
   unrounded: { type: 'boolean', default: false },
 } });
 const profileModel = values['model-profile'];
 const smokeOnly = values['offline-check'];
+const languageStyles = values['language-styles'];
 const cacheModel = values['cache-model'] ?? false;
 if (smokeOnly && profileModel) throw Error('--offline-check cannot be combined with --model-profile');
+if (languageStyles && (profileModel || smokeOnly)) throw Error('--language-styles requires the standard benchmark build');
 const modelAlias = profileModel ? localModelAlias(process.cwd(), true) : [];
 const embedded = profileModel ? undefined : minimalBuild(process.cwd());
 if (profileModel && !modelAlias.length) throw Error('Select a local model for --model-profile');
@@ -195,7 +198,7 @@ async function open(path, rate, action, bypassServiceWorker = true) {
   }
 }
 
-async function setup(rate) {
+async function setup(rate, languageStyle = 'auto') {
   return open('/_bench', rate, async (evaluate, call) => {
     const time = await evaluate(`(async () => {
       const start = performance.now();
@@ -204,7 +207,7 @@ async function setup(rate) {
       engine.getDictionary();
       engine.getVerbStems();
       const afterIndexes = performance.now();
-      engine.pinglishToPersian(${JSON.stringify(coldSample)});
+      engine.pinglishToPersian(${JSON.stringify(coldSample)}, { languageStyle: ${JSON.stringify(languageStyle)} });
       return [afterModule - start, afterIndexes - afterModule, performance.now() - afterIndexes];
     })()`);
     await call('HeapProfiler.collectGarbage');
@@ -214,7 +217,7 @@ async function setup(rate) {
       const engine = await import('/_engine.mjs');
       const start = performance.now();
       if (!(await engine.loadLeipzigPairs())) throw new Error('Leipzig pairs do not match the dictionary');
-      engine.pinglishToPersian(${JSON.stringify(coldSample)});
+      engine.pinglishToPersian(${JSON.stringify(coldSample)}, { languageStyle: ${JSON.stringify(languageStyle)} });
       return performance.now() - start;
     })()`);
     await call('HeapProfiler.collectGarbage');
@@ -224,10 +227,11 @@ async function setup(rate) {
     const warm = await evaluate(`(async () => {
       const engine = await import('/_engine.mjs');
       const input = ${JSON.stringify(coldSample)};
-      const expected = engine.pinglishToPersian(input);
+      const options = { languageStyle: ${JSON.stringify(languageStyle)} };
+      const expected = engine.pinglishToPersian(input, options);
       const start = performance.now();
       for (let i = 0; i < 20; i++) {
-        if (engine.pinglishToPersian(input) !== expected) throw Error('Unstable output');
+        if (engine.pinglishToPersian(input, options) !== expected) throw Error('Unstable output');
       }
       return (performance.now() - start) / 20;
     })()`);
@@ -358,8 +362,33 @@ async function measure() {
   console.log(JSON.stringify({ browser: product, bundles: measured, profiles }, null, 2));
 }
 
+async function measureLanguageStyles() {
+  const { product } = await send('Browser.getVersion');
+  const styles = ['auto', 'colloquial', 'written'];
+  const samples = Object.fromEntries(styles.map(style => [style, []]));
+  // Rotate order to balance any drift in the running browser. Every setup
+  // opens a fresh target and builds its own indexes.
+  for (let round = 0; round < 9; round++) {
+    for (let offset = 0; offset < styles.length; offset++) {
+      const style = styles[(round + offset) % styles.length];
+      samples[style].push(await setup(4, style));
+    }
+  }
+  const summary = Object.fromEntries(styles.map(style => {
+    const runs = samples[style];
+    return [style, {
+      firstConversionMs: median(runs.map(run => run[2])),
+      coldTotalMs: median(runs.map(([module, indexes, conversion]) => module + indexes + conversion)),
+      heapWithLeipzigPairsMiB: median(runs.map(run => run[5])),
+      samples: runs.map(([moduleMs, indexesMs, firstConversionMs]) => ({ moduleMs, indexesMs, firstConversionMs })),
+    }];
+  }));
+  console.log(JSON.stringify({ browser: product, cpuThrottle: 4, profiles: summary }, null, 2));
+}
+
 try {
   if (smokeOnly) await checkOffline();
+  else if (languageStyles) await measureLanguageStyles();
   else await measure();
 } finally {
   browser.kill();

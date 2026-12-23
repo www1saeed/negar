@@ -12,6 +12,8 @@ import { pairStrength } from './pairs';
 import { cleanZwnj } from './orthography';
 import { carriesEzafe } from './phrases';
 import { personNoun } from './word';
+import type { LanguageStyle } from './languageStyle';
+import { needsDialogueEvidence } from './register';
 import { afterNounReading, copulaNext, LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
 
 type Evidence = (a: number, b: number, c: number, base: number) => number;
@@ -352,7 +354,9 @@ function preservesSpelling(segment: Segment, original: string, alternative: stri
   return true;
 }
 
-export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:RankConfig=DEFAULT_RANK):void{
+export function rankContext(
+ segments: Segment[], lex: LexLookup, ast: AstMode, cfg: RankConfig = DEFAULT_RANK, style: LanguageStyle = 'auto',
+): void {
  if(!lex.dict)return;
  const lemmaCache=new Map<string,string[]>(), pairCache=new Map<string,number>();
  const getLemma=(w:string)=>{let r=lemmaCache.get(w);if(!r){r=lemmas(w,lex);lemmaCache.set(w,r);}return r;};
@@ -402,7 +406,9 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
   }
   // The pair decoder defines the anchor. Only the primary vocabulary can
   // extend its shortlist. Dialogue support is evaluated on the final lists.
-  const small = (!primary || primary.minimal) && lmConfig !== false && ids.length > 1 && lists.some(list => list.length > 1)
+  const small = (!primary || primary.minimal) && lmConfig !== false && ids.length > 1 &&
+    lists.some(list => list.length > 1) &&
+    (style !== 'written' || needsDialogueEvidence(ids.map(i => segments[i].key ?? '')))
     ? getColloquialLM() : undefined;
   const dialogueTokens = small && lists.map(list => list.map(c => small.tokens(c.fa)));
   const support = small && dialogueTokens && supportedReadings(small, dialogueTokens);
