@@ -8,6 +8,28 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('written links, compounds and auxiliary readings', () => {
+  it.each([
+    ['ruye khaneye ma', 'روی خانه‌ی ما'],
+    ['mahdudeye shahre shiraz', 'محدوده شهر شیراز'],
+    ['zelzeleye kabul', 'زلزله کابل'],
+    ['amade am ke beravam', 'آماده‌ام که بروم'],
+    ['amade ast baraye emtehan bekhanad', 'آماده‌است برای امتحان بخواند'],
+    ['amade ast vali nemiravad', 'آمده‌است ولی نمی‌رود'],
+    ['sade delane', 'ساده دلانه'],
+    ['sade andish', 'ساده اندیش'],
+    ['mokhalefane', 'مخالفانه'],
+    ['plan', 'پلان'],
+    ['sauer', 'ساوئر'],
+    ['montreal', 'مونترال'],
+    ['villarreal', 'ویلارئال'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('respects a learned loan spelling', () => {
+    expect(p2f('sauer', { stems: new Map([['sauer', 'ساور']]) })).toBe('ساور');
+  });
+});
+
 describe('clause context and loan pronunciations', () => {
   it.each([
     ['az man khaste ke beravam', 'از من خواسته که بروم'],

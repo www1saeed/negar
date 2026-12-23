@@ -3,6 +3,8 @@ import { canonical } from './canonical';
 import type { LexLookup } from './lexicon';
 
 export interface WordContext {
+  /** A finite subjunctive complement can distinguish readiness from arrival. */
+  subjunctiveComplement?: boolean;
   /** A source phrase headed by az, with no intervening object marker. */
   afterAz?: boolean;
   /** A space permits two words in the same editable span. A hyphen binds them. */

@@ -93,12 +93,17 @@ const PREPOSITIONAL_HEADS = new Set([
 const LOCALITIES = new Set(['اوبه', 'مراغه', 'ساوه', 'بانه']);
 const REGIONS = new Set(['هرات', 'کابل', 'غزنی', 'بلخ', 'قندهار', 'بادغیس', 'فراه',
   'خراسان', 'کردستان', 'آذربایجان', 'مرکزی', 'ایران', 'افغانستان']);
+const GEOGRAPHIC_LIMITS = new Set(['محدوده', 'حوزه', 'ناحیه', 'حومه', 'حاشیه', 'منطقه']);
+const ADMINISTRATIVE_UNITS = new Set(['ostane', 'shahre', 'shahrestane', 'bakhshe', 'rustaye', 'keshvare']);
+const LOCAL_EVENTS = new Set(['زلزله', 'زمین‌لرزه', 'حادثه', 'سانحه', 'فاجعه']);
 
 // A preceding final e alone is ambiguous: it may be a lexical heh
 // (panjshanbe) or a standalone article (ye), not an Ezafe link.
 function medialLink(ctx: WordContext, lex: LexLookup): boolean {
   const prev = ctx.prevWord;
   if (!ctx.afterNoun || !prev || prev.length < 3 || !prev.endsWith('e')) return false;
+  // A preposition starts a new noun phrase, so retain the first written link.
+  if (/^(?:ruye|roye|tuye|baraye|vaseye)$/.test(prev)) return false;
   if (/[aeiou]ye$/.test(prev)) return true;
   if (resolve(prev, lex)?.endsWith('ه')) return false;
   return !!nominalRoot(prev.slice(0, -1), lex);
@@ -144,7 +149,9 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
       // In an Ezafe chain the preceding link already signals the
       // construction. Leave medial links implicit in running text.
       const prepositional = ctx.prevWord === 'be' && PREPOSITIONAL_HEADS.has(head);
-      const location = LOCALITIES.has(head) && REGIONS.has(ctx.nextFa ?? '');
+      const location = (LOCALITIES.has(head) && REGIONS.has(ctx.nextFa ?? '')) ||
+        (GEOGRAPHIC_LIMITS.has(head) && ADMINISTRATIVE_UNITS.has(ctx.nextKey ?? '')) ||
+        (LOCAL_EVENTS.has(head) && (LOCALITIES.has(ctx.nextFa ?? '') || REGIONS.has(ctx.nextFa ?? '')));
       if (medialLink(ctx, lex) || prepositional || location || UNMARKED_LINKS.has(head) || compoundAgent(head, ctx.prevWord, lex)) {
         return { fa: head, alts: [result.fa, ...result.alts], source: 'morph' };
       }
@@ -164,9 +171,10 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
         pending = c;
         return;
       }
-      const preferVerb = cs[1] !== undefined && cs[1] in AUX_FA;
+      const hasAux = cs[1] !== undefined && cs[1] in AUX_FA;
+      const preferVerb = hasAux && !ctx.subjunctiveComplement;
       // Treat the group's auxiliary as the next word: abie ast → آبی‌است
-      const raw = convertWord(c, lex, astMode, preferVerb, preferVerb ? { nextKey: cs[1] } : {});
+      const raw = convertWord(c, lex, astMode, preferVerb, hasAux ? { nextKey: cs[1] } : {});
       const r = ctx.afterAz ? sourceReading(c, raw, lex, ctx) : raw;
       fa = r.fa;
       source = r.source;
@@ -266,6 +274,23 @@ function followsSource(items: (RawToken | Group)[], idx: number): boolean {
     const key = 'words' in item ? canonical(item.words[0]) : stripPersianPunct(item.text);
     if (key === 'az' || key === 'از') return distance > 1;
     if (/^(?:ra|ro|ke|vali|ama|ast|bud|را|که|اما|ولی)$/.test(key)) break;
+  }
+  return false;
+}
+
+// "amade ast" may be a perfect or an adjective with a copula.
+// Check for a dependent verb without crossing a clause or finite predicate.
+function hasSubjunctive(items: (RawToken | Group)[], idx: number, astMode: AstMode): boolean {
+  for (let distance = 1; distance <= CLAUSE_LOOKAHEAD; distance++) {
+    idx = adjacent(items, idx, 1);
+    if (idx < 0) break;
+    const item = items[idx];
+    if (!('words' in item)) break;
+    const key = canonical(item.words[0]);
+    if (/^(?:va|ya|ama|vali|chon|agar|ast|bud|shod|kard)$/.test(key)) break;
+    if (/^b[aeio].+(?:ad|and|am|id|im)$/.test(key) && analyzeVerb(key, astMode)) return true;
+    if (/^(?:kon|shav|dah|gir|rav)(?:ad|and|am|id|im)$/.test(key)) return true;
+    if (/^(?:ne)?mi/.test(key) && analyzeVerb(key, astMode)) break;
   }
   return false;
 }
@@ -541,6 +566,9 @@ export function readWordContext(
 ): WordContext {
   const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, lex, astMode);
   return {
+    subjunctiveComplement: item.words.length === 2 && /^a?amade(?:ast|am|im|id|and)$/.test(key) &&
+      !lex.stems?.has(canonical(item.words[0])) &&
+      hasSubjunctive(items, idx, astMode),
     afterAz: (key === 'khaste' || /^nago?zasht/.test(key)) && followsSource(items, idx),
     spacedYe: item.words.length === 2 && /\s/.test(item.src),
     doubleEStem: /eeye$/i.test(item.src) ? canonical(item.src.slice(0, -4)) + 'ee' : undefined,

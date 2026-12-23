@@ -4,7 +4,7 @@ import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, hamzaPlural, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
 import { analyzeNoun, nounAnalyses, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
-import { loanAlternatives, loanSpelling, transliterate } from './translit';
+import { loanAlternatives, loanHiatus, loanSpelling, transliterate } from './translit';
 import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, temporalContext, type WordContext } from './wordContext';
 
@@ -142,6 +142,16 @@ const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barnam
 /** Resolve homophones in compound nouns and prepositional phrases. */
 function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // A separated compound can end its first component in silent heh.
+  // Only restore it when the whole compound and second stem agree.
+  if (c.endsWith('e') && ctx.nextKey && !lex.stems?.has(c.slice(0, -1))) {
+    const tail = ctx.nextKey.replace(/ane$/, '');
+    const compound = lex.get(c + tail)?.fa;
+    if (compound?.includes('‌') && !lex.stems?.has(tail)) {
+      const [head, second] = compound.split('‌');
+      if (head.endsWith('ه') && second === lex.get(tail)?.fa) return head;
+    }
+  }
   if (c === 'sorati' && ctx.coordinatedWith && /^(?:ravan|sari|tond|tahajomi|ghodrati)$/.test(ctx.coordinatedWith)) return 'سرعتی';
   if (c === 'name' && !ctx.typedEh && !lex.stems?.has('nam') && ctx.afterNextKey === 'ra' &&
       /^(?:elam|sabt|zikr|entekhab|fash|taghir)$/.test(ctx.thirdKey ?? '')) return 'نام';
@@ -488,7 +498,23 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  // Derived adverbs in -āne retain the full adjective. In a linked
+  // phrase a human plural in -ān still competes with the adverb.
+  if (!learnedPrefix && c.endsWith('ane') && c.length >= 6 && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    const key = c.slice(0, -3);
+    const root = lex.get(key)?.fa;
+    if (root && !/[هاوی]$/.test(root)) {
+      const compound = ctx.prevWord && lex.get(ctx.prevWord + key)?.fa.endsWith('‌' + root);
+      if (compound || (!ctx.ezafeNext && ADJECTIVES.has(root))) {
+        return { fa: root + 'انه', alts: extra, source: 'morph' };
+      }
+    }
+  }
   if (!learnedPrefix && c.length >= 5) {
+    if ((!hits[0] || hits[0].cost > DICT_CONFIDENT) && /(?:eone|real|uer[dtkgs]?)$/.test(c)) {
+      const loan = loanHiatus(c);
+      if (loan) return { fa: loan, alts: extra, source: 'rule' };
+    }
     // A surname or place name can be written as a single Latin word.
     const compound = /^(.{3,})(nejad|yar|abad)$/.exec(c);
     if (compound && !hits.length) {

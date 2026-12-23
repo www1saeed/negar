@@ -99,6 +99,21 @@ export function loanAlternatives(key: string, fa: string): string[] {
   return [];
 }
 
+/** Preserve hiatus in borrowed names. A medial hamza distinguishes
+ * adjacent vowels from a short vowel or a Persian suffix. */
+export function loanHiatus(key: string): string | undefined {
+  if (/^[^aeiou]+auer[dtkgs]?$/.test(key)) {
+    const [head, tail] = key.split('aue');
+    return transliterate(head).text + 'اوئ' + transliterate(tail).text;
+  }
+  if (/[^aeiou]eone$/.test(key)) {
+    return transliterate(key.slice(0, -4)).text + 'ئونه';
+  }
+  if (/.ar?real$/.test(key)) {
+    return transliterate(key.replace(/r?real$/, '')).text + 'رئال';
+  }
+}
+
 /** Secondary transcription for unknown international words. Keep the
  * ordinary Persian readings available even when a foreign spelling wins. */
 export function loanSpelling(key: string): string {
@@ -108,6 +123,8 @@ export function loanSpelling(key: string): string {
     return key.replaceAll('a', 'aa');
   }
   return key
+    // Initial stop + liquid forms a single onset in short loans.
+    .replace(/^([bgkpt][lr])a([nmrst])$/, '$1aa$2')
     // Foreign names with a nasal before a stop cluster often retain
     // written a. Romance -oria and -ola also retain their rounded vowel.
     .replace(/^([bdfgklmnprstvz])a(?!.*dge$)(?=m[bp][^aeiou]|n[dt][rl])/, '$1aa')
