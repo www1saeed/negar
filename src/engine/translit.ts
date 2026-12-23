@@ -88,6 +88,11 @@ export interface TranslitResult {
 /** Secondary transcription for unknown international words. Keep the
  * ordinary Persian readings available even when a foreign spelling wins. */
 export function loanSpelling(key: string): string {
+  // Long unfamiliar names with repeated open syllables often write
+  // each a, including the glide in final -ay. Only used after lookup.
+  if (/^(?:[bcdfgjklmnprstvz][aiu]){4,}y?$/.test(key) && /a.*a.*a/.test(key)) {
+    return key.replaceAll('a', 'aa');
+  }
   return key
     // English consonant clusters and soft g in unstressed syllables.
     .replace(/dge$/, 'j')

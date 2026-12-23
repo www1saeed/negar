@@ -8,6 +8,31 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('geographical names and homographs', () => {
+  it.each([
+    ['ghatar', 'قطار'],
+    ['keshvare ghatar', 'کشور قطر'],
+    ['safire oman', 'سفیر عمان'],
+    ['keshvare yaman', 'کشور یمن'],
+    ['dovlate sudan', 'دولت سودان'],
+    ['shahre dohe', 'شهر دوحه'],
+    ['daheye aval', 'دهه‌ی اول'],
+    ['shahre marziye iran', 'شهر مرزی ایران'],
+    ['shahram dar', 'شهرام در'],
+    ['kalamata', 'کالاماتا'],
+    ['majalleye esport', 'مجله‌ی اسپورت'],
+    ['khastehaye ma', 'خواسته‌های ما'],
+    ['garmaye badan', 'گرمای بدن'],
+    ['sarmaye bazar', 'سرمایه بازار'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('respects a learned noun in a geographic context', () => {
+    expect(p2f('keshvare ghatar', { stems: new Map([['ghatar', 'قطار']]) })).toBe('کشور قطار');
+  });
+});
+
 describe('proper names and nominal links', () => {
   it.each([
     ['new zealand', 'نیو زیلند'],

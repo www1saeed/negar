@@ -87,10 +87,12 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const key = item.words.map(canonical).join('');
       const ctx = readWordContext(items, idx, item, key, lex, astMode);
       const plain = convertGroup(item.words, lex, astMode, ctx);
-      // Use the learned stem only when it changes the output.
-      // Keep the original reading as an alternative.
+      // Protect an exact learned reading even when it agrees with the
+      // initial conversion. The pair and context passes can still change it.
+      // Derived words only inherit the lock when the stem changes them.
       const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode, ctx) : null;
-      const stemUsed = viaStem !== null && cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa);
+      const stemUsed = viaStem !== null && (opts.stems?.get(key) === viaStem.fa ||
+        cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa));
       const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
       const base = cleanZwnj(r.fa);
       const nextKey = nextWordKey(items, idx);

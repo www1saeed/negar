@@ -50,6 +50,9 @@ function lemmas(fa:string,lex:LexLookup):string[] {
  return a.slice(0,4);
 }
 const PRECIPITATION = new Set(['باران', 'بارون', 'برف', 'تگرگ', 'ژاله', 'رگبار']);
+const FOREIGN_RELATIONS = new Set(['تحریم', 'تهدید', 'حمایت', 'محاصره', 'مذاکره', 'میانجیگری']);
+const COUNTRY_HEADS = new Set(['کشور', 'دولت', 'پایتخت', 'وزیر', 'سفیر', 'سفارت', 'امیر', 'مردم']);
+const COUNTRIES = new Set(['قطر', 'عمان', 'سودان', 'یمن', 'مصر', 'هند', 'چین', 'کره', 'اردن', 'کوبا']);
 
 // Keep the verb alternatives closed: an attested homophone is not a reason
 // to introduce arbitrary dictionary matches. Look only within this clause.
@@ -89,6 +92,14 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  const hits=dict.lookup(k,8,true), best=hits[0]; const map=new Map<string,Candidate>();
  const offer=(fa:string|undefined,cost:number,kind:string)=>{if(!fa)return;fa=cleanZwnj(fa);if(fa===base)cost=Math.min(cost,0);if(!map.has(fa)||map.get(fa)!.cost>cost)map.set(fa,{fa,cost,kind});};
  offer(base,0,'base');
+ // In an agent noun split across two words, the first part supplies
+ // the context for the following place name, not the generic کننده.
+ if (prev && (COUNTRY_HEADS.has(prev.base) ||
+     (earlier && FOREIGN_RELATIONS.has(earlier.base) && /^کننده(?:‌ی)?$/.test(prev.base)))) {
+   const country = COUNTRIES.has(base) ? base : entry?.alts.find(fa => COUNTRIES.has(fa)) ??
+     hits.filter(h => h.cost <= .8 && COUNTRIES.has(h.fa)).sort((a,b) => a.cost - b.cost)[0]?.fa;
+   if (country) offer(country, -cfg.morph, 'noun');
+ }
  // A joined dictionary compound supports the reading of a separated
  // prefix even when its shorter homophone has higher frequency.
  if (next && entry?.alts.length && base.length >= 3 && next.base.length >= 3 &&

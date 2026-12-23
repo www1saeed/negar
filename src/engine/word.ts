@@ -39,6 +39,10 @@ const AGENT_BASES = new Set([
   'mohafeze', 'varzesh', 'sanat', 'honar', 'khedmat', 'tamir', 'peyman', 'setam', 'khalaf', 'talab', 'bedeh',
 ]);
 const ACTION_NOUNS = new Set(['توسعه', 'تولید', 'فروش', 'تعمیر', 'نصب', 'طراحی', 'ساز', 'نگهداری', 'بازسازی']);
+const GEOGRAPHIC_HEADS = new Set([
+  'mantagheye', 'nahiyeye', 'ostane', 'shahre', 'shahrestane', 'rustaye', 'gozargahe', 'pasgahe', 'navare',
+]);
+const MEDIA_HEADS = new Set(['ruznameye', 'majalleye', 'majaleye', 'shabakeye', 'haftenameye', 'nashriyeye']);
 const OCCUPATIONS = new Set([
   'nevisande', 'mojri', 'honarpishe', 'bazigar', 'khanande', 'khabarnegar',
   'pazhuheshgar', 'bazikon', 'sarparast', 'modir', 'ostad', 'moalem', 'pezeshk',
@@ -57,6 +61,23 @@ const LIGHT_VERB = /^(?:na|ne|mi|nemi)?(?:kard|kon|shod|shav|dad|dah)(?:am|i|ad|
 
 function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  if (lex.dict && !ctx.typedEh) {
+    // A relational adjective in a chain of place names competes
+    // with an independent personal name ending in -iye.
+    if (GEOGRAPHIC_HEADS.has(prev) && ctx.ezafeNext && c.endsWith('iye')) {
+      const stem = c.slice(0, -2);
+      if (!lex.stems?.has(stem)) {
+        const base = nominalRoot(stem.slice(0, -1), lex);
+        if (base && /^(?:مرز|ساحل|جنگل|کوهستان|شمال|جنوب|شرق|غرب)$/.test(base)) return base + 'ی';
+      }
+    }
+    // Distinguish cold and heat with written Ezafe from full nouns
+    // such as sarmāye (capital).
+    if (/^(?:sarma|garma)ye$/.test(c) && /^(?:hava|ab|badan|zamin|zemestan|tabestan)$/.test(ctx.nextKey ?? '')) {
+      const root = nominalRoot(c.slice(0, -2), lex);
+      if (root?.endsWith('ا')) return root + 'ی';
+    }
+  }
   // Coordination with another activity favours the verbal noun over
   // a homographic adjective, even after a neutral noun like kār.
   const coordinatedAction = (ctx.nextKey === 'va' || ctx.nextKey === 'o') &&
@@ -112,6 +133,12 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // A publication title can start with an English s-cluster typed
+  // with an initial support vowel (star, sport, sky).
+  if (MEDIA_HEADS.has(prev) && /^e?s[ptk]/.test(c)) {
+    const title = lex.get(c.replace(/^e/, ''))?.fa;
+    if (title?.startsWith('اس')) return title;
+  }
   if (lex.dict && ctx.nextKey) {
     // A personal name can precede an appositive job title. In a list
     // of occupations the second title can itself carry unwritten Ezafe.
@@ -381,6 +408,14 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  // A name ending in -rām may resemble a first-person possessive.
+  // Require a whole-word match that also preserves the written stem.
+  if (dict && !learnedPrefix && /ram$/.test(c) && !ctx.prevWord && PREPOSITIONS.has(ctx.nextKey ?? '')) {
+    const root = nominalRoot(c.slice(0, -2), lex);
+    if (root && root.length >= 3 && hits.some(h => h.cost <= DICT_CONFIDENT && h.fa === root + 'ام')) {
+      return { fa: root + 'ام', alts: extra, source: 'dictionary' };
+    }
+  }
   // In a light-verb construction prefer a predicate stem with long ā
   // to a homograph with a short vowel (chāp vs chap).
   if (!learnedPrefix && LIGHT_VERB.test(ctx.nextKey ?? '') && /^[^aeiou]+a[^aeiou]+$/.test(c)) {
@@ -443,7 +478,18 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     if (adjective) return { fa: adjective.fa, alts: extra, source: 'dictionary' };
   }
   if (!learnedPrefix && /ha(?:ye)?$/.test(c)) {
-    const root = lex.get(c.replace(/ha(?:ye)?$/, ''));
+    const key = c.replace(/ha(?:ye)?$/, '');
+    const root = lex.get(key);
+    // Under a plural suffix a participial noun can outrank its
+    // adjective homophone. Verify both the silent vav and past stem.
+    if (dict && /^kha.+e$/.test(key) && root && ADJECTIVES.has(root.fa)) {
+      const noun = dict.lookup(key).find(h => h.cost <= DICT_CONFIDENT && h.fa.startsWith('خوا') &&
+        h.fa.endsWith('ه') && getVerbStems().past.has(h.fa.slice(0, -1)));
+      if (noun) {
+        const tail = c.endsWith('ye') ? '‌های' : '‌ها';
+        return { fa: noun.fa + tail, alts: [root.fa + tail, ...extra], source: 'morph' };
+      }
+    }
     const unit = root?.alts.find(fa => COUNT_UNITS.has(fa));
     if (unit && root && !COUNT_UNITS.has(root.fa)) {
       return { fa: unit + (c.endsWith('ye') ? 'های' : 'ها'), alts: extra, source: 'morph' };
