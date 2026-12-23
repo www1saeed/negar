@@ -220,6 +220,9 @@ function sourceReading(key: string, result: WordResult, lex: LexLookup, ctx: Wor
 
 export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: WordContext = {}): WordResult {
   const cs = words.map(canonical);
+  if (cs.length === 1 && /^cia$/i.test(words[0]) && !lex.stems?.has(cs[0])) {
+    return { fa: 'سی‌آی‌ای', alts: ['کیا'], source: 'lexicon' };
+  }
   if (cs.length === 1) {
     if (cs[0] === 'mi' || cs[0] === 'nemi') return { fa: cs[0] === 'mi' ? 'می' : 'نمی', alts: [], source: 'morph' };
     const raw = convertWord(cs[0], lex, astMode, false, ctx);

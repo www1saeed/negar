@@ -435,7 +435,7 @@ eyn, 'eyn = عین
 # Press, civic life and technology
 isi = عیسی | آی‌اس‌آی
 fbi = اف‌بی‌آی
-cia = سی‌آی‌ای
+kia = کیا | سی‌آی‌ای
 ngo = ان‌جی‌او
 unicef = یونیسف
 raeese, raise, rayise = رئیس | رییس | رئیسه

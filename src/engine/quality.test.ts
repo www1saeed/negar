@@ -741,3 +741,9 @@ describe('review findings on #44', () => {
     expect(p2f(input)).toBe(expected);
   });
 });
+
+it('keeps the plural interrogative before a verb', () => {
+  expect(p2f('kia residan?')).toBe('کیا رسیدن؟');
+  expect(p2f('CIA')).toBe('سی‌آی‌ای');
+  expect(p2f('cia', { stems: new Map([['kia', 'کیا']]) })).toBe('کیا');
+});
