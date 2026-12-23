@@ -605,18 +605,20 @@ export function App({ page }: AppProps = {}) {
       {kbMode ? (
         <main className="panes panes--single" dir="ltr">
           <section className="pane" dir={langDir}>
-            <div className="pane__head">
+            <div className="pane__head pane__head--keyboard">
               {modeSwitch}
-              <span className="muted small">{t.words(faWords)}</span>
-              {canTakeOver && (
-                <button type="button" className="btn btn--ghost btn--small" onClick={confirmTakeOver} title={t.mode.takeoverTitle}>
-                  ↻ {t.mode.takeover}
+              <div className="pane__actions">
+                <span className="muted small">{t.words(faWords)}</span>
+                {canTakeOver && (
+                  <button type="button" className="btn btn--ghost btn--small" onClick={confirmTakeOver} title={t.mode.takeoverTitle}>
+                    ↻ {t.mode.takeover}
+                  </button>
+                )}
+                <button type="button" className="btn btn--ghost btn--small" onClick={clearAll} title="Alt+L">
+                  {t.clear}
                 </button>
-              )}
-              <button type="button" className="btn btn--ghost btn--small" onClick={clearAll} title="Alt+L">
-                {t.clear}
-              </button>
-              {copyButton(!faText.trim())}
+                {copyButton(!faText.trim())}
+              </div>
             </div>
             <textarea
               ref={faRef}

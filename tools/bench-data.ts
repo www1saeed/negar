@@ -12,7 +12,8 @@ import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 import type { BenchData, BenchRun } from '../src/site/info/config';
 
 /** Releases shown on the page, oldest first. */
-const RELEASES = ['1.0.0', '1.1.0', '1.2.0', '1.2.1'];
+// 1.2.1 represents the identical 1.2.0 and 1.2.1 conversion results.
+const RELEASES = ['1.0.0', '1.1.0', '1.2.1'];
 
 function groupBy(items: readonly ItemResult[], key: (r: ItemResult) => string): Record<string, Summary> {
   const groups = new Map<string, ItemResult[]>();

@@ -21,13 +21,16 @@ import { profileMedian } from './budgets.ts';
 const { values } = parseArgs({ options: {
   'model-profile': { type: 'boolean' },
   'offline-check': { type: 'boolean' },
+  'layout-check': { type: 'boolean' },
   'cache-model': { type: 'boolean' },
   unrounded: { type: 'boolean', default: false },
 } });
 const profileModel = values['model-profile'];
 const smokeOnly = values['offline-check'];
+const layoutOnly = values['layout-check'];
 const cacheModel = values['cache-model'] ?? false;
 if (smokeOnly && profileModel) throw Error('--offline-check cannot be combined with --model-profile');
+if (layoutOnly && (smokeOnly || profileModel)) throw Error('--layout-check requires a standard web build');
 const modelAlias = profileModel ? localModelAlias(process.cwd(), true) : [];
 const embedded = profileModel ? undefined : minimalBuild(process.cwd());
 if (profileModel && !modelAlias.length) throw Error('Select a local model for --model-profile');
@@ -167,7 +170,7 @@ const workload = [
 const coldSample = workload.flat().join(' ');
 const median = samples => profileMedian(samples, values.unrounded);
 
-async function open(path, rate, action, bypassServiceWorker = true) {
+async function open(path, rate, action, bypassServiceWorker = true, viewport) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const call = (method, args) => send(method, args, sessionId);
@@ -178,6 +181,11 @@ async function open(path, rate, action, bypassServiceWorker = true) {
   };
   try {
     await call('Emulation.setCPUThrottlingRate', { rate });
+    if (viewport) {
+      await call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: true });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+      await call('Storage.clearDataForOrigin', { origin, storageTypes: 'local_storage' });
+    }
     await call('Network.enable');
     await call('Network.setCacheDisabled', { cacheDisabled: true });
     await call('Network.setBypassServiceWorker', { bypass: bypassServiceWorker });
@@ -281,6 +289,99 @@ const setOffline = (call) => call('Network.emulateNetworkConditions', {
   offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
 });
 
+async function checkMobileLayout() {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    for (const lang of ['en', 'fa']) {
+      await open(`/${lang}/`, 1, async (evaluate) => {
+        const layout = await evaluate(`(async () => {
+          const waitFor = async (selector) => {
+            for (let i = 0; i < 100; i++) {
+              const node = document.querySelector(selector);
+              if (node) return node;
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            throw new Error('Missing ' + selector);
+          };
+          await waitFor('.editor--in');
+          const toolFirst = document.querySelector('#tool').getBoundingClientRect().top <
+            document.querySelector('.lang-main > .hero').getBoundingClientRect().top;
+          // On iOS the visual viewport resize can outlive a mode switch
+          // while the native keyboard is still dismissing.
+          const landscape = innerWidth > innerHeight;
+          if (landscape) {
+            document.documentElement.classList.add('kb-open');
+            document.documentElement.style.setProperty('--vvh', '240px');
+          }
+          (await waitFor('.modeswitch__opt:last-child')).click();
+          const head = await waitFor('.pane__head--keyboard');
+          const heightDuringDismissal = head.closest('.app--embedded').getBoundingClientRect().height;
+          if (landscape) {
+            document.documentElement.classList.remove('kb-open');
+            document.documentElement.style.removeProperty('--vvh');
+          }
+          const mode = head.querySelector('.modeswitch').getBoundingClientRect();
+          const actions = head.querySelector('.pane__actions').getBoundingClientRect();
+          const pane = head.closest('.pane');
+          const editor = await waitFor('.editor--fa');
+          await waitFor('.inkb button');
+          const keyboard = [...document.querySelectorAll('.inkb button')].at(-1);
+          keyboard.scrollIntoView({ block: 'end', behavior: 'instant' });
+          const visible = pane.getBoundingClientRect();
+          const field = editor.getBoundingClientRect();
+          const key = keyboard.getBoundingClientRect();
+          const editorVisible = Math.min(visible.bottom, field.bottom, innerHeight) -
+            Math.max(visible.top, field.top, 0);
+          return {
+            touch: matchMedia('(pointer: coarse)').matches,
+            toolFirst,
+            separateRows: actions.top >= mode.bottom - 1,
+            fits: head.scrollWidth <= head.clientWidth,
+            editorVisible,
+            lastKeyVisible: key.bottom <= Math.min(visible.bottom, innerHeight) + 1,
+            heightDuringDismissal,
+          };
+        })()`);
+        const { editorVisible, lastKeyVisible, heightDuringDismissal, ...checks } = layout;
+        const target = `${lang} at ${viewport.width} × ${viewport.height}`;
+        assert.deepEqual(checks, { touch: true, toolFirst: true, separateRows: true, fits: true }, target);
+        if (viewport.height < viewport.width) {
+          assert.ok(heightDuringDismissal >= 600,
+            `${target}: Persian keyboard app shrank to ${heightDuringDismissal}px during native keyboard dismissal`);
+          assert.ok(lastKeyVisible && editorVisible >= 70, `${target}: last key visible: ${lastKeyVisible}, editor visible: ${editorVisible}px`);
+        }
+      }, true, viewport);
+    }
+  }
+  for (const [width, height, keyboardHeight] of [[1000, 600, 280], [1024, 768, 400]]) {
+    await open('/en/', 1, async (evaluate, call) => {
+      const before = await evaluate(`(async () => {
+        while (!document.querySelector('.editor--in')) await new Promise(requestAnimationFrame);
+        const editor = document.querySelector('.editor--in');
+        editor.focus({ preventScroll: true });
+        editor.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return document.querySelector('#tool').getBoundingClientRect().top <
+          document.querySelector('.lang-main > .hero').getBoundingClientRect().top;
+      })()`);
+      await call('Emulation.setDeviceMetricsOverride', {
+        width, height: keyboardHeight, deviceScaleFactor: 1, mobile: true,
+      });
+      assert.equal(await evaluate('innerHeight'), keyboardHeight);
+      const after = await evaluate(`(() => {
+        const editor = document.querySelector('.editor--in').getBoundingClientRect();
+        return {
+          toolFirst: document.querySelector('#tool').getBoundingClientRect().top <
+            document.querySelector('.lang-main > .hero').getBoundingClientRect().top,
+          editorVisible: editor.bottom > 0 && editor.top < innerHeight,
+        };
+      })()`);
+      assert.equal(before, true, `Converter before introduction at ${width} × ${height}`);
+      assert.deepEqual(after, { toolFirst: true, editorVisible: true },
+        `Focused editor after resizing to ${width} × ${keyboardHeight}`);
+    }, true, { width, height });
+  }
+  console.log('Mobile layout verified in portrait, landscape, simulated keyboard resizing and mode switching.');
+}
+
 async function checkOffline() {
   const checkEditor = async (evaluate) => {
     const converted = await evaluate(`(async () => {
@@ -360,6 +461,7 @@ async function measure() {
 
 try {
   if (smokeOnly) await checkOffline();
+  else if (layoutOnly) await checkMobileLayout();
   else await measure();
 } finally {
   browser.kill();

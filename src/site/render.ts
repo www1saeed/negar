@@ -287,6 +287,8 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
         ${brand(langPath(lang))}
         ${langNav(lang, c.languages, 'langs')}
       </div>
+    </header>
+    <main class="lang-main">
       <div class="wrap hero">
         <h1>${inline(c.hero.h1)}</h1>
         <p class="hero__alt" lang="${otherScript}" dir="${otherDir}">${inline(c.hero.alt)}</p>
@@ -294,8 +296,6 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
         <ul class="benefits">${c.hero.benefits.map((b) => `<li>${inline(b)}</li>`).join('')}</ul>
         <p class="hero__cta"><a class="cta cta--primary" href="#tool">${esc(c.hero.cta)}</a><a class="cta" href="#offline">${esc(c.hero.ctaOffline)}</a></p>
       </div>
-    </header>
-    <main>
       <section id="tool" class="tool" aria-labelledby="tool-h">
         <h2 id="tool-h" class="sr-only">${esc(c.tool.heading)}</h2>
         <div id="root"><p class="boot">${esc(c.tool.loading)}</p><noscript><p class="boot boot--noscript">${esc(c.tool.noscript)}</p></noscript></div>

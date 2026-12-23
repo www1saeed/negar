@@ -54,8 +54,12 @@ function inline(s: string): string {
   if (pageLang === 'fa') return html;
   return html.replace(/[\u0600-\u06FF][\u0600-\u06FF\u200C]*(?:[ \/][\u0600-\u06FF\u200C]+)*/g, (m) => `<bdi class="fa" lang="fa">${m}</bdi>`);
 }
-const LOCALE: Record<InfoLang, string> = { fa: 'fa-IR', en: 'en-US', de: 'de-DE' };
+const LOCALE: Record<InfoLang, string> = { fa: 'fa-IR-u-nu-arabext', en: 'en-US', de: 'de-DE' };
 const LANG_LABEL: Record<InfoLang, string> = { fa: 'فارسی', en: 'English', de: 'Deutsch' };
+const localizedVersion = (value: string, lang: InfoLang) =>
+  lang === 'fa' ? value.replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replaceAll('.', '٫') : value;
+const productVersion = (lang: InfoLang) =>
+  `${lang === 'fa' ? APP_NAME_FA : APP_NAME} ${localizedVersion(version, lang)}`;
 
 /** Number formatting with the page's digits and separators. */
 function numberFormat(lang: InfoLang) {
@@ -295,7 +299,7 @@ function shell(s: Shell): string {
         <ul class="more-cards ifoot__cards">${others}</ul>
         <p>
           ${esc(c.common.madeBy)} <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
-          ${esc(c.common.license)} · ${APP_NAME} ${version} ·
+          ${esc(c.common.license)} · ${productVersion(s.lang)} ·
           <a href="#main">${esc(c.common.top)}</a>
         </p>
       </div>
@@ -671,7 +675,9 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
   const f = numberFormat(lang);
   const data: BenchData = assets.bench ?? { releases: [] };
   const runs: BenchRun[] = [...data.releases, ...(data.current ? [data.current] : [])];
-  const runName = (r: BenchRun) => (data.current && r === data.current ? `${lang === 'fa' ? APP_NAME_FA : APP_NAME} ${version}` : `${b.versions.release} ${r.label}`);
+  const runName = (r: BenchRun) => r === data.current
+    ? productVersion(lang)
+    : `${b.versions.release} ${localizedVersion(r.label, lang)}`;
   const latest = runs[runs.length - 1];
   const series = runs.map((r) => ({ name: runName(r) }));
 
@@ -687,7 +693,8 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
         ...(data.current ? [[f.ms(data.current.ms), b.kpis.time] as [string, string]] : []),
       ]
     : [];
-  const kpiNote = kpiRun ? b.kpiNote.replace('{run}', runName(kpiRun)).replace('{items}', f.int(kpiRun.overall.items)).replace('{dataset}', kpiRun.datasetVersion) : '';
+  const kpiNote = kpiRun ? b.kpiNote.replace('{run}', runName(kpiRun)).replace('{items}', f.int(kpiRun.overall.items))
+    .replace('{dataset}', localizedVersion(kpiRun.datasetVersion, lang)) : '';
 
   // Accuracy over versions (original items).
   const qualityRows = runs.map((r) => [esc(runName(r)), f.pct(r.original.exactMatch), f.pct(r.original.cer), f.pct(r.original.wer)]);
@@ -698,7 +705,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
     ? viz(b.quality.chart, [{
         id: 'q',
         label: '',
-        chart: bars({ series: [{ name: b.categories.metric.exact }], groups: runs.map((r) => ({ label: runName(r), sub: r === data.current ? undefined : r.label, values: [r.original.exactMatch] })), fmt: (v) => f.pct(v, 0), max: 1, labelSeries: [0] }),
+        chart: bars({ series: [{ name: b.categories.metric.exact }], groups: runs.map((r) => ({ label: runName(r), values: [r.original.exactMatch] })), fmt: (v) => f.pct(v, 0), max: 1, labelSeries: [0] }),
         table: table('', [b.versions.release, b.categories.metric.exact, b.categories.metric.cer, b.categories.metric.wer].map(esc), qualityRows, [1, 2, 3]),
       }], c)
     : '';
@@ -776,13 +783,13 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
       id: `c-${profile}`,
       label: sp.profile[profile],
       chart: bars({
-        series: [{ name: '1.1.0' }, { name: SIZE_V(b)[2] }],
+        series: [{ name: localizedVersion('1.1.0', lang) }, { name: SIZE_V(b)[2] }],
         groups: rows.map((r) => ({ label: sp.rows[r.id], values: [r[profile][0][0], r[profile][1][0]], ranges: [rng(r[profile][0]), rng(r[profile][1])] })),
         fmt: f.ms,
         log: true,
         labelSeries: [0, 1],
       }),
-      table: table('', ['', '1.1.0', SIZE_V(b)[2]].map(esc), rows.map((r) => [esc(sp.rows[r.id]), ...r[profile].map((v) => (v.length === 3 ? `${f.ms(v[0])} (${f.ms(v[1])}–${f.ms(v[2])})` : f.ms(v[0])))]), [1, 2]),
+      table: table('', ['', localizedVersion('1.1.0', lang), SIZE_V(b)[2]].map(esc), rows.map((r) => [esc(sp.rows[r.id]), ...r[profile].map((v) => (v.length === 3 ? `${f.ms(v[0])} (${f.ms(v[1])}–${f.ms(v[2])})` : f.ms(v[0])))]), [1, 2]),
       note: sp.logNote,
     };
   };
@@ -818,7 +825,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
     [f.pct(QUALITY_RESULTS.final.wer, 2), b.kpis.wer],
   ])}<p>${esc(current.note)}</p><p><a href="${infoPath(lang, 'improvements')}">${esc(c.nav.improvements)}</a></p>`;
 
-  const body = `${hero(c.nav.benchmark, `${APP_NAME} ${version} · ${c.nav.benchmark}`, b.lead, qualitySummary)}
+  const body = `${hero(productVersion(lang), b.h1, b.lead, qualitySummary)}
     <div class="wrap ilayout">
       ${toc(c, b.toc)}
       <div>
@@ -835,7 +842,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
   return shell({
     lang,
     page: 'benchmark',
-    title: `${APP_NAME} ${version} · ${c.nav.benchmark}`,
+    title: `${b.h1} · ${productVersion(lang)}`,
     description: b.description,
     body,
     assets,
@@ -862,7 +869,7 @@ function renderImprovements(lang: InfoLang, assets: PageAssets): string {
   const copy = QUALITY_COPY[lang];
   const results = QUALITY_RESULTS;
   const f = numberFormat(lang);
-  const title = `${APP_NAME} ${version} · ${c.nav.improvements}`;
+  const title = `${productVersion(lang)} · ${c.nav.improvements}`;
   const formatPct = (value: number) => f.pct(value, 2);
   const progressRows = results.checkpoints.map((matches, index) => ({
     label: copy.stages[index], values: [matches / results.items],
