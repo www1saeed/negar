@@ -790,3 +790,7 @@ it.each([
 ])('keeps a learned base in %s', (input, key, form, expected) => {
   expect(p2f(input, { stems: new Map([[key, form]]) })).toContain(expected);
 });
+
+it('uses the elapsed-time predicate separi shodan', () => {
+  expect(p2f('zamane ziadi separi shod')).toContain('سپری شد');
+});
