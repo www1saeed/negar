@@ -309,15 +309,31 @@ async function checkMobileLayout() {
           const head = await waitFor('.pane__head--keyboard');
           const mode = head.querySelector('.modeswitch').getBoundingClientRect();
           const actions = head.querySelector('.pane__actions').getBoundingClientRect();
+          const pane = head.closest('.pane');
+          const editor = await waitFor('.editor--fa');
+          await waitFor('.inkb button');
+          const keyboard = [...document.querySelectorAll('.inkb button')].at(-1);
+          keyboard.scrollIntoView({ block: 'end', behavior: 'instant' });
+          const visible = pane.getBoundingClientRect();
+          const field = editor.getBoundingClientRect();
+          const key = keyboard.getBoundingClientRect();
+          const editorVisible = Math.min(visible.bottom, field.bottom, innerHeight) -
+            Math.max(visible.top, field.top, 0);
           return {
             touch: matchMedia('(pointer: coarse)').matches,
             toolFirst,
             separateRows: actions.top >= mode.bottom - 1,
             fits: head.scrollWidth <= head.clientWidth,
+            editorVisible,
+            lastKeyVisible: key.bottom <= Math.min(visible.bottom, innerHeight) + 1,
           };
         })()`);
-        assert.deepEqual(layout, { touch: true, toolFirst: true, separateRows: true, fits: true },
-          `${lang} at ${viewport.width} × ${viewport.height}`);
+        const { editorVisible, lastKeyVisible, ...checks } = layout;
+        const target = `${lang} at ${viewport.width} × ${viewport.height}`;
+        assert.deepEqual(checks, { touch: true, toolFirst: true, separateRows: true, fits: true }, target);
+        if (viewport.height < viewport.width) {
+          assert.ok(lastKeyVisible && editorVisible >= 70, `${target}: last key visible: ${lastKeyVisible}, editor visible: ${editorVisible}px`);
+        }
       }, true, viewport);
     }
   }

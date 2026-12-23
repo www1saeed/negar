@@ -143,6 +143,9 @@ html[lang='fa'] .hero__lead { font-size: 16.5px; line-height: 1.9; }
   .site #root { min-height: 0; }
   .app--embedded { min-height: 0; height: var(--vvh, 100dvh); }
   .app--embedded .editor { min-height: 72px; }
+  /* The Persian on-screen keyboard stays with its editor. Scroll the page
+     on short screens instead of clipping the editor inside the pane. */
+  .app--embedded:has(.panes--single) { height: auto; min-height: 600px; }
 }
 :root.kb-open .site #root { min-height: 0; }
 :root.kb-open .app--embedded { min-height: 0; height: var(--vvh, 100dvh); }
