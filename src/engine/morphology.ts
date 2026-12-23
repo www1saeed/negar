@@ -160,6 +160,13 @@ function spokenVerb(c: string): Analysis | undefined {
 
 /** Return the preferred parse without allocating an alternative list for ordinary verbs. */
 function parseVerb(c: string, astMode: AstMode, beforeAuxiliary = false): Analysis | null {
+  // The preverb in bardāshtan precedes the negative or imperfective
+  // marker. The present stem dār keeps its long vowel in every person.
+  const lift = /^bar(nemi|mi|na)?dar(am|i|ad|im|id|and|in|an)$/.exec(c);
+  if (lift) {
+    const marker = lift[1] === 'nemi' ? 'نمی' + ZWNJ : lift[1] === 'mi' ? 'می' + ZWNJ : lift[1] === 'na' ? 'ن' : '';
+    return verb('بر' + marker + 'دار', PRESENT_ENDINGS[lift[2]], '');
+  }
   const spoken = spokenVerb(c);
   if (spoken) return spoken;
   for (const prefix of PREFIXES) {

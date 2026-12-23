@@ -29,6 +29,9 @@ const AT_NOUNS = new Set(['پیشنهاد', 'تعهد', 'سؤال', 'اظهار'
   'نظر', 'آزمایش', 'سفارش', 'انتخاب', 'اعتراض', 'اختلاف', 'ارتباط', 'امتحان']);
 const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند', 'مدیر', 'معلم']);
 const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
+const PERSIAN_MONTH = /^(?:farvardin|ordibehesht|khordad|tir|mordad|amordad|shahrivar|mehr|aban|azar|dey|bahman|esfand)$/;
+const INSTITUTION_HEAD = /^(?:shoraye|dadgahe|divane|majmae|komiteye|madreseye|amuzeshe|maghamate|heyate)$/;
+const FINANCIAL_HEAD = /^(?:nerkhe|gheymate|bazare|kharide|forushe|vaziyate|arzeshe|tabdile|enteghale|zakhayere)$/;
 const COMPOUND_TAILS: Record<string, string> = {
   giri: 'گیری', sazi: 'سازی', shenasi: 'شناسی', nevisi: 'نویسی', dari: 'داری', rani: 'رانی',
 };
@@ -203,7 +206,7 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
       /^(?:mohit|siasi|ejtemai|madani|farhangi|hoghugh|sanat|bazar|eghtesadi|resane|bakhsh|varzesh)/.test(ctx.nextKey ?? '')) {
     return lex.get(c.slice(0, -1))?.fa;
   }
-  if (c === 'amade' && /^(?:payin|bala|birun|jelo|aghab|pish|baz)$/.test(prev) && copulaNext(ctx) &&
+  if (c === 'amade' && /^(?:payin|bala|birun|jelo|aghab|pish|baz|komak|didar|khastegari|pishvaz)$/.test(prev) && copulaNext(ctx) &&
       !lex.stems?.has('amad')) return 'آمده';
   if (c === 'khandan' && GIVEN_NAMES.has(prev)) return 'خندان';
 }
@@ -211,6 +214,37 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  if (c === 'yekome' && !ctx.typedEh && PERSIAN_MONTH.test(ctx.nextKey ?? '') && !lex.stems?.has('yekom')) return 'یکم';
+  if (ctx.ezafeNext && !ctx.typedEh && !lex.stems?.has(c.slice(0, -1))) {
+    // A linked infinitive can share its skeleton with an adjective
+    // ending in -ani. Require an unambiguous past and attested derivative.
+    if (lex.dict && /[dt]ane$/.test(c) && c.length >= 6 && !lex.stems?.has(c.slice(0, -3))) {
+      const [past, other] = getVerbStems().past.lookup(c.slice(0, -3), 2);
+      if (past && past.cost <= DICT_CONFIDENT && past.cost !== other?.cost && lex.dict.has(past.fa + 'نی')) {
+        return past.fa + 'ن';
+      }
+    }
+    if (c === 'neshaste' && PRONOUNS.has(ctx.nextFa ?? '')) return 'نشست';
+    if (c === 'nabude' && /^(?:dalile|ellate|sababe|khatere)$/.test(prev)) return 'نبود';
+    if (c === 'halle' && /^(?:tamame|hameye|moshkel|masale|ekhtelaf|bohran|moama)/.test(ctx.nextKey ?? '')) return 'حل';
+    if (c === 'jame' && /^(?:jahani|hazfi|mellat|ghahreman|bashgah|orupa|asia)/.test(ctx.nextKey ?? '')) return 'جام';
+    if (c === 'name' && /^(?:pedar|madar|khanevadegi|shenasname|karbari)/.test(ctx.nextKey ?? '')) return 'نام';
+  }
+  if (c === 'arz' && FINANCIAL_HEAD.test(prev)) return 'ارز';
+  if (/^a?ali(?:ye)?$/.test(c) && INSTITUTION_HEAD.test(prev) && !ctx.typedEh && !lex.stems?.has('ali')) return 'عالی';
+  // In coordinated binomials the second term may share its consonants
+  // with the first while retaining a distinct long vowel.
+  if (c === 'aman' && ctx.coordinatedWith === 'amn') return 'امان';
+  if (c === 'naf' && /^(?:ne)?mibar(?:am|i|ad|im|id|and)$/.test(ctx.nextKey ?? '')) return 'نفع';
+  if (c === 'and' && ctx.clauseEnd && prev && !ctx.afterNoun && nominalRoot(prev, lex)) return 'اند';
+  // The plural of a passive participle keeps both parts of the
+  // construction, even when one part resembles a verbal noun.
+  if (c === 'shodegan' && prev && !lex.stems?.has('shode') && !GEOGRAPHIC_HEADS.has(prev) &&
+      !PREPOSITIONS.has(prev) && (!ctx.afterNoun || prev.endsWith('e'))) return 'شدگان';
+  if (ctx.nextKey === 'shodegan' && c.endsWith('e') && lex.dict && !lex.stems?.has(c.slice(0, -1))) {
+    const past = dictBest(getVerbStems().past, c.slice(0, -1));
+    if (past && lex.dict.has(past + 'ه')) return past + 'ه';
+  }
   const compound = compoundReading(c, lex, ctx);
   if (compound) return compound;
   if (c === 'bad' && /^(?:saniye|daghighe|saat|ruz|hafte|mah|sal|lahze|marhale|daghayeghi)$/.test(prev)) return 'بعد';
@@ -546,6 +580,14 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  // Canonical ph → f can hide p before plural -ha. Only the original
+  // spelling distinguishes short plural forms from words ending in fa.
+  if (!learnedPrefix && /fa(?:ye)?$/.test(c) &&
+      (ctx.typedPluralAfterP || (c.length >= 5 && !hits.length))) {
+    const key = c.replace(/fa(?:ye)?$/, 'p');
+    const root = nominalRoot(key, lex);
+    if (root?.endsWith('پ')) return { fa: root + (c.endsWith('ye') ? '‌های' : '‌ها'), alts: extra, source: 'morph' };
+  }
   // Derived adverbs in -āne retain the full adjective. In a linked
   // phrase a human plural in -ān still competes with the adverb.
   if (!learnedPrefix && c.endsWith('ane') && c.length >= 6 && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
@@ -559,6 +601,17 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (!learnedPrefix && c.length >= 5) {
+    // Productive stems ending in silent heh: -egi replaces the heh,
+    // whereas the agent suffix -gar leaves the spelling intact.
+    const derived = /^(.{3,}e)(gi|gar)(ha|haye|an)?$/.exec(c);
+    if (derived && !hits.length && (!derived[3] || !lex.get(derived[1] + derived[2]))) {
+      const base = nominalRoot(derived[1], lex);
+      if (base?.endsWith('ه') && base.length >= 4) {
+        const noun = derived[2] === 'gi' ? base.slice(0, -1) + 'گی' : base + '‌گر';
+        const tail = derived[3] === 'ha' ? '‌ها' : derived[3] === 'haye' ? '‌های' : derived[3] === 'an' ? 'ان' : '';
+        return { fa: noun + tail, alts: extra, source: 'morph' };
+      }
+    }
     // -iyat is often written with a glide, especially before a plural
     // or indefinite ending. Verify the complete nominal stem first.
     const abstract = /^(.{3,}iyat)(i|ha|haye)$/.exec(c);
@@ -605,12 +658,6 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       const name = nominalRoot(title[1], lex);
       if (name) return { fa: 'سید' + name, alts: extra, source: 'morph' };
     }
-    // Canonical ph → f can hide a loan ending in p before plural -ha.
-    if (/fa(?:ye)?$/.test(c) && !hits.length) {
-      const key = c.replace(/fa(?:ye)?$/, 'p');
-      const root = lex.get(key)?.fa;
-      if (root?.endsWith('پ')) return { fa: root + (c.endsWith('ye') ? '‌های' : '‌ها'), alts: extra, source: 'morph' };
-    }
     if (c.endsWith('i') && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
       // Canonical final -eh loses h only after the suffix is removed.
       const root = lex.get(c.slice(0, c.endsWith('ehi') ? -2 : -1))?.fa;
@@ -633,6 +680,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     // Attached copula after a lexical adjective.
     if (c.endsWith('and') && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
       const base = lex.get(c.slice(0, -3))?.fa;
+      if (ctx.clauseEnd && ctx.prevWord && !ctx.afterNoun && PREPOSITIONS.has(ctx.prevWord)) {
+        const noun = base ?? nominalRoot(c.slice(0, -3), lex);
+        if (noun && noun.length >= 3 && !/[اوی]$/.test(noun)) {
+          return { fa: noun + '‌اند', alts: [noun + 'ند', ...extra], source: 'morph' };
+        }
+      }
       if (base && ADJECTIVES.has(base) && !/[هاوی]$/.test(base)) {
         return { fa: base + 'ند', alts: extra, source: 'morph' };
       }

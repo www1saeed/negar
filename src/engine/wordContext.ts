@@ -29,6 +29,8 @@ export interface WordContext {
   afterNoun?: boolean;
   /** A typed -eh indicates a final ه, as in badeh. */
   typedEh?: boolean;
+  /** Distinguish a written p + ha from a literal f after canonicalization. */
+  typedPluralAfterP?: boolean;
   /** Original double e before -ye can denote a final glottal stop and heh. */
   doubleEStem?: string;
   finalDoubleE?: boolean;

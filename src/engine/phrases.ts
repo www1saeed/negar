@@ -90,8 +90,19 @@ const UNMARKED_LINKS = new Set(['درباره', 'همه', 'کلیه', 'بقیه'
 // link. Keep it before possessors and when ye was typed separately.
 const TEMPORAL_HEADS = new Set(['ثانیه', 'دقیقه', 'مرحله', 'نیمه']);
 const PARTITIVE_HEADS = new Set(['جمله', 'زمره', 'گزیده', 'دسته', 'بخش', 'گروه', 'مجموعه']);
+const ADMINISTRATIVE_HEADS = new Set(['کابینه', 'وزارتخانه', 'کمیته', 'اداره', 'مؤسسه', 'سازمان', 'هیئت', 'اتحادیه']);
+const MEASUREMENT_HEADS = new Set(['فاصله', 'تعرفه', 'هزینه', 'اندازه', 'دامنه', 'محدوده', 'مدت']);
 function implicitLink(head: string, ctx: WordContext): boolean {
   const next = ctx.nextKey ?? '';
+  // Administrative labels and measurements in a chain of modifiers
+  // generally leave their first link unwritten as well.
+  if (ADMINISTRATIVE_HEADS.has(head) &&
+      /^(?:marbute|mazkur|jadid|ghadim|sabegh|melli|markazi|omumi|dolati)e?$/.test(next)) return true;
+  if (MEASUREMENT_HEADS.has(head) &&
+      (/(?:haye|iye|ane)$/.test(next) || /^(?:kutah|tulani|ziad|kam|moayan|moshakhas)i?$/.test(next))) return true;
+  if (/^(?:جلسه|نشست|کنفرانس|مصاحبه|محاکمه)$/.test(head) &&
+      /^(?:dadgah|majles|shora|dolat|komite|heyat|komision)(?:ye|e)?$/.test(next)) return true;
+  if (/^(?:کره|ایرلند|آلمان|سودان|آفریقا)$/.test(head) && /^(?:shomali|jonubi|sharghi|gharbi)$/.test(next)) return true;
   if (TEMPORAL_HEADS.has(head) &&
       /^(?:bad|ghabl|ayande|gozashte|jari|aval|dovom|sevom|chaharom|panjom|dahom|akhar|moghadamati|nahayi)$/.test(next)) return true;
   if (/^(?:az|dar)$/.test(ctx.prevWord ?? '') && PARTITIVE_HEADS.has(head)) return true;
@@ -112,7 +123,7 @@ const REGIONS = new Set(['هرات', 'کابل', 'غزنی', 'بلخ', 'قنده
 const GEOGRAPHIC_LIMITS = new Set(['محدوده', 'حوزه', 'ناحیه', 'حومه', 'حاشیه', 'منطقه']);
 const ADMINISTRATIVE_UNITS = new Set(['ostane', 'shahre', 'shahrestane', 'bakhshe', 'rustaye', 'keshvare']);
 const LOCAL_EVENTS = new Set(['زلزله', 'زمین‌لرزه', 'حادثه', 'سانحه', 'فاجعه']);
-const CLASSIFIERS = new Set(['رده', 'دسته', 'طبقه', 'رشته', 'شاخه', 'درجه']);
+const CLASSIFIERS = new Set(['رده', 'دسته', 'طبقه', 'رشته', 'شاخه', 'درجه', 'توسعه', 'برنامه‌ریزی']);
 const ACTION_HEADS = new Set(['وسیله', 'شیوه', 'انگیزه', 'بهانه', 'شایسته', 'آماده', 'تشنه']);
 const MILITARY_HEADS = new Set(['حمله', 'مداخله', 'مبارزه', 'مقابله', 'محاصره']);
 const EVENT_HEADS = new Set(['صحنه', 'لحظه', 'محدوده', 'منطقه']);
@@ -622,6 +633,7 @@ export function readWordContext(
       hasSubjunctive(items, idx, astMode),
     afterAz: (key === 'khaste' || /^nago?zasht/.test(key)) && followsSource(items, idx),
     spacedYe: item.words.length === 2 && /\s/.test(item.src),
+    typedPluralAfterP: /phaa?(ye)?$/i.test(item.src),
     doubleEStem: /eeye$/i.test(item.src) ? canonical(item.src.slice(0, -4)) + 'ee' : undefined,
     finalDoubleE: /ee$/i.test(item.src),
     ezafeNext: next === 'word' || next === 'adjective',

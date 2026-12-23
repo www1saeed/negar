@@ -8,6 +8,33 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('formal noun phrases, derivation and prefixed verbs', () => {
+  it.each([
+    ['ta yekome mehr', 'تا یکم مهر'],
+    ['nerkhe arz', 'نرخ ارز'],
+    ['majmae ali', 'مجمع عالی'],
+    ['jalaseye dolat', 'جلسه دولت'],
+    ['koreye jonubi', 'کره جنوبی'],
+    ['az in kar naf mibarim', 'از این کار نفع می‌بریم'],
+    ['andishegar', 'اندیشه‌گر'],
+    ['mandegar', 'ماندگار'],
+    ['barandegiha', 'بارندگی‌ها'],
+    ['gom shodegan', 'گم شدگان'],
+    ['kharidane in', 'خریدن این'],
+    ['laptopha', 'لپ‌تاپ‌ها'],
+    ['tuphaye man', 'توپ‌های من'],
+    ['tufa', 'طوف'],
+    ['an ketab ra bardarid', 'آن کتاب را بردارید'],
+    ['barmidarim', 'برمی‌داریم'],
+    ['barnadarid', 'برندارید'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('respects a learned reading in a financial phrase', () => {
+    const stems = new Map([['arz', 'عرض']]);
+    expect(p2f('nerkhe arz', { stems })).toBe('نرخ عرض');
+  });
+});
+
 describe('written vowel groups, compounds and inflection', () => {
   it.each([
     ['heyrat angiz', 'حیرت انگیز'],
