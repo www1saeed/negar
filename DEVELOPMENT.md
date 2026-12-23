@@ -1007,3 +1007,119 @@ Checked the six About and Guide translations and all nine localized
 information pages in Chrome at widths of 390 and 1,440 CSS pixels.
 The site tests cover both model configurations and the sequence scoring
 example. These results cover the local production build.
+
+## Negar 1.3.1 · External regression baseline (#104)
+
+The reference engine is Negar 1.3.0 at `8355d38`. Copy the original 100-row TSV
+unchanged to `bench/local/dev-130-external.tsv`. The runner checks its SHA-256
+before conversion. Keep the fixture and all traces local. These are development
+cases with one reference each. Reserve a fresh blind evaluation for #109.
+
+Run `npm run bench:external` to reproduce the baseline. Each conversion starts
+without learned corrections, uses Leipzig pairs and receives one appended
+period. Remove only that period before comparing raw outputs. All 100 shipping
+outputs matched the web samples byte for byte. The two ablations run on the
+same engine and also matched their stored outputs.
+
+| Negar 1.3.0 configuration | Exact /100 | Character edits /2,622 | Word edits /686 |
+|---|---:|---:|---:|
+| Initial word pairs, context ranking disabled | 46 | 97 | 88 |
+| Context ranking without language models | 46 | 94 | 86 |
+| Compressed V5 Minimal and dialogue | 47 | 90 | 85 |
+
+Normalize with NFKC, map Arabic yeh and kaf to Persian, remove U+064B–U+0652
+and ZWNJ. Ignore whitespace for exact match and character edits. Split on
+whitespace for word edits. Keep review flags from the fixture in the totals.
+The public and historical benchmarks retained 640/672 and 188/500 exact.
+
+Run `npm run bench:external -- --trace` to write shipping decisions to
+`bench/local/dev-130-trace.jsonl`. Only this command instruments the isolated
+Vite module graph. Source spans use UTF-16 offsets with an exclusive end.
+`source` describes the initial decision, `kind` the candidate origin.
+`bestPrefix` records the cheapest incoming path for each scored candidate
+before beam pruning. `winningPath` follows the final backtrace. Pair and model
+rewards reduce cost. The final boundary reward is separate. When changing
+decoder structure, verify probe locations and compare traced and plain runs.
+
+## Negar 1.3.1 · Paired verification (#109)
+
+**Release gate open.** No new sealed gold set of 100–300 sentences with
+multiple acceptable references was supplied. Freeze the engine at `6fb9783`
+and keep both sets of weights unchanged for that evaluation. These three
+sets measure regression performance after development on known cases.
+
+Compared Negar 1.3.0 (`8355d38`, extracted from the tag) with Negar 1.3.1
+(`6fb9783`). Both used compressed Minimal, dialogue, Leipzig pairs, default
+orthography and no saved corrections. Both ran the same external harness
+with `--trace`, adding `--compare` for Negar 1.3.1. The plain run agreed.
+The public and historical runs used `NEGAR_LOCAL_MODEL=minimal` and
+`NEGAR_MINIMAL_MODEL=1` with `npm run bench` and `npm run bench -- --historical`.
+The 672 baseline items matched the archived results exactly. The extracted
+tree inherited the enclosing Git metadata, so identify it by the tag above.
+All fixtures, traces and per-case outputs remain local.
+
+| Set | EM, Negar 1.3.0 → Negar 1.3.1 | Pooled CER | Pooled WER | Gains / losses | Exact McNemar p |
+|---|---:|---:|---:|---:|---:|
+| External 100 | 47 → 81 | 3.43% → 1.07% | 12.39% → 5.10% | 34 / 0 | 1.16 × 10⁻¹⁰ |
+| Public 672 | 640 → 645 | 0.81% → 0.71% | 2.31% → 1.96% | 5 / 0 | 0.0625 |
+| Historical 500 | 188 → 207 | 4.68% → 4.24% | 14.17% → 13.10% | 19 / 0 | 3.81 × 10⁻⁶ |
+
+Use each suite's own normalization. Pool edit counts over reference lengths
+within each suite. No sentence increased either edit count. All 47 external
+controls remained exact. The two-sided exact test on public EM did not
+reach 0.05. Paired percentile bootstrap intervals below use 10,000 sentence
+resamples per set with seed 109. Deltas are percentage points.
+
+| 95% intervals, Negar 1.3.1 minus Negar 1.3.0 | EM | CER | WER |
+|---|---:|---:|---:|
+| External | +25 to +43 | −3.14 to −1.66 | −9.53 to −5.18 |
+| Public | +0.15 to +1.49 | −0.19 to −0.03 | −0.69 to −0.07 |
+| Historical | +2.20 to +5.60 | −0.60 to −0.29 | −1.43 to −0.74 |
+
+### Negar 1.3.1 · External diagnostics
+
+Of 67 annotated targets in 53 sentences, 37 → 63 were present (55.22% →
+94.03%), 30 → 61 passed ranking gates and 0 → 46 were selected. The recall
+gain was 38.81 points (95% interval +27.94 to +50.00, resampling whole
+sentences). These targets were selected from Negar 1.3.0 errors.
+
+| External ablation | EM /100 | Character edits /2,622 | Word edits /686 |
+|---|---:|---:|---:|
+| Negar 1.3.0 → Negar 1.3.1, context disabled | 46 → 70 | 97 → 49 | 88 → 51 |
+| Negar 1.3.0 → Negar 1.3.1, pairs without language models | 46 → 76 | 94 → 38 | 86 → 40 |
+| Negar 1.3.0 → Negar 1.3.1, defaults | 47 → 81 | 90 → 28 | 85 → 35 |
+
+With the local dialogue bonus disabled in #108, Negar 1.3.1 retained 81
+external matches but fell to 642 public and 205 historical matches.
+Six disputed references stayed unchanged and counted as misses. IDs 29
+and 50 differ only in written Ezafe. IDs 31, 49, 66 and 93 require lexical,
+register or spelling review. No reference was substituted.
+
+| Set | Newly exact IDs in Negar 1.3.1 |
+|---|---|
+| External | 4, 6, 10, 12, 14, 26, 28, 32, 34, 37, 38, 42, 46, 47, 51, 53, 61, 62, 64, 65, 69, 70, 71, 72, 75, 77, 79, 81, 82, 86, 88, 89, 92, 95 |
+| Public | chat-029, chat-037, chat-047, chat-049, colloquial-019 |
+| Historical | S1-013, S1-014, S1-032, S1-036, S1-075, S1-086, S2-057, S2-070, S2-072, S3-013, S4-009, S4-061, S5-001, S5-002, S5-004, S5-005, S5-015, S5-029, S5-094 |
+
+### Negar 1.3.1 · Build and rollback checks
+
+All 997 tests passed, including learned corrections, stems and editor
+mapping. Typecheck, desktop, web and extension builds passed. Offline PWA
+navigation and standalone conversion passed. Both extension archives
+contained all six required notices. Desktop and web notice checks passed.
+The unchanged Minimal file matched the SHA-256 in `licenses/v5-minimal.txt`
+(CC BY-SA 4.0). Compact dialogue JSON matched `licenses/colloquial.txt` (MIT).
+No data source or license changed since Negar 1.3.0.
+
+All seven budgets passed. Additional bytes over the smaller build were
+394,200 for desktop and 189,675 each for Chromium and Firefox. Chrome 159
+at 4× CPU throttling measured 135.2 ms for first conversion, 11.5 ms and
+19.8 ms for edits at 1,000 and 10,000 words, and 7.71 MiB heap with pairs.
+
+For a decoder rollback, rebuild `07592bd` and rerun the gates. For a full
+rollback, retain Negar 1.3.0 at `8355d38`. Neither requires changing saved
+corrections or model files.
+
+## Negar 1.3.1 final evaluation
+
+The optimization work concluded at the recorded 500-sentence development result of 471/500. The [release evaluation](bench/release-1.3.1.md) documents the blinded comparison, subsequent tuning, candidate recall and paired timing. The [public regression benchmark](bench/results/v1.3.1.md) covers 672 separate cases.

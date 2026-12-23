@@ -1,6 +1,6 @@
 import { version } from '../../package.json';
 import { rich } from './GuideDialog';
-import { APP_NAME, APP_NAME_FA, AUTHOR, REPO_URL, type Dict, type Lang } from './i18n';
+import { APP_NAME, APP_NAME_FA, AUTHOR, type Dict, type Lang } from './i18n';
 import logoUrl from './logo.svg';
 import { useModal } from './useModal';
 
@@ -13,7 +13,7 @@ interface Props {
 }
 
 const SITE_URL = 'https://negar.1irani.com';
-const INFO_PAGES = ['algorithm', 'extension', 'benchmark'] as const;
+const INFO_PAGES = ['algorithm', 'extension', 'benchmark', 'improvements'] as const;
 
 /**
  * Link to an info page of the website. Those pages exist in Persian, English
@@ -82,10 +82,6 @@ export function AboutDialog({ t, lang, dir, open, onClose }: Props) {
               {t.developedBy}{' '}
               <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer">
                 {AUTHOR.name}
-              </a>{' '}
-              ·{' '}
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                GitHub
               </a>{' '}
               · MIT License
             </div>

@@ -1,5 +1,12 @@
 # Editor performance
 
+## Negar 1.3.1
+
+The [release evaluation](../bench/release-1.3.1.md#performance) records 443.20 ms
+to convert 500 inputs after the last tuning round, compared with 450.23 ms
+before that round. Each value is the median of 80 local Node runs. These are
+conversion timings. The browser startup and editing figures below are historical.
+
 ## 1.3.0 reference run at f5e4de0
 
 The [release verification](../bench/release-1.3.md) records the updated package sizes and timings after the documentation changes.

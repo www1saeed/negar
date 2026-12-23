@@ -49,6 +49,21 @@ it('does not let a preposition alone displace an equally good or closer name rea
   }
 });
 
+it('aligns unwritten Ezafe without treating the linking vowel as a written suffix', () => {
+  const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
+  const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
+  try {
+    expect(pinglishToPersian('be khode ostad')).toBe('به خود استاد');
+    expect(pinglishToPersian('be khode shoma')).toBe('به خود شما');
+    expect(pinglishToPersian('be khodi khod')).toBe('به خودی خود');
+    expect(pinglishToPersian('be khode man', {
+      lookup: key => key === 'khode' ? 'خوده' : undefined,
+    })).toBe('به خوده من');
+  } finally {
+    get.mockRestore();
+  }
+});
+
 it('uses Minimal for ambiguous words while respecting written links, corrections and opt-out', () => {
   const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
   const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
@@ -63,6 +78,29 @@ it('uses Minimal for ambiguous words while respecting written links, corrections
     pinglishToPersian('in chie dige?', { contextRank: { ...DEFAULT_RANK, lm: false } });
     expect(get).not.toHaveBeenCalled();
   } finally {
+    get.mockRestore();
+  }
+});
+
+it('retains the primary vocabulary and unrelated paths next to a dialogue pair', () => {
+  const model = new ngram.OfflineLM({ ...readModel(readMinimal()), minimal: true });
+  const get = vi.spyOn(ngram, 'getOfflineLM').mockReturnValue(model);
+  const lookup = vi.spyOn(model, 'lookup');
+  try {
+    expect(pinglishToPersian('ye bar dige seda ro avaz kon')).toBe('یه بار دیگه صدا رو عوض کن');
+    expect(lookup).toHaveBeenCalledWith('avaz');
+    expect(pinglishToPersian('avaz khund')).toBe('آواز خوند');
+    expect(pinglishToPersian('avaz\nkon')).toBe('آواز\nکن');
+    expect(pinglishToPersian('ghati kon')).toBe('قاتی کن');
+    expect(pinglishToPersian('be vasete')).toBe('به واسطه');
+    expect(pinglishToPersian('az vasate bagh')).toBe('از وسط باغ');
+    expect(pinglishToPersian('ye bar dige avaz kon', {
+      lookup: key => key === 'avaz' ? 'آواز' : undefined,
+    })).toBe('یه بار دیگه آواز کن');
+    get.mockReturnValue(undefined);
+    expect(pinglishToPersian('ye bar dige')).toBe('یه بار دیگه');
+  } finally {
+    lookup.mockRestore();
     get.mockRestore();
   }
 });

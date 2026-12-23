@@ -1,6 +1,6 @@
 # Website, SEO, PWA & offline – technical guide
 
-The 1.3.0 PWA bundles compressed V5 Minimal with the application. For an update, wait for the offline indicator, reload offline and check `in chie dige?` against **این چیه دیگه؟**. Verify an existing correction in the same profile. Follow the [rollback instructions](../bench/release-1.3.md#rollback) to restore the complete web tree including the service worker. The desktop link depends on a matching published `negar.html` asset.
+The Negar 1.3.1 PWA bundles compressed V5 Minimal with the application. For an update, wait for the offline indicator, reload offline and check `in chie dige?` against **این چیه دیگه؟**. Verify an existing correction in the same profile. Follow the [rollback instructions](../bench/release-1.3.md#rollback) to restore the complete web tree including the service worker. The desktop link depends on a matching published `negar.html` asset.
 
 Negar is built from one code base in **two operating modes**:
 
@@ -90,7 +90,7 @@ checks the syntax of the result.
 |---|---|
 | Install | Precache the converter pages (`/` and the six language pages), JS, CSS, WOFF2 fonts, icons, manifest atomically, bypassing the HTTP cache (`cache: 'reload'`). If one file fails, the new version is discarded and the old one stays. |
 | Navigation | Network first (with navigation preload), cached copy after 3.5 s or when offline; unknown URLs fall back to `/` offline. Online responses are **not** written to the cache: cached pages always belong to the assets of the same version, so a newer page can never point to scripts missing from the cache. |
-| Info pages (`/{fa,en,de}/{algorithm,extension,benchmark}/`) | Not installed (about 180 kB gzip that a converter visitor does not need). Network first like other pages; the first successful online visit stores the page, but only if every `/assets/` file it links is in this version's precache. Offline, a page never visited falls back to `/`. |
+| Info pages (`/{fa,en,de}/{algorithm,extension,benchmark,improvements}/`) | Cached on demand. Network first like other pages; the first successful online visit stores the page, but only if every `/assets/` file it links is in this version's precache. Offline, a page never visited falls back to `/`. |
 | `/assets/*` (content-hashed) | Cache first |
 | Icons, manifest, other static files | Stale-while-revalidate |
 | Other origins (e.g. optional analytics) | Not intercepted |

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { APP_NAME, APP_NAME_FA, AUTHOR, REPO_URL, type Dict } from './i18n';
+import { APP_NAME, APP_NAME_FA, AUTHOR, type Dict } from './i18n';
 import { BookIcon } from './icons';
 import logoUrl from './logo.svg';
 
@@ -83,10 +83,6 @@ export function GuideDialog({ t, dir, open, onClose }: Props) {
               {t.developedBy}{' '}
               <a href={AUTHOR.url} target="_blank" rel="noopener noreferrer">
                 {AUTHOR.name}
-              </a>{' '}
-              ·{' '}
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                GitHub
               </a>{' '}
               · MIT License
             </div>

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import data from '../src/engine/colloquial.json';
-import { getColloquialLM, supportedReadings } from '../src/engine/colloquial';
+import { dialogueBonus, getColloquialLM, supportedReadings } from '../src/engine/colloquial';
 import { DEFAULT_RANK } from '../src/engine/contextRank';
 import { pinglishToPersian } from '../src/engine/engine';
 import { DEFAULT_LM, getOfflineLM } from '../src/engine/ngram';
@@ -19,6 +19,10 @@ it('ships the frozen independent counts without a V5 vocabulary', () => {
   expect(lm.tokens('xyz')).toEqual([0]);
   expect(supportedReadings(lm, [[[a]], [[b], [0]], [[c]]])).toEqual([[false], [true, false], [false]]);
   expect(supportedReadings(lm, [[[0]], [[b], [c]]])).toEqual([[false], [false, false]]);
+  expect(dialogueBonus(lm, [0, a], [b, 0])).toBeGreaterThan(0);
+  expect(dialogueBonus(lm, [a], [b])).toBeLessThanOrEqual(2);
+  expect(dialogueBonus(lm, [a, 0], [b])).toBe(0);
+  expect(dialogueBonus(lm, [a], [0, b])).toBe(0);
 });
 
 it.skipIf(getOfflineLM() && !getOfflineLM()?.minimal)('ranks existing alternatives offline and respects fallback, boundaries and learning', () => {

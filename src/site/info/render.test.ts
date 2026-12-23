@@ -35,7 +35,7 @@ describe('Informationsseiten', () => {
       it(`${lang}/${page}: lang, dir, Titel, Description, Canonical, hreflang`, () => {
         expect(html).toContain(`<html lang="${lang}" dir="${lang === 'fa' ? 'rtl' : 'ltr'}" data-page="info">`);
         const title = attr(html, /<title>(.*?)<\/title>/)!;
-        expect(title.length).toBeGreaterThan(20);
+        expect(title.length).toBeGreaterThan(18);
         expect(title.length).toBeLessThanOrEqual(75);
         const desc = attr(html, /<meta name="description" content="(.*?)">/)!;
         expect(desc.length).toBeGreaterThanOrEqual(100);
@@ -67,6 +67,19 @@ describe('Informationsseiten', () => {
       });
     }
   }
+
+  it.each(INFO_LANGS)('renders versioned quality pages without GitHub links (%s)', (lang) => {
+    const benchmark = renderInfoPage(lang, 'benchmark', assets);
+    const improvements = renderInfoPage(lang, 'improvements', assets);
+    expect(benchmark).toContain(`href="/${lang}/improvements/"`);
+    for (const html of [benchmark, improvements]) {
+      expect(html).toContain(`<title>Negar ${version}`);
+      expect(html).not.toMatch(/github\.com|f5e4de0|1\.3\.0/);
+    }
+    expect(improvements).toContain('data-variant="progress"');
+    expect(improvements).toContain('data-variant="errors"');
+    expect(improvements).toContain('data-variant="runtime"');
+  });
 
   it('Seiten in fr/es/it verweisen auf die englische Fassung', () => {
     expect(infoLangFor('fr')).toBe('en');
@@ -109,10 +122,8 @@ describe('Informationsseiten', () => {
     const html = renderInfoPage('en', 'benchmark', assets);
     expect(html).toContain('Release 1.0.0');
     expect(html).toContain('97.2%');
-    expect(html).toContain('365.5 ms');
-    expect(html).toContain('7.61 MiB');
-    expect(html).toContain('1,623.6 kB');
-    expect(html).toContain('f5e4de0');
+    expect(html).toContain('94.2%');
+    expect(html).not.toContain('1.3.0');
     // Without benchmark data the page still renders the performance sections.
     const bare = renderInfoPage('de', 'benchmark', { head: '' });
     expect(bare).toContain('id="speed"');

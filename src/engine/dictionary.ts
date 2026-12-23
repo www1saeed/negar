@@ -43,18 +43,22 @@ function collapse(classes: string[]): string {
 
 /** Skeleton keys of a Persian word (two keys when it ends in ه: with and without h). */
 export function persianSkeletons(fa: string): string[] {
+  const omitFinalH = fa.endsWith('ه');
+  const skeleton = persianSkeleton(fa, omitFinalH ? fa.length - 1 : fa.length);
+  if (!omitFinalH) return [skeleton];
+  return [skeleton.endsWith('h') ? skeleton : skeleton + 'h', skeleton];
+}
+
+function persianSkeleton(fa: string, limit: number): string {
   let full = '';
   let last: string | undefined;
-  const omitFinalH = fa.endsWith('ه');
-  const limit = omitFinalH ? fa.length - 1 : fa.length;
   for (let i = 0; i < limit; i++) {
     const sound = FA_CLASS_BY_CODE[fa.charCodeAt(i)];
     if (!sound || sound === last) continue;
     full += sound;
     last = sound;
   }
-  if (omitFinalH) return [last === 'h' ? full : full + 'h', full];
-  return [full];
+  return full;
 }
 
 /** Skeleton key of a canonical Pinglish key. */
@@ -355,18 +359,21 @@ export class Dictionary {
     readonly words: readonly string[],
     private readonly ranks?: ReadonlyMap<string, number>,
   ) {
-    words.forEach((w, r) => {
-      if (this.rank.has(w)) return;
+    const add = (key: string, rank: number) => {
+      if (!key) return;
+      const bucket = this.index.get(key);
+      if (bucket) bucket.push(rank);
+      else this.index.set(key, [rank]);
+    };
+    for (let r = 0; r < words.length; r++) {
+      const w = words[r];
+      if (this.rank.has(w)) continue;
       this.rank.set(w, r);
-      const keys = persianSkeletons(w);
-      for (let i = 0; i < keys.length; i++) {
-        const key = keys[i];
-        if (!key || (i > 0 && key === keys[0])) continue;
-        let bucket = this.index.get(key);
-        if (!bucket) this.index.set(key, (bucket = []));
-        bucket.push(r);
-      }
-    });
+      const finalHeh = w.endsWith('ه');
+      const skeleton = persianSkeleton(w, finalHeh ? w.length - 1 : w.length);
+      if (finalHeh && !skeleton.endsWith('h')) add(skeleton + 'h', r);
+      add(skeleton, r);
+    }
   }
 
   has(fa: string): boolean {
@@ -422,9 +429,19 @@ export function rankMatches(
 const parseList = (src: string) => src.split('\n').map((s) => s.trim()).filter(Boolean);
 
 let dictionaryWords: readonly string[] | undefined;
+let uniqueDictionaryWords: readonly string[] | undefined;
+let builtInFingerprint: string | undefined;
 
 export function getDictionaryWords(): readonly string[] {
   return dictionaryWords ??= parseList(DICTIONARY_WORDS);
+}
+
+export function getUniqueDictionaryWords(): readonly string[] {
+  return uniqueDictionaryWords ??= [...new Set(getDictionaryWords())];
+}
+
+export function getDictionaryFingerprint(): string {
+  return builtInFingerprint ??= dictionaryFingerprint(getUniqueDictionaryWords());
 }
 
 /** FNV-1a fingerprint of the ordered, unique dictionary words. */
@@ -445,9 +462,11 @@ let defaultDictionary: Dictionary | null = null;
  * was built for another version of the word list: then its indices would point to wrong words.
  */
 export function commonVoiceRanks(words: readonly string[]): Map<string, number> {
-  const unique = [...new Set(words)];
+  const builtIn = words === dictionaryWords;
+  const unique = builtIn ? getUniqueDictionaryWords() : [...new Set(words)];
   const ranks = new Map<string, number>();
-  if (dictionaryFingerprint(unique) !== WORD_FREQUENCY_DICTIONARY) return ranks;
+  const fingerprint = builtIn ? getDictionaryFingerprint() : dictionaryFingerprint(unique);
+  if (fingerprint !== WORD_FREQUENCY_DICTIONARY) return ranks;
   WORD_FREQUENCY.split(' ').forEach((code, rank) => {
     const w = unique[parseInt(code, 36)];
     if (w !== undefined && !ranks.has(w)) ranks.set(w, rank);

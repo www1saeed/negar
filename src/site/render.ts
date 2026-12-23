@@ -169,7 +169,6 @@ function appLd(url: string, c: SiteContent, downloadUrl?: string) {
     image: abs(OG_IMAGE.path),
     screenshot: abs('/screenshot.png'),
     license: 'https://opensource.org/licenses/MIT',
-    sameAs: [REPO_URL],
     author: { '@id': PERSON['@id'] },
   };
 }
@@ -247,7 +246,7 @@ function footer(c: SiteContent, lang: Lang): string {
         ${langNav(lang, c.languages, 'langs langs--foot')}
         <p>
           ${esc(c.footer.madeBy)} <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
-          <a href="${REPO_URL}">${esc(c.footer.source)}</a> · ${esc(c.footer.license)} ·
+          ${esc(c.footer.license)} ·
           <a href="#tool">${esc(c.footer.top)}</a> · ${avaNegarLink(lang)}
         </p>
       </div>
@@ -332,7 +331,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
         <ul class="cards cards--platforms">
           ${c.offline.platforms.map((p) => `<li><h4>${inline(p.name)}</h4><p>${inline(p.text)}</p></li>`).join('\n          ')}
         </ul>
-        <p class="note">${inline(c.offline.note)} ${downloadUrl ? `<a href="${downloadUrl}">${esc(c.offline.download)}</a> · ` : ''}<a href="${REPO_URL}">${esc(c.footer.source)}</a></p>
+        <p class="note">${inline(c.offline.note)} ${downloadUrl ? `<a href="${downloadUrl}">${esc(c.offline.download)}</a>` : ''}</p>
       </section>
       <section id="privacy" class="wrap block" aria-labelledby="privacy-h">
         <h2 id="privacy-h">${inline(c.privacy.h2)}</h2>
@@ -408,7 +407,7 @@ export function renderRootPage(assets: PageAssets): string {
         </ul>
         <p class="hub__foot">
           Developed by <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
-          <a href="${REPO_URL}">Source code on GitHub</a> · Open source (MIT) · ${avaNegarLink('en')} · <span lang="fa" dir="rtl">${avaNegarLink('fa')}</span>
+          Open source (MIT) · ${avaNegarLink('en')} · <span lang="fa" dir="rtl">${avaNegarLink('fa')}</span>
         </p>
       </div>
     </section>

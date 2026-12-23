@@ -31,6 +31,8 @@ export interface Segment {
   /** Learning key of the following word, as in bade ‹saba›. */
   nextKey?: string;
   candidates: string[];
+  /** A following dependent verb was recognized during phrase analysis. */
+  subjunctiveComplement?: boolean;
   source?: SegmentSource;
   /** Original Latin spelling for the option to keep a word in Latin script. */
   latin?: string;
@@ -51,7 +53,9 @@ export interface ConvertOptions {
   dictionary?: Dictionary | null;
 }
 
-const MAX_CANDIDATES = 9;
+const MAX_SUGGESTIONS = 9;
+// Keep a bounded pool for ranking before limiting suggestions for display.
+const MAX_RANK_INPUTS = 16;
 
 function uniq(values: string[], exclude?: string): string[] {
   const seen = new Set<string>();
@@ -85,10 +89,12 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const key = item.words.map(canonical).join('');
       const ctx = readWordContext(items, idx, item, key, lex, astMode);
       const plain = convertGroup(item.words, lex, astMode, ctx);
-      // Use the learned stem only when it changes the output.
-      // Keep the original reading as an alternative.
+      // Protect an exact learned reading even when it agrees with the
+      // initial conversion. The pair and context passes can still change it.
+      // Derived words only inherit the lock when the stem changes them.
       const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode, ctx) : null;
-      const stemUsed = viaStem !== null && cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa);
+      const stemUsed = viaStem !== null && (opts.stems?.get(key) === viaStem.fa ||
+        cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa));
       const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
       const base = cleanZwnj(r.fa);
       const nextKey = nextWordKey(items, idx);
@@ -97,13 +103,14 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       if (r.pairAlts?.length && !stemUsed) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({
         kind: 'word',
+        ...(ctx.subjunctiveComplement && /^nago?zasht/.test(key) ? { subjunctiveComplement: true } : {}),
         src: item.src,
         auto,
         base,
         key,
         prevKey,
         nextKey,
-        candidates: uniq([base, ...r.alts.map(cleanZwnj)], undefined).slice(0, MAX_CANDIDATES),
+        candidates: uniq([base, ...r.alts.map(cleanZwnj)], undefined).slice(0, MAX_RANK_INPUTS),
         source: learned !== undefined ? 'learned' : stemUsed ? 'stem' : r.source,
         latin: item.src,
       });
@@ -135,6 +142,15 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   if (lex.dict) {
     applyPairs(segments, pairAlts);
     if (opts.contextRank !== false) rankContext(segments, lex, astMode, opts.contextRank);
+  }
+  for (const s of segments) {
+    // Offer informal spellings after decoding so they cannot compete
+    // with the standard form or alter the context of adjacent words.
+    if (s.kind === 'word' && (s.base.includes('أ') || s.base.includes('ه‌مند'))) {
+      const variant = s.base.replaceAll('أ', 'ا').replace('ه‌مند', 'مند');
+      if (!s.candidates.includes(variant)) s.candidates.splice(1, 0, variant);
+    }
+    if (s.candidates.length > MAX_SUGGESTIONS) s.candidates.length = MAX_SUGGESTIONS;
   }
   // The sentinel receives manual text inserted after the last segment.
   segments.push({ kind: 'end', src: '', auto: '', base: '', candidates: [] });
@@ -171,7 +187,9 @@ function applyPairs(segments: Segment[], pairAlts: Map<number, string[]>): void 
     if (left === undefined && right === undefined) return;
     const fits = (c: string) => isKnownPair(left, c) || isKnownPair(c, right);
     if (fits(s.base)) return;
-    const better = alts.find(fits);
+    // A collocation cannot drop a typed initial consonantal y.
+    const preserveY = s.key?.startsWith('y') && s.base.startsWith('ی');
+    const better = alts.find(candidate => (!preserveY || candidate.startsWith('ی')) && fits(candidate));
     if (better === undefined) return;
     // Update the computed base while retaining any learned output in auto.
     if (s.source !== 'learned') s.auto = better;

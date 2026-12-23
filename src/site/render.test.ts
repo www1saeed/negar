@@ -68,6 +68,13 @@ describe('Sprach-Landingpages', () => {
       expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|ratingValue|review/i);
     });
 
+    it(`${lang}: includes only the desktop asset among GitHub links`, () => {
+      const links = all(html, /href="(https:\/\/github\.com[^"]+)"/g);
+      expect(links.length).toBeGreaterThan(0);
+      expect(new Set(links)).toEqual(new Set([`${REPO_URL}/releases/download/v${version}/negar.html`]));
+      expect(renderLangPage(lang, { ...assets, desktopDownloadAvailable: false })).not.toContain('github.com');
+    });
+
     it(`${lang}: Werkzeug, Inhalte und interne Links vorhanden`, () => {
       expect(html).toContain('<div id="root">');
       expect(html).toContain('<noscript>');
@@ -151,8 +158,8 @@ describe('Startseite, 404, Sitemap, robots.txt', () => {
       ...SITE_LANGS.map((l) => `${SITE_URL}/${l}/`),
       ...INFO_PAGES.flatMap((p) => INFO_LANGS.map((l) => `${SITE_URL}/${l}/${p}/`)),
     ]);
-    // 7 landing URLs × 7 alternates, 9 info URLs × 4 alternates (fa, en, de, x-default).
-    expect(xml.match(/<xhtml:link /g)).toHaveLength(7 * 7 + 9 * 4);
+    // 7 landing URLs × 7 alternates, each information URL × 4 alternates (fa, en, de, x-default).
+    expect(xml.match(/<xhtml:link /g)).toHaveLength(7 * 7 + INFO_LANGS.length * INFO_PAGES.length * (INFO_LANGS.length + 1));
     expect(xml).toContain('<lastmod>2026-12-10</lastmod>');
   });
 

@@ -7,7 +7,7 @@ import type { Lang } from '../../ui/i18n';
 
 export const INFO_LANGS = ['fa', 'en', 'de'] as const satisfies readonly Lang[];
 export type InfoLang = (typeof INFO_LANGS)[number];
-export const INFO_PAGES = ['algorithm', 'extension', 'benchmark'] as const;
+export const INFO_PAGES = ['algorithm', 'extension', 'benchmark', 'improvements'] as const;
 export type InfoPage = (typeof INFO_PAGES)[number];
 
 export const isInfoLang = (l: string): l is InfoLang => (INFO_LANGS as readonly string[]).includes(l);
@@ -144,7 +144,6 @@ export interface BenchData {
 
 /** Editor timings from docs/PERFORMANCE.md, in milliseconds (heap in MiB). */
 export const PERF_OPTIMIZATION = {
-  source: 'https://github.com/www1saeed/negar/blob/main/docs/PERFORMANCE.md',
   rows: [
     { id: 'editor', desktop: [527, 337], cpu4: [3336, 2293] },
     { id: 'import', desktop: [56, 55], cpu4: [105, 101] },
@@ -172,9 +171,9 @@ export const PERF_CHECK = {
   heap: [5.7, 5.9],
 } as const;
 
-/** Build sizes in kB (gzip and raw): 1.0.0 → 1.1.0 (#40), 1.2.0 check and 1.3.0 candidate at f5e4de0 (bench:performance). */
+/** Build sizes in kB (gzip and raw): 1.0.0 → 1.1.0 (#40), 1.2.0 check. */
 export const SIZES = [
-  { id: 'webMain', gzip: [301.8, 284.2, 287.7, 488.4], raw: [872.4, 821.6, 831.4, 1266.5] },
-  { id: 'webLeipzig', gzip: [0, 0, 131.2, 132.8], raw: [0, 0, 201.5, 209.3] },
-  { id: 'desktop', gzip: [407.9, 390.5, 524.3, 725.5], raw: [1033.9, 983.1, 1187.6, 1623.6] },
+  { id: 'webMain', gzip: [301.8, 284.2, 287.7], raw: [872.4, 821.6, 831.4] },
+  { id: 'webLeipzig', gzip: [0, 0, 131.2], raw: [0, 0, 201.5] },
+  { id: 'desktop', gzip: [407.9, 390.5, 524.3], raw: [1033.9, 983.1, 1187.6] },
 ] as const;
