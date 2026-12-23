@@ -3,7 +3,9 @@
 Negar 1.3.1 improves the analysis of Persian compounds, noun and verb inflection,
 Ezafe and loanwords. The offline ranker uses local context to choose spellings.
 Confirmed corrections take priority. Standard builds continue to use compressed
-V5 Minimal and the compact dialogue table.
+V5 Minimal and the compact dialogue table. The first conversion shares the
+built-in word list and its fingerprint between the frequency and pair indexes.
+The dictionary index also avoids allocating a temporary skeleton list per word.
 
 ## Quality
 
@@ -52,18 +54,21 @@ the final paired comparison.
 
 The Web/PWA, standalone HTML, Chromium ZIP and Firefox ZIP builds completed.
 The offline Chrome check passed for PWA navigation and standalone conversion.
-The extra payload from V5 Minimal measured 394,200 bytes in desktop HTML
-and 191,021 bytes in each extension ZIP, within their respective 500,000 and
+The extra payload from V5 Minimal measured 394,195 bytes in desktop HTML
+and 191,048 bytes in each extension ZIP, within their respective 500,000 and
 200,000 byte limits.
 
-| Chrome 159 on Windows, 4× CPU throttling | Budget run | Repeat | Limit |
+| Chrome 159 on Windows, 4× CPU throttling | Before, two runs | After, verification run | Limit |
 |---|---:|---:|---:|
-| First conversion | 462.5 ms | 463.0 ms | 450 ms |
-| Editing 1,000 words | 34.2 ms | 32.3 ms | 50 ms |
-| Editing 10,000 words | 56.9 ms | 55.7 ms | 80 ms |
-| JS heap with word pairs | 8.31 MiB | 8.31 MiB | 10 MiB |
+| First conversion | 462.5–463.0 ms | 384.5 ms | 450 ms |
+| Editing 1,000 words | 32.3–34.2 ms | 32.7 ms | 50 ms |
+| Editing 10,000 words | 55.7–56.9 ms | 51.9 ms | 80 ms |
+| JS heap with word pairs | 8.31 MiB | 7.56 MiB | 10 MiB |
 
-First conversion exceeded the limit in both runs. The budget check therefore
-failed on startup timing. Long-text editing and heap stayed within budget.
+An earlier measurement with the startup optimization recorded 439.5 ms for
+first conversion. The final budget check passed all seven limits. The review
+fixes and the startup optimization preserved all 500 sentence outputs and
+the 464/467 candidate-recall result. The public benchmark preserved 650/672
+exact matches.
 
 The source corpora, sentence lists and annotation records remain local.

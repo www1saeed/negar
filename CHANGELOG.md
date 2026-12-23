@@ -16,6 +16,12 @@ All notable changes to Negar are listed here. The format follows
 - Add a public improvements page with charts and refresh the benchmark for
   Negar 1.3.1. Remove repository, commit and documentation links from the app
   and public information pages.
+- Reuse dictionary data across offline indexes to shorten the first conversion.
+
+### Fixed
+
+- Correct false country readings, ambiguous perfect and permissive verbs, and
+  common colloquial nouns. Preserve learned stems in contextual noun readings.
 
 ### Quality
 
