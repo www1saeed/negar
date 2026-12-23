@@ -12,7 +12,7 @@ import { pairStrength } from './pairs';
 import { cleanZwnj } from './orthography';
 import { carriesEzafe } from './phrases';
 import { personNoun } from './word';
-import { afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
+import { afterNounReading, copulaNext, LEXICON_AFTER, LEXICON_PAIRS, PRONOUNS } from './wordContext';
 
 type Evidence = (a: number, b: number, c: number, base: number) => number;
 export interface RankConfig {
@@ -182,6 +182,8 @@ function options(segments: Segment[], ids: number[], index: number, lex: LexLook
      pluralQuantity(segments, ids, index)) {
    return [{fa:'شعب',cost:0,kind:'noun'}];
  }
+ if (k === 'bad' && base === 'بد' && /^(?:saniye|daghighe|saat|ruz|hafte|mah|sal|lahze|marhale|daghayeghi)$/.test(prev?.key ?? '') &&
+     copulaNext({ nextKey: next?.key, nextFa: next?.base })) return [{fa:base,cost:0,kind:'adjective'}];
  // Time expressions of the form az ... be bad are open on the right.
  if (k === 'bad' && prev?.key === 'be' && third?.key === 'az' && earlier &&
      /^(?:in|an|un|emruz|farda|hala|aknun|alan|inja|anja)$/.test(earlier.key ?? '')) {

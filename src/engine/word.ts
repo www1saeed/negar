@@ -360,7 +360,8 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
   }
   const compound = compoundReading(c, lex, ctx);
   if (compound) return compound;
-  if (c === 'bad' && /^(?:saniye|daghighe|saat|ruz|hafte|mah|sal|lahze|marhale|daghayeghi)$/.test(prev)) return 'بعد';
+  if (c === 'bad' && !copulaNext(ctx) &&
+      /^(?:saniye|daghighe|saat|ruz|hafte|mah|sal|lahze|marhale|daghayeghi)$/.test(prev)) return 'بعد';
   // An attested final -shā in a light verb construction can otherwise
   // split into a stem ending in s and plural -hā.
   if (c.endsWith('sha') && LIGHT_VERB.test(ctx.nextKey ?? '') && !lex.stems?.has(c.slice(0, -2))) {
