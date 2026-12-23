@@ -142,6 +142,14 @@ body {
   border-bottom: 1px solid var(--line);
 }
 .pane__head h2 { font-size: 14px; margin: 0; margin-inline-end: auto; }
+.pane__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; min-width: 0; }
+.pane__actions .small { margin-inline-end: auto; }
+
+@media (max-width: 760px) {
+  .pane__head--keyboard { display: grid; gap: 4px; }
+  .pane__head--keyboard .modeswitch { width: 100%; margin-inline-end: 0; }
+  .pane__head--keyboard .modeswitch__opt { flex: 1; justify-content: center; min-width: 0; min-height: 36px; }
+}
 
 .editor {
   flex: 1;

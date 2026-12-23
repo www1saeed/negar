@@ -72,10 +72,12 @@ describe('Informationsseiten', () => {
     const benchmark = renderInfoPage(lang, 'benchmark', assets);
     const improvements = renderInfoPage(lang, 'improvements', assets);
     expect(benchmark).toContain(`href="/${lang}/improvements/"`);
+    const label = lang === 'fa' ? `نگار ${version.replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replaceAll('.', '٫')}` : `Negar ${version}`;
     for (const html of [benchmark, improvements]) {
-      expect(html).toContain(`<title>Negar ${version}`);
+      expect(attr(html, /<title>(.*?)<\/title>/)).toContain(label);
       expect(html).not.toMatch(/github\.com|f5e4de0|1\.3\.0/);
     }
+    expect(attr(benchmark, /<h1>(.*?)<\/h1>/)).not.toContain(label);
     expect(improvements).toContain('data-variant="progress"');
     expect(improvements).toContain('data-variant="errors"');
     expect(improvements).toContain('data-variant="runtime"');
@@ -114,7 +116,15 @@ describe('Informationsseiten', () => {
     ['fa', 'نگار', 'نسخهٔ در دست توسعه'],
   ] as const)('uses the public product name in every %s benchmark view', (lang, name, internal) => {
     const html = renderInfoPage(lang, 'benchmark', assets);
-    expect(html).toContain(`<th scope="row">${name} ${version}</th>`);
+    const displayedVersion = lang === 'fa'
+      ? version.replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replaceAll('.', '٫')
+      : version;
+    expect(html).toContain(`<th scope="row">${name} ${displayedVersion}</th>`);
+    if (lang === 'fa') {
+      expect(html).toContain('۹۴٫۲٪');
+      expect(html).toContain('نسخهٔ ۱٫۱٫۰');
+      expect(html).not.toContain('نسخهٔ 1.1.0');
+    }
     expect(html).not.toContain(`${internal} ${version}`);
   });
 

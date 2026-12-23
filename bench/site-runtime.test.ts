@@ -49,6 +49,7 @@ it.each(['1', '0'])('renders the website with the selected application model (%s
     const data = runtime.loadBenchData(process.cwd());
     const html = runtime.renderInfoPage('en', 'benchmark', { head: '', bench: data });
     expect(html).toContain('Release 1.2.1');
+    expect(html).not.toContain('Release 1.2.0');
     expect(html).toContain('672 test items');
     expect(html).toContain('580 original items');
     expect(html).not.toContain('github.com');

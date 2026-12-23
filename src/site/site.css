@@ -148,8 +148,10 @@ html[lang='fa'] .hero__lead { font-size: 16.5px; line-height: 1.9; }
 :root.kb-open .app--embedded { min-height: 0; height: var(--vvh, 100dvh); }
 :root.kb-open .app--embedded .editor { min-height: 72px; }
 @media (max-width: 760px) {
+  .lang-main { display: flex; flex-direction: column; }
+  .lang-main > .tool { order: -1; }
   .hero__lead { font-size: 15px; margin-block: 8px 10px; }
-  .hero__cta { display: none; } /* der Konverter folgt direkt darunter */
+  .hero__cta { display: none; }
   .benefits { gap: 4px 6px; }
   .benefits li { padding: 1px 9px 1px 7px; font-size: 12px; }
 }
@@ -258,7 +260,7 @@ html[lang='fa'] .cards p { font-size: 15px; }
 
 /* The standalone app displays the converter only. */
 @media (display-mode: standalone), (display-mode: minimal-ui) {
-  .site-head, .toc, main > .block, .site-foot, .hub, .skip { display: none !important; }
+  .site-head, .lang-main > .hero, .toc, main > .block, .site-foot, .hub, .skip { display: none !important; }
   .site #root { min-height: 0; }
   .app--embedded { height: 100svh; height: 100dvh; max-width: none; }
   .app--embedded .topbar .brand { display: inline-flex; }

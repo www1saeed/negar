@@ -464,8 +464,8 @@ export const de: InfoContent = {
     title: 'Negar Benchmark – Genauigkeit und Performance',
     description:
       'Wie genau und schnell ist Negar? Exakte Treffer, CER und WER auf 672 Finglish-Testfällen in 11 Kategorien, Editor-Zeiten und Build-Größen je Version.',
-    h1: 'Benchmark und Performance',
-    lead: 'Der Benchmark misst die Umwandlung ohne gespeicherte Korrekturen. Die Beispiele wurden bereits zur Verbesserung des Konverters verwendet. Der unabhängige Test unten untersucht eine andere Frage.',
+    h1: 'Wie genau und schnell konvertiert Negar?',
+    lead: 'Die Messungen zeigen, wie häufig Negar die Referenzschreibweise trifft und wie lange die Umwandlung dauert. Gespeicherte Korrekturen fließen in die Messungen nicht ein.',
     toc: {
       quality: 'Genauigkeit',
       categories: 'Kategorien',

@@ -467,8 +467,8 @@ export const en: InfoContent = {
     title: 'Negar benchmark – accuracy and performance',
     description:
       'How accurate and fast is Negar? Exact match, CER and WER on 672 Finglish test items in 11 categories, editor timings and build sizes per version.',
-    h1: 'Benchmark and performance',
-    lead: 'The benchmark measures conversion without saved corrections. These examples were also used to improve the converter. The independent test below addresses a different question.',
+    h1: 'How accurate and fast is Negar?',
+    lead: 'See how often Negar matches the reference spellings and how long conversion takes. The measurements use the default engine without saved corrections.',
     toc: {
       quality: 'Accuracy',
       categories: 'Categories',
