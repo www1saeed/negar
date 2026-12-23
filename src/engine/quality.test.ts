@@ -8,6 +8,26 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('optional spellings in the correction menu', () => {
+  it.each([
+    ['khane ye man', 'خانه‌ی', 'خانه'],
+    ['tweet', 'توییت', 'توئیت'],
+    ['bahrehmand', 'بهره‌مند', 'بهرمند'],
+  ])('keeps the default for %s and offers the variant once', (key, standard, variant) => {
+    const first = convertText(key)[0];
+    expect(first.auto).toBe(standard);
+    expect(first.candidates.filter(c => c === variant)).toHaveLength(1);
+    expect(convertText(key, { lookup: k => k === first.key ? variant : undefined })[0].auto).toBe(variant);
+  });
+
+  it('offers an unmarked alif even without a dictionary suggestion', () => {
+    const lexicon = parseLexicon('tasis = تأسیس');
+    const [word] = convertText('tasis', { lexicon, dictionary: null });
+    expect(word.candidates).toContain('تاسیس');
+    expect(word.auto).toBe('تأسیس');
+  });
+});
+
 describe('surname pronunciation in personal contexts', () => {
   it.each([
     ['john rivers', 'جان ریورز'],

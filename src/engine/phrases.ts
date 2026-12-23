@@ -264,6 +264,9 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
       }
       alts.unshift(article);
     }
+    // A detached ye marks the link explicitly, but the writer may
+    // prefer the unmarked spelling, just as with an attached -eye.
+    if (head.endsWith('ه')) alts.unshift(head);
   }
 
   // Offer spaced, joined and single-word readings.

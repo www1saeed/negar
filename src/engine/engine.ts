@@ -141,6 +141,12 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
     if (opts.contextRank !== false) rankContext(segments, lex, astMode, opts.contextRank);
   }
   for (const s of segments) {
+    // Offer informal spellings after decoding so they cannot compete
+    // with the standard form or alter the context of adjacent words.
+    if (s.kind === 'word' && (s.base.includes('أ') || s.base.includes('ه‌مند'))) {
+      const variant = s.base.replaceAll('أ', 'ا').replace('ه‌مند', 'مند');
+      if (!s.candidates.includes(variant)) s.candidates.splice(1, 0, variant);
+    }
     if (s.candidates.length > MAX_SUGGESTIONS) s.candidates.length = MAX_SUGGESTIONS;
   }
   // The sentinel receives manual text inserted after the last segment.
