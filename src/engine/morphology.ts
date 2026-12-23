@@ -318,6 +318,22 @@ export function nounAnalyses(key: string, lex: LexLookup): Analysis[] {
   const add = (stem: string, suffix: string, kind: Analysis['kind'], cost: number) => {
     out.push({ stem, suffix, kind, cost, fa: stem + suffix });
   };
+  // In -eman/-etan/-eshan the initial e can also belong to a word
+  // ending in silent heh. Keep both analyses for attested stem pairs.
+  const owners = /^(.{2,})e(?:sh|[mt])[au]n$/.exec(key);
+  if (owners) {
+    const root = owners[1];
+    const short = lex.get(root)?.fa;
+    if (short && stemClass(short, root) === 'cons') {
+      const long = short + 'ه';
+      const suffix = key.slice(root.length);
+      const ending = NOUN_SUFFIXES.find(s => s.key === suffix);
+      if (ending && (lex.get(root + 'e')?.fa === long || lex.dict?.has(long))) {
+        add(short, ending.fa('cons'), 'noun', 0);
+        add(long, ending.fa('e'), 'noun', .45);
+      }
+    }
+  }
   const possessive = /^(.{3,}?)(am|at|ash|esh|esham|asham|esho|asho)$/.exec(key);
   if (possessive) {
     const [, root, tail] = possessive;

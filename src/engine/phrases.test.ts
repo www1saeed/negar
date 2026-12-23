@@ -2,6 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { convertText, pinglishToPersian as convert, segmentsToText } from './engine';
 import { applyOutputEdit, realignOverrides, segmentAt } from './sync';
 
+describe('optional written links and ambiguous possessives', () => {
+  it.each([
+    ['darbareye film', 'درباره فیلم'],
+    ['hameye ma', 'همه ما'],
+    ['baghiyeye mardom', 'بقیه مردم'],
+    ['darbare ye film', 'درباره‌ی فیلم'],
+    ['hame ye ma', 'همه‌ی ما'],
+    ['khaneye ma', 'خانه‌ی ما'],
+    ['masraf konandeye ab', 'مصرف کننده آب'],
+    ['tolid konandeye film', 'تولید کننده فیلم'],
+    ['konandeye kar', 'کننده‌ی کار'],
+  ])('converts %s', (src, fa) => expect(convert(src)).toBe(fa));
+
+  it('keeps the explicit link selectable and respects a learned preference', () => {
+    expect(convertText('hameye ma')[0].candidates).toContain('همه‌ی');
+    expect(convert('hameye ma', { stems: new Map([['hameye', 'همه‌ی']]) })).toBe('همه‌ی ما');
+  });
+
+  it.each([
+    ['dasteman', 'دستمان', 'دسته‌مان'],
+    ['dastetan', 'دستتان', 'دسته‌تان'],
+    ['dasteshan', 'دستشان', 'دسته‌شان'],
+  ])('offers both possessive stems for %s', (src, first, alt) => {
+    expect(convert(src)).toBe(first);
+    expect(convertText(src)[0].candidates).toContain(alt);
+  });
+});
+
 describe('phrase boundaries', () => {
   it.each([
     ['ketab ro ye bar bekhun', 'کتاب رو یه بار بخون'],

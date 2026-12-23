@@ -81,11 +81,31 @@ export function group(tokens: RawToken[]): (RawToken | Group)[] {
   return out;
 }
 
+// In running text, prepositions and quantifiers commonly leave their
+// link unwritten. Keep a separately typed ye and noun links explicit.
+const UNMARKED_LINKS = new Set(['درباره', 'همه', 'کلیه', 'بقیه', 'عمده']);
+
+// A separated agent suffix may function as part of a single lexical
+// compound. Require dictionary evidence for the joined form.
+function compoundAgent(head: string, previous: string | undefined, lex: LexLookup): boolean {
+  if (!previous || !lex.dict || !head.endsWith('نده')) return false;
+  const first = nominalRoot(previous, lex);
+  return !!first && (lex.dict.has(first + ZWNJ + head) || lex.dict.has(first + head));
+}
+
 export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: WordContext = {}): WordResult {
   const cs = words.map(canonical);
   if (cs.length === 1) {
     if (cs[0] === 'mi' || cs[0] === 'nemi') return { fa: cs[0] === 'mi' ? 'می' : 'نمی', alts: [], source: 'morph' };
-    return convertWord(cs[0], lex, astMode, false, ctx);
+    const result = convertWord(cs[0], lex, astMode, false, ctx);
+    if (ctx.ezafeNext && cs[0].endsWith('eye') && result.fa.endsWith('ه' + ZWNJ + 'ی') &&
+        !lex.stems?.has(cs[0]) && !lex.stems?.has(cs[0].slice(0, -2))) {
+      const head = result.fa.slice(0, -2);
+      if (UNMARKED_LINKS.has(head) || compoundAgent(head, ctx.prevWord, lex)) {
+        return { fa: head, alts: [result.fa, ...result.alts], source: 'morph' };
+      }
+    }
+    return result;
   }
 
   let fa = '';

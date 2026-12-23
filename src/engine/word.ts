@@ -3,7 +3,7 @@ import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton
 import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, hamzaPlural, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
-import { analyzeNoun, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
+import { analyzeNoun, nounAnalyses, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
 import { loanSpelling, transliterate } from './translit';
 import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, temporalContext, type WordContext } from './wordContext';
@@ -635,7 +635,12 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   // Lexical noun stem with a suffix (ketabam → کتابم).
   const translit = nounStem(lex);
   const noun = analyzeNoun(c, lex, translit);
-  if (noun) return { fa: noun, alts: extra, source: 'morph' };
+  if (noun) {
+    if (c.endsWith('n')) {
+      for (const form of nounAnalyses(c, lex)) if (form.fa !== noun) extra.unshift(form.fa);
+    }
+    return { fa: noun, alts: extra, source: 'morph' };
+  }
 
   if (learnedPrefix) return { fa: learnedPrefix, alts: extra, source: 'morph' };
 
