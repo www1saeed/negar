@@ -10,6 +10,24 @@ import { convertText, pinglishToPersian as p2f } from './engine';
 
 describe('geographical names and homographs', () => {
   it.each([
+    ['dar kabul', 'در کابل'],
+    ['ghazni', 'غزنی'],
+    ['saaveye markazi', 'ساوه مرکزی'],
+    ['baneye kordestan', 'بانه کردستان'],
+    ['maragheye iran', 'مراغه ایران'],
+    ['obeye ziba', 'اوبه‌ی زیبا'],
+  ])('distinguishes administrative and descriptive links in %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('offers the silent ayn in a surname and respects explicit or learned spellings', () => {
+    expect(p2f('asadi')).toBe('اسدی');
+    expect(convertText('asadi')[0].candidates).toContain('اسعدی');
+    expect(p2f("as'adi")).toBe('اسعدی');
+    expect(p2f('asadi', { stems: new Map([['asadi', 'اسعدی']]) })).toBe('اسعدی');
+  });
+
+  it.each([
     ['ghatar', 'قطار'],
     ['keshvare ghatar', 'کشور قطر'],
     ['safire oman', 'سفیر عمان'],

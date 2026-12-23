@@ -87,6 +87,10 @@ const UNMARKED_LINKS = new Set(['درباره', 'همه', 'کلیه', 'بقیه'
 const PREPOSITIONAL_HEADS = new Set([
   'گفته', 'نوشته', 'عقیده', 'واسطه', 'وسیله', 'منزله', 'عهده', 'مثابه',
 ]);
+// Place names in an administrative hierarchy are often juxtaposed.
+const LOCALITIES = new Set(['اوبه', 'مراغه', 'ساوه', 'بانه']);
+const REGIONS = new Set(['هرات', 'کابل', 'غزنی', 'بلخ', 'قندهار', 'بادغیس', 'فراه',
+  'خراسان', 'کردستان', 'آذربایجان', 'مرکزی', 'ایران', 'افغانستان']);
 
 // A preceding final e alone is ambiguous: it may be a lexical heh
 // (panjshanbe) or a standalone article (ye), not an Ezafe link.
@@ -119,7 +123,8 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
       // In an Ezafe chain the preceding link already signals the
       // construction. Leave medial links implicit in running text.
       const prepositional = ctx.prevWord === 'be' && PREPOSITIONAL_HEADS.has(head);
-      if (medialLink(ctx, lex) || prepositional || UNMARKED_LINKS.has(head) || compoundAgent(head, ctx.prevWord, lex)) {
+      const location = LOCALITIES.has(head) && REGIONS.has(ctx.nextFa ?? '');
+      if (medialLink(ctx, lex) || prepositional || location || UNMARKED_LINKS.has(head) || compoundAgent(head, ctx.prevWord, lex)) {
         return { fa: head, alts: [result.fa, ...result.alts], source: 'morph' };
       }
     }

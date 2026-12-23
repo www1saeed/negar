@@ -299,6 +299,24 @@ qazvin = قزوین
 abyek, aabyek = آبیک
 zahedan = زاهدان
 bandarabbas, bandarabas = بندرعباس
+# Regional names, including alternative Dari romanizations
+kabul, kabol = کابل
+herat, heraat = هرات
+ghazni = غزنی
+balkh = بلخ
+kandahar, qandahar = قندهار
+badghis = بادغیس
+ghorian, ghoryan = غوریان
+obe, owbe = اوبه
+zendajan = زنده‌جان
+golbahar = گلبهار
+torbat = تربت
+maraghe = مراغه
+save, saave = ساوه
+bane, baane = بانه
+kordestan, kurdistan = کردستان
+azarbayjan, azarbayejan = آذربایجان
+khorasan, khoraasan = خراسان
 # International place names and English newspaper titles
 new, niyu = نیو | نو
 york = یورک

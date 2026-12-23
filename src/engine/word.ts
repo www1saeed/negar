@@ -712,7 +712,20 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     if (place) return { fa: place, alts: extra, source: 'morph' };
     // Dictionary noun stems with suffixes (nazaram → نظرم), and verbs without می‌.
     const dictNoun = analyzeNoun(c, dictStemLex(lex), translit);
-    if (dictNoun) return { fa: dictNoun, alts: extra, source: 'morph' };
+    if (dictNoun) {
+      // Relational -i can follow either of two homophonous name stems.
+      // Keep silent ayn optional unless the user wrote the glottal stop.
+      if (c.endsWith('i') && dictNoun.endsWith('ی') && !lex.stems?.has(c.slice(0, -1))) {
+        const marked = dict.lookup(c.slice(0, -1)).find(h => h.cost <= DICT_CONFIDENT &&
+          h.fa.includes('ع') && h.fa.replace('ع', '') + 'ی' === dictNoun);
+        if (marked) {
+          const variant = marked.fa + 'ی';
+          if (c.includes("'")) return { fa: variant, alts: [dictNoun, ...extra], source: 'morph' };
+          extra.unshift(variant);
+        }
+      }
+      return { fa: dictNoun, alts: extra, source: 'morph' };
+    }
     const otherVerb = analyzeVerbWithStems(c, stems!, astMode, false);
     if (otherVerb) return { fa: otherVerb, alts: extra, source: 'morph' };
     if (!best || best.cost > 1) {
