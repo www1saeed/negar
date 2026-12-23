@@ -135,9 +135,45 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
   }
 }
 
+const SOLUTION_ENDINGS: Record<string, string> = { '': '', e: '', i: 'ی', ha: '‌ها', haye: '‌های', hayi: '‌هایی' };
+const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barname|gharar|mosavabe|band|made)$/;
+
+/** Resolve homophones in compound nouns and prepositional phrases. */
+function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
+  const prev = ctx.prevWord ?? '';
+  if (c === 'behal' && prev === 'ta') return 'به‌حال';
+  if (c === 'dor' && /^(?:o|va)$/.test(ctx.nextKey ?? '') && /^bar[eai]?$/.test(ctx.afterNextKey ?? '')) return 'دور';
+  if (prev === 'rah' && c.startsWith('hal') && !lex.stems?.has('hal')) {
+    const tail = SOLUTION_ENDINGS[c.slice(3)];
+    if (typeof tail === 'string') return 'حل' + tail;
+  }
+  if (c === 'ja' && prev === 'be' && /^(?:ne)?mi(?:gozar|zar)/.test(ctx.nextKey ?? '')) return 'جای';
+  if (c === 'badi' && /^(?:magham|rotbe|marhale|ghesmat|safhe|jalase|nobat|ruz|sal|mah|hafte)haye$/.test(prev)) return 'بعدی';
+  if (c === 'velayat' && /^(?:hameye|tamame|sayer|chand)$/.test(prev)) return 'ولایات';
+  if (c === 'zade' && /(?:ari|ani|adi|avi|ei)$/.test(prev) && !copulaNext(ctx) &&
+      /^(?:be|az|dar|ba|ra|va|goft)$/.test(ctx.nextKey ?? '')) return 'زاده';
+  if (c === 'tebghe' && !ctx.typedEh && !lex.stems?.has('tebgh')) {
+    const head = /^(?:in|an|hamin|haman)$/.test(ctx.nextKey ?? '') ? ctx.afterNextKey : ctx.nextKey;
+    if (head && DOCUMENT_HEAD.test(head)) return 'طبق';
+  }
+  if (c === 'janebeye' && /^(?:hame|yek|do|se|chand)$/.test(prev)) return 'جانبه';
+  if (c === 'abade' && /^(?:mokhtalef|motefavet|gunagun|bozorg|kuchak|jadid)e?$/.test(ctx.nextKey ?? '')) return 'ابعاد';
+  // An adverb in -ane can precede a light verb. A field of activity
+  // instead favours the plural agent noun with unwritten Ezafe.
+  if (c === 'faalane' && ctx.ezafeNext && !ctx.typedEh && !ctx.afterNoun && !lex.stems?.has('faal') &&
+      /^(?:mohit|siasi|ejtemai|madani|farhangi|hoghugh|sanat|bazar|eghtesadi|resane|bakhsh|varzesh)/.test(ctx.nextKey ?? '')) {
+    return lex.get(c.slice(0, -1))?.fa;
+  }
+  if (c === 'amade' && /^(?:payin|bala|birun|jelo|aghab|pish|baz)$/.test(prev) && copulaNext(ctx) &&
+      !lex.stems?.has('amad')) return 'آمده';
+  if (c === 'khandan' && GIVEN_NAMES.has(prev)) return 'خندان';
+}
+
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  const compound = compoundReading(c, lex, ctx);
+  if (compound) return compound;
   if (verb && c.endsWith('i') && !lex.stems?.has(c.slice(0, -1)) &&
       (PREPOSITIONS.has(prev) || ctx.afterNoun)) {
     // Attributive -i on an adjective competes with the second person past.
@@ -371,7 +407,8 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
   const extra = [...hitFa, t.text, ...t.candidates.slice(0, 4)];
   const entry = lex.get(c);
-  const verbs = verbAnalyses(c, astMode, preferVerb && !lex.stems?.has(c.slice(0, -1)));
+  const beforeAuxiliary = preferVerb || (c.endsWith('e') && copulaNext(ctx));
+  const verbs = verbAnalyses(c, astMode, beforeAuxiliary && !lex.stems?.has(c.slice(0, -1)));
   const verb = verbs[0]?.fa;
   if (verbs.length > 1) extra.unshift(verbs[1].fa);
 
@@ -478,7 +515,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     // Keep an explicit long stem before speculative short-vowel patterns.
     const root = lex.get(c.endsWith('iye') ? c.slice(0, -2) : c.slice(0, -1))?.fa;
     if (root && !root.includes(' ') && (
-      (c.endsWith('iye') && root.endsWith('یی')) ||
+      (c.endsWith('iye') && root.endsWith('ی') && (root.endsWith('یی') || !hits[0] || hits[0].cost > DICT_CONFIDENT)) ||
       (c.length >= 5 && /[^aeiou]e$/.test(c) && (root.length >= 5 || /([a-z])\1e$/.test(c)) &&
        !root.endsWith('ه') && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) ||
       (ctx.nextKey && afterNounReading(ctx.nextKey, c))

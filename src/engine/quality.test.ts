@@ -8,6 +8,30 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('phrase boundaries and homophones', () => {
+  it.each([
+    ['az farda be bad', 'از فردا به بعد'],
+    ['az alan be bad', 'از الان به بعد'],
+    ['ketab hayetan', 'کتاب‌هایتان'],
+    ['ketab hashun', 'کتاب‌هاشون'],
+    ['file e jadid', 'فایل جدید'],
+    ['tebghe dovom', 'طبقه دوم'],
+    ['tebghe gozaresh', 'طبق گزارش'],
+    ['bargashte bud', 'برگشته بود'],
+    ['bargashte ast', 'برگشته‌است'],
+    ['be rah halha', 'به راه حل‌ها'],
+    ['faalane kar mikonad', 'فعالانه کار می‌کند'],
+    ['faalane madani', 'فعالان مدنی'],
+    ['safire porteghal', 'سفیر پرتغال'],
+    ['porteghal', 'پرتقال'],
+    ['azaye tim', 'اعضای تیم'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('keeps a learned word in a temporal phrase', () => {
+    expect(p2f('az farda be bad', { stems: new Map([['bad', 'باد']]) })).toBe('از فردا به باد');
+  });
+});
+
 describe('compound names and ambiguous stems', () => {
   it.each([
     ['seyedreza', 'سیدرضا'],

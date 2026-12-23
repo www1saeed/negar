@@ -44,6 +44,7 @@ const PRESENT_STEMS: Stem[] = [
 ];
 
 const PAST_STEMS: Stem[] = [
+  { key: 'bargasht', fa: 'برگشت', inflectedOnly: true },
   { key: 'daryaft', fa: 'دریافت', inflectedOnly: true },
   { key: 'daramad', fa: 'درآمد', inflectedOnly: true },
   { key: 'baramad', fa: 'برآمد', inflectedOnly: true },
@@ -438,6 +439,8 @@ const NOUN_SUFFIXES: {
 
 /** Suffixes that may follow the previous word after a space or hyphen. */
 export const DETACHED_SUFFIXES: Record<string, string> = {
+  hayeman: 'هایمان', hayetan: 'هایتان', hayeshan: 'هایشان',
+  hashun: 'هاشون',
   ha: 'ها', haa: 'ها', haye: 'های', hay: 'های', hayi: 'هایی', tar: 'تر', tarin: 'ترین',
 };
 

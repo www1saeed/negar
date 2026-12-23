@@ -45,6 +45,8 @@ function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): 
   if (next in DETACHED_SUFFIXES) return true;
   if (next in AUX_FA && endsWithE(last) && last.length >= 3 && !NO_AUX_AFTER.has(last)) return true;
   if (next === 'e' && /[^aeiou']$/.test(last) && last.length >= 2) return true; // Ezafe after a consonant
+  // A silent final e in an English loan leaves a consonant before Ezafe.
+  if (next === 'e' && /^(?:site|online|offline|file|mobile|game|drive|profile|code|update|page)$/.test(last)) return true;
   // Ezafe after a vowel; after a verb, ye is the article یه (vaght kardi ye zang → کردی یه) (#36)
   if (next === 'ye' && /[aeiou]$/.test(last) && last.length >= 2) return !isVerbGroup(groupCanon);
   return sepIsHyphen;
