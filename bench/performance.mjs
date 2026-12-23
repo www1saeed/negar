@@ -337,7 +337,34 @@ async function checkMobileLayout() {
       }, true, viewport);
     }
   }
-  console.log('Mobile converter order and mode switch verified in portrait and landscape for English and Persian.');
+  for (const [width, height, keyboardHeight] of [[1000, 600, 280], [1024, 768, 400]]) {
+    await open('/en/', 1, async (evaluate, call) => {
+      const before = await evaluate(`(async () => {
+        while (!document.querySelector('.editor--in')) await new Promise(requestAnimationFrame);
+        const editor = document.querySelector('.editor--in');
+        editor.focus({ preventScroll: true });
+        editor.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return document.querySelector('#tool').getBoundingClientRect().top <
+          document.querySelector('.lang-main > .hero').getBoundingClientRect().top;
+      })()`);
+      await call('Emulation.setDeviceMetricsOverride', {
+        width, height: keyboardHeight, deviceScaleFactor: 1, mobile: true,
+      });
+      assert.equal(await evaluate('innerHeight'), keyboardHeight);
+      const after = await evaluate(`(() => {
+        const editor = document.querySelector('.editor--in').getBoundingClientRect();
+        return {
+          toolFirst: document.querySelector('#tool').getBoundingClientRect().top <
+            document.querySelector('.lang-main > .hero').getBoundingClientRect().top,
+          editorVisible: editor.bottom > 0 && editor.top < innerHeight,
+        };
+      })()`);
+      assert.equal(before, true, `Converter before introduction at ${width} × ${height}`);
+      assert.deepEqual(after, { toolFirst: true, editorVisible: true },
+        `Focused editor after resizing to ${width} × ${keyboardHeight}`);
+    }, true, { width, height });
+  }
+  console.log('Mobile layout verified in portrait, landscape and simulated keyboard resizing.');
 }
 
 async function checkOffline() {
