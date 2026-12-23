@@ -21,6 +21,7 @@ interface Stem {
 }
 
 const PRESENT_STEMS: Stem[] = [
+  { key: 'gozaran', fa: 'گذران' }, { key: 'shomar', fa: 'شمار' },
   { key: 'nama', fa: 'نما', glide: true }, { key: 'farma', fa: 'فرما', glide: true },
   { key: 'yab', fa: 'یاب' },
   { key: 'kar', fa: 'کار' }, { key: 'rav', fa: 'رو' }, { key: 'khor', fa: 'خور' }, { key: 'gu', fa: 'گو', glide: true },
@@ -207,7 +208,7 @@ function parseVerb(c: string, astMode: AstMode, beforeAuxiliary = false): Analys
 
 /** Keep homophones in a closed set, without opening unrelated dictionary spellings. */
 export function verbAnalyses(c: string, ast: AstMode = 'zwnj', beforeAuxiliary = false): Analysis[] {
-  const imperative = /^bogzar(am|i|ad|im|id|and|in|an|e)?$/.exec(c);
+  const imperative = /^b[oe]gzar(am|i|ad|im|id|and|in|an|e)?$/.exec(c);
   if (imperative) {
     const suffix = PRESENT_ENDINGS[imperative[1] ?? ''];
     const place = verb('گذار', suffix, 'bo');

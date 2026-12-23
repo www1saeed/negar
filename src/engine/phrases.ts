@@ -100,7 +100,7 @@ function implicitLink(head: string, ctx: WordContext): boolean {
   }
   // Arabic verbal noun patterns ef'āl, fo'ul and taf'il.
   return /^(?:اجازه|شیوه|نحوه|هزینه)$/.test(head) &&
-    /^(?:e[^aeiou]+a[^aeiou]+|[^aeiou]+o[^aeiou]+u[^aeiou]*|ta[^aeiou]+i[^aeiou]+)$/.test(next);
+    /^(?:e[^aeiou]+a[^aeiou]+|[^aeiou]+o[^aeiou]+u[^aeiou]*|ta[^aeiou]+i[^aeiou]+)e?$/.test(next);
 }
 const PREPOSITIONAL_HEADS = new Set([
   'گفته', 'نوشته', 'عقیده', 'واسطه', 'وسیله', 'منزله', 'عهده', 'مثابه',

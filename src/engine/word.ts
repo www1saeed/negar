@@ -32,9 +32,13 @@ const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|he
 const COMPOUND_TAILS: Record<string, string> = {
   giri: 'گیری', sazi: 'سازی', shenasi: 'شناسی', nevisi: 'نویسی', dari: 'داری', rani: 'رانی',
 };
+const DETACHED_TAILS = new Map([
+  ['avar', 'آور'], ['angiz', 'انگیز'], ['bakhsh', 'بخش'], ['gozari', 'گذاری'],
+  ['saz', 'ساز'], ['rub', 'روب'], ['mand', 'مند'], ['pazir', 'پذیر'],
+]);
 const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']);
 const SPATIAL_NOUNS = new Set(['مقابل', 'کنار', 'پشت', 'روبرو', 'وسط', 'میان', 'نزدیک', 'زیر']);
-const MEASURES = new Set(['میزان', 'وزن', 'حجم', 'طول', 'ارتفاع', 'عرض', 'تعداد', 'مقدار', 'اندازه']);
+const MEASURES = new Set(['میزان', 'وزن', 'حجم', 'طول', 'ارتفاع', 'عرض', 'تعداد', 'مقدار', 'اندازه', 'شمار']);
 const LIGHT_VERB_NOUNS = new Set(['چاپ', 'کار', 'باز', 'بار', 'پاک', 'یاد', 'نام', 'خاک', 'قاب']);
 const GIVEN_NAMES = new Set([
   'maryam', 'zahra', 'fateme', 'sara', 'amir', 'jafar', 'karim', 'saeed', 'hashem',
@@ -111,10 +115,10 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
     const definite = /^(?:in|an|un|hamin|haman|hamun)$/.test(ctx.nextKey ?? '');
     const spatial = definite || temporalContext(ctx) || PRONOUNS.has(ctx.nextFa ?? '') ||
       /^(?:tamame|hameye|sayer|har|chand)$/.test(ctx.nextKey ?? '');
-    const measure = definite || ctx.nextKey?.endsWith('e');
+    const measure = definite || ctx.nextKey?.endsWith('e') || ctx.nextFa?.endsWith('ها');
     // In a predicate after the object marker, initial ayn may be
     // unwritten in a fā‘il participle. Require the long-vowel pattern.
-    if (definite && prev === 'ra' && /^a[^aeiou]+e[^aeiou]+e$/.test(c)) {
+    if (definite && (prev === 'ra' || ctx.coordinatedWith || !ctx.afterNoun) && /^a[^aeiou]+e[^aeiou]+e$/.test(c)) {
       const hit = lex.dict.lookup("'a" + c.slice(0, -1), 1)[0];
       if (hit && hit.cost <= DICT_CONFIDENT && /^عا..$/.test(hit.fa)) return hit.fa;
     }
@@ -148,6 +152,16 @@ const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barnam
 /** Resolve homophones in compound nouns and prepositional phrases. */
 function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // Verify a separated compound against the joined dictionary entry.
+  // Preserve the two editable spans and any independently learned head.
+  const tail = DETACHED_TAILS.get(c);
+  if (tail && lex.dict && prev.length >= 2 && !lex.stems?.has(prev)) {
+    const joined = lex.dict.lookup(prev + c, 4).find(h => h.cost <= 1.5 && h.fa.endsWith(tail));
+    if (joined) {
+      const head = joined.fa.slice(0, -tail.length).replace(/‌$/, '');
+      if (lex.get(prev)?.fa === head || lex.dict.lookup(prev, 4).some(h => h.fa === head && h.cost <= 1)) return tail;
+    }
+  }
   // Distinguish the aviation adjective from Hawaii and the participle حاوی.
   if (/^havay?i$/.test(c) && !lex.stems?.has('hava') &&
       /^(?:hamleye|mohasereye|niruye|masire|rahe|pole|khatte|parvaze|padafande|defae|hamlonaghle)$/.test(prev)) return 'هوایی';
@@ -200,11 +214,15 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
   const compound = compoundReading(c, lex, ctx);
   if (compound) return compound;
   if (c === 'bad' && /^(?:saniye|daghighe|saat|ruz|hafte|mah|sal|lahze|marhale|daghayeghi)$/.test(prev)) return 'بعد';
-  if (ctx.finalDoubleE && lex.dict && !lex.get(c)) {
-    // Canonical ee becomes i. Recover final ayn + silent heh only
-    // when the original spelling is supported by the dictionary.
-    const form = lex.dict.lookup(c, 6).find(h => h.fa.endsWith('عه') && h.cost <= 2.4);
-    if (form) return form.fa;
+  // An attested final -shā in a light verb construction can otherwise
+  // split into a stem ending in s and plural -hā.
+  if (c.endsWith('sha') && LIGHT_VERB.test(ctx.nextKey ?? '') && !lex.stems?.has(c.slice(0, -2))) {
+    const noun = lex.dict?.lookup(c).find(h => h.cost <= 1 && h.fa.endsWith('شا'));
+    if (noun) return noun.fa;
+  }
+  if (ctx.afterNoun && c.endsWith('iye') && PREPOSITIONS.has(ctx.nextKey ?? '') && !ctx.typedEh) {
+    const root = lex.get(c.slice(0, -2))?.fa;
+    if (root?.endsWith('ی') && ADJECTIVES.has(root)) return root;
   }
   if (/^ghaza(?:yi|i)$/.test(c) &&
       /^(?:hoghughi|edari|entezami|dolati|ghanuni|amniyati)$/.test(ctx.coordinatedWith ?? '')) return 'قضایی';
@@ -226,7 +244,18 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
   if (ctx.ezafeNext && !ctx.typedEh && !lex.stems?.has(c.slice(0, -1))) {
     if (prev === 'dar' && c === 'peye') return 'پی';
     if ((prev === 'dar' || prev === 'az') && c === 'miyane') return 'میان';
-    if (c === 'eyalate' && ctx.nextKey === 'motahede') return 'ایالات';
+    if (c === 'eyalate' && /^motahede(?:ye)?$/.test(ctx.nextKey ?? '')) return 'ایالات';
+    // An attributive comparative retains its suffix before Ezafe.
+    if (ctx.afterNoun && c.endsWith('tare')) {
+      const base = nominalRoot(c.slice(0, -4), lex);
+      if (base && ADJECTIVES.has(base)) return base + '‌تر';
+    }
+    if (c === 'masule' && !GEOGRAPHIC_HEADS.has(prev) && !PREPOSITIONS.has(prev) &&
+        /(?:haye|ane|ate)$/.test(ctx.nextKey ?? '')) return 'مسئول';
+    if (c === 'moghabele' && !PREPOSITIONS.has(ctx.nextKey ?? '') &&
+        !PREPOSITIONS.has(prev) && !ctx.beforeAdjective && !ctx.afterNoun &&
+        !LIGHT_VERB.test(ctx.nextKey ?? '')) return 'مقابل';
+    if (c === 'sorate' && /^(?:bala|kam|ziad|payin|motevaset|monaseb)(?:yi|i|ye|e)?$/.test(ctx.nextKey ?? '')) return 'سرعت';
     // Agent nouns and job titles after a count or in a coordination.
     if ((CARDINAL.test(prev) || prev === 'va' || prev === 'o') && /[^aeiou]e$/.test(c)) {
       const base = lex.get(c.slice(0, -1))?.fa;
@@ -530,6 +559,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (!learnedPrefix && c.length >= 5) {
+    // -iyat is often written with a glide, especially before a plural
+    // or indefinite ending. Verify the complete nominal stem first.
+    const abstract = /^(.{3,}iyat)(i|ha|haye)$/.exec(c);
+    if (abstract && dict) {
+      const base = dict.lookup(abstract[1], 4).find(h => h.cost <= 1.2 && h.fa.endsWith('یت'));
+      if (base) return { fa: base.fa + (abstract[2] === 'i' ? 'ی' : abstract[2] === 'ha' ? '‌ها' : '‌های'), alts: extra, source: 'morph' };
+    }
     // Possessives following long i attach without an intervening vowel.
     const clitic = /^(.{3,}i)(man|tan|shan|ash|am)$/.exec(c);
     if (clitic && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
@@ -804,10 +840,19 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       const raw = c.slice(0, -1) + 'ee';
       const linked = ctx.ezafeNext && patternedNoun(raw.slice(0, -1), dict);
       if (linked && linked.endsWith('ع')) return { fa: linked, alts: extra, source: 'morph' };
-      if (/^(?:kon|kard|mikon|shod)/.test(ctx.nextKey ?? '')) {
-        const hit = dict.lookup(raw, 1)[0];
-        if (hit && hit.cost <= 1 && hit.fa.endsWith('عه')) return { fa: hit.fa, alts: extra, source: 'dictionary' };
+      // A linked agent noun (modāfe') and an action noun (modāfe'e)
+      // differ only by a final heh. Compare both before committing.
+      const hit = dict.lookup(raw, 1)[0];
+      const agent = ctx.ezafeNext && /^mo[^aeiou]+a[^aeiou]+ee$/.test(raw)
+        ? dict.lookup(raw.slice(0, -1), 1)[0] : undefined;
+      if (agent && agent.cost <= 1 && /^م.ا.ع$/.test(agent.fa) && hit?.fa === agent.fa + 'ه') {
+        return { fa: agent.fa, alts: extra, source: 'dictionary' };
       }
+      const adjective = hits.find(h => h.cost <= 1 && h.fa.endsWith('یع') && ADJECTIVES.has(h.fa));
+      if (adjective) return { fa: adjective.fa, alts: extra, source: 'dictionary' };
+      if (hit && hit.cost <= 1 && hit.fa.endsWith('عه')) return { fa: hit.fa, alts: extra, source: 'dictionary' };
+      const ayn = hits.find(h => h.cost <= 1 && h.fa.length >= 4 && h.fa.endsWith('ع'));
+      if (ayn) return { fa: ayn.fa, alts: extra, source: 'dictionary' };
     }
     if (/^ta[^aeiou]+a[^aeiou]+(?:o[^aeiou]+)?at$/.test(c) && !hits.length) {
       const base = nominalRoot(c.slice(0, -2), lex);

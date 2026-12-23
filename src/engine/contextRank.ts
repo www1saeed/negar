@@ -60,13 +60,17 @@ const TRANSPORT = new Set(['ریل', 'ایستگاه', 'مترو', 'مسافر',
 // clause before replacing the ordinary reading of a subject or object.
 function politicalRole(segments: Segment[], ids: number[], index: number): boolean {
   const marker = segments[ids[index + 1]]?.key;
-  if (!/^(?:ra|ro|niz|ham|az|ba)$/.test(marker ?? '')) return false;
+  const marked = /^(?:ra|ro|niz|ham|az|ba)$/.test(marker ?? '');
+  if (!marked && index !== 0) return false;
   let stance = false, diplomatic = false, from = false;
   for (let j = index + 1; j < Math.min(index + 9, ids.length); j++) {
     const word = segments[ids[j]].base;
     if (TRANSPORT.has(word)) return false;
     if (word === 'از') from = true;
-    if (DIPLOMACY.has(word)) diplomatic = true;
+    if (marked && DIPLOMACY.has(word)) diplomatic = true;
+    // At the start of a clause the subject need not have an overt
+    // marker. Require an international body or a diplomatic act.
+    if (index === 0 && /^(?:ناتو|یونسکو|اوپک|سازمان‌ملل|تکذیب|محکومیت)$/.test(word)) diplomatic = true;
     if (word === 'استقبال' || word === 'انتقاد' || word === 'حمایت') stance = true;
   }
   return diplomatic || (stance && from && /^(?:niz|ham|az)$/.test(marker ?? ''));

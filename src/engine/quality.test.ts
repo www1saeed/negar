@@ -8,6 +8,26 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('written vowel groups, compounds and inflection', () => {
+  it.each([
+    ['heyrat angiz', 'حیرت انگیز'],
+    ['dard avar', 'درد آور'],
+    ['nam gozari', 'نام گذاری'],
+    ['mishomarim', 'می‌شماریم'],
+    ['migozaranim', 'می‌گذرانیم'],
+    ['begzarim', 'بگذاریم'],
+    ['az inja begzarim', 'از اینجا بگذریم'],
+    ['keyfiyatha', 'کیفیت‌ها'],
+    ['shakhsiyati', 'شخصیتی'],
+    ['vasee ast', 'وسیع است'],
+    ['manabee mali', 'منابع مالی'],
+    ['tasmime mohemtare modir', 'تصمیم مهم‌تر مدیر'],
+    ['masule barnamehaye ma', 'مسئول برنامه‌های ما'],
+    ['ghatar mitavanad harekat konad', 'قطار می‌تواند حرکت کند'],
+    ['ghatar takzib kard', 'قطر تکذیب کرد'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+});
+
 describe('formal noun inflection and predicate boundaries', () => {
   it.each([
     ['safahat', 'صفحات'],
