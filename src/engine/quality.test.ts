@@ -771,3 +771,10 @@ it('preserves did not let before a colloquial dependent verb', () => {
 it('preserves a human plural at the end of a nominal phrase', () => {
   expect(p2f('hoghughe zanan')).toBe('حقوق زنان');
 });
+
+it.each([
+  ['bazi az hame sakhttar ast', 'بازی'],
+  ['baraye bazi az ma soal kardand', 'برای بازی'],
+])('preserves the game noun in %s', (input, beginning) => {
+  expect(p2f(input).startsWith(beginning)).toBe(true);
+});

@@ -171,8 +171,9 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
       !lex.stems?.has(c.slice(0, -3))) return 'آفرینند';
   if (c === 'gozashte' && /^(?:bazkhani|morur|yadavari|barresiye|tahlile|khaterehaye)(?:ye|e)?$/.test(prev)) return 'گذشته';
   if (c === 'bazi' && (/^(?:anha|inha|mardom|afrad|kasan|vaghtha)$/.test(next) ||
-      (next === 'az' && /^(?:ma|shoma|anha|inha|mardom|afrad|kasan|hame|.+ha)$/.test(ctx.afterNextKey ?? ''))) &&
-      !ctx.afterNoun && !/^(?:in|an|yek|har|do|se)$/.test(prev)) return 'بعضی';
+      (next === 'az' && /^(?:ma|shoma|anha|inha|mardom|afrad|kasan|.+ha)$/.test(ctx.afterNextKey ?? ''))) &&
+      !ctx.afterNoun && !PREPOSITIONS.has(prev) && prev !== 'baraye' &&
+      !/^(?:in|an|yek|har|do|se)$/.test(prev)) return 'بعضی';
   if (c === 'hak' && /^(?:kard|mikon|shod|mishav)/.test(next) &&
       !/^(?:ruye|bar|sang|chub|felez|esme?|name?)$/.test(prev) &&
       !/^(?:esm|nam|harf|matn|tarh|ruye|sang)e?$/.test(ctx.afterNextKey ?? '')) return 'هک';
