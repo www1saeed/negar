@@ -187,7 +187,7 @@ function options(segments: Segment[], ids: number[], index: number, lex: LexLook
  }
  // In an agent noun split across two words, the first part supplies
  // the context for the following place name, not the generic کننده.
- if (prev && (COUNTRY_HEADS.has(prev.base) ||
+ if (prev && ((COUNTRY_HEADS.has(prev.base) && prev.key && carriesEzafe(prev.key, prev.src, ast, k)) ||
      (earlier && FOREIGN_RELATIONS.has(earlier.base) && /^کننده(?:‌ی)?$/.test(prev.base)))) {
    const country = COUNTRIES.has(base) ? base : entry?.alts.find(fa => COUNTRIES.has(fa)) ??
      hits.filter(h => h.cost <= .8 && COUNTRIES.has(h.fa)).sort((a,b) => a.cost - b.cost)[0]?.fa;

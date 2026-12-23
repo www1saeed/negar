@@ -747,3 +747,8 @@ it('keeps the plural interrogative before a verb', () => {
   expect(p2f('CIA')).toBe('سی‌آی‌ای');
   expect(p2f('cia', { stems: new Map([['kia', 'کیا']]) })).toBe('کیا');
 });
+
+it('distinguishes a government action from a linked country name', () => {
+  expect(p2f('dolat ghatar ra kharid')).toContain('دولت قطار');
+  expect(p2f('dolate ghatar')).toBe('دولت قطر');
+});
