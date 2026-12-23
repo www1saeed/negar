@@ -8,6 +8,32 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('inflected nouns and compound verbs', () => {
+  it.each([
+    ['baraye pesarane bozorg', 'برای پسران بزرگ'],
+    ['raftare kudakane', 'رفتار کودکانه'],
+    ['dokhtaranam', 'دخترانم'],
+    ['raftanash', 'رفتنش'],
+    ['pishnahadatam', 'پیشنهاداتم'],
+    ['taghirateman', 'تغییراتمان'],
+    ['ketabhast', 'کتاب‌هاست'],
+    ['darkhast', 'درخواست'],
+    ['tanhast', 'تنهاست'],
+    ['defaiyetan', 'دفاعیتان'],
+    ['mokhalefand', 'مخالفند'],
+    ['hukumate oman', 'حکومت عمان'],
+    ['daryafte payam', 'دریافت پیام'],
+    ['daryaftim', 'دریافتیم'],
+    ['biyavarid', 'بیاورید'],
+    ['mifarmayid', 'می‌فرمایید'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('respects learned roots in place of lexical plurals', () => {
+    const stems = new Map([['dokhtar', 'دخترک']]);
+    expect(p2f('dokhtaranam', { stems })).toContain('دخترک');
+  });
+});
+
 describe('written stems and linked endings', () => {
   it.each([
     ['time dovom', 'تیم دوم'],

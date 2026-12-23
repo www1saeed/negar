@@ -54,6 +54,8 @@ function vowelEzafeStem(
   if (learned) return /[او]$/.test(learned) ? { fa: learned + 'ی', wins: true } : null;
   // Curated lexical stems include ruya → رویای and chay → چای.
   const lexStem = lex.get(stem)?.fa;
+  // A silent final ayn still takes unwritten Ezafe (e.g. اوضاع).
+  if (lexStem?.endsWith('اع')) return { fa: lexStem, wins: true };
   if (lexStem && /[او]$/.test(lexStem)) return { fa: lexStem + 'ی', wins: true };
   const lexWithY = lex.get(c.slice(0, -1))?.fa;
   if (lexWithY && /[او]ی$/.test(lexWithY)) return { fa: lexWithY, wins: true };

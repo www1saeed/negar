@@ -23,6 +23,10 @@ const COUNT_UNITS = new Set(['دفعه', 'بار', 'مرتبه', 'لحظه', 'س
 const GLIDE_POSSESSIVES: Record<string, string> = {
   am: 'یم', at: 'یت', ash: 'یش', eman: 'یمان', etan: 'یتان', eshan: 'یشان',
 };
+// Only stems taking the learned Arabic plural accept -āt ahead of
+// the second-person possessive -at. The plural can itself take a clitic.
+const AT_NOUNS = new Set(['پیشنهاد', 'تعهد', 'سؤال', 'اظهار', 'انتقاد', 'تغییر', 'تصمیم', 'اقدام', 'اشتباه', 'گزارش']);
+const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند']);
 const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
 const COMPOUND_TAILS: Record<string, string> = {
   giri: 'گیری', sazi: 'سازی', shenasi: 'شناسی', nevisi: 'نویسی', dari: 'داری', rani: 'رانی',
@@ -419,6 +423,58 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  if (!learnedPrefix && ctx.ezafeNext && !ctx.typedEh && c.endsWith('e')) {
+    // Keep an explicit long stem before speculative short-vowel patterns.
+    const root = lex.get(c.endsWith('iye') ? c.slice(0, -2) : c.slice(0, -1))?.fa;
+    if (root && !root.includes(' ') && (
+      (c.endsWith('iye') && root.endsWith('یی')) ||
+      (c.length >= 7 && root.length >= 5 && /[^aeiou]e$/.test(c) &&
+       !root.endsWith('ه') && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) ||
+      (ctx.nextKey && afterNounReading(ctx.nextKey, c))
+    )) return { fa: root, alts: extra, source: 'morph' };
+  }
+  if (!learnedPrefix && c.length >= 5) {
+    // Attached copula after a lexical adjective.
+    if (c.endsWith('and') && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+      const base = lex.get(c.slice(0, -3))?.fa;
+      if (base && ADJECTIVES.has(base) && !/[هاوی]$/.test(base)) {
+        return { fa: base + 'ند', alts: extra, source: 'morph' };
+      }
+    }
+    const owner = /^(.{3,}i)y(eman|etan|eshan)$/.exec(c);
+    if (owner) {
+      const base = nominalRoot(owner[1], lex);
+      if (base?.endsWith('ی')) return { fa: base + GLIDE_POSSESSIVES[owner[2]].slice(1), alts: extra, source: 'morph' };
+    }
+    const plural = /^(.{3,})at(e|i|am|at|ash|eman|etan|eshan)?$/.exec(c);
+    if (plural && (plural[2] !== 'e' || (ctx.ezafeNext && !ctx.typedEh))) {
+      const base = nominalRoot(plural[1], lex);
+      if (base && AT_NOUNS.has(base)) {
+        const tail = plural[2] === 'i' ? 'ی' : GLIDE_POSSESSIVES[plural[2]]?.slice(1) ?? '';
+        return { fa: base + 'ات' + tail, alts: extra, source: 'morph' };
+      }
+    }
+    // Prefer a human plural with Ezafe after a preposition. Elsewhere
+    // preserve adjectives in -ane (e.g. raftare kudakane).
+    if (ctx.ezafeNext && !ctx.typedEh && PREPOSITIONS.has(ctx.prevWord ?? '') && c.endsWith('ane')) {
+      const root = nominalRoot(c.slice(0, -3), lex);
+      if (root && PERSON_NOUNS.has(root)) return { fa: root + 'ان', alts: extra, source: 'morph' };
+    }
+    const owned = /^(.{3,}an)(am|at|ash|eman|etan|eshan)$/.exec(c);
+    if (owned && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+      const base = nominalRoot(owned[1].slice(0, -2), lex);
+      if (base && PERSON_NOUNS.has(base)) {
+        return { fa: base + 'ان' + GLIDE_POSSESSIVES[owned[2]].slice(1), alts: extra, source: 'morph' };
+      }
+    }
+    // A contracted copula after -ha retains the plural alef.
+    if (c.endsWith('hast') && c.length >= 7 && (!hits[0] || hits[0].cost > DICT_FALLBACK)) {
+      const root = lex.get(c.slice(0, -4))?.fa;
+      if (root && root.length >= 3 && !root.includes(' ') && !ADJECTIVES.has(root)) {
+        return { fa: root + '‌هاست', alts: extra, source: 'morph' };
+      }
+    }
+  }
   // A name ending in -rām may resemble a first-person possessive.
   // Require a whole-word match that also preserves the written stem.
   if (dict && !learnedPrefix && /ram$/.test(c) && !ctx.prevWord && PREPOSITIONS.has(ctx.nextKey ?? '')) {

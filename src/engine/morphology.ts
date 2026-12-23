@@ -10,6 +10,8 @@ import type { LexLookup } from './lexicon';
 export type AstMode = 'zwnj' | 'space';
 
 interface Stem {
+  /** Bare compound stems can be nouns, even with a trailing Ezafe. */
+  inflectedOnly?: boolean;
   key: string;
   fa: string;
   /** Insert ی between a stem-final vowel and an ending that begins with a vowel (گو → گویم). */
@@ -19,6 +21,7 @@ interface Stem {
 }
 
 const PRESENT_STEMS: Stem[] = [
+  { key: 'nama', fa: 'نما', glide: true }, { key: 'farma', fa: 'فرما', glide: true },
   { key: 'yab', fa: 'یاب' },
   { key: 'kar', fa: 'کار' }, { key: 'rav', fa: 'رو' }, { key: 'khor', fa: 'خور' }, { key: 'gu', fa: 'گو', glide: true },
   { key: 'dan', fa: 'دان' }, { key: 'dun', fa: 'دون' }, { key: 'kon', fa: 'کن' },
@@ -41,6 +44,9 @@ const PRESENT_STEMS: Stem[] = [
 ];
 
 const PAST_STEMS: Stem[] = [
+  { key: 'daryaft', fa: 'دریافت', inflectedOnly: true },
+  { key: 'daramad', fa: 'درآمد', inflectedOnly: true },
+  { key: 'baramad', fa: 'برآمد', inflectedOnly: true },
   { key: 'yaft', fa: 'یافت' },
   { key: 'raft', fa: 'رفت' }, { key: 'khord', fa: 'خورد' }, { key: 'goft', fa: 'گفت' },
   { key: 'danest', fa: 'دانست' }, { key: 'kard', fa: 'کرد' }, { key: 'shod', fa: 'شد' },
@@ -156,12 +162,13 @@ function parseVerb(c: string, astMode: AstMode): Analysis | null {
   if (spoken) return spoken;
   for (const prefix of PREFIXES) {
     if (!c.startsWith(prefix)) continue;
-    const rest = c.slice(prefix.length);
+    // The glide in biyavar / biyamuz belongs to the prefix بیـ.
+    const rest = c.slice(prefix.length + (prefix === 'bi' && c.startsWith('biya') ? 1 : 0));
     if (!rest) continue;
     const withMi = prefix === 'mi' || prefix === 'nemi';
 
-    // Present stems require a prefix.
-    if (prefix !== '') {
+    // A few formal stems also occur unprefixed in the subjunctive.
+    if (prefix !== '' || /^(?:(?:nama|farma)y?|yab)(?:am|i|ad|im|id|and)$/.test(rest)) {
       for (const stem of PRESENT_STEMS) {
         if (!rest.startsWith(stem.key)) continue;
         if (stem.key.length === 1 && !withMi && prefix !== 'be' && prefix !== 'bi') continue; // short colloquial stems need می or ب
@@ -183,6 +190,7 @@ function parseVerb(c: string, astMode: AstMode): Analysis | null {
     for (const stem of PAST_STEMS) {
       if (!past.startsWith(stem.key) || (past !== rest && !/^[aeiou]/.test(stem.key))) continue;
       const tail = past.slice(stem.key.length);
+      if (stem.inflectedOnly && !prefix && (!tail || tail === 'e' || tail === 'eh')) continue;
       const adjective = stem.noPerfect && prefix === '';
       const perfect = adjective ? null : perfectEnding(tail, astMode);
       if (perfect) return verb(stem.fa, perfect, prefix);

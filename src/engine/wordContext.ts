@@ -119,6 +119,7 @@ export function afterNounReading(word: string, noun: string, nextKey?: string): 
   * After other nouns, it can remain the predicate (ruye miz ye name gozashte → نامه گذاشته).
  */
 export const TIME_NOUNS_EZAFE = new Set([
+  'fasle', 'faslhaye',
   'sale', 'mahe', 'hafteye', 'ruze', 'shabe', 'sobhe', 'asre', 'bare', 'dafeye', 'nobate',
   'gharne', 'daheye', 'doreye', 'zamane', 'jalaseye', 'zemestane', 'tabestane', 'bahare', 'paeize', 'paize',
   'salhaye', 'mahhaye', 'haftehaye', 'ruzhaye', 'shabhaye', 'saate', 'dighe', 'daghigheye',
