@@ -83,12 +83,31 @@ function pluralQuantity(segments: Segment[], ids: number[], index: number): bool
   return false;
 }
 
+// In کام برآمدن (a wish coming true), a source phrase can intervene
+// between the noun and verb. A bare comparative کم از is inconclusive.
+function wishPredicate(segments: Segment[], ids: number[], index: number): boolean {
+  const key = (offset: number) => segments[ids[index + offset]]?.key ?? '';
+  let offset = 1;
+  if (key(offset) === 'az') {
+    offset++;
+    while (offset < 5 && key(offset).endsWith('e') && !key(offset + 1).startsWith('bar')) offset++;
+    offset++;
+  }
+  const particle = key(offset);
+  const predicate = particle === 'bar' ? particle + key(offset + 1) : particle;
+  return /^bar(?:(?:na|ne)?y?amad(?:am|i|im|id|and|e)?|(?:ne)?miy?ay(?:am|i|ad|im|id|and))$/.test(predicate);
+}
+
 // Keep the verb alternatives closed: an attested homophone is not a reason
 // to introduce arbitrary dictionary matches. Look only within this clause.
 function options(segments: Segment[], ids: number[], index: number, lex: LexLookup, ast: AstMode, cfg: RankConfig): Candidate[] {
  const s = segments[ids[index]], prev = segments[ids[index - 1]], next = segments[ids[index + 1]];
  const earlier = segments[ids[index - 2]], third = segments[ids[index - 3]];
  const base=s.base,k=s.key??'', entry=lex.get(k),dict=lex.dict!;
+ if (k === 'kam' && base === 'کم' && s.source !== 'learned' && s.source !== 'stem' &&
+     !lex.stems?.has(k) && wishPredicate(segments, ids, index)) {
+   return [{fa:'کام',cost:0,kind:'noun'}];
+ }
  // Third-person forms of بردن and باریدن can share the same Latin
  // spelling. A precipitation subject licenses the long-vowel stem.
  if (prev && PRECIPITATION.has(prev.base) && !prep.has(earlier?.base ?? '') &&

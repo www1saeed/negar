@@ -142,6 +142,9 @@ const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barnam
 /** Resolve homophones in compound nouns and prepositional phrases. */
 function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  // Distinguish the aviation adjective from Hawaii and the participle حاوی.
+  if (/^havay?i$/.test(c) && !lex.stems?.has('hava') &&
+      /^(?:hamleye|mohasereye|niruye|masire|rahe|pole|khatte|parvaze|padafande|defae|hamlonaghle)$/.test(prev)) return 'هوایی';
   // A separated compound can end its first component in silent heh.
   // Only restore it when the whole compound and second stem agree.
   if (c.endsWith('e') && ctx.nextKey && !lex.stems?.has(c.slice(0, -1))) {

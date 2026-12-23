@@ -8,6 +8,34 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('category labels, action nouns and compound predicates', () => {
+  it.each([
+    ['radeye vazni', 'رده وزنی'],
+    ['radeye man', 'رده‌ی من'],
+    ['dasteye shoghli', 'دسته شغلی'],
+    ['hamleye nezami', 'حمله نظامی'],
+    ['hamle ye nezami', 'حمله‌ی نظامی'],
+    ['hamleye doshman', 'حمله‌ی دشمن'],
+    ['niruye havayi', 'نیروی هوایی'],
+    ['sahneye tasadof', 'صحنه تصادف'],
+    ['sahneye bazi', 'صحنه‌ی بازی'],
+    ['shiveye neveshtane ketab', 'شیوه نوشتن کتاب'],
+    ['vasileye tahghigh dar iran', 'وسیله تحقیق در ایران'],
+    ['vasileye man', 'وسیله‌ی من'],
+    ['kam bar miayad', 'کام بر می‌آید'],
+    ['kam az u bar nayamad', 'کام از او بر نیامد'],
+    ['kam az man', 'کم از من'],
+    ['kam baravard', 'کم برآورد'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('retains explicit alternatives and personal choices', () => {
+    expect(convertText('radeye vazni')[0].candidates).toContain('رده‌ی');
+    const stems = new Map([['kam', 'کم'], ['radeye', 'رده‌ی']]);
+    expect(p2f('kam bar amad', { stems })).toBe('کم بر آمد');
+    expect(p2f('radeye vazni', { stems })).toBe('رده‌ی وزنی');
+  });
+});
+
 describe('written links, compounds and auxiliary readings', () => {
   it.each([
     ['ruye khaneye ma', 'روی خانه‌ی ما'],

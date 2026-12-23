@@ -96,6 +96,37 @@ const REGIONS = new Set(['هرات', 'کابل', 'غزنی', 'بلخ', 'قنده
 const GEOGRAPHIC_LIMITS = new Set(['محدوده', 'حوزه', 'ناحیه', 'حومه', 'حاشیه', 'منطقه']);
 const ADMINISTRATIVE_UNITS = new Set(['ostane', 'shahre', 'shahrestane', 'bakhshe', 'rustaye', 'keshvare']);
 const LOCAL_EVENTS = new Set(['زلزله', 'زمین‌لرزه', 'حادثه', 'سانحه', 'فاجعه']);
+const CLASSIFIERS = new Set(['رده', 'دسته', 'طبقه', 'رشته', 'شاخه', 'درجه']);
+const ACTION_HEADS = new Set(['وسیله', 'شیوه', 'انگیزه', 'بهانه', 'شایسته', 'آماده', 'تشنه']);
+const MILITARY_HEADS = new Set(['حمله', 'مداخله', 'مبارزه', 'مقابله', 'محاصره']);
+const EVENT_HEADS = new Set(['صحنه', 'لحظه', 'محدوده', 'منطقه']);
+const INCIDENTS = new Set(['جرم', 'قتل', 'حادثه', 'تصادف', 'سرقت', 'انفجار', 'درگیری', 'سقوط', 'خطا', 'تخلف']);
+
+/** Leave the link implicit in category labels and predicate complements.
+ * The written form remains an alternative, including for learned corrections. */
+function implicitComplement(head: string, ctx: WordContext, lex: LexLookup): boolean {
+  const key = ctx.nextKey ?? '';
+  if (CLASSIFIERS.has(head)) {
+    return /^(?:senni|seni|vazni|shoghli|tahsili|varzeshi|elmi|ejtemai|eghtesadi|nezami|edari)$/.test(key);
+  }
+  if (MILITARY_HEADS.has(head)) {
+    return /^(?:nezami|zamini|havay?i|daryayi|mushaki|shimiy?ayi|hastei|sayberi|terr?oristi)$/.test(key);
+  }
+  if (EVENT_HEADS.has(head)) return INCIDENTS.has(ctx.nextFa ?? nominalRoot(key, lex) ?? '');
+  if (!ACTION_HEADS.has(head) || !lex.dict) return false;
+  // An infinitive may carry its own unwritten link to an object.
+  if (/[dt]ane?$/.test(key)) {
+    const infinitive = nominalRoot(key.replace(/e$/, ''), lex);
+    if (infinitive?.endsWith('ن') && getVerbStems().past.has(infinitive.slice(0, -1))) return true;
+  }
+  // Arabic verbal nouns in taFa''ol and taf'il introduce complements
+  // with a preposition, e.g. a means of communicating with someone.
+  if (/^(?:az|ba|be|dar)$/.test(ctx.afterNextKey ?? '') && /^ta.+(?:o|i)[^aeiou]+$/.test(key)) {
+    const noun = nominalRoot(key, lex);
+    return !!noun && /^ت.{3,}$/.test(noun);
+  }
+  return false;
+}
 
 // A preceding final e alone is ambiguous: it may be a lexical heh
 // (panjshanbe) or a standalone article (ye), not an Ezafe link.
@@ -152,7 +183,8 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
       const location = (LOCALITIES.has(head) && REGIONS.has(ctx.nextFa ?? '')) ||
         (GEOGRAPHIC_LIMITS.has(head) && ADMINISTRATIVE_UNITS.has(ctx.nextKey ?? '')) ||
         (LOCAL_EVENTS.has(head) && (LOCALITIES.has(ctx.nextFa ?? '') || REGIONS.has(ctx.nextFa ?? '')));
-      if (medialLink(ctx, lex) || prepositional || location || UNMARKED_LINKS.has(head) || compoundAgent(head, ctx.prevWord, lex)) {
+      if (medialLink(ctx, lex) || prepositional || location || UNMARKED_LINKS.has(head) ||
+          implicitComplement(head, ctx, lex) || compoundAgent(head, ctx.prevWord, lex)) {
         return { fa: head, alts: [result.fa, ...result.alts], source: 'morph' };
       }
     }
