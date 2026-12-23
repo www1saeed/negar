@@ -1,3 +1,4 @@
+import { version } from '../../../package.json';
 import { describe, expect, it } from 'vitest';
 import { alignmentCost, alignmentTrace, costTables } from '../../engine/dictionary';
 import { parseUnits } from '../../engine/translit';
@@ -88,16 +89,25 @@ describe('Informationsseiten', () => {
     const html = renderInfoPage('en', 'benchmark', { ...assets, bench: { ...bench, releases } });
     const comparison = html.split('id="quality"')[1].split('</table>')[0];
     expect(comparison).toContain('Release matching');
-    expect(comparison).toContain('Development');
+    expect(comparison).toContain(`Negar ${version}`);
     expect(comparison).not.toContain('Release older');
     expect(comparison).not.toContain('Release partial');
     expect(html).toContain('Release older');
   });
 
-  it('der Benchmark zeigt Releases und den Entwicklungsstand', () => {
+  it.each([
+    ['de', 'Negar', 'Entwicklung'],
+    ['en', 'Negar', 'Development'],
+    ['fa', 'نگار', 'نسخهٔ در دست توسعه'],
+  ] as const)('uses the public product name in every %s benchmark view', (lang, name, internal) => {
+    const html = renderInfoPage(lang, 'benchmark', assets);
+    expect(html).toContain(`<th scope="row">${name} ${version}</th>`);
+    expect(html).not.toContain(`${internal} ${version}`);
+  });
+
+  it('der Benchmark zeigt frühere Releases und die aktuelle Version', () => {
     const html = renderInfoPage('en', 'benchmark', assets);
     expect(html).toContain('Release 1.0.0');
-    expect(html).toContain('Development');
     expect(html).toContain('97.2%');
     expect(html).toContain('365.5 ms');
     expect(html).toContain('7.61 MiB');
