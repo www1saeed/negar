@@ -465,7 +465,7 @@ export const de: InfoContent = {
     description:
       'Wie genau und schnell ist Negar? Exakte Treffer, CER und WER auf 672 Finglish-Testfällen in 11 Kategorien, Editor-Zeiten und Build-Größen je Version.',
     h1: 'Wie genau und schnell konvertiert Negar?',
-    lead: 'Die Messungen zeigen, wie häufig Negar die Referenzschreibweise trifft und wie lange die Umwandlung dauert. Gespeicherte Korrekturen fließen in die Messungen nicht ein.',
+    lead: 'Die Messungen zeigen, wie häufig Negar die Referenzschreibweise trifft und wie lange die Umwandlung dauert. Die 672 Fälle des öffentlichen Benchmarks dienten auch zur Verbesserung des Konverters. Gespeicherte Korrekturen fließen in die Messungen nicht ein.',
     toc: {
       quality: 'Genauigkeit',
       categories: 'Kategorien',

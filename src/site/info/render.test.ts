@@ -83,6 +83,15 @@ describe('Informationsseiten', () => {
     expect(improvements).toContain('data-variant="runtime"');
   });
 
+  it.each([
+    ['de', '672 Fälle des öffentlichen Benchmarks dienten auch zur Verbesserung'],
+    ['en', '672 public benchmark cases also informed converter development'],
+    ['fa', '۶۷۲ نمونهٔ بنچمارک عمومی برای بهبود مبدل هم استفاده کردیم'],
+  ] as const)('discloses development use in the public benchmark introduction (%s)', (lang, disclosure) => {
+    const html = renderInfoPage(lang, 'benchmark', assets);
+    expect(attr(html, /<p class="ihero__lead">([^<]+)<\/p>/)).toContain(disclosure);
+  });
+
   it('Seiten in fr/es/it verweisen auf die englische Fassung', () => {
     expect(infoLangFor('fr')).toBe('en');
     expect(infoLangFor('fa')).toBe('fa');
