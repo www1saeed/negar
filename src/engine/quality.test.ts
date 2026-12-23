@@ -8,6 +8,19 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('clause complements and linked nouns', () => {
+  it.each([
+    ['az hamkarash khaste dar ra bebandad', 'از همکارش خواسته در را ببندد'],
+    ['az hamkarash khaste shod', 'از همکارش خسته شد'],
+    ['gole be khodiye bazikon', 'گل به خودی بازیکن'],
+    ['karkhaneye navarde folad', 'کارخانه نورد فولاد'],
+    ['ma bichareim', 'ما بیچاره‌ایم'],
+    ['vazife hame ast', 'وظیفه همه است'],
+  ])('%s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('agent nouns, surnames and linked noun readings', () => {
   it.each([
     ['shatranjbazan', 'شطرنج‌بازان'],

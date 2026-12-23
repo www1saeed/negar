@@ -3,7 +3,7 @@ import { DICT_CONFIDENT, DICT_FALLBACK, dictBest, getVerbStems, pinglishSkeleton
 import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, hamzaPlural, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
-import { analyzeNoun, nounAnalyses, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
+import { analyzeNoun, nounAnalyses, verbAnalyses, analyzeVerbWithStems, AUX_FA, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
 import { loanAlternatives, loanHiatus, loanSpelling, transliterate } from './translit';
 import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, temporalContext, type WordContext } from './wordContext';
@@ -158,6 +158,13 @@ const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barnam
 function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
   const next = ctx.nextKey ?? '';
+  if (c === 'gole' && next === 'be' && /^(?:khodi|khodiye)$/.test(ctx.afterNextKey ?? '') &&
+      !ctx.typedEh && !lex.stems?.has('gol')) return 'گل';
+  if (c === 'asar' && /^(?:in|an|hameye|chand|tamame)$/.test(prev) &&
+      /^(?:sabk|edabi|honari|bastani|tarikhi|farhangi|nevisande|shaaer)/.test(next)) return 'آثار';
+  if (/^(?:afarin|aafarin)and$/.test(c) && /^(?:hadese|fajee|bohran|eghteshash|janjal|shoghl|kar|omid)$/.test(prev) &&
+      !lex.stems?.has(c.slice(0, -3))) return 'آفرینند';
+  if (c === 'gozashte' && /^(?:bazkhani|morur|yadavari|barresiye|tahlile|khaterehaye)(?:ye|e)?$/.test(prev)) return 'گذشته';
   if (c === 'bazi' && (/^(?:anha|inha|mardom|afrad|kasan|vaghtha)$/.test(next) ||
       (next === 'az' && /^(?:ma|shoma|anha|inha|mardom|afrad|kasan|hame|.+ha)$/.test(ctx.afterNextKey ?? ''))) &&
       !ctx.afterNoun && !/^(?:in|an|yek|har|do|se)$/.test(prev)) return 'بعضی';
@@ -294,6 +301,12 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
     if (c === 'shomare' && /(?:an|ha|haye)$/.test(next) && !/^(?:telefon|hesab|pelak)/.test(next)) return 'شمار';
     if (c === 'omre' && !/^(?:mofrade|tamato|haj)$/.test(next)) return 'عمر';
     if (c === 'tebbe' && !lex.stems?.has('teb')) return 'طب';
+    if (c === 'navarde' && /^(?:karkhaneye|kargahe|khatte|sanaate|dastgahe|vahede)$/.test(prev)) return 'نورد';
+    if (c === 'emarate' && /^(?:mottahede|motahede|arabi)(?:ye|e)?$/.test(next)) return 'امارات';
+    if (c === 'rade' && /^(?:padafand|nezami|havayi|toopkhane|tupkhane|topkhane)/.test(next)) return 'رعد';
+    if (c === 'takhtiye' && /^(?:salone|varzeshgahe|meydane|khiabane|majmueye)$/.test(prev)) return 'تختی';
+    const readBack = c.endsWith('iye') && lex.get(c.slice(0, -2))?.fa;
+    if (readBack && /خوانی$/.test(readBack)) return readBack;
     if (c === 'name' && WESTERN_GIVEN_NAMES.has(next)) return 'نام';
     if (c === 'manteghe' && /^(?:in|an|hamin|haman|man|to|u|ma|shoma|anha)$/.test(next)) return 'منطق';
     if (c === 'mane' && /^(?:shamele|ghanune|tarhe|dasture|hokme)$/.test(prev) && !PRONOUNS.has(ctx.nextFa ?? '')) return 'منع';
@@ -724,6 +737,21 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       if (base) return { fa: base.fa + (abstract[2] === 'i' ? 'ی' : abstract[2] === 'ha' ? '‌ها' : '‌های'), alts: extra, source: 'morph' };
     }
     // Possessives following long i attach without an intervening vowel.
+    const hehEnding = /^(.{3,}e)(im|id|and)$/.exec(c);
+    if (hehEnding && (!hits[0] || hits[0].cost > DICT_CONFIDENT) && !lex.stems?.has(hehEnding[1])) {
+      const base = lex.get(hehEnding[1])?.fa;
+      if (base?.endsWith('ه') && ADJECTIVES.has(base)) {
+        return { fa: base + '‌' + AUX_FA[hehEnding[2]], alts: extra, source: 'morph' };
+      }
+    }
+    // Informal possessives on given names preserve the spelling of the name.
+    const nameOwner = /^(.{3,}?)e?(m|t|sh)un$/.exec(c);
+    if (nameOwner && ctx.afterNoun && GIVEN_NAMES.has(nameOwner[1]) && !lex.stems?.has(nameOwner[1]) &&
+        (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+      const name = lex.get(nameOwner[1])?.fa ?? dict?.lookup(nameOwner[1], 1)[0]?.fa;
+      const owner = nameOwner[2] === 'm' ? 'مون' : nameOwner[2] === 't' ? 'تون' : 'شون';
+      if (name) return { fa: name + owner, alts: extra, source: 'morph' };
+    }
     const clitic = /^(.{3,}i)(man|tan|shan|ash|am)$/.exec(c);
     if (clitic && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
       const base = nominalRoot(clitic[1], lex) ?? derivedNominal(clitic[1], lex);

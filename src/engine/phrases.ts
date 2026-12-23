@@ -107,6 +107,13 @@ function implicitLink(head: string, ctx: WordContext): boolean {
       /^(?:bad|badi|ghabl|ayande|gozashte|jari|aval|dovom|sevom|chaharom|panjom|sheshom|haftom|hashtom|nohom|dahom|akhar|moghadamati|nahayi)(?:ye|e)?$/.test(next)) return true;
   // Calendar labels, institutional titles and indefinite descriptions.
   if (head.endsWith('شنبه') && /^(?:hafte|mah|sal)(?:ye|e)?$/.test(next)) return true;
+  if (head === 'دهه' && /^(?:bist|si|chehel|panjah|shast|haftad|hashtad|navad)e$/.test(next)) return true;
+  if (head === 'دریاچه' && /^(?:namak|orumiye|urmiye|khazar|van|bakhtegan)$/.test(next)) return true;
+  if (head === 'دروازه' && /^(?:harif|khodi|moghabel|vorudi|khoruji)$/.test(next)) return true;
+  if (head === 'قطعه' && /^(?:titrazh|musighi|avaz|seda)(?:e|ye)?$/.test(next)) return true;
+  if (head === 'علاقه' && ctx.coordinatedWith === 'estedad') return true;
+  if (head === 'کارخانه' && /^(?:navard|fulad|siman|risandegi|bafandegi|montazh)(?:e|ye)?$/.test(next)) return true;
+  if (head === 'توسعه' && /^(?:eshteghal|sarmayegozari|zirsakht|karafarini)(?:e|ye)?$/.test(next)) return true;
   if (head === 'هفته' && /^(?:jari|ayande|ravan)$/.test(next)) return true;
   if (/^(?:برنامه|توسعه|رده|شاخه|کارخانه|قطعه|رابطه|اضافه)$/.test(head) &&
       /(?:haye|ate)$/.test(next)) return true;
@@ -205,8 +212,7 @@ function sourceReading(key: string, result: WordResult, lex: LexLookup, ctx: Wor
     reading = fa.replace('نگذاشت', 'نگذشت');
   }
   // Asking someone to do something takes a following subordinate clause.
-  if (key === 'khaste' && fa === 'خسته' && !lex.stems?.has('khast') &&
-      [ctx.nextKey, ctx.afterNextKey, ctx.thirdKey].some(k => k && /^(?:b[aieo].+|kon|shav|dah|rav|gir|avar)(?:ad|and|am|im|id)$/.test(k))) {
+  if (key === 'khaste' && fa === 'خسته' && !lex.stems?.has('khast') && ctx.subjunctiveComplement) {
     reading = 'خواسته';
   }
   return reading ? { fa: reading, alts: [fa, ...result.alts], source: 'morph' } : result;
@@ -270,7 +276,9 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
       return;
     }
     if (c in DETACHED_SUFFIXES) fa += ZWNJ + DETACHED_SUFFIXES[c];
-    else if (c in AUX_FA && endsWithE(prev)) fa += (c === 'ast' && astMode === 'space' ? ' ' : ZWNJ) + AUX_FA[c];
+    else if (c in AUX_FA && endsWithE(prev)) {
+      fa += (c === 'ast' && (astMode === 'space' || fa === 'همه') ? ' ' : ZWNJ) + AUX_FA[c];
+    }
     else if (c === 'e') {
       // A detached Ezafe can follow the plural -āt, whereas the
       // possessive -at normally closes its noun phrase.
@@ -367,7 +375,8 @@ function hasSubjunctive(items: (RawToken | Group)[], idx: number, astMode: AstMo
     if (!('words' in item)) break;
     const key = canonical(item.words[0]);
     if (/^(?:va|ya|ama|vali|chon|agar|ast|bud|shod|kard)$/.test(key)) break;
-    if (/^b[aeio].+(?:ad|and|am|id|im)$/.test(key) && analyzeVerb(key, astMode)) return true;
+    if (/^b[aeio].+(?:ad|and|am|id|im)$/.test(key) &&
+        (analyzeVerb(key, astMode) || analyzeVerbWithStems(key, getVerbStems(), astMode, false))) return true;
     if (/^(?:kon|shav|dah|gir|rav)(?:ad|and|am|id|im)$/.test(key)) return true;
     if (/^(?:ne)?mi/.test(key) && analyzeVerb(key, astMode)) break;
   }
@@ -653,11 +662,13 @@ export function readWordContext(
   items: (RawToken | Group)[], idx: number, item: Group, key: string, lex: LexLookup, astMode: AstMode,
 ): WordContext {
   const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, lex, astMode);
+  const afterAz = (key === 'khaste' || /^nago?zasht/.test(key)) && followsSource(items, idx);
   return {
-    subjunctiveComplement: item.words.length === 2 && /^a?amade(?:ast|am|im|id|and)$/.test(key) &&
+    subjunctiveComplement: ((key === 'khaste' && afterAz) ||
+      (item.words.length === 2 && /^a?amade(?:ast|am|im|id|and)$/.test(key))) &&
       !lex.stems?.has(canonical(item.words[0])) &&
       hasSubjunctive(items, idx, astMode),
-    afterAz: (key === 'khaste' || /^nago?zasht/.test(key)) && followsSource(items, idx),
+    afterAz,
     spacedYe: item.words.length === 2 && /\s/.test(item.src),
     typedPluralAfterP: /phaa?(ye)?$/i.test(item.src),
     doubleEStem: /eeye$/i.test(item.src) ? canonical(item.src.slice(0, -4)) + 'ee' : undefined,
