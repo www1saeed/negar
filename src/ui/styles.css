@@ -145,7 +145,7 @@ body {
 .pane__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; min-width: 0; }
 .pane__actions .small { margin-inline-end: auto; }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 520px) and (pointer: coarse) {
   .pane__head--keyboard { display: grid; gap: 4px; }
   .pane__head--keyboard .modeswitch { width: 100%; margin-inline-end: 0; }
   .pane__head--keyboard .modeswitch__opt { flex: 1; justify-content: center; min-width: 0; min-height: 36px; }

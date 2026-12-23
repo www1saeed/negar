@@ -21,13 +21,16 @@ import { profileMedian } from './budgets.ts';
 const { values } = parseArgs({ options: {
   'model-profile': { type: 'boolean' },
   'offline-check': { type: 'boolean' },
+  'layout-check': { type: 'boolean' },
   'cache-model': { type: 'boolean' },
   unrounded: { type: 'boolean', default: false },
 } });
 const profileModel = values['model-profile'];
 const smokeOnly = values['offline-check'];
+const layoutOnly = values['layout-check'];
 const cacheModel = values['cache-model'] ?? false;
 if (smokeOnly && profileModel) throw Error('--offline-check cannot be combined with --model-profile');
+if (layoutOnly && (smokeOnly || profileModel)) throw Error('--layout-check requires a standard web build');
 const modelAlias = profileModel ? localModelAlias(process.cwd(), true) : [];
 const embedded = profileModel ? undefined : minimalBuild(process.cwd());
 if (profileModel && !modelAlias.length) throw Error('Select a local model for --model-profile');
@@ -167,7 +170,7 @@ const workload = [
 const coldSample = workload.flat().join(' ');
 const median = samples => profileMedian(samples, values.unrounded);
 
-async function open(path, rate, action, bypassServiceWorker = true) {
+async function open(path, rate, action, bypassServiceWorker = true, viewport) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const call = (method, args) => send(method, args, sessionId);
@@ -178,6 +181,11 @@ async function open(path, rate, action, bypassServiceWorker = true) {
   };
   try {
     await call('Emulation.setCPUThrottlingRate', { rate });
+    if (viewport) {
+      await call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: true });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+      await call('Storage.clearDataForOrigin', { origin, storageTypes: 'local_storage' });
+    }
     await call('Network.enable');
     await call('Network.setCacheDisabled', { cacheDisabled: true });
     await call('Network.setBypassServiceWorker', { bypass: bypassServiceWorker });
@@ -281,6 +289,41 @@ const setOffline = (call) => call('Network.emulateNetworkConditions', {
   offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
 });
 
+async function checkMobileLayout() {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    for (const lang of ['en', 'fa']) {
+      await open(`/${lang}/`, 1, async (evaluate) => {
+        const layout = await evaluate(`(async () => {
+          const waitFor = async (selector) => {
+            for (let i = 0; i < 100; i++) {
+              const node = document.querySelector(selector);
+              if (node) return node;
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            throw new Error('Missing ' + selector);
+          };
+          await waitFor('.editor--in');
+          const toolFirst = document.querySelector('#tool').getBoundingClientRect().top <
+            document.querySelector('.lang-main > .hero').getBoundingClientRect().top;
+          (await waitFor('.modeswitch__opt:last-child')).click();
+          const head = await waitFor('.pane__head--keyboard');
+          const mode = head.querySelector('.modeswitch').getBoundingClientRect();
+          const actions = head.querySelector('.pane__actions').getBoundingClientRect();
+          return {
+            touch: matchMedia('(pointer: coarse)').matches,
+            toolFirst,
+            separateRows: actions.top >= mode.bottom - 1,
+            fits: head.scrollWidth <= head.clientWidth,
+          };
+        })()`);
+        assert.deepEqual(layout, { touch: true, toolFirst: true, separateRows: true, fits: true },
+          `${lang} at ${viewport.width} × ${viewport.height}`);
+      }, true, viewport);
+    }
+  }
+  console.log('Mobile converter order and mode switch verified in portrait and landscape for English and Persian.');
+}
+
 async function checkOffline() {
   const checkEditor = async (evaluate) => {
     const converted = await evaluate(`(async () => {
@@ -360,6 +403,7 @@ async function measure() {
 
 try {
   if (smokeOnly) await checkOffline();
+  else if (layoutOnly) await checkMobileLayout();
   else await measure();
 } finally {
   browser.kill();
