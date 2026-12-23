@@ -7,7 +7,7 @@ import type { Segment } from './engine';
 import type { LexLookup } from './lexicon';
 import { analyzeVerb, analyzeVerbWithStems, nounAnalyses, verbAnalyses, type AstMode } from './morphology';
 import { getVerbStems, bestReading, lookupReadings } from './dictionary';
-import { parseUnits } from './translit';
+import { loanAlternatives, parseUnits } from './translit';
 import { pairStrength } from './pairs';
 import { cleanZwnj } from './orthography';
 import { carriesEzafe } from './phrases';
@@ -53,11 +53,41 @@ const PRECIPITATION = new Set(['باران', 'بارون', 'برف', 'تگرگ',
 const FOREIGN_RELATIONS = new Set(['تحریم', 'تهدید', 'حمایت', 'محاصره', 'مذاکره', 'میانجیگری']);
 const COUNTRY_HEADS = new Set(['کشور', 'دولت', 'حکومت', 'پایتخت', 'وزیر', 'سفیر', 'سفارت', 'امیر', 'مردم', 'نمایندگان', 'نماینده', 'کنسول', 'رئیس‌جمهور']);
 const COUNTRIES = new Set(['قطر', 'عمان', 'سودان', 'یمن', 'مصر', 'هند', 'چین', 'کره', 'اردن', 'کوبا', 'پرتغال']);
+const DIPLOMACY = new Set(['تحریم', 'مذاکره', 'مذاکرات', 'محاصره', 'تروریسم', 'میانجیگری', 'سفیر', 'سفارت', 'پیمان', 'توافقنامه']);
+const TRANSPORT = new Set(['ریل', 'ایستگاه', 'مترو', 'مسافر', 'مسافران', 'واگن', 'بلیت', 'بلیط', 'حرکت', 'سوار', 'سفر']);
+
+// Require a political predicate or diplomatic vocabulary in the same
+// clause before replacing the ordinary reading of a subject or object.
+function politicalRole(segments: Segment[], ids: number[], index: number): boolean {
+  const marker = segments[ids[index + 1]]?.key;
+  if (!/^(?:ra|ro|niz|ham|az|ba)$/.test(marker ?? '')) return false;
+  let stance = false, diplomatic = false, from = false;
+  for (let j = index + 1; j < Math.min(index + 9, ids.length); j++) {
+    const word = segments[ids[j]].base;
+    if (TRANSPORT.has(word)) return false;
+    if (word === 'از') from = true;
+    if (DIPLOMACY.has(word)) diplomatic = true;
+    if (word === 'استقبال' || word === 'انتقاد' || word === 'حمایت') stance = true;
+  }
+  return diplomatic || (stance && from && /^(?:niz|ham|az)$/.test(marker ?? ''));
+}
+
+// A postnominal quantity can follow several linked modifiers. Stop at
+// the first unlinked word instead of scanning into another noun phrase.
+function pluralQuantity(segments: Segment[], ids: number[], index: number): boolean {
+  for (let j = index + 1; j < Math.min(index + 6, ids.length); j++) {
+    const key = segments[ids[j]].key ?? '';
+    if (/^(?:bishtar|kamtar|digar|mokhtalef|motaaded)i?$/.test(key)) return true;
+    if (!key.endsWith('e') || /^(?:be|ke|che|ye)$/.test(key)) break;
+  }
+  return false;
+}
 
 // Keep the verb alternatives closed: an attested homophone is not a reason
 // to introduce arbitrary dictionary matches. Look only within this clause.
-function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:LexLookup,ast:AstMode,cfg:RankConfig,
-  earlier: Segment | undefined, third: Segment | undefined):Candidate[]{
+function options(segments: Segment[], ids: number[], index: number, lex: LexLookup, ast: AstMode, cfg: RankConfig): Candidate[] {
+ const s = segments[ids[index]], prev = segments[ids[index - 1]], next = segments[ids[index + 1]];
+ const earlier = segments[ids[index - 2]], third = segments[ids[index - 3]];
  const base=s.base,k=s.key??'', entry=lex.get(k),dict=lex.dict!;
  // Third-person forms of بردن and باریدن can share the same Latin
  // spelling. A precipitation subject licenses the long-vowel stem.
@@ -92,6 +122,17 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  const hits=dict.lookup(k,8,true), best=hits[0]; const map=new Map<string,Candidate>();
  const offer=(fa:string|undefined,cost:number,kind:string)=>{if(!fa)return;fa=cleanZwnj(fa);if(fa===base)cost=Math.min(cost,0);if(!map.has(fa)||map.get(fa)!.cost>cost)map.set(fa,{fa,cost,kind});};
  offer(base,0,'base');
+ if (s.source === 'rule' && !best) {
+   for (const fa of loanAlternatives(k, base)) offer(fa, cfg.prior, 'variant');
+ }
+ if (entry?.alts.length && !COUNTRIES.has(base)) {
+   const country = entry.alts.find(fa => COUNTRIES.has(fa));
+   if (country && politicalRole(segments, ids, index)) return [{fa:country,cost:0,kind:'noun'}];
+ }
+ if (entry?.alts.includes('شعب') && !/eh$/i.test(s.src) && !lex.stems?.has('shoab') &&
+     pluralQuantity(segments, ids, index)) {
+   return [{fa:'شعب',cost:0,kind:'noun'}];
+ }
  // Time expressions of the form az ... be bad are open on the right.
  if (k === 'bad' && prev?.key === 'be' && third?.key === 'az' && earlier &&
      /^(?:in|an|un|emruz|farda|hala|aknun|alan|inja|anja)$/.test(earlier.key ?? '')) {
@@ -277,7 +318,7 @@ export function rankContext(segments:Segment[],lex:LexLookup,ast:AstMode,cfg:Ran
  };
  const run=(ids:number[])=>{
   if(!ids.length)return;
-  const lists=ids.map((i,j)=>options(segments[i],j?segments[ids[j-1]]:undefined,j+1<ids.length?segments[ids[j+1]]:undefined,lex,ast,cfg,segments[ids[j-2]],segments[ids[j-3]]));
+  const lists = ids.map((_, j) => options(segments, ids, j, lex, ast, cfg));
   // No alternative path or corpus expansion is possible for a fixed phrase.
   if (lists.every(list => list.length === 1 && list[0].kind === 'fixed')) return;
   const dp:number[][]=[],back:number[][]=[];

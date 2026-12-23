@@ -8,6 +8,32 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('clause context and loan pronunciations', () => {
+  it.each([
+    ['az man khaste ke beravam', 'از من خواسته که بروم'],
+    ['az man khaste shod', 'از من خسته شد'],
+    ['az inja nagzashte am', 'از اینجا نگذشته‌ام'],
+    ['nagzashtand', 'نگذاشتند'],
+    ['ghatar az tahrim enteghad kard', 'قطر از تحریم انتقاد کرد'],
+    ['ghatar az istgah harekat kard', 'قطار از ایستگاه حرکت کرد'],
+    ['shoabe bishtari', 'شعب بیشتری'],
+    ['shoabe bank', 'شعبه بانک'],
+    ['moghabele hameye anha', 'مقابل همه آن‌ها'],
+    ['attarian', 'عطاریان'],
+    ['flasko', 'فلاسکو'],
+    ['bambri', 'بامبری'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('lets learned readings override political context', () => {
+    const stems = new Map([['ghatar', 'قطار']]);
+    expect(p2f('ghatar az tahrim enteghad kard', { stems })).toMatch(/^قطار /);
+  });
+
+  it('offers the voiced final consonant without discarding the literal reading', () => {
+    expect(convertText('miles')[0].candidates).toEqual(expect.arrayContaining(['میلس', 'میلز']));
+  });
+});
+
 describe('phrase boundaries and homophones', () => {
   it.each([
     ['az farda be bad', 'از فردا به بعد'],

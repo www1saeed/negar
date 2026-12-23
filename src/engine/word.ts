@@ -4,7 +4,7 @@ import type { SegmentSource } from './engine';
 import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, hamzaPlural, iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
 import { analyzeNoun, nounAnalyses, verbAnalyses, analyzeVerbWithStems, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
-import { loanSpelling, transliterate } from './translit';
+import { loanAlternatives, loanSpelling, transliterate } from './translit';
 import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, temporalContext, type WordContext } from './wordContext';
 
@@ -103,7 +103,8 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
   // before the verb parser interprets a prefix or the final -e.
   if (lex.dict && ctx.ezafeNext && !ctx.typedEh && /[^aeiouy]e$/.test(c) && !lex.get(c) && !lex.stems?.has(c.slice(0, -1))) {
     const definite = /^(?:in|an|un|hamin|haman|hamun)$/.test(ctx.nextKey ?? '');
-    const spatial = definite || temporalContext(ctx) || PRONOUNS.has(ctx.nextFa ?? '');
+    const spatial = definite || temporalContext(ctx) || PRONOUNS.has(ctx.nextFa ?? '') ||
+      /^(?:tamame|hameye|sayer|har|chand)$/.test(ctx.nextKey ?? '');
     const measure = definite || ctx.nextKey?.endsWith('e');
     // In a predicate after the object marker, initial ayn may be
     // unwritten in a fā‘il participle. Require the long-vowel pattern.
@@ -141,6 +142,11 @@ const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barnam
 /** Resolve homophones in compound nouns and prepositional phrases. */
 function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  if (c === 'sorati' && ctx.coordinatedWith && /^(?:ravan|sari|tond|tahajomi|ghodrati)$/.test(ctx.coordinatedWith)) return 'سرعتی';
+  if (c === 'name' && !ctx.typedEh && !lex.stems?.has('nam') && ctx.afterNextKey === 'ra' &&
+      /^(?:elam|sabt|zikr|entekhab|fash|taghir)$/.test(ctx.thirdKey ?? '')) return 'نام';
+  if (c === 'sayyare' && ctx.afterNoun && !ctx.typedEh && !lex.stems?.has('sayyar') &&
+      /^(?:bishtar|kamtar|digar|jadid)i?$/.test(ctx.nextKey ?? '')) return 'سیار';
   if (c === 'behal' && prev === 'ta') return 'به‌حال';
   if (c === 'dor' && /^(?:o|va)$/.test(ctx.nextKey ?? '') && /^bar[eai]?$/.test(ctx.afterNextKey ?? '')) return 'دور';
   if (prev === 'rah' && c.startsWith('hal') && !lex.stems?.has('hal')) {
@@ -939,7 +945,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
   const loan = loanSpelling(c);
   if (loan !== c) return { fa: transliterate(loan).text, alts: extra, source: 'rule' };
-  return { fa: t.text, alts: [...hitFa, ...t.candidates], source: 'rule' };
+  return { fa: t.text, alts: [...hitFa, ...loanAlternatives(c, t.text), ...t.candidates], source: 'rule' };
 }
 
 /** Extra score for the colloquial -un reading of a word in -ān (baroon → بارون, not برون). */

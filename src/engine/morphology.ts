@@ -543,7 +543,17 @@ export function derivedNominal(key: string, lex: LexLookup): string | undefined 
           if (!dict.has(base + 'زد')) return base + ZWNJ + 'زاده';
           break;
         case 'tari': return (lex.get(key.slice(0, -1))?.fa ?? base + ZWNJ + 'تر') + 'ی';
-        case 'ian': if (!/[اوهی]$/.test(base)) return base + 'یان';
+        case 'ian': {
+          // Occupational surnames use the agent noun (e.g. عطار),
+          // even when a shorter homophone has the same alignment cost.
+          if (!lex.stems?.has(compound[1]) && /^[^aeiou]*a[^aeiou]+a[^aeiou]+$/.test(compound[1])) {
+            const trade = dict.lookup(compound[1]).find(h => h.cost <= DICT_CONFIDENT &&
+              /^(?:عطار|نجار|کفاش|بزاز|قصاب|نقاش|حداد|خیاط|بقال|خباز)$/.test(h.fa));
+            if (trade) return trade.fa + 'یان';
+          }
+          if (!/[اوهی]$/.test(base)) return base + 'یان';
+          break;
+        }
       }
     }
   }

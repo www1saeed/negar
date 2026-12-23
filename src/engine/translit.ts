@@ -85,6 +85,20 @@ export interface TranslitResult {
   candidates: string[];
 }
 
+/** Alternate pronunciations of foreign vowel groups and voiced final s.
+ * Keep the literal spelling first when the language of origin is unknown. */
+export function loanAlternatives(key: string, fa: string): string[] {
+  if (key.length < 5) return [];
+  if (/[^aeiou]ai[^aeiou]/.test(key) && fa.includes('ای')) {
+    return [fa.replace('ای', 'ی')];
+  }
+  if (/[aeiou][lmnrv]e?s$/.test(key) && fa.endsWith('س')) {
+    const voiced = fa.slice(0, -1) + 'ز';
+    return key.startsWith('a') && voiced.startsWith('ا') ? [voiced, 'آ' + voiced.slice(1)] : [voiced];
+  }
+  return [];
+}
+
 /** Secondary transcription for unknown international words. Keep the
  * ordinary Persian readings available even when a foreign spelling wins. */
 export function loanSpelling(key: string): string {
@@ -94,6 +108,14 @@ export function loanSpelling(key: string): string {
     return key.replaceAll('a', 'aa');
   }
   return key
+    // Foreign names with a nasal before a stop cluster often retain
+    // written a. Romance -oria and -ola also retain their rounded vowel.
+    .replace(/^([bdfgklmnprstvz])a(?!.*dge$)(?=m[bp][^aeiou]|n[dt][rl])/, '$1aa')
+    .replace(/([^aeiou])o(?=(?:ria|rio|la|na)$)/, '$1u')
+    // The short support vowel in a Latin onset with l is unwritten.
+    .replace(/^([bfgkp])e?la(?=s[ktp])/, '$1laa')
+    .replace(/a([lr][mpv])as$/, 'aa$1aas')
+    .replace(/([^aeiou])olar$/, '$1ulaar')
     // English consonant clusters and soft g in unstressed syllables.
     .replace(/dge$/, 'j')
     .replace(/([aei])g(?=e[nr][^aeiou])/, '$1j')

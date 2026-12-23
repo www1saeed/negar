@@ -114,11 +114,30 @@ function compoundAgent(head: string, previous: string | undefined, lex: LexLooku
     (head === 'کننده' && /^ت..ی.$/.test(first) && lex.dict.has(first)));
 }
 
+/** With a source complement, passing a point competes with placing
+ * an object. Preserve both the person ending and any detached auxiliary. */
+function sourceReading(key: string, result: WordResult, lex: LexLookup, ctx: WordContext): WordResult {
+  if (!ctx.afterAz || lex.stems?.has(key)) return result;
+  const { fa } = result;
+  let reading: string | undefined;
+  if (/^nago?zasht/.test(key) && fa.startsWith('نگذاشت') &&
+      !lex.stems?.has('gozasht') && !lex.stems?.has('gzasht')) {
+    reading = fa.replace('نگذاشت', 'نگذشت');
+  }
+  // Asking someone to do something takes a following subordinate clause.
+  if (key === 'khaste' && fa === 'خسته' && !lex.stems?.has('khast') &&
+      [ctx.nextKey, ctx.afterNextKey, ctx.thirdKey].some(k => k && /^(?:b[aieo].+|kon|shav|dah|rav|gir|avar)(?:ad|and|am|im|id)$/.test(k))) {
+    reading = 'خواسته';
+  }
+  return reading ? { fa: reading, alts: [fa, ...result.alts], source: 'morph' } : result;
+}
+
 export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, ctx: WordContext = {}): WordResult {
   const cs = words.map(canonical);
   if (cs.length === 1) {
     if (cs[0] === 'mi' || cs[0] === 'nemi') return { fa: cs[0] === 'mi' ? 'می' : 'نمی', alts: [], source: 'morph' };
-    const result = convertWord(cs[0], lex, astMode, false, ctx);
+    const raw = convertWord(cs[0], lex, astMode, false, ctx);
+    const result = ctx.afterAz ? sourceReading(cs[0], raw, lex, ctx) : raw;
     if (ctx.ezafeNext && (cs[0].endsWith('eye') || ctx.doubleEStem) && result.fa.endsWith('ه' + ZWNJ + 'ی') &&
         !lex.stems?.has(cs[0]) && !lex.stems?.has(cs[0].slice(0, -2))) {
       const head = result.fa.slice(0, -2);
@@ -147,7 +166,8 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
       }
       const preferVerb = cs[1] !== undefined && cs[1] in AUX_FA;
       // Treat the group's auxiliary as the next word: abie ast → آبی‌است
-      const r = convertWord(c, lex, astMode, preferVerb, preferVerb ? { nextKey: cs[1] } : {});
+      const raw = convertWord(c, lex, astMode, preferVerb, preferVerb ? { nextKey: cs[1] } : {});
+      const r = ctx.afterAz ? sourceReading(c, raw, lex, ctx) : raw;
       fa = r.fa;
       source = r.source;
       alts = r.alts;
@@ -237,6 +257,18 @@ function adjacent(items: (RawToken | Group)[], idx: number, dir: 1 | -1): number
 }
 
 const stripPersianPunct = (t: string) => t.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
+
+function followsSource(items: (RawToken | Group)[], idx: number): boolean {
+  for (let distance = 1; distance <= 8; distance++) {
+    idx = adjacent(items, idx, -1);
+    if (idx < 0) break;
+    const item = items[idx];
+    const key = 'words' in item ? canonical(item.words[0]) : stripPersianPunct(item.text);
+    if (key === 'az' || key === 'از') return distance > 1;
+    if (/^(?:ra|ro|ke|vali|ama|ast|bud|را|که|اما|ولی)$/.test(key)) break;
+  }
+  return false;
+}
 
 /** Read the neighboring words and identify an Ezafe-marked noun before this word. */
 function neighbourContext(
@@ -509,6 +541,7 @@ export function readWordContext(
 ): WordContext {
   const next = /eh$/i.test(item.words[item.words.length - 1]) ? 'none' : following(items, idx, lex, astMode);
   return {
+    afterAz: (key === 'khaste' || /^nago?zasht/.test(key)) && followsSource(items, idx),
     spacedYe: item.words.length === 2 && /\s/.test(item.src),
     doubleEStem: /eeye$/i.test(item.src) ? canonical(item.src.slice(0, -4)) + 'ee' : undefined,
     finalDoubleE: /ee$/i.test(item.src),
