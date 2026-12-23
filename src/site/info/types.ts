@@ -12,6 +12,7 @@ export interface InfoContent {
     algorithm: string;
     extension: string;
     benchmark: string;
+    improvements: string;
     languages: string;
     onThisPage: string;
   };
@@ -30,7 +31,7 @@ export interface InfoContent {
     more: string;
   };
   /** Teaser cards for the landing pages and the other info pages. */
-  teaser: Record<'algorithm' | 'extension' | 'benchmark', { title: string; text: string }>;
+  teaser: Record<'algorithm' | 'extension' | 'benchmark' | 'improvements', { title: string; text: string }>;
   algorithm: AlgorithmContent;
   extension: ExtensionContent;
   benchmark: BenchmarkContent;
@@ -163,7 +164,7 @@ export interface BenchmarkContent extends PageHead {
   size: {
     h2: string;
     intro: string;
-    versions: [string, string, string, string];
+    versions: [string, string, string];
     rows: Record<'webMain' | 'webLeipzig' | 'desktop', string>;
     gzip: string;
     raw: string;

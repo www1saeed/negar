@@ -21,17 +21,19 @@ bestätigte Korrekturen, solange der lokale Browserspeicher verfügbar bleibt.
   <img src="docs/screenshot.png" alt="Negar Screenshot" width="900">
 </p>
 
-## Negar 1.3.0 ausprobieren
+## Negar 1.3.1
+
+Die normalisierte Satzgenauigkeit auf 500 Sätzen lag in der verblindeten Messung bei 64,0 % und nach der Optimierung auf denselben Sätzen bei 94,2 %. Im separaten öffentlichen Regressionsbenchmark stimmen 650 von 672 Fällen exakt überein. Details stehen in der [Auswertung zu Negar 1.3.1](bench/release-1.3.1.md).
 
 Tippe `in chie dige?` in [Negar](https://negar.1irani.com/) und lies **این چیه دیگه؟**.
 Sobald die App offline bereit ist, kannst du die Verbindung trennen und die Seite neu laden.
 Korrigiere einen Namen, schließe die persische Tastatur und tippe im ursprünglichen Feld weiter.
 
-Negar 1.3.0 kombiniert das Wissen aus 200 eigens verfassten Dialogzeilen
+Negar 1.3.1 kombiniert das Wissen aus 200 eigens verfassten Dialogzeilen
 mit dem komprimierten V5 Minimal. Beide Modelle arbeiten lokal. Auf 868 zurückgehaltenen
 Sätzen sank die Wortfehlerrate gegenüber dem Dialogmodell allein von 19,32 % auf 17,90 %.
 Der größte Anteil der Verbesserung entfiel auf synthetische Umschriften.
-[Benchmark mit 672 Testfällen](bench/results/v1.3.0.md) · [Studie und Grenzen](docs/RESEARCH.md) · [Leistung](docs/PERFORMANCE.md) · [Datenschutz](docs/PRIVACY.md)
+[Benchmark mit 672 Testfällen](bench/results/v1.3.1.md) · [Studie und Grenzen](docs/RESEARCH.md) · [Leistung](docs/PERFORMANCE.md) · [Datenschutz](docs/PRIVACY.md)
 
 Die Downloads verweisen auf veröffentlichte Versionen. Für einen kleineren eigenen Build
 setze `NEGAR_MINIMAL_MODEL=0` vor dem Build der App und der Erweiterung.

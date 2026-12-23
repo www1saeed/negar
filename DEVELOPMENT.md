@@ -1119,3 +1119,7 @@ at 4× CPU throttling measured 135.2 ms for first conversion, 11.5 ms and
 For a decoder rollback, rebuild `07592bd` and rerun the gates. For a full
 rollback, retain Negar 1.3.0 at `8355d38`. Neither requires changing saved
 corrections or model files.
+
+## Negar 1.3.1 final evaluation
+
+The optimization work concluded at the recorded 500-sentence development result of 471/500. The [release evaluation](bench/release-1.3.1.md) documents the blinded comparison, subsequent tuning, candidate recall and paired timing. The [public regression benchmark](bench/results/v1.3.1.md) covers 672 separate cases.

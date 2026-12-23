@@ -6,6 +6,26 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1]
+
+### Changed
+
+- Improve offline spelling choices for Persian plurals, compounds, names and
+  verbs. Preserve confirmed corrections and the existing compressed V5 Minimal
+  model.
+- Add a public improvements page with charts and refresh the benchmark for
+  Negar 1.3.1. Remove repository, commit and documentation links from the app
+  and public information pages.
+
+### Quality
+
+- In the blinded 500-sentence comparison, normalized exact match rose from
+  36.60% in 1.3.0 to 64.00% in 1.3.1. After tuning on those sentences, the
+  result was 94.20%, with 0.25% CER and 1.78% WER.
+- Match 650 of 672 cases in the separate public regression benchmark.
+  The [evaluation report](bench/release-1.3.1.md) includes candidate recall,
+  measured runtime and the limits of each comparison.
+
 ## [1.3.0] – 2026-12-22
 
 ### Fixed
@@ -250,6 +270,7 @@ written Persian script while you type, fully on your device.
 - Static landing pages in six languages with SEO metadata and structured data (#1, #33).
 
 [Unreleased]: https://github.com/www1saeed/negar/compare/v1.3.0...HEAD
+[1.3.1]: bench/release-1.3.1.md
 [1.3.0]: https://github.com/www1saeed/negar/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/www1saeed/negar/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/www1saeed/negar/compare/v1.1.0...v1.2.0

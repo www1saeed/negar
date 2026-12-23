@@ -6,7 +6,7 @@
  * HTML bars plus a data table; the inlined client script adds tabs, toggles and tooltips.
  */
 import { version } from '../../../package.json';
-import { APP_NAME, APP_NAME_FA, AUTHOR, REPO_URL } from '../../ui/i18n';
+import { APP_NAME, APP_NAME_FA, AUTHOR } from '../../ui/i18n';
 import { OG_IMAGE, SITE_URL } from '../config';
 import { brand, dirOf, esc, googleTagManager, inline as inlineMarkup, plain, stylesheetsOnly, type PageAssets } from '../render';
 import { infoClient } from './client';
@@ -35,6 +35,7 @@ import {
   type InfoPage,
 } from './config';
 import { CONTENT_INFO } from './content';
+import { QUALITY_COPY, QUALITY_RESULTS } from './quality-results';
 import { INFO_CSS } from './style';
 import { convert, engineFacts, ezafeCompare, traceWord, type WordTrace } from './trace';
 import type { InfoContent } from './types';
@@ -294,7 +295,7 @@ function shell(s: Shell): string {
         <ul class="more-cards ifoot__cards">${others}</ul>
         <p>
           ${esc(c.common.madeBy)} <a href="${AUTHOR.url}" rel="author">${esc(AUTHOR.name)}</a> ·
-          <a href="${REPO_URL}">${esc(c.common.source)}</a> · ${esc(c.common.license)} · ${APP_NAME} ${version} ·
+          ${esc(c.common.license)} · ${APP_NAME} ${version} ·
           <a href="#main">${esc(c.common.top)}</a>
         </p>
       </div>
@@ -532,7 +533,7 @@ function renderAlgorithm(lang: InfoLang, assets: PageAssets): string {
 
   const body = `${hero(
     c.nav.algorithm,
-    a.h1,
+    `${APP_NAME} ${version} · ${a.h1}`,
     a.lead,
     kpis([
       [f.int(facts.dictionaryWords), a.kpis.words],
@@ -562,7 +563,7 @@ function renderAlgorithm(lang: InfoLang, assets: PageAssets): string {
   return shell({
     lang,
     page: 'algorithm',
-    title: a.title,
+    title: `${APP_NAME} ${version} · ${c.nav.algorithm}`,
     description: a.description,
     body,
     assets,
@@ -622,7 +623,7 @@ function renderExtension(lang: InfoLang, assets: PageAssets): string {
     <div class="card"><h3>${esc(x.compat.limits)}</h3><ul class="checks crosses">${x.compat.limitsItems.map((i) => `<li>${inline(i)}</li>`).join('')}</ul></div></div>`;
   const faq = `<div class="faq-list">${x.faq.items.map((q) => `<details><summary>${inline(q.q)}</summary><p>${inline(q.a)}</p></details>`).join('')}</div>`;
 
-  const body = `${hero(c.nav.extension, x.h1, x.lead, `<ul class="stores">${storeCard('firefox')}${storeCard('chrome')}${storeCard('edge')}</ul>${demo}`)}
+  const body = `${hero(c.nav.extension, `${APP_NAME} ${version} · ${x.h1}`, x.lead, `<ul class="stores">${storeCard('firefox')}${storeCard('chrome')}${storeCard('edge')}</ul>${demo}`)}
     <div class="wrap ilayout">
       ${toc(c, { benefits: x.benefits.h2, install: x.install.h2, usage: x.usage.h2, shortcuts: x.shortcuts.h2, permissions: x.permissions.h2, compat: x.compat.h2, faq: x.faq.h2 })}
       <div>
@@ -639,7 +640,7 @@ function renderExtension(lang: InfoLang, assets: PageAssets): string {
   return shell({
     lang,
     page: 'extension',
-    title: x.title,
+    title: `${APP_NAME} ${version} · ${c.nav.extension}`,
     description: x.description,
     body,
     assets,
@@ -697,7 +698,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
     ? viz(b.quality.chart, [{
         id: 'q',
         label: '',
-        chart: bars({ series: [{ name: b.categories.metric.exact }], groups: runs.map((r) => ({ label: runName(r), sub: r.label, values: [r.original.exactMatch] })), fmt: (v) => f.pct(v, 0), max: 1, labelSeries: [0] }),
+        chart: bars({ series: [{ name: b.categories.metric.exact }], groups: runs.map((r) => ({ label: runName(r), sub: r === data.current ? undefined : r.label, values: [r.original.exactMatch] })), fmt: (v) => f.pct(v, 0), max: 1, labelSeries: [0] }),
         table: table('', [b.versions.release, b.categories.metric.exact, b.categories.metric.cer, b.categories.metric.wer].map(esc), qualityRows, [1, 2, 3]),
       }], c)
     : '';
@@ -785,14 +786,8 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
       note: sp.logNote,
     };
   };
-  const speed = `<h3>1.3.0 · <a href="${REPO_URL}/issues/85#issuecomment-7954945297">f5e4de0</a></h3>
-    <p class="isec__intro">${inline(sp.reference)}</p>
-    ${kpis([
-      [`${f.fix(365.5, 1)} ms`, sp.rows.first],
-      [`${f.fix(29.6, 1)} ms`, sp.rows.edit1000],
-      [`${f.fix(51.7, 1)} ms`, sp.rows.edit10000],
-      [`${f.fix(7.61)} MiB`, 'JS heap'],
-    ])}
+  const speed = `${kpis([[f.ms(QUALITY_RESULTS.runtime.final), QUALITY_COPY[lang].runtime]])}
+    <p class="hint">${esc(QUALITY_COPY[lang].timing)}</p>
     <p class="isec__intro">${inline(sp.intro)}</p>
     <h3>${esc(sp.optimization)}</h3><p>${inline(sp.optimizationIntro)}</p>
     ${viz(sp.optimization, [optVariant('desktop'), optVariant('cpu4')], c)}
@@ -808,27 +803,26 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
     id: kind,
     label: sz[kind],
     chart: bars({ series: sz.versions.map((n) => ({ name: n })), groups: SIZES.map((s) => ({ label: sz.rows[s.id], values: s[kind].map((v) => (v ? v : null)) })), fmt: f.kb }),
-    table: table('', ['', ...sz.versions].map(esc), SIZES.map((s) => [esc(sz.rows[s.id]), ...s[kind].map((v) => (v ? f.kb(v) : '–'))]), [1, 2, 3, 4]),
+    table: table('', ['', ...sz.versions].map(esc), SIZES.map((s) => [esc(sz.rows[s.id]), ...s[kind].map((v) => (v ? f.kb(v) : '–'))]), [1, 2, 3]),
     note: sz.note,
   });
   const size = `<p class="isec__intro">${inline(sz.intro)}</p>${viz(sz.h2, [sizeVariant('gzip'), sizeVariant('raw')], c)}`;
 
-  const method = `<p>${inline(b.holdout)} <a href="${REPO_URL}/blob/main/bench/compression.md">#97</a></p>
-    <p class="isec__intro">${inline(b.method.intro)}</p><ul class="checks">${b.method.points.map((p) => `<li>${inline(p)}</li>`).join('')}</ul>
-    <h3>${esc(b.method.reproduce)}</h3>
-    <pre class="cmd"><code>npm ci
-npm run bench -- --no-write --compare bench/results/v1.2.1.json
-npm run build
-npm run build:extension
-npm run bench:performance
-npm run bench:budgets</code></pre>
-    <p><a href="${REPO_URL}/blob/main/docs/BENCHMARK.md">BENCHMARK.md</a> · <a href="${PERF_OPTIMIZATION.source}">PERFORMANCE.md</a> · <a href="${REPO_URL}/tree/main/bench/data">bench/data</a></p>`;
+  const method = `<p class="isec__intro">${inline(b.method.intro)}</p>
+    <ul class="checks">${b.method.points.map((p) => `<li>${inline(p)}</li>`).join('')}</ul>`;
 
-  const body = `${hero(c.nav.benchmark, b.h1, b.lead, `${kpis(kpiItems)}${kpiNote ? `<p class="hint">${esc(kpiNote)}</p>` : ''}`)}
+  const current = QUALITY_COPY[lang];
+  const qualitySummary = `${kpis([
+    [f.pct(QUALITY_RESULTS.final.matches / QUALITY_RESULTS.items, 1), current.exact],
+    [f.pct(QUALITY_RESULTS.final.cer, 2), b.kpis.cer],
+    [f.pct(QUALITY_RESULTS.final.wer, 2), b.kpis.wer],
+  ])}<p>${esc(current.note)}</p><p><a href="${infoPath(lang, 'improvements')}">${esc(c.nav.improvements)}</a></p>`;
+
+  const body = `${hero(c.nav.benchmark, `${APP_NAME} ${version} · ${c.nav.benchmark}`, b.lead, qualitySummary)}
     <div class="wrap ilayout">
       ${toc(c, b.toc)}
       <div>
-        ${section('quality', b.quality.h2, `<p class="isec__intro">${inline(b.quality.intro)}</p>${comparable}${quality}`)}
+        ${section('quality', b.quality.h2, `<p class="isec__intro">${inline(b.quality.intro)}</p>${kpis(kpiItems)}${kpiNote ? `<p class="hint">${esc(kpiNote)}</p>` : ''}${comparable}${quality}`)}
         ${section('categories', b.categories.h2, `<p class="isec__intro">${inline(b.categories.intro)}</p>${categories}`)}
         ${section('difficulty', b.difficulty.h2, `<p class="isec__intro">${inline(b.difficulty.intro)}</p>${difficulty}`)}
         ${section('dataset', b.dataset.h2, dataset)}
@@ -841,7 +835,7 @@ npm run bench:budgets</code></pre>
   return shell({
     lang,
     page: 'benchmark',
-    title: b.title,
+    title: `${APP_NAME} ${version} · ${c.nav.benchmark}`,
     description: b.description,
     body,
     assets,
@@ -852,7 +846,7 @@ npm run bench:budgets</code></pre>
       description: b.description,
       inLanguage: ['fa', 'fa-Latn'],
       license: 'https://opensource.org/licenses/MIT',
-      url: `${REPO_URL}/tree/main/bench/data`,
+      url,
       creator: { '@id': abs('/#author') },
       version: latest?.datasetVersion,
     },
@@ -863,8 +857,75 @@ const SIZE_V = (b: InfoContent['benchmark']) => b.size.versions;
 
 // ---------------------------------------------------------------------------------------------
 
+function renderImprovements(lang: InfoLang, assets: PageAssets): string {
+  const c = CONTENT_INFO[lang];
+  const copy = QUALITY_COPY[lang];
+  const results = QUALITY_RESULTS;
+  const f = numberFormat(lang);
+  const title = `${APP_NAME} ${version} · ${c.nav.improvements}`;
+  const formatPct = (value: number) => f.pct(value, 2);
+  const progressRows = results.checkpoints.map((matches, index) => ({
+    label: copy.stages[index], values: [matches / results.items],
+  }));
+  const progress = viz(copy.progress, [{
+    id: 'progress', label: '',
+    chart: bars({ series: [{ name: copy.exact }], groups: progressRows, fmt: formatPct, max: 1, labelSeries: [0] }),
+    table: table('', [copy.progress, copy.exact, copy.error].map(esc),
+      progressRows.map(({ label, values }, i) => [esc(label), formatPct(values[0]), f.int(results.items - results.checkpoints[i])]), [1, 2]),
+  }], c);
+  const errorRows = [
+    { label: c.benchmark.kpis.cer, values: [results.start.cer, results.final.cer] },
+    { label: c.benchmark.kpis.wer, values: [results.start.wer, results.final.wer] },
+  ];
+  const errors = viz(copy.comparison, [{
+    id: 'errors', label: '',
+    chart: bars({ series: [{ name: copy.before }, { name: copy.after }], groups: errorRows, fmt: formatPct, labelSeries: [0, 1] }),
+    table: table('', [copy.comparison, copy.before, copy.after].map(esc),
+      errorRows.map(({ label, values }) => [esc(label), ...values.map(formatPct)]), [1, 2]),
+  }], c);
+  const runtime = viz(copy.runtime, [{
+    id: 'runtime', label: '',
+    chart: bars({
+      series: [{ name: copy.runtime }],
+      groups: [{ label: copy.stages[2], values: [results.runtime.before] }, { label: copy.stages[3], values: [results.runtime.final] }],
+      fmt: f.ms, labelSeries: [0],
+    }),
+    table: table('', [copy.progress, copy.runtime].map(esc),
+      [[esc(copy.stages[2]), f.ms(results.runtime.before)], [esc(copy.stages[3]), f.ms(results.runtime.final)]], [1]),
+    note: copy.timing,
+  }], c);
+  const modelRows = [
+    { label: copy.original, values: [results.modelBytes.original / 1000] },
+    { label: copy.compressed, values: [results.modelBytes.compressed / 1000] },
+  ];
+  const model = viz(copy.model, [{
+    id: 'model', label: '',
+    chart: bars({ series: [{ name: copy.model }], groups: modelRows, fmt: f.kb, labelSeries: [0] }),
+    table: table('', ['', copy.model].map(esc),
+      modelRows.map(({ label, values }) => [esc(label), f.kb(values[0])]), [1]),
+  }], c);
+  const cards = copy.topics.map(([heading, detail]) => `<li class="card"><h3>${esc(heading)}</h3><p>${esc(detail)}</p></li>`).join('');
+  const body = `${hero(c.nav.improvements, title, copy.description, kpis([
+    [f.pct(results.final.matches / results.items, 1), copy.exact],
+    [f.pct(results.final.strict / results.items, 1), copy.strict],
+    [f.pct(results.recall.final / results.recall.positions, 2), copy.recall],
+  ]))}
+    <div class="wrap">
+      ${section('approach', copy.approach, `<ul class="grid">${cards}</ul>`)}
+      ${section('quality', copy.progress, progress + errors)}
+      ${section('runtime', copy.runtime, runtime)}
+      ${section('model', copy.model, model)}
+      ${section('method', copy.method, `<p>${esc(copy.pageNote)}</p><p><a href="${infoPath(lang, 'benchmark')}">${esc(c.nav.benchmark)}</a></p>`)}
+    </div>`;
+  return shell({ lang, page: 'improvements', title, description: copy.description, body, assets, ld: {
+    '@type': 'Article', headline: title, description: copy.description, inLanguage: lang,
+    author: { '@id': abs('/#author') },
+  } });
+}
+
 export function renderInfoPage(lang: InfoLang, page: InfoPage, assets: PageAssets): string {
   pageLang = lang;
+  if (page === 'improvements') return renderImprovements(lang, assets);
   return page === 'algorithm' ? renderAlgorithm(lang, assets) : page === 'extension' ? renderExtension(lang, assets) : renderBenchmark(lang, assets);
 }
 

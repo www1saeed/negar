@@ -1,6 +1,6 @@
 # Privacy and offline operation
 
-## Local language models in 1.3.0
+## Local language models in Negar 1.3.1
 
 The application bundles a fixed dialogue table and compressed V5 Minimal. Conversion needs no external model service. Confirming a correction updates local preferences. It does not retrain either table. Clearing site or extension storage can erase those preferences. The [model review](MODEL_RIGHTS.md) explains what the shipped data retains.
 

@@ -85,7 +85,7 @@ editing path.
 
 ## Browser checks
 
-For 1.3.0, use the Chromium package in Chrome and Edge and the Firefox package in Firefox. With the page loaded, go offline, convert `in chie dige?`, confirm a correction and reload the fixture. Verify the correction, undo and the per-site switch. The [release results](../bench/release-1.3.md) cover development installs. The table below records earlier browser versions.
+For Negar 1.3.1, use the Chromium package in Chrome and Edge and the Firefox package in Firefox. With the page loaded, go offline, convert `in chie dige?`, confirm a correction and reload the fixture. Verify the correction, undo and the per-site switch. The [release results](../bench/release-1.3.1.md) cover development installs. The table below records earlier browser versions.
 
 ### Earlier checks
 

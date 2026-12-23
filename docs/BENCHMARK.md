@@ -1,5 +1,11 @@
 # Quality benchmark
 
+## Negar 1.3.1
+
+The [672-case benchmark](../bench/results/v1.3.1.md) yields 650 exact matches,
+0.59% CER and 1.61% WER. The [release evaluation](../bench/release-1.3.1.md)
+also reports the separate 500-sentence blind comparison and later tuning results.
+
 ## Negar 1.3.0
 
 The [summary](../bench/results/v1.3.0.md) and [predictions](../bench/results/v1.3.0.json)

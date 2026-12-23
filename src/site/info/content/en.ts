@@ -8,6 +8,7 @@ export const en: InfoContent = {
     algorithm: 'How it works',
     extension: 'Browser extension',
     benchmark: 'Benchmark',
+    improvements: 'Improvements',
     languages: 'Languages',
     onThisPage: 'On this page',
   },
@@ -34,6 +35,7 @@ export const en: InfoContent = {
       title: 'Negar for Firefox, Chrome and Edge',
       text: 'Convert Finglish to Persian offline in supported browser fields. Install Negar for Firefox, Chrome or Edge and check which editors work.',
     },
+    improvements: { title: 'How Negar became more accurate', text: 'The main changes, measured results and limits of the evaluation.' },
     benchmark: {
       title: 'Benchmark and performance',
       text: 'How accurate and how fast Negar is: 672 test items, 11 categories, editor timings and file sizes per version.',
@@ -558,8 +560,8 @@ export const en: InfoContent = {
     },
     size: {
       h2: 'File size',
-      intro: 'Raw and gzip sizes in decimal kB. The 1.3.0 column records the reference build at f5e4de0. Later text changes can affect file size.',
-      versions: ['before 1.1.0', '1.1.0', '1.2.0 check', '1.3.0'],
+      intro: 'Historical build sizes before and after gzip in decimal kB.',
+      versions: ['before 1.1.0', '1.1.0', '1.2.0 check'],
       rows: { webMain: 'Web app (needed to start)', webLeipzig: 'Leipzig word pairs (after start)', desktop: 'Desktop file (everything inline)' },
       gzip: 'gzip',
       raw: 'uncompressed',
