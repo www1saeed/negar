@@ -356,13 +356,15 @@ function adjacent(items: (RawToken | Group)[], idx: number, dir: 1 | -1): number
 
 const stripPersianPunct = (t: string) => t.replace(/[\u060C\u061B\u061F\u06D4]+$/, '');
 
-function followsSource(items: (RawToken | Group)[], idx: number): boolean {
+function followsSource(items: (RawToken | Group)[], idx: number, includeDestination = false): boolean {
   for (let distance = 1; distance <= 8; distance++) {
     idx = adjacent(items, idx, -1);
     if (idx < 0) break;
     const item = items[idx];
     const key = 'words' in item ? canonical(item.words[0]) : stripPersianPunct(item.text);
-    if (key === 'az' || key === 'از') return distance > 1;
+    if (key === 'az' || key === 'از' || (includeDestination && /^(?:be|ta|به|تا)$/.test(key))) {
+      return distance > 1;
+    }
     if (/^(?:ra|ro|ke|vali|ama|ast|bud|را|که|اما|ولی)$/.test(key)) break;
   }
   return false;
@@ -668,7 +670,8 @@ export function readWordContext(
   const afterAz = (key === 'khaste' || /^nago?zasht/.test(key)) && followsSource(items, idx);
   return {
     subjunctiveComplement: ((key === 'khaste' && afterAz) ||
-      (item.words.length === 2 && /^a?amade(?:ast|am|im|id|and)$/.test(key))) &&
+      (item.words.length === 2 && /^a?amade(?:ast|am|im|id|and)$/.test(key) &&
+        !lex.stems?.has('amad') && !followsSource(items, idx, true))) &&
       !lex.stems?.has(canonical(item.words[0])) &&
       hasSubjunctive(items, idx, astMode),
     afterAz,

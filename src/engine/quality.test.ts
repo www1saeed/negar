@@ -752,3 +752,8 @@ it('distinguishes a government action from a linked country name', () => {
   expect(p2f('dolat ghatar ra kharid')).toContain('دولت قطار');
   expect(p2f('dolate ghatar')).toBe('دولت قطر');
 });
+
+it.each([undefined, new Map([['amad', 'آمد']])])('keeps an arrival before a purpose clause (%s)', (stems) => {
+  expect(p2f('az shiraz amade am ke komak konam', { stems })).toContain('آمده‌ام که');
+  expect(p2f('be inja amade am ke komak konam', { stems })).toContain('آمده‌ام که');
+});
