@@ -8,6 +8,17 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('surname pronunciation in personal contexts', () => {
+  it.each([
+    ['john rivers', 'جان ریورز'],
+    ['john williams', 'جان ویلیامز'],
+    ['john wilkins', 'جان ویلکینز'],
+    ['rivers', 'ریورس'],
+    ['mohammad morsi', 'محمد مرسی'],
+    ['kode morsi', 'کد مورسی'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+});
+
 describe('category labels, action nouns and compound predicates', () => {
   it.each([
     ['radeye vazni', 'رده وزنی'],

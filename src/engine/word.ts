@@ -40,6 +40,11 @@ const GIVEN_NAMES = new Set([
   'ali', 'hasan', 'hassan', 'hosein', 'hossein', 'reza', 'morteza', 'mohammad', 'mohamad',
   'mahmud', 'ahmad', 'akbar', 'abbas', 'mehdi', 'ebrahim', 'javad', 'mostafa', 'ghasem',
 ]);
+const WESTERN_GIVEN_NAMES = new Set([
+  'michael', 'maykel', 'mike', 'mayk', 'jonathan', 'jonatan', 'valter', 'moses', 'mozes',
+  'david', 'deyvid', 'john', 'james', 'george', 'villiam', 'thomas', 'robert', 'charles', 'daniel',
+]);
+const PERSONAL_HEAD = /^(?:(?:havadar|tarafdar|mokhalef|hamkar|dust)ane|(?:hami|peyro)yane|aghaye|khanome)$/;
 const AGENT_BASES = new Set([
   'mohafeze', 'varzesh', 'sanat', 'honar', 'khedmat', 'tamir', 'peyman', 'setam', 'khalaf', 'talab', 'bedeh',
 ]);
@@ -920,6 +925,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
       // Relational -i can follow either of two homophonous name stems.
       // Keep silent ayn optional unless the user wrote the glottal stop.
       if (c.endsWith('i') && dictNoun.endsWith('ی') && !lex.stems?.has(c.slice(0, -1))) {
+        // A surname can have a short vowel where a derived adjective
+        // would inherit و. Require independent support for the bare form.
+        const prev = ctx.prevWord ?? '';
+        if (/^[^aeiou]+o[^aeiou]{2,}i$/.test(c) && (GIVEN_NAMES.has(prev) || PERSONAL_HEAD.test(prev)) &&
+            dictNoun.replace('و', '') === t.text && lex.get(c.replace('o', 'e'))?.fa === t.text) {
+          return { fa: t.text, alts: [dictNoun, ...extra], source: 'morph' };
+        }
         const marked = dict.lookup(c.slice(0, -1)).find(h => h.cost <= DICT_CONFIDENT &&
           h.fa.includes('ع') && h.fa.replace('ع', '') + 'ی' === dictNoun);
         if (marked) {
@@ -974,7 +986,14 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
   const loan = loanSpelling(c);
   if (loan !== c) return { fa: transliterate(loan).text, alts: extra, source: 'rule' };
-  return { fa: t.text, alts: [...hitFa, ...loanAlternatives(c, t.text), ...t.candidates], source: 'rule' };
+  const loans = loanAlternatives(c, t.text);
+  // In English surnames final -s after a sonorant is usually voiced.
+  // Only rank this pronunciation for otherwise unresolved words.
+  const voiced = loans[loans.length - 1];
+  if (voiced?.endsWith('ز') && t.text.endsWith('س') && WESTERN_GIVEN_NAMES.has(ctx.prevWord ?? '')) {
+    return { fa: voiced, alts: [t.text, ...loans.slice(0, -1), ...hitFa, ...t.candidates], source: 'morph' };
+  }
+  return { fa: t.text, alts: [...hitFa, ...loans, ...t.candidates], source: 'rule' };
 }
 
 /** Extra score for the colloquial -un reading of a word in -ān (baroon → بارون, not برون). */
