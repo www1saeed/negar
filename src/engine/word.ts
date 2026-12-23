@@ -187,7 +187,7 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
   if (c === 'shiye' && /^(?:mazhab|emami|esna|alavi|esmaili|sonni)/.test(next)) return 'شیعه';
   if (c === 'shebhe' && /^(?:nezami|dolati|jazire|ghare|elmi|ghanuni|ensani)/.test(next)) return 'شبه';
   if (c === 'sarayi' && /^(?:naghme|sher|madihe|marsiye|ghazal|dastan|hemase|avaz)$/.test(prev)) return 'سرایی';
-  if (c === 'noi' && prev === 'be') return 'نوعی';
+  if (c === 'noi' && prev === 'be' && !lex.stems?.has('no')) return 'نوعی';
   if (c === 'jayi' && /^(?:be|dar|az|ta)$/.test(prev) && /^(?:na|ne|nemi)(?:r[ae]s|raft|rav|bud|dar|did|yaf|mand)/.test(next)) return 'جایی';
   if (c === 'bad' && next === 'az' && /^(?:belafasele|kami|modati|dorost|andaki)$/.test(prev)) return 'بعد';
   if (c === 'paye' && /^(?:kar|sandogh|saf|dars|sohbat|sahne)(?:ha|haye|e)?$/.test(next) &&
@@ -252,8 +252,8 @@ function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | 
     if (typeof tail === 'string') return 'حل' + tail;
   }
   if (c === 'ja' && prev === 'be' && /^(?:ne)?mi(?:gozar|zar)/.test(ctx.nextKey ?? '')) return 'جای';
-  if (c === 'badi' && /^(?:magham|rotbe|marhale|ghesmat|safhe|jalase|nobat|ruz|sal|mah|hafte|hamle|mosabeghe|bazi)haye$/.test(prev)) return 'بعدی';
-  if (c === 'badi' && !copulaNext(ctx) && /^(?:marhale|safhe|jalase|hafte|hamle|mosabeghe)ye$/.test(prev)) return 'بعدی';
+  if (c === 'badi' && !lex.stems?.has('bad') && /^(?:magham|rotbe|marhale|ghesmat|safhe|jalase|nobat|ruz|sal|mah|hafte|hamle|mosabeghe|bazi)haye$/.test(prev)) return 'بعدی';
+  if (c === 'badi' && !lex.stems?.has('bad') && !copulaNext(ctx) && /^(?:marhale|safhe|jalase|hafte|hamle|mosabeghe)ye$/.test(prev)) return 'بعدی';
   if (c === 'velayat' && /^(?:hameye|tamame|sayer|chand)$/.test(prev)) return 'ولایات';
   if (c === 'zade' && /(?:ari|ani|adi|avi|ei)$/.test(prev) && !copulaNext(ctx) &&
       /^(?:be|az|dar|ba|ra|va|goft)$/.test(ctx.nextKey ?? '')) return 'زاده';
@@ -325,12 +325,12 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
       const base = lex.get(c.slice(0, -1))?.fa;
       if (base?.endsWith('ع')) return base;
     }
-    if (c === 'badiye' && /^(?:gozine|marhale|jalase|hafte|dore|safhe|mosabeghe)ye$/.test(prev)) return 'بعدی';
+    if (c === 'badiye' && !lex.stems?.has('bad') && !lex.stems?.has('badi') && /^(?:gozine|marhale|jalase|hafte|dore|safhe|mosabeghe)ye$/.test(prev)) return 'بعدی';
     if (c === 'kharide' && /(?:omin|avvalin|avalin|akharin)$/.test(prev)) return 'خرید';
     if (c === 'ghazayiye' && /^(?:dastgahe|nezame|maghamate|marajee|parvandeye|hokme)$/.test(prev)) return 'قضایی';
     if (c === 'foriye' && ctx.afterNoun && !CARDINAL.test(next) && !/^(?:mah|tarikh|ruz|sale?)e?$/.test(prev)) return 'فوری';
-    if (c === 'madarhaye' && /^(?:chapi|elektriki|elektroniki|barghi|manteghi|mojtame)/.test(next)) return 'مدارهای';
-    if (c === 'polhaye' && /^(?:khiaban|shahr|rud|jade|otuban|bozorgrah)/.test(next)) return 'پل‌های';
+    if (c === 'madarhaye' && !lex.stems?.has('madar') && /^(?:chapi|elektriki|elektroniki|barghi|manteghi|mojtame)/.test(next)) return 'مدارهای';
+    if (c === 'polhaye' && !lex.stems?.has('pol') && /^(?:khiaban|shahr|rud|jade|otuban|bozorgrah)/.test(next)) return 'پل‌های';
     if (c === 'suthaye' && /^(?:davar|morabbi|payan|shoru)/.test(next)) return 'سوت‌های';
     if (c === 'nabude' && /^(?:dalile|ellate|sababe|khatere)$/.test(prev)) return 'نبود';
     if (c === 'halle' && /^(?:tamame|hameye|moshkel|masale|ekhtelaf|bohran|moama)/.test(ctx.nextKey ?? '')) return 'حل';

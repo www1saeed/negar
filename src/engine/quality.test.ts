@@ -782,3 +782,11 @@ it.each([
 it('keeps bad as a predicate adjective after a calendar noun', () => {
   expect(p2f('in sal bad ast')).toBe('این سال بد است');
 });
+
+it.each([
+  ['polhaye khiaban', 'pol', 'پول', 'پول‌های'],
+  ['madarhaye chapi', 'madar', 'مادر', 'مادرهای'],
+  ['be noi', 'no', 'نو', 'به نوی'],
+])('keeps a learned base in %s', (input, key, form, expected) => {
+  expect(p2f(input, { stems: new Map([[key, form]]) })).toContain(expected);
+});
