@@ -8,6 +8,30 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('compound names and ambiguous stems', () => {
+  it.each([
+    ['seyedreza', 'سیدرضا'],
+    ['hasannejad', 'حسن‌نژاد'],
+    ['ketabyar', 'کتابیار'],
+    ['laptopha', 'لپ‌تاپ‌ها'],
+    ['laptophaye jadid', 'لپ‌تاپ‌های جدید'],
+    ['daryafte ast', 'دریافته‌است'],
+    ['daramade salane', 'درآمد سالانه'],
+    ['chi sakhti', 'چی ساختی'],
+    ['be sakhti', 'به سختی'],
+    ['javve aram', 'جو آرام'],
+    ['sayyare zamin', 'سیاره زمین'],
+    ['dar peye komak', 'در پی کمک'],
+    ['dar miyane mardom', 'در میان مردم'],
+    ['do dore', 'دو دوره'],
+  ])('%s → %s', (key, expected) => expect(p2f(key)).toBe(expected));
+
+  it('respects learned surname roots', () => {
+    const stems = new Map([['hasan', 'حسان']]);
+    expect(p2f('hasannejad', { stems })).toContain('حسان');
+  });
+});
+
 describe('inflected nouns and compound verbs', () => {
   it.each([
     ['baraye pesarane bozorg', 'برای پسران بزرگ'],

@@ -36,6 +36,7 @@ const SPATIAL_NOUNS = new Set(['مقابل', 'کنار', 'پشت', 'روبرو',
 const MEASURES = new Set(['میزان', 'وزن', 'حجم', 'طول', 'ارتفاع', 'عرض', 'تعداد', 'مقدار', 'اندازه']);
 const LIGHT_VERB_NOUNS = new Set(['چاپ', 'کار', 'باز', 'بار', 'پاک', 'یاد', 'نام', 'خاک', 'قاب']);
 const GIVEN_NAMES = new Set([
+  'maryam', 'zahra', 'fateme', 'sara', 'amir', 'jafar', 'karim', 'saeed', 'hashem',
   'ali', 'hasan', 'hassan', 'hosein', 'hossein', 'reza', 'morteza', 'mohammad', 'mohamad',
   'mahmud', 'ahmad', 'akbar', 'abbas', 'mehdi', 'ebrahim', 'javad', 'mostafa', 'ghasem',
 ]);
@@ -137,9 +138,30 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  if (verb && c.endsWith('i') && !lex.stems?.has(c.slice(0, -1)) &&
+      (PREPOSITIONS.has(prev) || ctx.afterNoun)) {
+    // Attributive -i on an adjective competes with the second person past.
+    const root = lex.get(c.slice(0, -1))?.fa;
+    if (root && ADJECTIVES.has(root) && !/[اوهی]$/.test(root) &&
+        (PREPOSITIONS.has(prev) || /^(?:dar|bar|az|ra|ro|ba|bud|ast|nist|gharar|vojud)$/.test(ctx.nextKey ?? ''))) {
+      return root + 'ی';
+    }
+  }
+  if (c === 'dore' && CARDINAL.test(prev) && !lex.stems?.has('dor')) return 'دوره';
+  if (c === 'bazi' && /^(?:vaght|ruz|sal|shab|saat|mah)ha(?:ye)?$/.test(ctx.nextKey ?? '')) return 'بعضی';
+  if (c === 'ust' && ctx.nextKey === 'ke') return 'اوست';
+  if (c === 'shaki' && /^(?:nist|nabud|nadaram|nadarim)$/.test(ctx.nextKey ?? '')) return 'شکی';
   // Prepositional complements take the noun with unwritten Ezafe.
   // Preserve explicit final heh and independently learned stems.
   if (ctx.ezafeNext && !ctx.typedEh && !lex.stems?.has(c.slice(0, -1))) {
+    if (prev === 'dar' && c === 'peye') return 'پی';
+    if (prev === 'dar' && c === 'miyane') return 'میان';
+    if (c === 'eyalate' && ctx.nextKey === 'motahede') return 'ایالات';
+    // Agent nouns and job titles after a count or in a coordination.
+    if ((CARDINAL.test(prev) || prev === 'va' || prev === 'o') && /[^aeiou]e$/.test(c)) {
+      const base = lex.get(c.slice(0, -1))?.fa;
+      if (base && /^(?:عامل|مسئول|داور|معلم|مدیر|وزیر|نماینده|کارمند)$/.test(base)) return base;
+    }
     if (c === 'daste' && /^(?:be|dar|az)$/.test(prev) && !ctx.beforeAdjective &&
         !/^(?:gol|aval|dovom|sevom|\d+)$/.test(ctx.nextKey ?? '')) return 'دست';
     if (c === 'tavile' && (ctx.afterNoun || prev === 'o' || prev === 'va')) return 'طویل';
@@ -349,7 +371,7 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   }
   const extra = [...hitFa, t.text, ...t.candidates.slice(0, 4)];
   const entry = lex.get(c);
-  const verbs = verbAnalyses(c, astMode);
+  const verbs = verbAnalyses(c, astMode, preferVerb && !lex.stems?.has(c.slice(0, -1)));
   const verb = verbs[0]?.fa;
   if (verbs.length > 1) extra.unshift(verbs[1].fa);
 
@@ -423,12 +445,41 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  if (!learnedPrefix && c.length >= 5) {
+    // A surname or place name can be written as a single Latin word.
+    const compound = /^(.{3,})(nejad|yar|abad)$/.exec(c);
+    if (compound && !hits.length) {
+      const base = nominalRoot(compound[1], lex);
+      if (base && base.length >= 3 && !base.includes(' ')) {
+        const tail = compound[2] === 'nejad' ? '‌نژاد' : compound[2] === 'yar' ? 'یار' : '‌آباد';
+        return { fa: base + tail, alts: extra, source: 'morph' };
+      }
+    }
+    const title = /^seyy?ed(.+)$/.exec(c);
+    if (title && GIVEN_NAMES.has(title[1])) {
+      const name = nominalRoot(title[1], lex);
+      if (name) return { fa: 'سید' + name, alts: extra, source: 'morph' };
+    }
+    // Canonical ph → f can hide a loan ending in p before plural -ha.
+    if (/fa(?:ye)?$/.test(c) && !hits.length) {
+      const key = c.replace(/fa(?:ye)?$/, 'p');
+      const root = lex.get(key)?.fa;
+      if (root?.endsWith('پ')) return { fa: root + (c.endsWith('ye') ? '‌های' : '‌ها'), alts: extra, source: 'morph' };
+    }
+    if (c.endsWith('i') && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+      // Canonical final -eh loses h only after the suffix is removed.
+      const root = lex.get(c.slice(0, c.endsWith('ehi') ? -2 : -1))?.fa;
+      if (root && ADJECTIVES.has(root) && (!/[اوهی]$/.test(root) || (c.endsWith('hi') && root.endsWith('ه')))) {
+        return { fa: root + 'ی', alts: extra, source: 'morph' };
+      }
+    }
+  }
   if (!learnedPrefix && ctx.ezafeNext && !ctx.typedEh && c.endsWith('e')) {
     // Keep an explicit long stem before speculative short-vowel patterns.
     const root = lex.get(c.endsWith('iye') ? c.slice(0, -2) : c.slice(0, -1))?.fa;
     if (root && !root.includes(' ') && (
       (c.endsWith('iye') && root.endsWith('یی')) ||
-      (c.length >= 7 && root.length >= 5 && /[^aeiou]e$/.test(c) &&
+      (c.length >= 5 && /[^aeiou]e$/.test(c) && (root.length >= 5 || /([a-z])\1e$/.test(c)) &&
        !root.endsWith('ه') && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) ||
       (ctx.nextKey && afterNounReading(ctx.nextKey, c))
     )) return { fa: root, alts: extra, source: 'morph' };

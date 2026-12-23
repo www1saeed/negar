@@ -157,7 +157,7 @@ function spokenVerb(c: string): Analysis | undefined {
 }
 
 /** Return the preferred parse without allocating an alternative list for ordinary verbs. */
-function parseVerb(c: string, astMode: AstMode): Analysis | null {
+function parseVerb(c: string, astMode: AstMode, beforeAuxiliary = false): Analysis | null {
   const spoken = spokenVerb(c);
   if (spoken) return spoken;
   for (const prefix of PREFIXES) {
@@ -190,7 +190,7 @@ function parseVerb(c: string, astMode: AstMode): Analysis | null {
     for (const stem of PAST_STEMS) {
       if (!past.startsWith(stem.key) || (past !== rest && !/^[aeiou]/.test(stem.key))) continue;
       const tail = past.slice(stem.key.length);
-      if (stem.inflectedOnly && !prefix && (!tail || tail === 'e' || tail === 'eh')) continue;
+      if (stem.inflectedOnly && !prefix && (!tail || (!beforeAuxiliary && (tail === 'e' || tail === 'eh')))) continue;
       const adjective = stem.noPerfect && prefix === '';
       const perfect = adjective ? null : perfectEnding(tail, astMode);
       if (perfect) return verb(stem.fa, perfect, prefix);
@@ -203,7 +203,7 @@ function parseVerb(c: string, astMode: AstMode): Analysis | null {
 }
 
 /** Keep homophones in a closed set, without opening unrelated dictionary spellings. */
-export function verbAnalyses(c: string, ast: AstMode = 'zwnj'): Analysis[] {
+export function verbAnalyses(c: string, ast: AstMode = 'zwnj', beforeAuxiliary = false): Analysis[] {
   const imperative = /^bogzar(am|i|ad|im|id|and|in|an|e)?$/.exec(c);
   if (imperative) {
     const suffix = PRESENT_ENDINGS[imperative[1] ?? ''];
@@ -211,7 +211,7 @@ export function verbAnalyses(c: string, ast: AstMode = 'zwnj'): Analysis[] {
     const pass = verb('گذر', suffix, 'bo', 0.6);
     return [place, pass];
   }
-  const first = parseVerb(c, ast);
+  const first = parseVerb(c, ast, beforeAuxiliary);
   if (!first) return [];
   if (first.fa === 'داشت') {
     return [first, { stem: 'دشت', suffix: '', fa: 'دشت', kind: 'noun', cost: 0.8 }];

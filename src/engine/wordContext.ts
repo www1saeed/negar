@@ -85,6 +85,7 @@ export const LEXICON_PAIRS: ReadonlyMap<string, string> = new Map([
 
 /** Reading selected by a specific preceding word (dar asal → در اصل). */
 export const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
+  ...['dar', 'az', 'ta', 'manande', 'mesle', 'chon'].map((w): [string, string] => [w + ' gozashte', 'گذشته']),
   // after a preposition or "and", felan is the determiner: be felan, felan va felan (#36)
   ...['be', 'az', 'ba', 'va', 'o', 'felan'].map((w): [string, string] => [`${w} felan`, 'فلان']),
   ['dar asal', 'اصل'],
@@ -97,7 +98,7 @@ export const LEXICON_AFTER: ReadonlyMap<string, string> = new Map([
 const LEXICON_AFTER_NOUN: ReadonlyMap<string, string> = new Map([['gozashte', 'گذشته']]);
 
 /** Nouns after which bad is بعد ("next"): hafteye bad → هفته‌ی بعد; ruze bad stays روز بد (#50). */
-const NEXT_NOUNS = new Set(['hafteye', 'mahe', 'sale', 'dafeye', 'nobate', 'jalaseye', 'marhaleye', 'safheye']);
+const NEXT_NOUNS = new Set(['hafteye', 'mahe', 'sale', 'dafeye', 'nobate', 'jalaseye', 'marhaleye', 'safheye', 'baziye', 'mosabegheye', 'doreye']);
 const AFTER_NEXT_NOUN: ReadonlyMap<string, string> = new Map([['bad', 'بعد'], ['baad', 'بعد']]);
 
 /** A following داشتن or بودن describes the noun: hafteye bad dashtam → هفته‌ی بد داشتم. */
