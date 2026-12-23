@@ -8,6 +8,23 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('human plurals, ordinal links and ambiguous predicates', () => {
+  it.each([
+    ['in moalleman', 'این معلمان'],
+    ['pedarane ma', 'پدران ما'],
+    ['raftare zanane', 'رفتار زنانه'],
+    ['marhaleye sevome kar', 'مرحله سوم کار'],
+    ['bazi az ma', 'بعضی از ما'],
+    ['bazi az saat se', 'بازی از ساعت سه'],
+    ['hak kardane nam', 'حک کردن نام'],
+    ['hak kardane hesab', 'هک کردن حساب'],
+    ['tebbe novin', 'طب نوین'],
+    ['ezame pezeshkan', 'اعزام پزشکان'],
+  ])('%s', (input, expected) => {
+    expect(p2f(input)).toBe(expected);
+  });
+});
+
 describe('linked nouns and compound predicates', () => {
   it.each([
     ['dar fasle tabestan', 'در فصل تابستان'],

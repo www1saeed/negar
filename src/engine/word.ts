@@ -27,7 +27,8 @@ const GLIDE_POSSESSIVES: Record<string, string> = {
 // the second-person possessive -at. The plural can itself take a clitic.
 const AT_NOUNS = new Set(['پیشنهاد', 'تعهد', 'سؤال', 'اظهار', 'انتقاد', 'تغییر', 'تصمیم', 'اقدام', 'اشتباه', 'گزارش',
   'نظر', 'آزمایش', 'سفارش', 'انتخاب', 'اعتراض', 'اختلاف', 'ارتباط', 'امتحان']);
-const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند', 'مدیر', 'معلم']);
+const PERSON_NOUNS = new Set(['کودک', 'پسر', 'دختر', 'جوان', 'مرد', 'زن', 'بازیکن', 'حریف', 'هوادار', 'دانش‌آموز', 'استاد', 'کارمند', 'مدیر', 'معلم',
+  'پدر', 'مادر', 'برادر', 'خواهر', 'اسیر', 'معترض', 'هموطن', 'کارگر', 'شهروند', 'بیمار', 'مسافر', 'پزشک']);
 const CARDINAL = /^(?:sefr|yek|do|se|chahar|panj|shesh|haft|hasht|noh|dah|sad|hezar)$/;
 const PERSIAN_MONTH = /^(?:farvardin|ordibehesht|khordad|tir|mordad|amordad|shahrivar|mehr|aban|azar|dey|bahman|esfand)$/;
 const INSTITUTION_HEAD = /^(?:shoraye|dadgahe|divane|majmae|komiteye|madreseye|amuzeshe|maghamate|heyate)$/;
@@ -156,6 +157,22 @@ const DOCUMENT_HEAD = /^(?:ghanun|dastur|raye|nazar|gofteye|amar|gozaresh|barnam
 /** Resolve homophones in compound nouns and prepositional phrases. */
 function compoundReading(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
+  const next = ctx.nextKey ?? '';
+  if (c === 'bazi' && (/^(?:anha|inha|mardom|afrad|kasan|vaghtha)$/.test(next) ||
+      (next === 'az' && /^(?:ma|shoma|anha|inha|mardom|afrad|kasan|hame|.+ha)$/.test(ctx.afterNextKey ?? ''))) &&
+      !ctx.afterNoun && !/^(?:in|an|yek|har|do|se)$/.test(prev)) return 'بعضی';
+  if (c === 'hak' && /^(?:kard|mikon|shod|mishav)/.test(next) &&
+      !/^(?:ruye|bar|sang|chub|felez|esme?|name?)$/.test(prev) &&
+      !/^(?:esm|nam|harf|matn|tarh|ruye|sang)e?$/.test(ctx.afterNextKey ?? '')) return 'هک';
+  if (c === 'ali' && /^(?:kheyli|besyar|vaghean|kamelan)$/.test(prev)) return 'عالی';
+  if (c === 'jozve' && /^(?:yek[i]?|in|an|behtarin|mohemtarin|avalin|akharin)$/.test(next)) return 'جزو';
+  if (c === 'hast' && /^(?:modat|sal|mah|ruz|hafte|gharn)$/.test(prev) &&
+      /^(?:ke|.+(?:ad|and|im|id|am))$/.test(next)) return 'هاست';
+  if (c === 'davam' && /^(?:biavar|miavar|avard|dar|dasht)/.test(next)) return 'دوام';
+  if (c === 'talashi' && /^(?:baraye|dar|be|nakard|nemikonad)$/.test(next)) return 'تلاشی';
+  if (c === 'vazne' && /^bardar(?:i|an|ane|ha)?$/.test(next)) return 'وزنه';
+  if (prev === 'vazne' && c === 'bardar') return 'بردار';
+  if (c === 'gozari' && /^(?:bomb|min|sarmaye|nam|ghimat|gheymat|asar|siyasat|ghanun)$/.test(prev)) return 'گذاری';
   // A separated past stem may complete a noun with its own Ezafe.
   // Require a preposition before the compound to exclude perfect verbs.
   if (ctx.ezafeNext && !ctx.typedEh && ctx.beforePrev && PREPOSITIONS.has(ctx.beforePrev) &&
@@ -246,6 +263,17 @@ function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: Ast
       }
     }
     if (c === 'neshaste' && PRONOUNS.has(ctx.nextFa ?? '')) return 'نشست';
+    const next = ctx.nextKey ?? '';
+    if (c === 'name' && PRONOUNS.has(ctx.nextFa ?? '')) return 'نام';
+    if (c === 'naghshe' && /^(?:khod|man|to|u|ma|shoma|anha)$/.test(next)) return 'نقش';
+    if (c === 'peykare' && PRONOUNS.has(ctx.nextFa ?? '')) return 'پیکر';
+    if (c === 'arze' && prev === 'dar' && CARDINAL.test(next)) return 'عرض';
+    if (c === 'moghabele' && prev === 'dar') return 'مقابل';
+    if (c === 'gheyde' && prev === 'be') return 'قید';
+    if (c === 'forme' && /^(?:dar|az|be)$/.test(prev)) return 'فرم';
+    if (c === 'shomare' && /(?:an|ha|haye)$/.test(next) && !/^(?:telefon|hesab|pelak)/.test(next)) return 'شمار';
+    if (c === 'omre' && !/^(?:mofrade|tamato|haj)$/.test(next)) return 'عمر';
+    if (c === 'tebbe' && !lex.stems?.has('teb')) return 'طب';
     if (c === 'nabude' && /^(?:dalile|ellate|sababe|khatere)$/.test(prev)) return 'نبود';
     if (c === 'halle' && /^(?:tamame|hameye|moshkel|masale|ekhtelaf|bohran|moama)/.test(ctx.nextKey ?? '')) return 'حل';
     if (c === 'jame' && /^(?:jahani|hazfi|mellat|ghahreman|bashgah|orupa|asia)/.test(ctx.nextKey ?? '')) return 'جام';
@@ -673,9 +701,18 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
         dict.has(h.fa.slice(0, -2) + 'ه'));
       if (plural) return { fa: plural.fa, alts: extra, source: 'dictionary' };
     }
-    if (c.endsWith('an') && OCCUPATIONS.has(c.slice(0, -2))) {
+    // A demonstrative favours a human plural over a homographic infinitive.
+    // Elsewhere keep attested verbs, including the colloquial plural.
+    if (c.endsWith('an') && (OCCUPATIONS.has(c.slice(0, -2)) ||
+        /^(?:in|an|hamin|haman)$/.test(ctx.prevWord ?? '') ||
+        (!verb && !lex.get(c) && !(hits[0]?.fa.endsWith('ن') && getVerbStems().past.has(hits[0].fa.slice(0, -1)))))) {
       const base = nominalRoot(c.slice(0, -2), lex);
       if (base && PERSON_NOUNS.has(base)) return { fa: base + 'ان', alts: extra, source: 'morph' };
+    }
+    // The indefinite suffix can follow a broken plural in mafāʿel.
+    if (dict && /^ma[^aeiou]+a[^aeiou]+e[^aeiou]+i$/.test(c) && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+      const base = patternedNoun(c.slice(0, -1), dict);
+      if (base && /^م.ا..$/.test(base)) return { fa: base + 'ی', alts: extra, source: 'morph' };
     }
     if ((!hits[0] || hits[0].cost > DICT_CONFIDENT) && /(?:eone|real|uer[dtkgs]?)$/.test(c)) {
       const loan = loanHiatus(c);
@@ -743,9 +780,8 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
         return { fa: base + 'ات' + tail, alts: extra, source: 'morph' };
       }
     }
-    // Prefer a human plural with Ezafe after a preposition. Elsewhere
-    // preserve adjectives in -ane (e.g. raftare kudakane).
-    if (ctx.ezafeNext && !ctx.typedEh && PREPOSITIONS.has(ctx.prevWord ?? '') && c.endsWith('ane')) {
+    // Preserve attributive -āne after a linked noun.
+    if (ctx.ezafeNext && !ctx.typedEh && !ctx.afterNoun && c.endsWith('ane')) {
       const root = nominalRoot(c.slice(0, -3), lex);
       if (root && PERSON_NOUNS.has(root)) return { fa: root + 'ان', alts: extra, source: 'morph' };
     }

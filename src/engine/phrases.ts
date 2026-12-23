@@ -88,7 +88,7 @@ export function group(tokens: RawToken[]): (RawToken | Group)[] {
 const UNMARKED_LINKS = new Set(['درباره', 'همه', 'کلیه', 'بقیه', 'عمده']);
 // Formal temporal expressions and partitives normally omit the written
 // link. Keep it before possessors and when ye was typed separately.
-const TEMPORAL_HEADS = new Set(['ثانیه', 'دقیقه', 'مرحله', 'نیمه']);
+const TEMPORAL_HEADS = new Set(['ثانیه', 'دقیقه', 'مرحله', 'نیمه', 'دوره', 'برنامه', 'گزینه']);
 const PARTITIVE_HEADS = new Set(['جمله', 'زمره', 'گزیده', 'دسته', 'بخش', 'گروه', 'مجموعه']);
 const ADMINISTRATIVE_HEADS = new Set(['کابینه', 'وزارتخانه', 'کمیته', 'اداره', 'مؤسسه', 'سازمان', 'هیئت', 'اتحادیه']);
 const MEASUREMENT_HEADS = new Set(['فاصله', 'تعرفه', 'هزینه', 'اندازه', 'دامنه', 'محدوده', 'مدت']);
@@ -99,19 +99,26 @@ function implicitLink(head: string, ctx: WordContext): boolean {
   if (ADMINISTRATIVE_HEADS.has(head) &&
       /^(?:marbute|mazkur|jadid|ghadim|sabegh|melli|markazi|omumi|dolati)e?$/.test(next)) return true;
   if (MEASUREMENT_HEADS.has(head) &&
-      (/(?:haye|iye|ane)$/.test(next) || /^(?:kutah|tulani|ziad|kam|moayan|moshakhas)i?$/.test(next))) return true;
+      (/(?:haye|iye|ane)$/.test(next) || /^(?:kutah|tulani|ziy?ad|kam|moayan|moshakhas)i?$/.test(next))) return true;
   if (/^(?:جلسه|نشست|کنفرانس|مصاحبه|محاکمه)$/.test(head) &&
       /^(?:dadgah|majles|shora|dolat|komite|heyat|komision)(?:ye|e)?$/.test(next)) return true;
   if (/^(?:کره|ایرلند|آلمان|سودان|آفریقا)$/.test(head) && /^(?:shomali|jonubi|sharghi|gharbi)$/.test(next)) return true;
   if (TEMPORAL_HEADS.has(head) &&
-      /^(?:bad|badi|ghabl|ayande|gozashte|jari|aval|dovom|sevom|chaharom|panjom|dahom|akhar|moghadamati|nahayi)$/.test(next)) return true;
+      /^(?:bad|badi|ghabl|ayande|gozashte|jari|aval|dovom|sevom|chaharom|panjom|sheshom|haftom|hashtom|nohom|dahom|akhar|moghadamati|nahayi)(?:ye|e)?$/.test(next)) return true;
+  // Calendar labels, institutional titles and indefinite descriptions.
+  if (head.endsWith('شنبه') && /^(?:hafte|mah|sal)(?:ye|e)?$/.test(next)) return true;
+  if (head === 'هفته' && /^(?:jari|ayande|ravan)$/.test(next)) return true;
+  if (/^(?:برنامه|توسعه|رده|شاخه|کارخانه|قطعه|رابطه|اضافه)$/.test(head) &&
+      /(?:haye|ate)$/.test(next)) return true;
+  if (/^(?:نتیجه|تجربه|نمونه|نسخه|اراده|برنامه|گزینه|مسئله)$/.test(head) &&
+      /^(?:digari|barez|barezi|motefavet|nazdik|melli|mazkur|hastei|monaseb|moshakhas|jadid|ghadim|kashf)$/.test(next)) return true;
   if (/^(?:az|dar)$/.test(ctx.prevWord ?? '') && PARTITIVE_HEADS.has(head)) return true;
   if (/^(?:in|an|hamin|haman)$/.test(next)) {
-    return /^(?:نتیجه|خلاصه|گزیده|ادامه|اندازه|دامنه|محدوده|سابقه|پیشینه)$/.test(head);
+    return /^(?:نتیجه|خلاصه|گزیده|ادامه|اندازه|دامنه|محدوده|سابقه|پیشینه|سرمایه|مشاهده|صحنه|تجربه)$/.test(head);
   }
   // Arabic verbal noun patterns ef'āl, fo'ul and taf'il.
-  return /^(?:اجازه|شیوه|نحوه|هزینه)$/.test(head) &&
-    /^(?:e[^aeiou]+a[^aeiou]+|[^aeiou]+o[^aeiou]+u[^aeiou]*|ta[^aeiou]+i[^aeiou]+)e?$/.test(next);
+  return /^(?:اجازه|شیوه|نحوه|هزینه|توسعه|اضافه)$/.test(head) &&
+    /^(?:e[^aeiou]+a[^aeiou]+|[^aeiou]+o[^aeiou]+u[^aeiou]*|[^aeiou]+u[^aeiou]+|ta[^aeiou]+i[^aeiou]+)e?$/.test(next);
 }
 const PREPOSITIONAL_HEADS = new Set([
   'گفته', 'نوشته', 'عقیده', 'واسطه', 'وسیله', 'منزله', 'عهده', 'مثابه',
