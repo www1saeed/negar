@@ -31,6 +31,14 @@ const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']
 const SPATIAL_NOUNS = new Set(['مقابل', 'کنار', 'پشت', 'روبرو', 'وسط', 'میان', 'نزدیک', 'زیر']);
 const MEASURES = new Set(['میزان', 'وزن', 'حجم', 'طول', 'ارتفاع', 'عرض', 'تعداد', 'مقدار', 'اندازه']);
 const LIGHT_VERB_NOUNS = new Set(['چاپ', 'کار', 'باز', 'بار', 'پاک', 'یاد', 'نام', 'خاک', 'قاب']);
+const GIVEN_NAMES = new Set([
+  'ali', 'hasan', 'hassan', 'hosein', 'hossein', 'reza', 'morteza', 'mohammad', 'mohamad',
+  'mahmud', 'ahmad', 'akbar', 'abbas', 'mehdi', 'ebrahim', 'javad', 'mostafa', 'ghasem',
+]);
+const AGENT_BASES = new Set([
+  'mohafeze', 'varzesh', 'sanat', 'honar', 'khedmat', 'tamir', 'peyman', 'setam', 'khalaf', 'talab', 'bedeh',
+]);
+const ACTION_NOUNS = new Set(['توسعه', 'تولید', 'فروش', 'تعمیر', 'نصب', 'طراحی', 'ساز', 'نگهداری', 'بازسازی']);
 // Ezafe heads that normally take an activity as their complement.
 const ACTIVITY_HEADS = new Set([
   'nahveye', 'tarze', 'raveshe', 'marahele', 'moghadamate', 'farayande',
@@ -40,7 +48,11 @@ const LIGHT_VERB = /^(?:na|ne|mi|nemi)?(?:kard|kon|shod|shav|dad|dah)(?:am|i|ad|
 
 function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string | undefined {
   const prev = ctx.prevWord ?? '';
-  if (lex.dict && ctx.afterNoun && ACTIVITY_HEADS.has(prev)) {
+  // Coordination with another activity favours the verbal noun over
+  // a homographic adjective, even after a neutral noun like kār.
+  const coordinatedAction = (ctx.nextKey === 'va' || ctx.nextKey === 'o') &&
+    ACTION_NOUNS.has(ctx.afterNextFa?.replace(/‌ی$/, '') ?? '');
+  if (lex.dict && ctx.afterNoun && (ACTIVITY_HEADS.has(prev) || coordinatedAction)) {
     const root = c.replace(/(?:am|at|ash)$/, '');
     const entry = lex.get(root);
     if (entry?.alts.length && ADJECTIVES.has(entry.fa)) {
@@ -91,6 +103,16 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
 /** Recover omitted spaces and distinguish predicate -e from a nominal link. */
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
+  if (lex.dict && ctx.nextKey) {
+    // Titles before personal names, as distinct from the pilgrimage.
+    if (/^haa?j$/.test(c) && GIVEN_NAMES.has(ctx.nextKey)) return 'حاج';
+    // An adverbial before a new phrase, unlike be surat + adjective.
+    if (prev === 'be' && c === 'sorat' && (PREPOSITIONS.has(ctx.nextKey) ||
+        /^(?:barkhi|bazi|hame|hichkas|har|chand|tamami)$/.test(ctx.nextKey))) return 'سرعت';
+  }
+  // An occupational suffix can be separated from its base by a space.
+  if (AGENT_BASES.has(prev) && /^kaa?raa?ne?$/.test(c) && !ctx.typedEh &&
+      !lex.stems?.has('kar') && (!c.endsWith('e') || ctx.ezafeNext)) return 'کاران';
   const complement = nominalComplement(c, lex, ctx);
   if (complement) return complement;
   // Coordinated action nouns can pair two past stems or a past and

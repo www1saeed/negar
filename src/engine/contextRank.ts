@@ -89,6 +89,14 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  const hits=dict.lookup(k,8,true), best=hits[0]; const map=new Map<string,Candidate>();
  const offer=(fa:string|undefined,cost:number,kind:string)=>{if(!fa)return;fa=cleanZwnj(fa);if(fa===base)cost=Math.min(cost,0);if(!map.has(fa)||map.get(fa)!.cost>cost)map.set(fa,{fa,cost,kind});};
  offer(base,0,'base');
+ // A preposition cannot carry Ezafe. Prefer its attested long-vowel
+ // noun reading when the typed link precedes a nominal complement.
+ // Unlike بر, در is also a noun (door) and can take the link directly.
+ if (next && base === 'بر' && s.source === 'morph' && !lex.stems?.has(k.slice(0, -1)) &&
+     !stop.has(next.base) && carriesEzafe(k, s.src, ast, next.key)) {
+   const noun = lex.get(k.slice(0, -1))?.alts.find(fa => fa.replace('ا', '') === base);
+   if (noun) offer(noun, -cfg.morph, 'noun');
+ }
  for(const [i,alt] of (entry?.alts??[]).entries())offer(alt,cfg.prior+.07*i,'lex');
  for(const h of hits) {
   const relative=h.score-(best?.score??h.score);

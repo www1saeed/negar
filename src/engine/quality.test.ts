@@ -8,6 +8,31 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('titles, linked nouns and coordinated activities', () => {
+  it.each([
+    ['haj reza', 'حاج رضا'],
+    ['haj', 'حج'],
+    ['bare mashin', 'بار ماشین'],
+    ['dare khane', 'در خانه'],
+    ['barun mi bare', 'بارون می‌باره'],
+    ['kare sakht va tolid', 'کار ساخت و تولید'],
+    ['varzesh karan', 'ورزش کاران'],
+    ['be sorat rasmi', 'به صورت رسمی'],
+    ['helal', 'هلال'],
+    ['halal', 'حلال'],
+    ['alhelal', 'الهلال'],
+    ['sufian', 'صوفیان'],
+    ['sufiyan', 'صوفیان'],
+    ['masire abadan', 'مسیر آبادان'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('respects a learned homophone before a name', () => {
+    expect(p2f('haj ali', { stems: new Map([['haj', 'حج']]) })).toBe('حج علی');
+  });
+});
+
 describe('nominal readings and productive suffixes', () => {
   it.each([
     ['nokate mohem', 'نکات مهم'],

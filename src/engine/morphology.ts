@@ -465,6 +465,8 @@ export function derivedNominal(key: string, lex: LexLookup): string | undefined 
   }
   // Restore the Arabic definite article only with a confident noun stem.
   if (/^al[^aeiou].{3,}$/.test(key)) {
+    const stem = lex.get(key.slice(2))?.fa;
+    if (stem && stem.length >= 3 && !stem.startsWith('ال') && dict.has(stem)) return 'ال' + stem;
     const [noun, alt] = dict.lookup(key.slice(2), 2);
     if (noun && noun.cost <= DICT_CONFIDENT && (!alt || alt.cost > noun.cost) &&
         noun.fa.length >= 3 && !noun.fa.startsWith('ال')) return 'ال' + noun.fa;
@@ -490,6 +492,13 @@ export function derivedNominal(key: string, lex: LexLookup): string | undefined 
     const hit = dict.lookup(marked ? spelling.slice(0, -1) : spelling)
       .find(h => h.cost <= 1.5 && h.fa.includes(ZWNJ + 'ال'));
     if (hit && (!marked || hit.fa.endsWith('ه'))) return hit.fa + (marked ? ZWNJ + 'ای' : '');
+  }
+  // After long ī, both -ian and -iyan represent the same written یان.
+  // Check the full stem before interpreting -ian as a family suffix.
+  const linked = /^(.{3,}i)y?an(i?)$/.exec(key);
+  if (linked) {
+    const stem = lex.get(linked[1])?.fa;
+    if (stem && stem.length >= 3 && stem.endsWith('ی')) return stem + 'ان' + (linked[2] ? 'ی' : '');
   }
   const compound = /^(.{3,})(shodegi|zade|tari|ian|chi|ran|gir)$/.exec(key);
   if (compound) {

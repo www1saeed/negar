@@ -206,7 +206,12 @@ function neighbourContext(
   const afterNext = next ? items[afterNextIndex] : undefined;
   const faOf = (it: Group | RawToken | undefined) =>
     !it ? undefined : 'words' in it ? resolve(canonical(it.words[0]), lex) : stripPersianPunct(it.text);
-  const afterNextFa = faOf(afterNext);
+  // Keep the hiatus of an explicit -eeye for coordinated action nouns.
+  // Canonicalization alone turns ee into i and can change the noun.
+  const spelling = afterNext && 'words' in afterNext ? afterNext.words[0] : '';
+  const linked = /eeye$/i.test(spelling) && !lex.stems?.has(canonical(spelling))
+    ? lex.dict?.lookup(canonical(spelling.slice(0, -4)) + 'ee', 1)[0] : undefined;
+  const afterNextFa = linked && linked.cost <= 1 && linked.fa.endsWith('عه') ? linked.fa : faOf(afterNext);
   const afterNextKey = afterNext && 'words' in afterNext ? afterNext.words.map(canonical).join('') : undefined;
   // The next word may sit in the same group (shekast khord) or follow it.
   const third = afterNext ? items[adjacent(items, afterNextIndex, 1)] : undefined;
