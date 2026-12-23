@@ -794,3 +794,7 @@ it.each([
 it('uses the elapsed-time predicate separi shodan', () => {
   expect(p2f('zamane ziadi separi shod')).toContain('سپری شد');
 });
+
+it('inflects the ear noun before a colloquial object suffix', () => {
+  expect(p2f('goshato begir')).toContain('گوشاتو');
+});

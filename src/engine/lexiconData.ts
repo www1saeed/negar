@@ -985,7 +985,7 @@ shahrdari = شهرداری
 mansha, mensha, mansha' = منشأ | منشا
 ensha, ensha' = انشا | انشاء
 efsha = افشا
-gosha = گشا
+gosha = گوشا | گشا
 # Common regional and organizational vocabulary
 enkeshaf = انکشاف
 enkeshafi = انکشافی
