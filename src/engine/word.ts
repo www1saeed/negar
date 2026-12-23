@@ -39,6 +39,15 @@ const AGENT_BASES = new Set([
   'mohafeze', 'varzesh', 'sanat', 'honar', 'khedmat', 'tamir', 'peyman', 'setam', 'khalaf', 'talab', 'bedeh',
 ]);
 const ACTION_NOUNS = new Set(['توسعه', 'تولید', 'فروش', 'تعمیر', 'نصب', 'طراحی', 'ساز', 'نگهداری', 'بازسازی']);
+const OCCUPATIONS = new Set([
+  'nevisande', 'mojri', 'honarpishe', 'bazigar', 'khanande', 'khabarnegar',
+  'pazhuheshgar', 'bazikon', 'sarparast', 'modir', 'ostad', 'moalem', 'pezeshk',
+  'morabi', 'ghazi', 'vakil', 'monshi', 'davar', 'kargardan', 'sardabir', 'mostanadsaz',
+]);
+const NAME_READINGS = new Map([
+  ['atiye', 'عطیه'], ['sahar', 'سحر'], ['roya', 'رؤیا'], ['omid', 'امید'],
+  ['shirin', 'شیرین'], ['saba', 'صبا'], ['sara', 'سارا'], ['bahar', 'بهار'],
+]);
 // Ezafe heads that normally take an activity as their complement.
 const ACTIVITY_HEADS = new Set([
   'nahveye', 'tarze', 'raveshe', 'marahele', 'moghadamate', 'farayande',
@@ -104,6 +113,25 @@ function nominalComplement(c: string, lex: LexLookup, ctx: WordContext): string 
 function phraseReading(c: string, lex: LexLookup, ctx: WordContext, astMode: AstMode, verb?: string): string | undefined {
   const prev = ctx.prevWord ?? '';
   if (lex.dict && ctx.nextKey) {
+    // A personal name can precede an appositive job title. In a list
+    // of occupations the second title can itself carry unwritten Ezafe.
+    if (OCCUPATIONS.has(ctx.nextKey) && NAME_READINGS.has(c) && !ctx.afterNoun) return NAME_READINGS.get(c);
+    if (ctx.coordinatedWith && OCCUPATIONS.has(ctx.coordinatedWith) && ctx.ezafeNext &&
+        c.endsWith('iye') && OCCUPATIONS.has(c.slice(0, -2))) {
+      const title = nominalRoot(c.slice(0, -2), lex);
+      if (title?.endsWith('ی')) return title;
+    }
+    // Keep an attested adverb distinct from a time noun with Ezafe.
+    if (ctx.ezafeNext && (PRONOUNS.has(ctx.nextFa ?? '') || ctx.beforeAdjective) &&
+        c.endsWith('e') && lex.get(c)?.fa === 'امروزه') {
+      return lex.get(c.slice(0, -1))?.fa;
+    }
+    // An attributive link before a personal name can introduce a
+    // genitive rather than a whole word ending in silent heh.
+    if (ctx.ezafeNext && !ctx.typedEh && GIVEN_NAMES.has(ctx.nextKey) && c.endsWith('e')) {
+      const noun = lex.get(c.slice(0, -1))?.fa;
+      if (noun && /^(?:عدل|نام|کتاب|کار|دست|سخن|پیام|حکم)$/.test(noun)) return noun;
+    }
     // Titles before personal names, as distinct from the pilgrimage.
     if (/^haa?j$/.test(c) && GIVEN_NAMES.has(ctx.nextKey)) return 'حاج';
     // An adverbial before a new phrase, unlike be surat + adjective.
@@ -316,6 +344,10 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   // In other contexts, dare may have Ezafe (dare khane → در خانه).
   if (entry && PROGRESSIVE_AUX.has(c) && ctx.ezafeNext && !ctx.keepProgressive) {
     const stem = lex.get(c.slice(0, -1));
+    // Literary dār (abode) before epithets of the earthly/eternal world.
+    if (stem?.alts.includes('دار') && /^(?:fani|baghi|baaghi|donya|akherat|javidan)$/.test(ctx.nextKey ?? '')) {
+      return { fa: 'دار', alts: [stem.fa, entry.fa, ...extra], source: 'morph' };
+    }
     if (stem) return { fa: stem.fa, alts: [entry.fa, ...stem.alts, ...entry.alts, ...extra], source: 'morph' };
   }
   if (entry) {
@@ -426,6 +458,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (dict && !learnedPrefix && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    // Slavic place names ending in -ansk take an unwritten link.
+    // Retain long vowels in open syllables of unfamiliar names.
+    if (/^(?:shahre|ostane|bandare|mantagheye)$/.test(ctx.prevWord ?? '') &&
+        /^.{2,}anske?$/.test(c) && !ctx.typedEh && (!c.endsWith('e') || ctx.ezafeNext)) {
+      const place = c.replace(/e$/, '').replace(/a(?=[^aeiou]a|nsk$)/g, 'aa');
+      return { fa: transliterate(place).text, alts: extra, source: 'rule' };
+    }
     // Final y can represent relational -i on a consonant-final stem.
     if (/[^aeiou]y$/.test(c)) {
       const base = lex.get(c.slice(0, -1))?.fa;

@@ -8,6 +8,32 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('proper names and nominal links', () => {
+  it.each([
+    ['new zealand', 'نیو زیلند'],
+    ['new jersey', 'نیو جرسی'],
+    ['shahre luganske ukrayn', 'شهر لوگانسک اوکراین'],
+    ['shahre gdansk', 'شهر گدانسک'],
+    ['koriaye jonubi', 'کوریای جنوبی'],
+    ['atiye khanande', 'عطیه خواننده'],
+    ['atiye', 'آتیه'],
+    ['nevisande va mojriye marasem', 'نویسنده و مجری مراسم'],
+    ['dare donya', 'دار دنیا'],
+    ['dare mire', 'داره می‌ره'],
+    ['emruze ma', 'امروز ما'],
+    ['emruze ketabha', 'امروزه کتاب‌ها'],
+    ['ghome ma', 'قوم ما'],
+    ['ghom', 'قم'],
+    ['adle reza', 'عدل رضا'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('preserves a learned reading before an occupation', () => {
+    expect(p2f('atiye khanande', { stems: new Map([['atiye', 'آتیه']]) })).toBe('آتیه خواننده');
+  });
+});
+
 describe('titles, linked nouns and coordinated activities', () => {
   it.each([
     ['haj reza', 'حاج رضا'],

@@ -89,6 +89,18 @@ function options(s:Segment,prev:Segment|undefined,next:Segment|undefined,lex:Lex
  const hits=dict.lookup(k,8,true), best=hits[0]; const map=new Map<string,Candidate>();
  const offer=(fa:string|undefined,cost:number,kind:string)=>{if(!fa)return;fa=cleanZwnj(fa);if(fa===base)cost=Math.min(cost,0);if(!map.has(fa)||map.get(fa)!.cost>cost)map.set(fa,{fa,cost,kind});};
  offer(base,0,'base');
+ // A joined dictionary compound supports the reading of a separated
+ // prefix even when its shorter homophone has higher frequency.
+ if (next && entry?.alts.length && base.length >= 3 && next.base.length >= 3 &&
+     entry.alts.some(fa => fa.length < base.length && !dict.has(fa + next.base)) &&
+     dict.has(base + next.base)) offer(base, -cfg.morph, 'noun');
+ // A possessive pronoun favours a common noun with a written vowel
+ // over the corresponding place name (قوم vs قم).
+ if (next && PRONOUNS.has(next.base) && /o[^aeiou]e$/.test(k) && !/eh$/i.test(s.src)) {
+   const root = lex.get(k.slice(0, -1));
+   const collective = root?.alts.find(fa => fa.includes('و') && fa.replace('و', '') === root.fa);
+   if (collective) offer(collective, -cfg.morph, 'noun');
+ }
  // A preposition cannot carry Ezafe. Prefer its attested long-vowel
  // noun reading when the typed link precedes a nominal complement.
  // Unlike بر, در is also a noun (door) and can take the link directly.
