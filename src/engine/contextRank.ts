@@ -145,6 +145,7 @@ function options(segments: Segment[], ids: number[], index: number, lex: LexLook
    return [{fa:base,cost:0,kind:'noun'}];
  }
  if (reliableVerb) {
+   if (s.subjunctiveComplement && base.startsWith('نگذاشت')) return [{fa:base,cost:0,kind:'verb'}];
    const left = [prev, earlier, third].map(w => w?.key);
    const from = left.includes('az') && !left.some(w => w === 'ra' || w === 'ro');
    // A time subject with a progressive past can express elapsed time.

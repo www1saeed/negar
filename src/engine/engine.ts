@@ -31,6 +31,8 @@ export interface Segment {
   /** Learning key of the following word, as in bade ‹saba›. */
   nextKey?: string;
   candidates: string[];
+  /** A following dependent verb was recognized during phrase analysis. */
+  subjunctiveComplement?: boolean;
   source?: SegmentSource;
   /** Original Latin spelling for the option to keep a word in Latin script. */
   latin?: string;
@@ -101,6 +103,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       if (r.pairAlts?.length && !stemUsed) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({
         kind: 'word',
+        ...(ctx.subjunctiveComplement && /^nago?zasht/.test(key) ? { subjunctiveComplement: true } : {}),
         src: item.src,
         auto,
         base,

@@ -763,3 +763,7 @@ it('keeps tired with a conjugated auxiliary before a purpose clause', () => {
   expect(p2f('az tamrin khaste budam ke beram')).toContain('خسته بودم');
   expect(p2f('az hamkaram khaste am ke komak konad')).toContain('خواسته‌ام');
 });
+
+it('preserves did not let before a colloquial dependent verb', () => {
+  expect(p2f('az madrese nagozasht beram birun')).toContain('نگذاشت برم');
+});

@@ -208,7 +208,7 @@ function sourceReading(key: string, result: WordResult, lex: LexLookup, ctx: Wor
   const { fa } = result;
   let reading: string | undefined;
   if (/^nago?zasht/.test(key) && fa.startsWith('نگذاشت') &&
-      !lex.stems?.has('gozasht') && !lex.stems?.has('gzasht')) {
+      !lex.stems?.has('gozasht') && !lex.stems?.has('gzasht') && !ctx.subjunctiveComplement) {
     reading = fa.replace('نگذاشت', 'نگذشت');
   }
   // Asking someone to do something takes a following subordinate clause.
@@ -381,7 +381,7 @@ function followsSource(
 
 // "amade ast" may be a perfect or an adjective with a copula.
 // Check for a dependent verb without crossing a clause or finite predicate.
-function hasSubjunctive(items: (RawToken | Group)[], idx: number, astMode: AstMode): boolean {
+function hasSubjunctive(items: (RawToken | Group)[], idx: number, astMode: AstMode, colloquial = false): boolean {
   for (let distance = 1; distance <= CLAUSE_LOOKAHEAD; distance++) {
     idx = adjacent(items, idx, 1);
     if (idx < 0) break;
@@ -392,6 +392,9 @@ function hasSubjunctive(items: (RawToken | Group)[], idx: number, astMode: AstMo
     if (/^b[aeio].+(?:ad|and|am|id|im)$/.test(key) &&
         (analyzeVerb(key, astMode) || analyzeVerbWithStems(key, getVerbStems(), astMode, false))) return true;
     if (/^(?:kon|shav|dah|gir|rav)(?:ad|and|am|id|im)$/.test(key)) return true;
+    if (colloquial && /^(?:b|n)(?:e|a|o)?r(?:am|i|e|im|in|id|an)$/.test(key)) return true;
+    if (colloquial && /^b[aeio].+(?:an|in|am|e)$/.test(key) &&
+        (analyzeVerb(key, astMode) || analyzeVerbWithStems(key, getVerbStems(), astMode, false))) return true;
     if (/^(?:ne)?mi/.test(key) && analyzeVerb(key, astMode)) break;
   }
   return false;
@@ -679,11 +682,11 @@ export function readWordContext(
   const request = canonical(item.words[0]) === 'khaste';
   const afterAz = request ? followsSource(items, idx, 'request') : /^nago?zasht/.test(key) && followsSource(items, idx);
   return {
-    subjunctiveComplement: ((request && afterAz) ||
+    subjunctiveComplement: (((request || /^nago?zasht/.test(key)) && afterAz) ||
       (item.words.length === 2 && /^a?amade(?:ast|am|im|id|and)$/.test(key) &&
         !lex.stems?.has('amad') && !followsSource(items, idx, 'movement'))) &&
       !lex.stems?.has(canonical(item.words[0])) &&
-      hasSubjunctive(items, idx, astMode),
+      hasSubjunctive(items, idx, astMode, /^nago?zasht/.test(key)),
     afterAz,
     spacedYe: item.words.length === 2 && /\s/.test(item.src),
     typedPluralAfterP: /phaa?(ye)?$/i.test(item.src),
