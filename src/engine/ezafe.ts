@@ -163,9 +163,19 @@ export function ezafeStem(
   // A lexical stem absent from the dictionary can win if the whole word lacks
   // a confident match (kuchike man → کوچیک من).
   if (!hit && entry && !EZAFE_STEM_BLOCKLIST.has(entry.fa)) {
+    // An explicit plural in -āt retains its alif before unwritten Ezafe,
+    // even when a singular in -eh shares the consonant skeleton.
+    if (!ctx.typedEh && stem.endsWith('at') && entry.fa.endsWith('ات') &&
+        whole?.fa === entry.fa.slice(0, -2) + 'ته') return { fa: entry.fa, wins: true };
     return { fa: entry.fa, wins: !whole || (whole.cost ?? 0) > DICT_CONFIDENT };
   }
   if (!hit) return null;
+  // When neither spelling contains final heh, prefer an explicit
+  // lexical stem to a weak dictionary match that ignores the ending.
+  if (entry && hit.cost <= DICT_CONFIDENT && whole && (whole.cost ?? 0) > DICT_CONFIDENT &&
+      !whole.fa.endsWith('ه') && !hit.fa.endsWith('ه') && !EZAFE_STEM_BLOCKLIST.has(hit.fa)) {
+    return { fa: hit.fa, wins: true };
+  }
   // A silent ayn inside a strong whole-word match is not an ending.
   // Stripping both it and final heh would change the lexical stem.
   if (!entry && whole && (whole.cost ?? 1) <= DICT_CONFIDENT && whole.fa.endsWith('ه') &&

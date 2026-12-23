@@ -30,6 +30,7 @@ const COMPOUND_TAILS: Record<string, string> = {
 const PREPOSITIONS = new Set(['baraye', 'vase', 'az', 'be', 'dar', 'ba', 'bara']);
 const SPATIAL_NOUNS = new Set(['مقابل', 'کنار', 'پشت', 'روبرو', 'وسط', 'میان', 'نزدیک', 'زیر']);
 const MEASURES = new Set(['میزان', 'وزن', 'حجم', 'طول', 'ارتفاع', 'عرض', 'تعداد', 'مقدار', 'اندازه']);
+const LIGHT_VERB_NOUNS = new Set(['چاپ', 'کار', 'باز', 'بار', 'پاک', 'یاد', 'نام', 'خاک', 'قاب']);
 // Ezafe heads that normally take an activity as their complement.
 const ACTIVITY_HEADS = new Set([
   'nahveye', 'tarze', 'raveshe', 'marahele', 'moghadamate', 'farayande',
@@ -326,6 +327,19 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
   if (miVerb) return { fa: miVerb, alts: extra, source: 'morph' };
 
   const learnedPrefix = applyStemPrefix(c, lex.stems);
+  // In a light-verb construction prefer a predicate stem with long ā
+  // to a homograph with a short vowel (chāp vs chap).
+  if (!learnedPrefix && LIGHT_VERB.test(ctx.nextKey ?? '') && /^[^aeiou]+a[^aeiou]+$/.test(c)) {
+    const action = hits.find(h => h.cost <= DICT_CONFIDENT && LIGHT_VERB_NOUNS.has(h.fa) &&
+      h.fa.replace('ا', '') === hits[0].fa);
+    if (action) return { fa: action.fa, alts: extra, source: 'dictionary' };
+  }
+  // Arabic muFa''al adjectives can sound like suffixed words.
+  // Keep the whole reading when all three radicals are accounted for.
+  if (!learnedPrefix && /^mo[^aeiou]+a[^aeiou]+a[^aeiou]+$/.test(c) &&
+      hits[0]?.cost <= 1 && /^م[^اوی]{3}$/.test(hits[0].fa)) {
+    return { fa: hits[0].fa, alts: extra, source: 'dictionary' };
+  }
   // A coordinated possessive favors the common noun over the same
   // consonants read as a name with an extra alif (maCān vs māCān).
   if (dict && ctx.coordinatedWith && !learnedPrefix) {
@@ -390,6 +404,13 @@ export function convertWord(c: string, lex: LexLookup, astMode: AstMode, preferV
     }
   }
   if (dict && !learnedPrefix && (!hits[0] || hits[0].cost > DICT_CONFIDENT)) {
+    // Final y can represent relational -i on a consonant-final stem.
+    if (/[^aeiou]y$/.test(c)) {
+      const base = lex.get(c.slice(0, -1))?.fa;
+      if (base && base.length >= 3 && !/[هاوی]$/.test(base)) {
+        return { fa: base + 'ی', alts: extra, source: 'morph' };
+      }
+    }
     // At a syllable boundary z and h need not be the digraph ژ.
     if (c.includes('zh')) {
       const key = ctx.ezafeNext ? c.replace(/e$/, '') : c;

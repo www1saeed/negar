@@ -354,6 +354,28 @@ nemiayn, nemiain = نمیاین
 nemian = نمیان
 miyad = میاد
 miyam = میام
+# Common nouns with irregular plurals and short ambiguous stems
+nokat, nokaat = نکات
+osul = اصول
+aghsam = اقسام
+omur = امور
+tan = تن | طعن
+eyn, 'eyn = عین
+# Press, civic life and technology
+parleman, paarleman = پارلمان
+referendum, referandom, referandum = رفراندوم
+demokrasi = دموکراسی
+kampin = کمپین
+sayber, saayber, cyber = سایبر
+sayberi, saayberi, cyberi = سایبری | سیبری
+twitter, twiter, tuyiter = توییتر
+tweet, tuyit = توییت
+retweet, rituyit = ریتوییت
+taeed, taeid, tayid, tayiid = تایید | تأیید
+takzib = تکذیب
+enteghad = انتقاد
+etesab = اعتصاب
+motasef, motaasef = متاسف | متأسف
 # Loanwords
 whatsapp, watsap, vatsap = واتساپ
 instagram, insta = اینستاگرام | اینستا
@@ -550,6 +572,7 @@ akhiran = اخیراً | اخیرا
 haghighatan = حقیقتاً | حقیقتا
 amalan = عملاً | عملا
 ettefaghan, etefaghan = اتفاقاً | اتفاقا
+amighan = عمیقاً | عمیقا
 movaghatan, movaghghatan = موقتاً | موقتا
 tamaman = تماماً | تماما
 zemnan = ضمناً | ضمنا

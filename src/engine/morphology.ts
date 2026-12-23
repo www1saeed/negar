@@ -526,6 +526,11 @@ export function formalPlural(key: string, lex: LexLookup): string | undefined {
   const tail = article ? 'ی' : '';
   if (ending === 'gan') {
     if (fa.endsWith('ه')) return fa.slice(0, -1) + 'گان' + tail;
+    // The plural ending disambiguates homophones with a silent final heh.
+    if (!lex.stems?.has(root)) {
+      const base = lex.dict?.lookup(root).find(h => h.cost <= DICT_CONFIDENT && h.fa.length >= 3 && h.fa.endsWith('ه'));
+      if (base) return base.fa.slice(0, -1) + 'گان' + tail;
+    }
     return;
   }
   if (/[اوهی]$/.test(fa)) return;

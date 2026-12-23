@@ -8,6 +8,28 @@ import { parseLexicon } from './lexicon';
 import { commonVoiceRanks, Dictionary } from './dictionary';
 import { convertText, pinglishToPersian as p2f } from './engine';
 
+describe('nominal readings and productive suffixes', () => {
+  it.each([
+    ['nokate mohem', 'نکات مهم'],
+    ['nokte', 'نکته'],
+    ['eyne khodam', 'عین خودم'],
+    ['chap kard', 'چاپ کرد'],
+    ['daste chap', 'دست چپ'],
+    ['parlemany', 'پارلمانی'],
+    ['twitery', 'توییتری'],
+    ['jamegan', 'جامگان'],
+    ['moghatar', 'مقطر'],
+    ['motasefim', 'متاسفیم'],
+    ['tanam', 'تنم'],
+  ])('converts %s', (key, expected) => {
+    expect(p2f(key)).toBe(expected);
+  });
+
+  it('respects a learned direction before a light verb', () => {
+    expect(p2f('chap kard', { stems: new Map([['chap', 'چپ']]) })).toBe('چپ کرد');
+  });
+});
+
 describe('participles, compounds and ambiguous nominal readings', () => {
   it.each([
     ['nemude ast', 'نموده‌است'],
