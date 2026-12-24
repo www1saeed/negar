@@ -383,11 +383,13 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
     }
     // A detached ye marks the link explicitly, but the writer may
     // prefer the unmarked spelling, just as with an attached -eye.
-    if (head.endsWith('ه')) alts.unshift(head);
+    if (head.endsWith('ه')) alts.splice(alts[0] === head + ' یه' ? 1 : 0, 0, head);
   }
 
   // Offer spaced, joined and single-word readings.
   const variants = fa.includes(ZWNJ) ? [fa.split(ZWNJ).join(' '), fa.split(ZWNJ).join('')] : [];
+  // For a detached ye, other readings are more useful than respaced letters (دفعه ی, دفعهی).
+  if (cs.length === 2 && cs[1] === 'ye' && variants.length) return { fa, alts: [...alts, variants[0]], source };
   const glued = convertWord(cs.join(''), lex, astMode).fa;
   const astFlip = fa.includes(ZWNJ + 'است')
     ? fa.replace(ZWNJ + 'است', ' است')

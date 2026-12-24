@@ -1,4 +1,5 @@
-import type { Segment } from '../engine';
+import { joinWord, splitWord, type Segment } from '../engine';
+import { getDictionary } from '../engine/dictionary';
 import type { Dict } from './i18n';
 import { KeyboardIcon } from './icons';
 
@@ -32,6 +33,8 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
       </div>
     );
   }
+  const split = current ? splitWord(current, getDictionary()) : undefined;
+  const respaced = split ?? (current ? joinWord(current) : undefined);
   const canReset = isOverridden || segment.source === 'learned';
   return (
     <div className="candidates">
@@ -55,18 +58,29 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
             {opt}
           </button>
         ))}
+        {segment.latin && (
+          <button
+            type="button"
+            dir="ltr"
+            className={`chip chip--latin${segment.latin === current ? ' chip--active' : ''}`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onPick(segment.latin!)}
+            title={t.latinTitle}
+          >
+            <span className="chip__num">0</span>
+            ABC: {segment.latin}
+          </button>
+        )}
       </div>
-      {segment.latin && (
+      {respaced && segment.kind === 'word' && (
         <button
           type="button"
-          dir="ltr"
-          className={`chip chip--latin${segment.latin === current ? ' chip--active' : ''}`}
+          className="btn btn--ghost btn--small"
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onPick(segment.latin!)}
-          title={t.latinTitle}
+          onClick={() => onPick(respaced)}
+          title={`${split ? t.spacing.split : t.spacing.join}: ${respaced}`}
         >
-          <span className="chip__num">0</span>
-          ABC: {segment.latin}
+          {split ? t.spacing.split : t.spacing.join}
         </button>
       )}
       {stemAvailable && (
