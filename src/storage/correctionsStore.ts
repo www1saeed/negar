@@ -283,6 +283,7 @@ export class CorrectionsStore {
     const next: CorrectionEntry = { ...old, updatedAt: this.now() };
     if (on) {
       next.stem = true;
+      if (next.partOnly && value) next.value = normalizePersian(value);
       delete next.partOnly;
     }
     else delete next.stem;
