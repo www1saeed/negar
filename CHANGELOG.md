@@ -23,6 +23,7 @@ All notable changes to Negar are listed here. The format follows
 ### Fixed
 
 - Joining a word again after splitting it restores its saved spelling and word part.
+  Other places where the same word was split keep their spelling.
 - Word ends with a chosen join also apply before plural endings (`sinapurha`).
 - Read a separately typed `ye` as the article یه after pronouns, adverbs, time
   words and names in clear contexts (`ye dafe ye nafar` → یه دفعه یه نفر). After common people, animals and
