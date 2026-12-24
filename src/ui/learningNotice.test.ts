@@ -2,7 +2,6 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { App } from './App';
 import { CORRECTIONS_STORAGE_KEY } from '../storage/correctionsStore';
 
 let root: ReturnType<typeof createRoot>;
@@ -28,6 +27,9 @@ const altR = () => act(() => {
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   localStorage.clear();
+  // The corrections store lives as long as the module, so load a fresh one.
+  vi.resetModules();
+  const { App } = await import('./App');
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () => { root.render(createElement(App)); });
 });
@@ -95,4 +97,58 @@ it('forgets only this context first and offers to undo that', () => {
     altR();
     expect(saved()).toEqual([]);
   });
+});
+
+it('undo keeps text typed after the pick', () => {
+  typeValue(input(), 'salam man tarah');
+  act(() => { input().setSelectionRange(12, 12); input().click(); });
+  const before = output().value;
+  pick('طراح');
+  typeValue(output(), output().value + ' ادامه‌ی متن');
+  undo();
+  expect(output().value).toBe(before + ' ادامه‌ی متن');
+});
+
+it('undo keeps the typed word after another edit', () => {
+  vi.useFakeTimers();
+  typeValue(input(), 'salam man');
+  typeValue(output(), 'درود من');
+  act(() => { vi.advanceTimersByTime(1300); });
+  typeValue(output(), 'درود من و تو');
+  undo();
+  expect(output().value).toBe('درود من و تو');
+  expect(saved()).toEqual([]);
+});
+
+it('undo does not touch a new text', () => {
+  typeValue(input(), 'man tarah');
+  pick('طراح');
+  typeValue(input(), 'ketab');
+  undo();
+  expect(output().value).toBe('کتاب');
+});
+
+it('undo cancels queued learning for the same word', () => {
+  vi.useFakeTimers();
+  typeValue(input(), 'man tarah');
+  pick('طراح');
+  typeValue(output(), 'من ترانه');
+  undo();
+  act(() => { vi.advanceTimersByTime(1500); });
+  expect(saved()).toEqual([]);
+});
+
+it('says what was forgotten', () => {
+  typeValue(input(), 'tarah');
+  pick('طراح');
+  pick('طرح');
+  expect(notice().textContent).toContain('everywhere');
+  for (const src of ['man tarah', 'in tarah', 'un tarah']) {
+    typeValue(input(), '');
+    typeValue(input(), src);
+    if (!output().value.endsWith('طراح')) pick('طراح');
+  }
+  altR();
+  expect(output().value).not.toContain('طراح');
+  expect(notice().textContent).toContain('General');
 });

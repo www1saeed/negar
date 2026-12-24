@@ -33,6 +33,17 @@ import logoUrl from './logo.svg';
 const ZWNJ_VISIBLE = '·';
 const LEARN_DELAY_MS = 1200;
 const NOTICE_MS = 8000;
+
+/** A word changed by a learning step. */
+interface UndoWord {
+  key: string;
+  prevKey?: string;
+  nextKey?: string;
+  /** The value this step gave the word. Undefined after a reset to the computed value. */
+  value?: string;
+  /** The manual output value to put back. */
+  restore?: string;
+}
 /** Word and context ID for queued learning events. */
 const learnId = (key: string, prev?: string, next?: string) => `${prev ?? ''}\u241f${key}\u241f${next ?? ''}`;
 
@@ -203,17 +214,39 @@ export function App({ page }: AppProps = {}) {
     }
   });
 
-  /** Run a change to saved corrections and offer to undo it. */
-  const withUndo = useCallback((keys: string[], change: () => string | undefined, restoreOutput?: OvState) => {
-    const saved = [...new Set(keys)].map((key) => [key, store.entriesFor(key)] as const);
+  const shown = useRef<OvState>({ segs: segments, ov: overrides });
+  shown.current = { segs: segments, ov: overrides };
+
+  /** Say whether a chosen spelling was saved or an earlier correction was dropped. */
+  const learningNotice = useCallback((key: string, src: string, value: string) => {
+    const left = store.entriesFor(key);
+    if (left.some((e) => e.value === normalizePersian(value) && !e.partOnly)) return t.notice.learned(ltr(src), value);
+    return (left.length ? t.notice.forgottenHere : t.notice.forgottenAll)(ltr(src));
+  }, [t]);
+
+  /**
+   * Run a change to saved corrections and offer to undo it. In the output, undo only touches the
+   * given words, and only while they still show the value from this step.
+   */
+  const withUndo = useCallback((words: UndoWord[], change: () => string | undefined) => {
+    const saved = [...new Set(words.map((w) => w.key))].map((key) => [key, store.entriesFor(key)] as const);
     const before = store.getVersion();
     const text = change();
     if (!text || store.getVersion() === before) return;
     setNotice({
       text,
       undo: () => {
-        for (const [key, entries] of saved) store.restoreKey(key, entries);
-        if (restoreOutput) setOvState(restoreOutput);
+        const { segs, ov } = shown.current;
+        const restored = segs.map((_, i) => ov[i]);
+        segs.forEach((s, i) => {
+          const word = words.find((w) => s.key === w.key && s.prevKey === w.prevKey && s.nextKey === w.nextKey);
+          if (word && (word.value === undefined ? ov[i] === undefined : (ov[i] ?? s.auto) === word.value)) restored[i] = word.restore;
+        });
+        for (const [key, entries] of saved) {
+          for (const [id, ev] of pendingLearn.current) if (ev.key === key) pendingLearn.current.delete(id);
+          store.restoreKey(key, entries);
+        }
+        setOvState({ segs, ov: restored });
         setNotice(null);
       },
     });
@@ -230,12 +263,12 @@ export function App({ page }: AppProps = {}) {
     const events = [...pendingLearn.current.values()];
     pendingLearn.current.clear();
     if (!events.length) return;
-    withUndo(events.map((ev) => ev.key), () => {
+    withUndo(events.map((ev) => ({ ...ev, restore: ev.value })), () => {
       for (const ev of events) store.learn(ev.key, ev.value, { prev: ev.prevKey, next: ev.nextKey, base: ev.base });
       const last = events[events.length - 1];
-      return t.notice.learned(ltr(last.src), last.value);
+      return learningNotice(last.key, last.src, last.value);
     });
-  }, [withUndo, t]);
+  }, [withUndo, learningNotice]);
 
   const queueLearn = useCallback(
     (events: LearnEvent[]) => {
@@ -312,10 +345,10 @@ export function App({ page }: AppProps = {}) {
       if (activeSeg.key) {
         pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
         const { key, prevKey: prev, nextKey: next, base, src } = activeSeg;
-        withUndo([key], () => {
+        withUndo([{ key, prevKey: prev, nextKey: next, value, restore: overrides[activeIndex] }], () => {
           store.learn(key, value, { prev, next, base });
-          return t.notice.learned(ltr(src), value);
-        }, { segs: segments, ov: segments.map((_, i) => overrides[i]) });
+          return learningNotice(key, src, value);
+        });
       }
       if (active.field === 'out') {
         const pos = segmentStart(activeIndex, ov) + value.length;
@@ -323,7 +356,7 @@ export function App({ page }: AppProps = {}) {
         setActive({ field: 'out', pos });
       }
     },
-    [activeSeg, activeIndex, segments, overrides, active.field, withUndo, t],
+    [activeSeg, activeIndex, segments, overrides, active.field, withUndo, learningNotice],
   );
 
   const resetActive = useCallback(() => {
@@ -331,10 +364,12 @@ export function App({ page }: AppProps = {}) {
     if (activeSeg.key) {
       pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
       const { key, prevKey, nextKey, src } = activeSeg;
-      withUndo([key], () => {
+      withUndo([{ key, prevKey, nextKey, restore: overrides[activeIndex] }], () => {
         const scope = store.forget(key, prevKey, nextKey);
-        return scope && (scope === 'context' ? t.notice.forgottenHere : t.notice.forgottenAll)(ltr(src));
-      }, { segs: segments, ov: segments.map((_, i) => overrides[i]) });
+        if (!scope) return undefined;
+        const { forgottenHere, forgottenAll, forgottenGeneral } = t.notice;
+        return (!store.entriesFor(key).length ? forgottenAll : scope === 'context' ? forgottenHere : forgottenGeneral)(ltr(src));
+      });
     }
     const ov = segments.map((_, i) => overrides[i]);
     ov[activeIndex] = undefined;

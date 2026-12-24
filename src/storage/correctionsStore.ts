@@ -320,15 +320,20 @@ export class CorrectionsStore {
 
   /**
    * Forget the corrections that apply here. Entries for this context go first, so other
-   * sentences and a word part keep theirs. Without any, the global entry is removed.
+   * sentences and a word part keep theirs. The global entry follows if there is none, or if it
+   * would give the same spelling again and is not a word part.
    * @returns What was removed, if anything.
    */
   forget(key: string, prev?: string, next?: string): 'context' | 'global' | undefined {
     const ids = [entryId(key, prev, next), entryId(key, prev), entryId(key, undefined, next)].filter((id) => id !== key);
+    const before = this.lookup(key, prev, next);
     const context = ids.map((id) => this.entries.delete(id)).some(Boolean);
-    if (!context && !this.entries.delete(key)) return undefined;
+    const global = this.entries.get(key);
+    const repeats = global?.value === before && !global?.stem && !global?.middle && !global?.end;
+    const removed = (!context || repeats) && this.entries.delete(key);
+    if (!context && !removed) return undefined;
     this.commit();
-    return context ? 'context' : 'global';
+    return removed ? 'global' : 'context';
   }
 
   /** Remove a key's global and contextual entries. */
