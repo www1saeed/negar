@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonical } from './canonical';
 import { convertText, pinglishToPersian as p2f } from './engine';
 import { cleanZwnj, normalizeChars, normalizePersian, ZWNJ } from './orthography';
+import type { WordPart } from './wordParts';
 
 const Z = ZWNJ;
 
@@ -254,6 +255,47 @@ describe('Optional learned stems', () => {
     const ab = new Map([['ab', 'آب']]);
     expect(p2f('abi', { stems: ab })).toBe('آبی');
     expect(p2f('abru', { stems: ab })).toBe(p2f('abru'));
+  });
+});
+
+describe('Word parts', () => {
+  const convert = (src: string, entries: Record<string, WordPart>) => {
+    const parts = new Map(Object.entries(entries));
+    const stems = new Map([...parts].filter(([, p]) => p.start).map(([k, p]) => [k, p.fa]));
+    return p2f(src, { parts, stems });
+  };
+  const tarah: WordPart = { fa: 'طراح', start: true, middle: true, end: true };
+
+  it.each([
+    ['tarahamun', 'طراحمون'],
+    ['hamtarah', 'همطراح'],
+    ['hamtarahi', 'همطراحی'],
+    ['bitarah', `بی${Z}طراح`],
+    ['hamtarahgar', 'همطراحگر'],
+  ])('applies a part at any chosen position: %s', (src, fa) => expect(convert(src, { tarah })).toBe(fa));
+
+  it('combines two parts and joins them as chosen', () => {
+    const hatami: WordPart = { fa: 'حاتمی', start: true };
+    expect(convert('hatamipur', { hatami, pur: { fa: 'پور', end: true } })).toBe(`حاتمی${Z}پور`);
+    expect(convert('hatamipur', { hatami, pur: { fa: 'پور', end: true, join: 'none' } })).toBe('حاتمیپور');
+    expect(convert('hatamipur', { hatami, pur: { fa: 'پور', end: true, join: 'space' } })).toBe('حاتمی پور');
+  });
+
+  it('only applies at the chosen positions', () => {
+    expect(convert('hamtarah', { tarah: { fa: 'طراح', start: true } })).toBe(p2f('hamtarah'));
+    expect(convert('tarahi', { tarah: { fa: 'طراح', end: true } })).toBe(p2f('tarahi'));
+  });
+
+  it.each(['darya', 'daryaft', 'darbare ye film', 'darakht'])('keeps the known word %s', (src) => {
+    expect(convert(src, { dar: { fa: 'دار', start: true, end: true } })).toBe(p2f(src));
+  });
+
+  it('keeps exceptions and offers the part as an alternative', () => {
+    const except = new Set(['tarahi', 'hamtarah']);
+    for (const src of ['tarahi', 'hamtarah']) expect(convert(src, { tarah: { ...tarah, except } })).toBe(p2f(src));
+    const [seg] = convertText('samimi', { stems: new Map([['sam', 'سام']]) });
+    expect(seg.auto).toBe('صمیمی');
+    expect(seg.candidates.some((c) => c.startsWith('سام'))).toBe(true);
   });
 });
 

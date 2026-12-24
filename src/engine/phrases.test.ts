@@ -81,6 +81,9 @@ describe('detached article ye', () => {
     ['inja ye badanam dard mikone', 'اینجای بدنم درد می‌کنه'],
     ['be to ye ahmagh goftam', 'به توی احمق گفتم'],
     ['ye dafe ye dige', 'یه دفعه‌ی دیگه'],
+    ['ma ye iraniha', 'مای ایرانی‌ها'],
+    ['shoma ye bacheha', 'شمای بچه‌ها'],
+    ['ye lahze ye hassas bud', 'یه لحظه‌ی حساس بود'],
   ])('keeps the Ezafe in %s', (src, fa) => expect(convert(src)).toBe(fa));
 
   it('offers the Ezafe reading and applies a correction saved for it', () => {

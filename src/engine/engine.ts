@@ -98,7 +98,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       // initial conversion. The pair and context passes can still change it.
       // Derived words only inherit the lock when the stem changes them.
       const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode, ctx) : null;
-      const stemAllowed = viaStem !== null && startApplies(key, lex, opts.stems!, opts.parts);
+      const stemAllowed = viaStem !== null && startApplies(item.words.length > 1 ? canonical(item.words[0]) : key, lex, opts.stems!, opts.parts, plain.fa);
       const viaPart = opts.parts?.size && item.words.length === 1 && !opts.stems?.has(key)
         ? applyWordParts(key, lex, opts.parts, opts.stems) : undefined;
       const stemUsed = stemAllowed && (opts.stems?.get(key) === viaStem.fa ||
@@ -109,7 +109,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const base = cleanZwnj(r.fa);
       const nextKey = nextWordKey(items, idx);
       // dafe ye and dafeye share a key. A learned article (دفعه یه) needs a separately typed ye.
-      const learned = opts.lookup?.(key, prevKey, nextKey, item.words.length < 2);
+      const learned = opts.lookup?.(key, prevKey, nextKey, !ctx.spacedYe);
       const auto = learned ?? base;
       if (r.pairAlts?.length && !stemUsed && viaPart === undefined) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({

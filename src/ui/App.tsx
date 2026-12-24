@@ -174,6 +174,7 @@ export function App({ page }: AppProps = {}) {
     () => createLineConverter({
       lookup: store.lookup,
       stems: store.stems(),
+      parts: store.parts(),
       astMode: settings.astMode,
       persianDigits: settings.persianDigits,
     }),

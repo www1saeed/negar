@@ -50,6 +50,23 @@ describe('CorrectionsStore', () => {
     expect(store.lookup('kucheye', 'tu', 'ma')).toBe('کوچۀ');
   });
 
+  it.each([false, true])('returns to a computed article without losing a global correction (stem: %s)', (stem) => {
+    const { store } = make();
+    store.learn('dafeye', 'دفعۀ', { stem });
+    const p2f = (src: string) => pinglishToPersian(src, { lookup: store.lookup, stems: store.stems() });
+    expect(p2f('ye dafe ye nafar')).toBe('یه دفعۀ نفر');
+    store.learn('dafeye', 'دفعه یه', { prev: 'ye', next: 'nafar', base: 'دفعه یه' });
+    expect(p2f('ye dafe ye nafar')).toBe('یه دفعه یه نفر');
+    expect(p2f('dafeye sevom')).toBe('دفعۀ سوم');
+    expect(store.isStem('dafeye')).toBe(stem);
+  });
+
+  it('does not apply a learned article to a hyphenated Ezafe', () => {
+    const { store } = make();
+    store.learn('kucheye', 'کوچه یه', { prev: 'tu', next: 'gorbe' });
+    expect(pinglishToPersian('tu kuche-ye gorbe', { lookup: store.lookup })).toBe('تو کوچه‌ی گربه');
+  });
+
   it('keeps an Ezafe chosen over the computed article with its following word', () => {
     const { store } = make();
     for (const next of ['ketab', 'film']) store.learn('shomaye', 'شمای', { prev: 'be', next, base: 'شما یه' });
@@ -329,5 +346,48 @@ describe('Engine and store integration', () => {
       other.importJSON(store.exportJSON());
       expect(other.stems().get('tarah')).toBe('طراح');
     });
+  });
+});
+
+describe('Word parts', () => {
+  it('stores positions, join and exceptions across restart and export', () => {
+    const { kv, store } = make();
+    store.setPart('tarah', 'طراح', { start: true, middle: true, end: true, join: 'zwnj', except: ['tarahi', 'tarahi'] });
+    const expected = { fa: 'طراح', start: true, middle: true, end: true, join: 'zwnj', except: new Set(['tarahi']) };
+    expect(store.parts().get('tarah')).toEqual(expected);
+    expect(store.stems().get('tarah')).toBe('طراح');
+    expect(new CorrectionsStore(kv).parts().get('tarah')).toEqual(expected);
+    const other = make().store;
+    other.importJSON(store.exportJSON());
+    expect(other.parts().get('tarah')).toEqual(expected);
+  });
+
+  it('keeps the settings when the spelling is corrected and drops them without a position', () => {
+    const { store } = make();
+    store.setPart('tarah', 'طراح', { end: true, join: 'space' });
+    store.learn('tarah', 'طرّاح');
+    expect(store.parts().get('tarah')).toMatchObject({ fa: 'طرّاح', end: true, join: 'space' });
+    store.setPart('tarah', 'طراح', {});
+    expect(store.parts().size).toBe(0);
+    expect(store.lookup('tarah')).toBe('طراح');
+  });
+
+  it('rejects short middle and end parts and invalid imported settings', () => {
+    const { store } = make();
+    store.setPart('dar', 'دار', { start: true, middle: true, end: true });
+    expect(store.parts().get('dar')).toMatchObject({ start: true, middle: false, end: true });
+    store.importJSON(JSON.stringify({ entries: [
+      { key: 'pur', value: 'پور', end: true, join: 'x', except: [1, 'a'] },
+      { key: 'pur', value: 'پور', prev: 'a', end: true },
+    ] }));
+    expect(store.parts().get('pur')).toEqual({ fa: 'پور', start: false, middle: false, end: true, except: new Set(['a']) });
+    expect(store.list().find((e) => e.prev)?.end).toBeUndefined();
+  });
+
+  it('keeps end and middle parts when a computed value is restored in one context', () => {
+    const { store } = make();
+    store.setPart('tarah', 'طراح', { end: true });
+    store.learn('tarah', 'طرح', { prev: 'in', base: 'طرح' });
+    expect(store.parts().has('tarah')).toBe(true);
   });
 });

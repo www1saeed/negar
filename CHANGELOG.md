@@ -6,6 +6,12 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Word parts: a saved spelling can apply at the start, inside or at the end of
+  longer words, with a chosen join and exceptions. Known words keep their
+  spelling (`dar` → دار no longer changes `darya`).
+
 ### Fixed
 
 - Read a separately typed `ye` as the article یه after pronouns, adverbs, time

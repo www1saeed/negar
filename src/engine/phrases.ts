@@ -68,6 +68,7 @@ const TIME_HEADS = new Set(['dafe', 'martabe', 'daghighe', 'lahze', 'saniye'].ma
 /** Complements that keep the Ezafe even in "ye dafe ye …". */
 const TIME_COMPLEMENTS = new Set([
   'dige', 'digar', 'digari', 'aval', 'avval', 'dovom', 'sevom', 'bad', 'badi', 'ghabl', 'ghabli', 'akhar', 'pish', 'kutah', 'tulani',
+  'sokut', 'hassas', 'tarikhi', 'ajib', 'khatarnak', 'aram', 'arum', 'tamam', 'kamel',
 ].map(canonical));
 /** Counted units after the article: ye nafar, ye bar. */
 const COUNTED = new Set(['nafar', 'bar', 'dafe', 'martabe', 'adad', 'chiz', 'chizi'].map(canonical));
@@ -97,7 +98,8 @@ function readsAsArticle(head: string, headFa: string, ctx: WordContext): boolean
   // A word of its own such as ghalam only looks possessed.
   const possessed = ctx.nextFa === undefined && /^.{2,}(?:am|at|ash|et|esh|mun|tun|shun)$/.test(next);
   const pronoun = ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa);
-  if (pronoun || ctx.beforeAdjective || ADJECTIVES.has(ctx.nextFa ?? '') || possessed) return false;
+  // یه does not precede a definite plural (ma ye iraniha).
+  if (pronoun || /.{2}haye?$|.{2}ha$/.test(next) || ctx.beforeAdjective || ADJECTIVES.has(ctx.nextFa ?? '') || possessed) return false;
   if (PRONOUN_HEADS.has(head) || (head === 'to' && /^(?:be|ba|baraye)$/.test(ctx.prevWord ?? ''))) return !ADDRESS.has(next);
   if (PLACE_HEADS.has(head)) return ctx.prevWord !== 'ta';
   if (head === 'hafte') return COUNTED.has(next);

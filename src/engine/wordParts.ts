@@ -5,14 +5,14 @@ import type { LexLookup } from './lexicon';
 import { cleanZwnj, ZWNJ } from './orthography';
 import { transliterate } from './translit';
 
-export type PartJoin = 'zwnj' | 'space';
+export type PartJoin = 'none' | 'zwnj' | 'space';
 
 export interface WordPart {
   fa: string;
   start?: boolean;
   middle?: boolean;
   end?: boolean;
-  /** Separator before the part at the end or in the middle of a word. Joined directly by default. */
+  /** Separator before a middle or end part. By default a ZWNJ keeps connecting letters of a compound apart. */
   join?: PartJoin;
   /** Canonical keys of longer words this part must not change. */
   except?: ReadonlySet<string>;
@@ -72,17 +72,21 @@ function startPart(key: string, stems: ReadonlyMap<string, string>): string | un
  * inflect the start. Otherwise a known word keeps its spelling (dar → دار, but darya → دریا).
  */
 export function startApplies(
-  key: string, lex: LexLookup, stems: ReadonlyMap<string, string>, parts: ReadonlyMap<string, WordPart> | undefined,
+  key: string, lex: LexLookup, stems: ReadonlyMap<string, string>, parts: ReadonlyMap<string, WordPart> | undefined, plain: string,
 ): boolean {
   if (stems.has(key)) return true;
   const stem = startPart(key, stems);
   if (!stem) return true;
   if (parts?.get(stem)?.except?.has(key)) return false;
   const rest = key.slice(stem.length);
-  return INFLECTED.test(rest) || Object.hasOwn(ENDINGS, rest) || !isKnownWord(key, lex);
+  return INFLECTED.test(rest) || Object.hasOwn(ENDINGS, rest) ||
+    // The general rules may already use the learned spelling (حاتمی‌زاده).
+    (!isKnownWord(key, lex) && !plain.startsWith(stems.get(stem)!));
 }
 
-const SEPARATOR: Record<PartJoin, string> = { zwnj: ZWNJ, space: ' ' };
+const SEPARATOR: Record<PartJoin, string> = { none: '', zwnj: ZWNJ, space: ' ' };
+/** Verb prefixes before a word belong to verb morphology. */
+const VERBAL = new Set(['mi', 'nemi']);
 
 /** Spell the text around a part: a prefix, another learned start, a known word or the letter rules. */
 function around(key: string, lex: LexLookup, stems: ReadonlyMap<string, string> | undefined): string {
@@ -114,12 +118,13 @@ export function applyWordParts(
       if (at >= 2 && rest) best = { key: partKey, at, part, tail: partEnding(part.fa, rest) ?? around(rest, lex, stems) };
     }
   }
-  if (!best || isKnownWord(key, lex)) return undefined;
+  if (!best || VERBAL.has(key.slice(0, best.at)) || isKnownWord(key, lex)) return undefined;
   const { at, part, tail } = best;
   const before = key.slice(0, at);
   const prefix = Object.hasOwn(PREFIXES, before) ? PREFIXES[before] : undefined;
-  const head = part.join ? (prefix?.replace(ZWNJ, '') ?? around(before, lex, stems)) + SEPARATOR[part.join]
-    : prefix ?? around(before, lex, stems);
+  const text = part.join && prefix ? prefix.replace(ZWNJ, '') : prefix ?? around(before, lex, stems);
+  // Letters such as د and ر do not connect, so the parts stay legible without a ZWNJ.
+  const head = text + (part.join ? SEPARATOR[part.join] : prefix || /[اآدذرزژو\u200C]$/.test(text) ? '' : ZWNJ);
   return cleanZwnj(head + part.fa + tail);
 }
 

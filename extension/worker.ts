@@ -206,7 +206,7 @@ extensionApi.runtime.onMessage.addListener((message: unknown, sender, respond: (
     if (message.type === 'correct-word') return corrections.write(message, allowed);
     if (!(await allowed())) return null;
     const store = await corrections.read();
-    return convertField(message.text, message.caret, { lookup: store.lookup, stems: store.stems() });
+    return convertField(message.text, message.caret, { lookup: store.lookup, stems: store.stems(), parts: store.parts() });
   })().then(respond, () => respond(null));
   return true;
 });

@@ -1130,7 +1130,7 @@ Neither set covers a detached article after a vowel, so new unit tests do.
 | Public exact matches | 650/672 | 650/672 |
 | Historical exact matches | 257/500 | 257/500 |
 | Historical character / word edits | 527 / 446 | 527 / 446 |
-| Unit tests | 1,455 | 1,498 |
+| Unit tests | 1,455 | 1,504 |
 
 `ye dafe ye nafar ro didam` gave یه دفعه‌ی نفر رو دیدم, and `hala ye chiz begam`
 gave حالای چیز بگم. Editing the first to دفعه یه produced no learning event.
@@ -1143,6 +1143,13 @@ Word pairs alone did not separate the two readings. Requiring a person, animal o
 `ye`, a verb that takes an object after the noun, an attested pair with یک and no known pair with
 the head gave 12 of 18 article sentences (none before) and kept all 25 Ezafe sentences. These hand-written
 sentences guided the rule, so they are not an independent evaluation.
+
+## Word parts
+
+Without saved parts, all public and historical predictions are unchanged. Parts only act on words
+the lexicon and dictionary do not recognize with confidence, unless the rest is an inflectional ending.
+With the stem `dar` → دار, `darbare ye film` used to become داربره‌ی فیلم and `darya` داریا.
+Both now keep their known spelling.
 
 ## Negar 1.3.1 final evaluation
 
