@@ -15,7 +15,7 @@ const PREFIX_FA: Record<string, string> = { mi: 'می' + ZWNJ, nemi: 'نمی' + 
 /** Words ending in -e that cannot be followed by the auxiliaries am, i or ast. */
 const NO_AUX_AFTER = new Set(['ke', 'che', 'ye', 'be', 'se', 'ne', 'de', 'na']);
 
-interface Group {
+export interface Group {
   words: string[];
   src: string;
 }
@@ -78,14 +78,22 @@ const VOWEL_NAMES = new Set([
 ].map(canonical));
 /** People and animals that act as the subject: bache ye ketab kharid. */
 const ANIMATE_HEADS = new Set([
-  'bache', 'baba', 'khale', 'ame', 'gorbe', 'hamsaye', 'khanume', 'nane', 'dayi', 'daei', 'bacheha',
+  'bache', 'baba', 'khale', 'ame', 'gorbe', 'hamsaye', 'khanume', 'nane', 'dayi', 'daei',
 ].map(canonical));
 /** Places that, after a locative preposition, set the scene: tu kuche ye gorbe didam. */
 const SCENE_HEADS = new Set([
   'kuche', 'khune', 'khane', 'madrese', 'maghaze', 'edare', 'daneshkade', 'karkhune', 'karkhane', 'ketabkhune', 'ketabkhane',
 ].map(canonical));
 /** Verbs that take the indefinite noun as their object. Motion and speech verbs keep the Ezafe. */
-const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|porsid)(?:am|i|e|im|in|id|an|and)?$|^(?:na)?dar(?:am|i|e|ad|im|in|id|an|and)$/;
+const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|porsid)(am|i|e|im|in|id|an|and)?$|^(?:na)?dar(am|i|e|ad|im|in|id|an|and)$/;
+
+const ASKABLE = new Set(['soal', 'chiz', 'chizi'].map(canonical));
+/** A person can only be the subject of a third-person verb, unless a preposition precedes. */
+const FIRST_OR_SECOND = /^(?:am|i|im|in|id)$/;
+const TO_PERSON = /^(?:be|ba|az|baraye|vase|vaseye)$/;
+const COUNT = /^(?:yek?|ta|dune|done|do|se|chahar|char|panj|chand)$/;
+/** Descriptions of a counted child or animal: ye bache ye pesar, do ta bache ye gorbe. */
+const GENDER = new Set(['pesar', 'dokhtar', 'nar', 'made', 'gorbe', 'sag'].map(canonical));
 
 /**
  * Does a separately typed ye after this word read as the article یه rather than Ezafe
@@ -106,11 +114,15 @@ function readsAsArticle(head: string, headFa: string, ctx: WordContext): boolean
   if (TIME_HEADS.has(head)) return COUNTED.has(next) || (ctx.prevWord === 'ye' && !TIME_COMPLEMENTS.has(next));
   // A direct object with Ezafe on the head would normally carry ra or ro. Also require that
   // the noun is attested after یک and does not form a known pair with the head.
+  // An earlier object marked with ro or -o leaves no room for another one.
+  const verb = TAKES_OBJECT.exec(ctx.afterNextKey ?? '');
+  if (!verb || ctx.objectBefore) return false;
+  if (/porsid/.test(ctx.afterNextKey!) && !ASKABLE.has(next)) return false;
+  if (COUNT.test(ctx.prevWord ?? '') && GENDER.has(next)) return false;
   const noun = ctx.nextFa;
-  if (noun !== undefined && TAKES_OBJECT.test(ctx.afterNextKey ?? '') && isKnownPair('یک', noun) && !isKnownPair(headFa, noun) &&
-      (ANIMATE_HEADS.has(head) || (SCENE_HEADS.has(head) && /^(?:tu|to|dar|ru|tuye|ruye)$/.test(ctx.prevWord ?? '')))) return true;
-  return VOWEL_NAMES.has(head) && TAKES_OBJECT.test(ctx.afterNextKey ?? '') &&
-    !VOWEL_NAMES.has(next) && (COUNTED.has(next) || !next.endsWith('i'));
+  if (noun !== undefined && isKnownPair('یک', noun) && !isKnownPair(headFa, noun) &&
+      ((ANIMATE_HEADS.has(head) && (TO_PERSON.test(ctx.prevWord ?? '') || !FIRST_OR_SECOND.test(verb[1] ?? verb[2] ?? ''))) || (SCENE_HEADS.has(head) && /^(?:tu|to|dar|ru|tuye|ruye)$/.test(ctx.prevWord ?? '')))) return true;
+  return VOWEL_NAMES.has(head) && !VOWEL_NAMES.has(next) && (COUNTED.has(next) || !next.endsWith('i'));
 }
 
 /** Group word tokens, preserving other tokens individually. */
@@ -736,6 +748,18 @@ function atClauseEnd(items: (RawToken | Group)[], idx: number): boolean {
 /** Punctuation that can end a clause: . ! ? , ; : … and closing brackets / quotes. */
 const CLAUSE_END_PUNCT = /^[.!?,;:…،؛؟)\]}»]/;
 
+/** Does an object marked with ro, ra or an attached -o (mano, kelido) precede in this clause? */
+function hasObjectBefore(items: (RawToken | Group)[], idx: number): boolean {
+  for (let j = idx - 1; j >= 0; j--) {
+    const it = items[j];
+    if ('words' in it) {
+      const last = canonical(it.words[it.words.length - 1]);
+      if (last === 'ro' || last === 'ra' || /^.{2,}[^aeiou]o$/.test(last)) return true;
+    } else if (it.type === 'newline' || it.type === 'punct') return false;
+  }
+  return false;
+}
+
 export function readWordContext(
   items: (RawToken | Group)[], idx: number, item: Group, key: string, lex: LexLookup, astMode: AstMode,
 ): WordContext {
@@ -759,5 +783,6 @@ export function readWordContext(
     ...neighbourContext(items, idx, lex, astMode),
     keepProgressive: PROGRESSIVE_AUX.has(key) ? keepProgressive(items, idx, lex, astMode) : undefined,
     clauseEnd: atClauseEnd(items, idx),
+    objectBefore: item.words.length === 2 && canonical(item.words[1]) === 'ye' && hasObjectBefore(items, idx),
   };
 }
