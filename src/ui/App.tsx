@@ -339,17 +339,18 @@ export function App({ page }: AppProps = {}) {
   };
 
   const pickCandidate = useCallback(
-    (value: string) => {
+    (value: string, restore?: CorrectionEntry[]) => {
       if (!activeSeg || activeIndex < 0) return;
       const ov = segments.map((_, i) => overrides[i]);
-      ov[activeIndex] = value === activeSeg.auto ? undefined : value;
+      ov[activeIndex] = value === activeSeg.auto && !restore ? undefined : value;
       setOvState({ segs: segments, ov });
       if (activeSeg.key) {
         pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
         const { key, prevKey: prev, nextKey: next, base, src } = activeSeg;
         withUndo([{ key, prevKey: prev, nextKey: next, value, restore: overrides[activeIndex] }], () => {
           const hadPart = store.parts().has(key);
-          store.learn(key, value, { prev, next, base });
+          if (restore) store.restoreKey(key, restore);
+          else store.learn(key, value, { prev, next, base });
           const text = learningNotice(key, src, value);
           return hadPart && !store.parts().has(key) ? `${text} – ${t.notice.partRemoved}` : text;
         });
@@ -363,28 +364,23 @@ export function App({ page }: AppProps = {}) {
     [activeSeg, activeIndex, segments, overrides, active.field, withUndo, learningNotice, t],
   );
 
-  /** State before a word was split, so joining it again restores its saved corrections. */
-  const beforeSplit = useRef<{ id: string; value: string; entries: CorrectionEntry[]; after: string } | null>(null);
+  /** State before each word was split, so joining it again restores its saved corrections. */
+  const beforeSplit = useRef(new Map<string, { value: string; entries: CorrectionEntry[]; split: string; after: string }>());
   const respace = useCallback((value: string, split: boolean) => {
     if (!activeSeg?.key || activeValue === null) return pickCandidate(value);
-    const { key, prevKey, nextKey, src } = activeSeg;
-    const id = learnId(key, prevKey, nextKey);
+    const { key } = activeSeg;
     if (split) {
       flushLearn(); // Include a spelling typed just before.
       const entries = store.entriesFor(key);
       pickCandidate(value);
-      beforeSplit.current = { id, value: activeValue, entries, after: JSON.stringify(store.entriesFor(key)) };
+      beforeSplit.current.set(key, { value: activeValue, entries, split: value, after: JSON.stringify(store.entriesFor(key)) });
       return;
     }
-    const before = beforeSplit.current;
-    beforeSplit.current = null;
-    if (before?.id !== id || before.after !== JSON.stringify(store.entriesFor(key))) return pickCandidate(value);
-    withUndo([{ key, prevKey, nextKey, value: before.value, restore: overrides[activeIndex] }], () => {
-      store.restoreKey(key, before.entries);
-      return learningNotice(key, src, before.value);
-    });
-    setOvState({ segs: segments, ov: segments.map((_, i) => (i === activeIndex ? before.value : overrides[i])) });
-  }, [activeSeg, activeIndex, activeValue, segments, overrides, flushLearn, pickCandidate, withUndo, learningNotice]);
+    // Restore only if neither the split word nor its corrections changed since.
+    const before = beforeSplit.current.get(key);
+    if (before && before.split === activeValue && before.after === JSON.stringify(store.entriesFor(key))) pickCandidate(before.value, before.entries);
+    else pickCandidate(value);
+  }, [activeSeg, activeValue, flushLearn, pickCandidate]);
 
   const resetActive = useCallback(() => {
     if (!activeSeg || activeIndex < 0) return;
@@ -815,8 +811,8 @@ export function App({ page }: AppProps = {}) {
             current={activeValue}
             isOverridden={activeIndex >= 0 && overrides[activeIndex] !== undefined}
             options={activeOptions}
-            onPick={pickCandidate}
-            saved={activeSeg?.key ? store.entriesFor(activeSeg.key).map((e) => e.value) : []}
+            onPick={(value) => pickCandidate(value)}
+            saved={activeSeg?.key ? store.lookup(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey) : undefined}
             onRespace={respace}
             onReset={resetActive}
             keyboardOpen={kbOpen}

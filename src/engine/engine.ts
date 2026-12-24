@@ -100,9 +100,10 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
     const result = convertGroup(item.words, partLex, astMode, ctx);
     // An explicit join may respace a known word, but not change its letters.
     if (found.joined && !sameLetters(result.fa, plain.fa)) {
-      // Morphology also inflects guessed names (sinapurha), so check their stem instead.
-      if ((plain.source !== 'rule' && !found.inflected) || isKnownWord(word, lex)) return undefined;
       const known = convertWord(found.key, lex, astMode);
+      // Morphology also inflects guessed names (sinapurha). Only their stems may change.
+      const guessed = plain.source === 'rule' || (found.inflected && known.source === 'rule');
+      if (!guessed || isKnownWord(word, lex)) return undefined;
       if (known.source !== 'rule' && !sameLetters(found.fa, known.fa)) return undefined;
     }
     return result;

@@ -273,3 +273,55 @@ it('explains why an article cannot be added and closes the editor of a deleted e
   typeValue(value, 'دفعه یه');
   expect(document.querySelector('.entry')!.textContent).toContain('depends on the next word');
 });
+
+const joined = 'دانش\u200cجو';
+const placeCaret = (field: HTMLTextAreaElement, pos: number) => {
+  act(() => field.focus());
+  field.setSelectionRange(pos, pos);
+  act(() => { field.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft', bubbles: true })); });
+};
+const barWord = () => document.querySelector('.candidates__src')!.textContent;
+
+it('keeps letters typed after a split', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  typeValue(input(), 'daneshju');
+  act(() => barButton('Split').click());
+  typeValue(output(), 'دانش جوی');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe(`${joined}ی`);
+});
+
+it('restores the correction after a neighbour changed and after an undone join', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  const before = saved();
+  typeValue(input(), 'daneshju');
+  act(() => barButton('Split').click());
+  act(() => barButton('Join').click());
+  undo();
+  typeValue(input(), 'daneshju hastam');
+  placeCaret(input(), 2);
+  expect(barWord()).toBe('daneshju');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe(`${joined} هستم`);
+  expect(saved()).toEqual(before);
+});
+
+it('keeps the joined word active in the output', async () => {
+  await openWith([{ key: 'ketabkhane', value: 'کتابخانه', stem: true }]);
+  typeValue(input(), 'ketabkhane man');
+  placeCaret(output(), 3);
+  act(() => barButton('Split').click());
+  act(() => barButton('Join').click());
+  expect(output().value).toBe('کتابخانه من');
+  expect(barWord()).toBe('ketabkhane');
+});
+
+it('does not join with a spelling saved for another context', async () => {
+  const other = { key: 'daneshju', value: joined, prev: 'in' };
+  await openWith([other]);
+  typeValue(input(), 'man daneshju');
+  typeValue(output(), 'من دانش جو');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe('من دانشجو');
+  expect(saved()).toContainEqual(expect.objectContaining(other));
+});

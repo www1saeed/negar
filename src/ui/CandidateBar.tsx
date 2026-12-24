@@ -11,8 +11,8 @@ interface Props {
   isOverridden: boolean;
   options: string[];
   onPick: (value: string) => void;
-  /** Saved spellings of the word, preferred when joining it again. */
-  saved: string[];
+  /** The spelling saved for the word here, preferred when joining it again. */
+  saved: string | undefined;
   onRespace: (value: string, split: boolean) => void;
   onReset: () => void;
   keyboardOpen: boolean;
@@ -38,7 +38,7 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
     );
   }
   const split = current ? splitWord(current, getDictionary()) : undefined;
-  const respaced = split ?? (current ? joinWord(current, [...saved, segment.base, ...segment.candidates]) : undefined);
+  const respaced = split ?? (current ? joinWord(current, [...(saved ? [saved] : []), segment.base, ...segment.candidates]) : undefined);
   const canReset = isOverridden || segment.source === 'learned';
   return (
     <div className="candidates">

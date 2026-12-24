@@ -319,6 +319,8 @@ describe('Word parts', () => {
     expect(convert('karimpure aziz', { pur: { ...pur, join: 'space' } })).toBe('کریم پور عزیز');
     expect(convert('sinapurha', { pur: { ...pur, join: 'none' } })).toBe('سیناپورها');
     expect(convert('hatamnezhadhaye irani', { nezhad: { fa: 'نژاد', end: true, join: 'zwnj' } })).toBe(`حاتم${Z}نژادهای ایرانی`);
+    expect(convert('ma hamkarim', { kar: { fa: 'کار', end: true, join: 'none' } })).toBe('ما همکاریم');
+    expect(convert('forudgahe', { gah: { fa: 'گاه', end: true, join: 'zwnj' } })).toBe('فرودگاه');
     expect(convert('madaram', { dar: { fa: 'دار', end: true, join: 'none' } })).toBe('مادرم');
     for (const join of ['none', 'zwnj', 'space'] as const) {
       expect(convert('rudkhaneye bozorg', { khan: { fa: 'خان', middle: true, end: true, join } })).toBe(p2f('rudkhaneye bozorg'));
