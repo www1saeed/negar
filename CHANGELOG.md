@@ -9,7 +9,8 @@ All notable changes to Negar are listed here. The format follows
 ### Fixed
 
 - Read a separately typed `ye` as the article یه after pronouns, adverbs, time
-  words and names in clear contexts (`ye dafe ye nafar` → یه دفعه یه نفر).
+  words and names in clear contexts (`ye dafe ye nafar` → یه دفعه یه نفر). After common people, animals and
+  places, also use the verb and known word pairs (`tu kuche ye gorbe didam`).
 - Learn corrections that contain a space, such as دفعه یه or a split compound.
   Learned article readings apply only before the same word and never to
   attached Ezafe (`dafeye aval`).

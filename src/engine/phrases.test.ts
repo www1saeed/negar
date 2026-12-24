@@ -92,6 +92,25 @@ describe('detached article ye', () => {
   });
 });
 
+describe('article ye after a common noun', () => {
+  it.each([
+    ['bache ye ketab kharid', 'بچه یه کتاب خرید'],
+    ['gorbe ye mush gereft', 'گربه یه موش گرفت'],
+    ['hamsaye ye sag dare', 'همسایه یه سگ داره'],
+    ['hamishe ye rah hast', 'همیشه یه راه هست'],
+  ])('reads the article in %s', (src, fa) => expect(convert(src)).toBe(fa));
+
+  it.each([
+    ['bache ye hamsaye umad', 'بچه‌ی همسایه اومد'],
+    ['khune ye pedar raftam', 'خونه‌ی پدر رفتم'],
+    ['chehre ye mard didam', 'چهره‌ی مرد دیدم'],
+    ['ghese ye shab goftam', 'قصه‌ی شب گفتم'],
+    ['jalase ye emtehan dashtam', 'جلسه‌ی امتحان داشتم'],
+    ['khane ye bozorg kharidam', 'خانه‌ی بزرگ خریدم'],
+    ['kuche ye gorbe', 'کوچه‌ی گربه'],
+  ])('keeps the Ezafe in %s', (src, fa) => expect(convert(src)).toBe(fa));
+});
+
 describe('phrase boundaries', () => {
   it.each([
     ['ketab ro ye bar bekhun', 'کتاب رو یه بار بخون'],

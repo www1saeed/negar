@@ -6,6 +6,7 @@ import { iEzafeStem } from './ezafe';
 import type { LexLookup } from './lexicon';
 import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, nominalRoot, type AstMode } from './morphology';
 import { normalizeChars, ZWNJ } from './orthography';
+import { isKnownPair } from './pairs';
 import type { RawToken } from './tokenizer';
 import { convertWord, type WordResult } from './word';
 import { afterNounReading, possessiveEnding, PROGRESSIVE_AUX, PRONOUNS, type WordContext } from './wordContext';
@@ -54,7 +55,7 @@ function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): 
 
 /** Adverbs and function words that cannot head an Ezafe phrase. */
 const NO_YE_LINK = new Set([
-  'hala', 'age', 'ama', 'amma', 'vali', 'hata', 'chera', 'ya', 'ta', 'ba', 'be', 'ke', 'va',
+  'hala', 'hamishe', 'dobare', 'age', 'ama', 'amma', 'vali', 'hata', 'chera', 'ya', 'ta', 'ba', 'be', 'ke', 'va',
 ].map(canonical));
 const PRONOUN_HEADS = new Set(['ma', 'shoma'].map(canonical));
 const PLACE_HEADS = new Set(['inja', 'unja', 'anja'].map(canonical));
@@ -74,6 +75,14 @@ const COUNTED = new Set(['nafar', 'bar', 'dafe', 'martabe', 'adad', 'chiz', 'chi
 const VOWEL_NAMES = new Set([
   'ali', 'mehdi', 'reza', 'morteza', 'mostafa', 'sara', 'zahra', 'fateme', 'mina', 'mona', 'leila', 'nima', 'sina', 'parsa',
 ].map(canonical));
+/** People and animals that act as the subject: bache ye ketab kharid. */
+const ANIMATE_HEADS = new Set([
+  'bache', 'baba', 'khale', 'ame', 'gorbe', 'hamsaye', 'khanume', 'nane', 'dayi', 'daei', 'bacheha',
+].map(canonical));
+/** Places that, after a locative preposition, set the scene: tu kuche ye gorbe didam. */
+const SCENE_HEADS = new Set([
+  'kuche', 'khune', 'khane', 'madrese', 'maghaze', 'edare', 'daneshkade', 'karkhune', 'karkhane', 'ketabkhune', 'ketabkhane',
+].map(canonical));
 /** Verbs that take the indefinite noun as their object. Motion and speech verbs keep the Ezafe. */
 const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|porsid)(?:am|i|e|im|in|id|an|and)?$|^(?:na)?dar(?:am|i|e|ad|im|in|id|an|and)$/;
 
@@ -81,7 +90,7 @@ const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|ne
  * Does a separately typed ye after this word read as the article یه rather than Ezafe
  * (ye dafe ye nafar, hala ye chiz)? The other reading always stays a candidate.
  */
-function readsAsArticle(head: string, ctx: WordContext): boolean {
+function readsAsArticle(head: string, headFa: string, ctx: WordContext): boolean {
   const next = ctx.nextKey;
   if (!next) return false;
   if (NO_YE_LINK.has(head)) return true;
@@ -93,6 +102,11 @@ function readsAsArticle(head: string, ctx: WordContext): boolean {
   if (PLACE_HEADS.has(head)) return ctx.prevWord !== 'ta';
   if (head === 'hafte') return COUNTED.has(next);
   if (TIME_HEADS.has(head)) return COUNTED.has(next) || (ctx.prevWord === 'ye' && !TIME_COMPLEMENTS.has(next));
+  // A direct object with Ezafe on the head would normally carry ra or ro. Also require that
+  // the noun is attested after یک and does not form a known pair with the head.
+  const noun = ctx.nextFa;
+  if (noun !== undefined && TAKES_OBJECT.test(ctx.afterNextKey ?? '') && isKnownPair('یک', noun) && !isKnownPair(headFa, noun) &&
+      (ANIMATE_HEADS.has(head) || (SCENE_HEADS.has(head) && /^(?:tu|to|dar|ru|tuye|ruye)$/.test(ctx.prevWord ?? '')))) return true;
   return VOWEL_NAMES.has(head) && TAKES_OBJECT.test(ctx.afterNextKey ?? '') &&
     !VOWEL_NAMES.has(next) && (COUNTED.has(next) || !next.endsWith('i'));
 }
@@ -359,7 +373,7 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
         !isVerbGroup([ctx.prevWord]) && (measure || ctx.ezafeCandidateOnly);
       const opensPhrase = NO_EZAFE_BEFORE.has(cs[0]) || /^(?:ruye|tuye|baraye|kashki|vali|vaghti)$/.test(cs[0]);
       const quantified = ctx.prevWord === 'har' && ctx.nextKey.endsWith('e');
-      if (object || (opensPhrase && cs[0] !== 'ro') || readsAsArticle(cs[0], ctx) ||
+      if (object || (opensPhrase && cs[0] !== 'ro') || readsAsArticle(cs[0], head, ctx) ||
           ((measure || quantified) && head.endsWith('ی') && !ctx.beforeAdjective)) {
         return { fa: article, alts: [fa, ...alts], source };
       }

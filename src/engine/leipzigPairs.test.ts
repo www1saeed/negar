@@ -39,6 +39,8 @@ describe('Leipzig word pairs (#37)', () => {
       ['fasle bahar', 'فصل بهار'],
       ['eyde noruz', 'عید نوروز'],
       ['chera esrar mikoni', `چرا اصرار می${Z}کنی`],
+      ['tu kuche ye gorbe didam', 'تو کوچه یه گربه دیدم'],
+      ['baraye khale ye hedye kharidam', 'برای خاله یه هدیه خریدم'],
     ])('decide between close readings: %s → %s', (input, expected) => {
       expect(p2f(input)).toBe(expected);
     });
