@@ -1,18 +1,45 @@
-# Offline model distribution review for [#82](https://github.com/www1saeed/negar/issues/82)
+# Negar 1.3.1 offline model distribution review
 
-## Decision by artifact
+## Negar 1.3.1 distribution decision
 
 | Artifact | Distribution decision | Basis |
 |---|---|---|
 | Colloquial counts | Include with the project MIT license and [source notice](../licenses/colloquial.txt) | Only 200 original dialogue lines written for this project, with a separate vocabulary. No V5 input, personal corrections, evaluation material or third-party training corpus. |
-| V5 Minimal | Include the [pinned aggregate](../src/engine/ngramData/minimal.bin) by default under [CC BY-SA 4.0](../licenses/v5-minimal.txt) | Project-generated forms, quantized statistics and disjoint pair contexts. No chains of three lexical words. |
-| V5 source and packed V5 | Keep local and excluded from product builds | The same eight sources contribute to both forms. The upstream V5 label is CC BY-SA 4.0. Underlying rights and attribution remain unresolved. |
+| V5 Minimal | Keep the [pinned aggregate](../src/engine/ngramData/minimal.bin) as the default offline model under [CC BY-SA 4.0](../licenses/v5-minimal.txt) | Project-generated forms, quantized statistics and disjoint pair contexts. No chains of three lexical words. |
+| Full V5 source and losslessly packed Full V5 | Keep both artifacts local and untracked for research only. Exclude them from product builds, the public repository, downloads and release packages. | The same eight sources contribute to both forms. The upstream V5 label is CC BY-SA 4.0. Underlying rights and attribution remain unresolved. |
+
+This decision closes the distribution review. Any future proposal to distribute
+Full V5 or a modified artifact requires a separate assessment of the exact file
+and distribution channel. [Initial review #82](https://github.com/www1saeed/negar/issues/82) · [Decision and open rights questions in #98](https://github.com/www1saeed/negar/issues/98)
 
 The [frozen hashes](../bench/release-1.3.md) identify the original artifacts.
 The colloquial file matches the [original training and model snapshot](../bench/candidate.json).
 The 424 normalized terms were reviewed for obvious identifiers. The source
 lines stay local. Every release channel includes the same counts, normalized
 and tabulated by `trainRegister`. No data is sent to a service.
+
+## Negar 1.3.1 blind comparison
+
+Both models ran offline on the same Negar 1.3.1 engine commit (`06aa6f9`)
+with Leipzig word pairs, Persian digits, ZWNJ spelling options and no learned
+corrections. The test used 150 newly authored synthetic Pinglish sentences, with
+50 each for personal chat, workplace messages and standard written Persian.
+Each sentence had one Persian reference. The inputs and references were frozen
+before prediction. Aggregate scores were locked before the randomized model
+labels were revealed.
+
+| Metric | V5 Minimal | Full V5 |
+|---|---:|---:|
+| Normalized exact matches | 93/150 (62.00%) | 95/150 (63.33%) |
+| Character error rate | 2.45% | 2.35% |
+| Word error rate | 7.26% | 7.10% |
+
+Full V5 gained three exact matches and lost one, for a net gain of two
+sentences (+1.33 percentage points). The paired 95% bootstrap interval for the
+exact-match difference was −1.33 to +4.00 percentage points. The small,
+uncertain gain on these synthetic inputs did not justify public distribution
+given the documented extraction risk and outstanding redistribution questions.
+The inputs, references and predictions stay local. [Blind-test protocol and results in #98](https://github.com/www1saeed/negar/issues/98#negar-131-blind-comparison-on-newly-authored-sentences)
 
 ## V5 Minimal
 

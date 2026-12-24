@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { minimalBuild, readMinimal } from '../tools/minimal-model';
 import { minimalModel } from './minimal';
@@ -6,6 +7,13 @@ import { openStore, restoreMinimal } from './embedded-model';
 import * as ngram from '../src/engine/ngram';
 import { pinglishToPersian } from '../src/engine/engine';
 import { DEFAULT_RANK } from '../src/engine/contextRank';
+
+it('labels the Negar 1.3.1 distribution decision and blind comparison with the release version', () => {
+  const document = readFileSync(new URL('../docs/MODEL_RIGHTS.md', import.meta.url), 'utf8');
+  expect(document).toMatch(/^# Negar 1\.3\.1 offline model distribution review$/m);
+  expect(document).toMatch(/^## Negar 1\.3\.1 distribution decision$/m);
+  expect(document).toMatch(/^## Negar 1\.3\.1 blind comparison$/m);
+});
 
 it('treats omitted transitions as unknown only in Minimal and retains standalone evidence', () => {
   const store = {
