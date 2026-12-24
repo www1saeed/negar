@@ -20,8 +20,8 @@ function typeValue(el: HTMLTextAreaElement, text: string) {
 const pick = (text: string) => act(() => {
   [...document.querySelectorAll<HTMLButtonElement>('.candidates__list .chip')].find((c) => c.textContent!.endsWith(text))!.click();
 });
-const altR = () => act(() => {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', altKey: true, cancelable: true }));
+const altKey = (code: string) => act(() => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, cancelable: true }));
 });
 
 beforeEach(async () => {
@@ -89,12 +89,12 @@ it('forgets only this context first and offers to undo that', () => {
     typeValue(input(), 'man tarah');
     pick('طرح');
     expect(saved()).toHaveLength(2);
-    altR();
+    altKey('KeyR');
     expect(saved()).toEqual([expect.objectContaining({ value: 'طراح', stem: true })]);
     undo();
     expect(saved()).toHaveLength(2);
-    altR();
-    altR();
+    altKey('KeyR');
+    altKey('KeyR');
     expect(saved()).toEqual([]);
   });
 });
@@ -144,11 +144,11 @@ it('says what was forgotten', () => {
   pick('طرح');
   expect(notice().textContent).toContain('everywhere');
   for (const src of ['man tarah', 'in tarah', 'un tarah']) {
-    typeValue(input(), '');
+    altKey('KeyL');
     typeValue(input(), src);
     if (!output().value.endsWith('طراح')) pick('طراح');
   }
-  altR();
+  altKey('KeyR');
   expect(output().value).not.toContain('طراح');
   expect(notice().textContent).toContain('General');
 });
