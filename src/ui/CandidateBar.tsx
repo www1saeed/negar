@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { joinWord, splitWord, type Segment } from '../engine';
 import { getDictionary } from '../engine/dictionary';
 import type { Dict } from './i18n';
@@ -21,6 +22,11 @@ interface Props {
 export const ltr = (s: string) => `\u2066${s}\u2069`;
 
 export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard, scopeOpen, onToggleScope }: Props) {
+  // The phone layout scrolls this row. Start each word with its best suggestions.
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (listRef.current) listRef.current.scrollLeft = 0;
+  }, [segment, current]);
   if (!segment) {
     return (
       <div className="candidates candidates--empty">
@@ -29,7 +35,7 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
     );
   }
   const split = current ? splitWord(current, getDictionary()) : undefined;
-  const respaced = split ?? (current ? joinWord(current) : undefined);
+  const respaced = split ?? (current ? joinWord(current, [segment!.base, ...segment!.candidates]) : undefined);
   const canReset = isOverridden || segment.source === 'learned';
   return (
     <div className="candidates">
@@ -39,7 +45,7 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
       <span className={`badge badge--${isOverridden ? 'manual' : segment.source}`}>
         {isOverridden ? t.source.manual : t.source[(segment.source ?? 'rule') as keyof Dict['source']]}
       </span>
-      <div className="candidates__list" dir="rtl">
+      <div className="candidates__list" dir="rtl" ref={listRef}>
         {options.map((opt, i) => (
           <button
             key={opt}
