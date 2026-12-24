@@ -348,3 +348,53 @@ describe('Engine and store integration', () => {
     });
   });
 });
+
+describe('Word parts', () => {
+  it('stores positions, join and exceptions across restart and export', () => {
+    const { kv, store } = make();
+    store.setPart('tarah', 'طراح', { start: true, middle: true, end: true, join: 'zwnj', except: ['tarahi', 'tarahi'] });
+    const expected = { fa: 'طراح', start: true, middle: true, end: true, join: 'zwnj', except: new Set(['tarahi']) };
+    expect(store.parts().get('tarah')).toEqual(expected);
+    expect(store.stems().get('tarah')).toBe('طراح');
+    expect(new CorrectionsStore(kv).parts().get('tarah')).toEqual(expected);
+    const other = make().store;
+    other.importJSON(store.exportJSON());
+    expect(other.parts().get('tarah')).toEqual(expected);
+  });
+
+  it('keeps the settings when the spelling is corrected and drops them without a position', () => {
+    const { store } = make();
+    store.setPart('tarah', 'طراح', { end: true, join: 'space' });
+    store.learn('tarah', 'طرّاح');
+    expect(store.parts().get('tarah')).toMatchObject({ fa: 'طرّاح', end: true, join: 'space' });
+    store.setPart('tarah', 'طراح', {});
+    expect(store.parts().size).toBe(0);
+    expect(store.lookup('tarah')).toBe('طراح');
+  });
+
+  it('rejects short middle and end parts and invalid imported settings', () => {
+    const { store } = make();
+    store.setPart('dar', 'دار', { start: true, middle: true, end: true });
+    expect(store.parts().get('dar')).toMatchObject({ start: true, middle: false, end: true });
+    store.importJSON(JSON.stringify({ entries: [
+      { key: 'pur', value: 'پور', end: true, join: 'x', except: [1, 'a'] },
+      { key: 'pur', value: 'پور', prev: 'a', end: true },
+    ] }));
+    expect(store.parts().get('pur')).toEqual({ fa: 'پور', start: false, middle: false, end: true, except: new Set(['a']) });
+    expect(store.list().find((e) => e.prev)?.end).toBeUndefined();
+  });
+
+  it('keeps end and middle parts when the word itself returns to its computed value', () => {
+    const { store } = make();
+    store.setPart('tarah', 'طراح', { end: true });
+    store.learn('tarah', 'طرح', { prev: 'in', base: 'طرح' });
+    expect(store.parts().has('tarah')).toBe(true);
+    expect(store.lookup('tarah', 'in')).toBeUndefined();
+    store.setStem('tarah', true, 'طرح');
+    expect(store.stems().get('tarah')).toBe('طرح');
+    store.setPart('tarah', 'طراح', { end: true });
+    store.learn('tarah', 'طراح');
+    expect(store.lookup('tarah')).toBe('طراح');
+    expect(store.parts().get('tarah')).toMatchObject({ fa: 'طراح', end: true });
+  });
+});

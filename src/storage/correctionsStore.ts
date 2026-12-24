@@ -12,12 +12,14 @@
  * should preserve the reading of bade nahar.
  *
  * A global entry marked as a stem can apply to longer words that share its prefix
- * (tarah → طراح ⇒ tarahi → طراحی).
+ * (tarah → طراح ⇒ tarahi → طراحی). Middle and end flags extend it to other positions
+ * (pur → پور ⇒ hatamipur → حاتمی‌پور).
  *
  * The engine can read corrections synchronously. React observes changes through
  * subscribe and getVersion.
  */
 import { isArticleReading, normalizePersian } from '../engine/orthography';
+import { MIN_PART, type PartJoin, type WordPart } from '../engine/wordParts';
 import type { KeyValueStore } from './kv';
 
 export interface CorrectionEntry {
@@ -30,6 +32,44 @@ export interface CorrectionEntry {
   hits: number;
   /** Apply to longer words sharing the prefix. Available for global entries. */
   stem?: boolean;
+  /** Apply inside or at the end of longer words. Available for global entries. */
+  middle?: boolean;
+  end?: boolean;
+  /** The spelling only applies inside longer words, not to the word itself. */
+  partOnly?: boolean;
+  /** How a middle or end part joins the text before it. */
+  join?: PartJoin;
+  /** Canonical keys of longer words that keep their own spelling. */
+  except?: string[];
+}
+
+/** Settings of a word part. The start position is the stem flag of an entry. */
+export interface PartOptions {
+  start?: boolean;
+  middle?: boolean;
+  end?: boolean;
+  partOnly?: boolean;
+  join?: PartJoin;
+  except?: readonly string[];
+}
+
+const JOINS: readonly PartJoin[] = ['none', 'zwnj', 'space'];
+
+/** Keep only valid part settings, for global entries. */
+function partFields(o: PartOptions, key: string, value: string): Pick<CorrectionEntry, 'stem' | 'middle' | 'end' | 'partOnly' | 'join' | 'except'> {
+  const single = !/\s/.test(value);
+  const middle = single && o.middle === true && key.length >= MIN_PART.middle;
+  const end = single && o.end === true && key.length >= MIN_PART.end;
+  const except = Array.isArray(o.except) ? [...new Set(o.except.filter((k) => typeof k === 'string' && k))] : [];
+  return {
+    ...(o.start === true ? { stem: true } : {}),
+    ...(middle ? { middle } : {}),
+    ...(end ? { end } : {}),
+    // A start part also defines the word itself.
+    ...((middle || end) && o.partOnly === true && o.start !== true ? { partOnly: true } : {}),
+    ...((middle || end) && o.join && JOINS.includes(o.join) ? { join: o.join } : {}),
+    ...(except.length && (o.start === true || middle || end) ? { except } : {}),
+  };
 }
 
 export interface CorrectionsExport {
@@ -59,6 +99,7 @@ export class CorrectionsStore {
   private listeners = new Set<() => void>();
   private version = 0;
   private stemCache: ReadonlyMap<string, string> | null = null;
+  private partCache: ReadonlyMap<string, WordPart> | null = null;
 
   constructor(
     private kv: KeyValueStore,
@@ -81,7 +122,7 @@ export class CorrectionsStore {
     for (const id of ids) {
       const e = this.entries.get(id);
       // An article depends on the following word, so ignore older entries saved without one.
-      if (e && !(isArticleReading(key, e.value) && (attached || !e.next))) return e.value;
+      if (e && !e.partOnly && !(isArticleReading(key, e.value) && (attached || !e.next))) return e.value;
     }
     return undefined;
   };
@@ -94,6 +135,22 @@ export class CorrectionsStore {
       this.stemCache = m;
     }
     return this.stemCache;
+  };
+
+  /** Word parts with their positions, keyed by canonical Pinglish spelling. */
+  parts = (): ReadonlyMap<string, WordPart> => {
+    if (!this.partCache) {
+      const m = new Map<string, WordPart>();
+      for (const e of this.entries.values()) {
+        if (e.prev || e.next || !(e.stem || e.middle || e.end)) continue;
+        m.set(e.key, {
+          fa: e.value, start: e.stem === true, middle: e.middle === true, end: e.end === true,
+          ...(e.join ? { join: e.join } : {}), ...(e.except ? { except: new Set(e.except) } : {}),
+        });
+      }
+      this.partCache = m;
+    }
+    return this.partCache;
   };
 
   isStem(key: string): boolean {
@@ -141,8 +198,15 @@ export class CorrectionsStore {
     } else if (isBase) {
       let changed = false;
       // Reverting a contextual correction preserves any existing global stem.
-      const ids = keepStem ? ctxIds : [key, ...ctxIds];
+      const global = this.entries.get(key);
+      const isPart = !keepStem && (global?.middle || global?.end);
+      const ids = keepStem || isPart ? ctxIds : [key, ...ctxIds];
       for (const id of ids) changed = this.entries.delete(id) || changed;
+      if (isPart && this.lookup(key, opts.prev, opts.next) !== undefined && this.lookup(key, opts.prev, opts.next) !== v) {
+        // Keep the part for longer words, but let the word itself use the computed spelling.
+        this.entries.set(key, { ...global!, partOnly: true, updatedAt: this.now() });
+        changed = true;
+      }
       if (changed) this.commit();
       return;
     }
@@ -168,14 +232,14 @@ export class CorrectionsStore {
     for (const { id, ctx } of writes) {
       const old = this.entries.get(id);
       const stem = id === key && keepStem;
-      if (old?.value === v && (old.stem === true) === stem) continue;
+      if (old?.value === v && (old.stem === true) === stem && !old.partOnly) continue;
       this.entries.set(id, {
         key,
         ...ctx,
         value: v,
         updatedAt: this.now(),
         hits: (old?.hits ?? 0) + (old?.value === v ? 0 : 1),
-        ...(stem ? { stem: true } : {}),
+        ...(id === key ? partFields({ ...old, start: stem, partOnly: false }, key, v) : {}),
       });
       changed = true;
     }
@@ -217,9 +281,25 @@ export class CorrectionsStore {
     }
     if ((old.stem === true) === on) return;
     const next: CorrectionEntry = { ...old, updatedAt: this.now() };
-    if (on) next.stem = true;
+    if (on) {
+      next.stem = true;
+      if (next.partOnly && value) next.value = normalizePersian(value);
+      delete next.partOnly;
+    }
     else delete next.stem;
     this.entries.set(key, next);
+    this.commit();
+  }
+
+  /**
+   * Save a word part: a global correction that also applies at the chosen positions of longer
+   * words. With no position left, the entry stays an ordinary global correction.
+   */
+  setPart(key: string, value: string, options: PartOptions): void {
+    const v = normalizePersian(value).trim();
+    if (!key || !v || /\s/.test(v)) return;
+    const old = this.entries.get(key);
+    this.entries.set(key, { key, value: v, updatedAt: this.now(), hits: (old?.hits ?? 0) + (old?.value === v ? 0 : 1), ...partFields(options, key, v) });
     this.commit();
   }
 
@@ -276,7 +356,7 @@ export class CorrectionsStore {
             value: normalizePersian(e.value).trim(),
             updatedAt: Number.isFinite(e.updatedAt) ? e.updatedAt : t,
             hits: Number.isFinite(e.hits) ? e.hits : 1,
-            ...(e.stem === true && !e.prev && !e.next ? { stem: true } : {}),
+            ...(!e.prev && !e.next ? partFields({ ...e, start: e.stem }, e.key, e.value) : {}),
           });
         }
       }
@@ -332,6 +412,7 @@ export class CorrectionsStore {
 
   private commit(): void {
     this.stemCache = null;
+    this.partCache = null;
     this.kv.setItem(this.storageKey, JSON.stringify({ version: 1, entries: [...this.entries.values()] }));
     this.version++;
     for (const fn of this.listeners) fn();

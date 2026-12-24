@@ -1144,6 +1144,13 @@ Word pairs alone did not separate the two readings. Requiring a person, animal o
 the head gave 12 of 18 article sentences (none before) and kept all 25 Ezafe sentences. These hand-written
 sentences guided the rule, so they are not an independent evaluation.
 
+## Word parts
+
+Without saved parts, all public and historical predictions are unchanged. Parts only act on words
+the lexicon and dictionary do not recognize with confidence, unless the rest is an inflectional ending.
+With the stem `dar` → دار, `darbare ye film` used to become داربره‌ی فیلم and `darya` داریا.
+Both now keep their known spelling.
+
 ## Negar 1.3.1 final evaluation
 
 The optimization work concluded at the recorded 500-sentence development result of 471/500. The [release evaluation](bench/release-1.3.1.md) documents the blinded comparison, subsequent tuning, candidate recall and paired timing. The [public regression benchmark](bench/results/v1.3.1.md) covers 672 separate cases.

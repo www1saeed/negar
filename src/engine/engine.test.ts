@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonical } from './canonical';
 import { convertText, pinglishToPersian as p2f } from './engine';
 import { cleanZwnj, normalizeChars, normalizePersian, ZWNJ } from './orthography';
+import type { WordPart } from './wordParts';
 
 const Z = ZWNJ;
 
@@ -254,6 +255,88 @@ describe('Optional learned stems', () => {
     const ab = new Map([['ab', 'آب']]);
     expect(p2f('abi', { stems: ab })).toBe('آبی');
     expect(p2f('abru', { stems: ab })).toBe(p2f('abru'));
+  });
+});
+
+describe('Word parts', () => {
+  const convert = (src: string, entries: Record<string, WordPart>) => {
+    const parts = new Map(Object.entries(entries));
+    const stems = new Map([...parts].filter(([, p]) => p.start).map(([k, p]) => [k, p.fa]));
+    return p2f(src, { parts, stems });
+  };
+  const tarah: WordPart = { fa: 'طراح', start: true, middle: true, end: true };
+
+  it.each([
+    ['tarahamun', 'طراحمون'],
+    ['hamtarah', 'همطراح'],
+    ['hamtarahi', 'همطراحی'],
+    ['bitarah', `بی${Z}طراح`],
+    ['hamtarahgar', 'همطراحگر'],
+  ])('applies a part at any chosen position: %s', (src, fa) => expect(convert(src, { tarah })).toBe(fa));
+
+  it('combines two parts and joins them as chosen', () => {
+    const hatami: WordPart = { fa: 'حاتمی', start: true };
+    expect(convert('hatamipur', { hatami, pur: { fa: 'پور', end: true } })).toBe(`حاتمی${Z}پور`);
+    expect(convert('hatamipur', { hatami, pur: { fa: 'پور', end: true, join: 'none' } })).toBe('حاتمیپور');
+    expect(convert('hatamipur', { hatami, pur: { fa: 'پور', end: true, join: 'space' } })).toBe('حاتمی پور');
+  });
+
+  it('only applies at the chosen positions', () => {
+    expect(convert('hamtarah', { tarah: { fa: 'طراح', start: true } })).toBe(p2f('hamtarah'));
+    expect(convert('tarahi', { tarah: { fa: 'طراح', end: true } })).toBe(p2f('tarahi'));
+  });
+
+  it.each(['darya', 'daryaft', 'darbare ye film', 'darakht'])('keeps the known word %s', (src) => {
+    expect(convert(src, { dar: { fa: 'دار', start: true, end: true } })).toBe(p2f(src));
+  });
+
+  it('keeps words that morphology already knows', () => {
+    const parts: Record<string, WordPart> = {
+      dar: { fa: 'دار', end: true }, saz: { fa: 'ساز', end: true }, bin: { fa: 'بین', end: true },
+      khan: { fa: 'خان', end: true }, kard: { fa: 'کرد', middle: true, end: true },
+    };
+    for (const src of ['madaram', 'baradaram', 'madarha', 'pedare man', 'besazam', 'nasazi', 'bebinam', 'bekhanam', 'nakardam', 'nakarde bud']) {
+      expect(convert(src, parts)).toBe(p2f(src));
+    }
+  });
+
+  it.each([
+    ['hamtarahan', 'همطراحان'],
+    ['hamtarahe khub', 'همطراح خوب'],
+    ['hamtarah ha', `همطراح${Z}ها`],
+    ['hamtarahha', `همطراح${Z}ها`],
+    ['bitarah e khub', `بی${Z}طراح خوب`],
+  ])('inflects a word with a part: %s', (src, fa) => {
+    expect(convert(src, { tarah })).toBe(fa);
+    expect(convert(src, { tarah: { fa: 'طراح', end: true } })).toBe(fa);
+  });
+
+  it('prefers a longer learned start and respaces known compounds on request', () => {
+    const pur: WordPart = { fa: 'پور', end: true };
+    expect(convert('hatamipuri', { pur, hatamipur: { fa: 'حاتم‌پور', start: true } })).toBe('حاتم‌پوری');
+    expect(p2f('karimzade')).toBe(`کریم${Z}زاده`);
+    expect(convert('karimzade', { zade: { fa: 'زاده', end: true, join: 'space' } })).toBe('کریم زاده');
+    expect(convert('karimpure aziz', { pur: { ...pur, join: 'space' } })).toBe('کریم پور عزیز');
+    for (const join of ['none', 'zwnj', 'space'] as const) {
+      expect(convert('rudkhaneye bozorg', { khan: { fa: 'خان', middle: true, end: true, join } })).toBe(p2f('rudkhaneye bozorg'));
+    }
+  });
+
+  it.each([
+    ['rezam', { reza: 'رضا' }, 'رضام'],
+    ['sinayi', { sina: 'سینا' }, 'سینایی'],
+    ['alim', { ali: 'علی' }, 'علیم'],
+    ['taram', { tara: 'تارا' }, 'تارام'],
+  ])('keeps a saved name ending in a vowel before short endings: %s', (src, stems, fa) => {
+    expect(p2f(src, { stems: new Map(Object.entries(stems)) })).toBe(fa);
+  });
+
+  it('keeps exceptions and offers the part as an alternative', () => {
+    const except = new Set(['tarahi', 'hamtarah']);
+    for (const src of ['tarahi', 'hamtarah']) expect(convert(src, { tarah: { ...tarah, except } })).toBe(p2f(src));
+    const [seg] = convertText('samimi', { stems: new Map([['sam', 'سام']]) });
+    expect(seg.auto).toBe('صمیمی');
+    expect(seg.candidates.some((c) => c.startsWith('سام'))).toBe(true);
   });
 });
 
