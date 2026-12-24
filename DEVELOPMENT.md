@@ -1130,7 +1130,7 @@ Neither set covers a detached article after a vowel, so new unit tests do.
 | Public exact matches | 650/672 | 650/672 |
 | Historical exact matches | 257/500 | 257/500 |
 | Historical character / word edits | 527 / 446 | 527 / 446 |
-| Unit tests | 1,455 | 1,498 |
+| Unit tests | 1,455 | 1,504 |
 
 `ye dafe ye nafar ro didam` gave یه دفعه‌ی نفر رو دیدم, and `hala ye chiz begam`
 gave حالای چیز بگم. Editing the first to دفعه یه produced no learning event.

@@ -100,7 +100,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const base = cleanZwnj(r.fa);
       const nextKey = nextWordKey(items, idx);
       // dafe ye and dafeye share a key. A learned article (دفعه یه) needs a separately typed ye.
-      const learned = opts.lookup?.(key, prevKey, nextKey, item.words.length < 2);
+      const learned = opts.lookup?.(key, prevKey, nextKey, !ctx.spacedYe);
       const auto = learned ?? base;
       if (r.pairAlts?.length && !stemUsed) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({

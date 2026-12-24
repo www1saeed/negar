@@ -128,7 +128,17 @@ export class CorrectionsStore {
     // existing stem flag (tarah → طراح).
     const explicitStem = opts.stem === true;
     const keepStem = opts.stem ?? this.entries.get(key)?.stem === true;
-    if (opts.base !== undefined && v === normalizePersian(opts.base) && !explicitStem) {
+    const isBase = opts.base !== undefined && v === normalizePersian(opts.base) && !explicitStem;
+    if (isBase && opts.next && isArticleReading(key, v)) {
+      // Returning to a computed article concerns this following word only. Store it if another
+      // correction for the key would still win here.
+      let changed = false;
+      for (const c of contexts) if (c.next) changed = this.entries.delete(entryId(key, c.prev, c.next)) || changed;
+      if (this.lookup(key, opts.prev, opts.next) === undefined) {
+        if (changed) this.commit();
+        return;
+      }
+    } else if (isBase) {
       let changed = false;
       // Reverting a contextual correction preserves any existing global stem.
       const ids = keepStem ? ctxIds : [key, ...ctxIds];
