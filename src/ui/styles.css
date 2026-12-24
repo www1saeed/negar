@@ -99,14 +99,14 @@ body {
 .toolbar__btn { padding-inline: 8px; }
 .toolbar__btn, .toolbar__install { min-height: 34px; }
 
-@media (max-width: 760px) {
-  .topbar { flex-wrap: nowrap; gap: 8px; }
-  .brand { min-width: 0; flex-wrap: wrap; row-gap: 0; }
-  .brand__tag { margin-inline-start: 0; flex-basis: 100%; padding-inline-start: 38px; font-size: 12px; }
-  .toolbar { flex-wrap: nowrap; gap: 4px; flex: none; }
+@media (max-width: 760px), (max-width: 1024px) and (pointer: coarse) {
+  .topbar { gap: 8px; }
+  .brand { flex: none; white-space: nowrap; }
+  .brand__tag { display: none; }
+  .toolbar { gap: 4px; max-width: 100%; margin-inline-start: auto; }
   /* Move language to Settings and give icon buttons a 44 px hit area. */
   .toolbar__lang, .toolbar__label { display: none; }
-  .toolbar__btn, .toolbar__install { justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; }
+  .toolbar__btn, .toolbar .toolbar__install { justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; }
   /* Use a dot for offline status. Keep the update button label visible. */
   .toolbar .status--ready, .toolbar .status--offline { font-size: 0; gap: 0; padding: 0 8px; min-height: 44px; border: 0; background: none; }
   .toolbar .status--ready .status__dot, .toolbar .status--offline .status__dot { width: 10px; height: 10px; }
@@ -611,7 +611,6 @@ div.pref { cursor: default; }
 /* Compact the header when the device keyboard takes up vertical space. */
 @media (max-width: 760px) and (max-height: 520px) {
   .app { gap: 6px; padding: 6px 8px; }
-  .brand__tag { display: none; }
   .panes { gap: 6px; }
   .pane__head { padding: 4px 8px; }
   .editor { min-height: 72px; padding: 8px 10px; }

@@ -290,6 +290,35 @@ const setOffline = (call) => call('Network.emulateNetworkConditions', {
 });
 
 async function checkMobileLayout() {
+  for (const viewport of [{ width: 320, height: 640 }, { width: 844, height: 390 }]) {
+    for (const lang of ['en', 'fa']) {
+      await open(`/#lang=${lang}`, 1, async (evaluate) => {
+        const header = await evaluate(`(async () => {
+          while (!document.querySelector('.topbar .brand')) await new Promise(requestAnimationFrame);
+          for (let frame = 0; frame < 60 && !document.querySelector('.toolbar__install'); frame++) {
+            window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true }));
+            await new Promise(requestAnimationFrame);
+          }
+          const bar = document.querySelector('.topbar');
+          const brand = bar.querySelector('.brand');
+          const tag = brand.querySelector('.brand__tag');
+          const install = bar.querySelector('.toolbar__install');
+          return {
+            name: [...brand.querySelectorAll('span:not(.brand__tag)')].map(node => node.textContent).join(' '),
+            tagHidden: getComputedStyle(tag).display === 'none',
+            fits: bar.scrollWidth <= bar.clientWidth,
+            installWidth: install?.getBoundingClientRect().width,
+          };
+        })()`);
+        assert.deepEqual(header, {
+          name: lang === 'fa' ? 'نگار' : 'Negar',
+          tagHidden: true,
+          fits: true,
+          installWidth: 44,
+        }, `${lang} header at ${viewport.width} × ${viewport.height}`);
+      }, true, viewport);
+    }
+  }
   for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
     for (const lang of ['en', 'fa']) {
       await open(`/${lang}/`, 1, async (evaluate) => {
