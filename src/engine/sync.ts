@@ -9,6 +9,7 @@
  *    the beginning or end of the old and new input.
  */
 import type { Segment } from './engine';
+import { sameLetters } from './spacing';
 
 export type Overrides = (string | undefined)[];
 
@@ -32,7 +33,6 @@ function outputs(segs: Segment[], ov: Overrides): string[] {
   return segs.map((s, i) => ov[i] ?? s.auto);
 }
 
-const letters = (s: string) => s.replace(/[\s\u200C]+/g, '');
 
 /**
  * Can an edit containing a space be learned for this word? Accept an offered reading
@@ -43,7 +43,7 @@ function learnableSpacing(seg: Segment, value: string): boolean {
   if (/[\r\n]/.test(value)) return false;
   const v = value.trim();
   if (v === seg.auto) return false;
-  return seg.candidates.includes(v) || [seg.auto, seg.base].some((a) => letters(a) === letters(v));
+  return seg.candidates.includes(v) || [seg.auto, seg.base].some((a) => sameLetters(a, v));
 }
 
 /**

@@ -1,4 +1,5 @@
 import { normalizePersian } from '../src/engine/orthography';
+import { sameLetters } from '../src/engine/spacing';
 import { extensionApi } from './api';
 import type { Correction, WordSuggestion } from './convert';
 import { readField, replaceFieldRange, type Field } from './fields';
@@ -145,8 +146,14 @@ export function showSuggestions(
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const value = normalizePersian(input.value).trim();
-      if (!value || /\s/.test(value)) {
+      // A spaced reading is fine if it was offered or only separates the same letters.
+      const spaced = /\s/.test(value);
+      if (!value || (spaced && !word.alternatives.includes(value) && ![word.value, word.base].some((v) => sameLetters(v, value)))) {
         status.textContent = 'Enter one word to learn.';
+        return;
+      }
+      if (spaced && word.canBeStem && stem.checked) {
+        status.textContent = 'A word stem cannot contain a space.';
         return;
       }
       apply(word, value, 'learn', word.canBeStem && (stem.checked || word.stem) ? stem.checked : undefined);

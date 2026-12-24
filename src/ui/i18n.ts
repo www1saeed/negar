@@ -68,6 +68,7 @@ export interface Dict {
   stem: { label: string; title: (src: string, examples: string) => string };
   latinTitle: string;
   resetTitle: string;
+  spacing: { split: string; join: string };
   notice: { learned: (src: string, value: string) => string; forgottenHere: (src: string) => string; forgottenAll: (src: string) => string; forgottenGeneral: (src: string) => string; undo: string };
   kb: {
     open: string;
@@ -199,6 +200,7 @@ const en: Dict = {
   stem: { label: 'Word start', title: (src, examples) => `Also use “${src}” for longer words starting with it (${examples}). Optional – better not for short words like “dar”.` },
   latinTitle: 'Keep this word in Latin letters and remember it (Alt+0)',
   resetTitle: 'Back to the automatic suggestion. Forgets the correction for this context first (Alt+R)',
+  spacing: { split: 'Split', join: 'Join' },
   notice: { learned: (src, value) => `Learned: ${src} → ${value}`, forgottenHere: (src) => `Forgotten here: ${src}`, forgottenAll: (src) => `Forgotten everywhere: ${src}`, forgottenGeneral: (src) => `General correction forgotten: ${src}`, undo: 'Undo' },
   kb: {
     open: 'Persian keyboard: type the word yourself (Alt+T)',
@@ -396,6 +398,7 @@ const de: Dict = {
   stem: { label: 'Wortanfang', title: (src, examples) => `„${src}“ auch in längeren Wörtern verwenden, die so beginnen (${examples}). Optional – besser nicht bei kurzen Wörtern wie „dar“.` },
   latinTitle: 'Wort in lateinischen Buchstaben lassen und merken (Alt+0)',
   resetTitle: 'Zurück zum Auto-Vorschlag. Vergisst zuerst nur die Korrektur für diesen Zusammenhang (Alt+R)',
+  spacing: { split: 'Trennen', join: 'Verbinden' },
   notice: { learned: (src, value) => `Gelernt: ${src} → ${value}`, forgottenHere: (src) => `Hier vergessen: ${src}`, forgottenAll: (src) => `Überall vergessen: ${src}`, forgottenGeneral: (src) => `Allgemeine Korrektur vergessen: ${src}`, undo: 'Rückgängig' },
   kb: {
     open: 'Persische Tastatur: Wort selbst eintippen (Alt+T)',
@@ -593,6 +596,7 @@ const fa: Dict = {
   stem: { label: 'آغاز واژه', title: (src, examples) => `«${src}» در واژه‌های بلندتری که با آن آغاز می‌شوند هم به کار رود (${examples}). اختیاری است – برای واژه‌های کوتاه مانند «dar» بهتر است خاموش بماند.` },
   latinTitle: 'این واژه با حروف لاتین بماند و به خاطر سپرده شود (Alt+0)',
   resetTitle: 'بازگشت به پیشنهاد خودکار. نخست تنها اصلاحیه‌ی همین بافت فراموش می‌شود (Alt+R)',
+  spacing: { split: 'جدا', join: 'پیوسته' },
   notice: { learned: (src, value) => `آموخته شد: ${src} ← ${value}`, forgottenHere: (src) => `در این بافت فراموش شد: ${src}`, forgottenAll: (src) => `در همه‌جا فراموش شد: ${src}`, forgottenGeneral: (src) => `اصلاحیه‌ی کلی فراموش شد: ${src}`, undo: 'واگرد' },
   kb: {
     open: 'صفحه‌کلید فارسی: واژه را خودتان بنویسید (Alt+T)',
@@ -790,6 +794,7 @@ const fr: Dict = {
   stem: { label: 'Début de mot', title: (src, examples) => `Utiliser aussi « ${src} » dans les mots plus longs qui commencent ainsi (${examples}). Facultatif – à éviter pour les mots courts comme « dar ».` },
   latinTitle: 'Garder ce mot en lettres latines et le mémoriser (Alt+0)',
   resetTitle: 'Revenir à la suggestion automatique. Oublie d’abord la correction de ce contexte (Alt+R)',
+  spacing: { split: 'Séparer', join: 'Joindre' },
   notice: { learned: (src, value) => `Appris : ${src} → ${value}`, forgottenHere: (src) => `Oublié ici : ${src}`, forgottenAll: (src) => `Oublié partout : ${src}`, forgottenGeneral: (src) => `Correction générale oubliée : ${src}`, undo: 'Annuler' },
   kb: {
     open: 'Clavier persan : saisir le mot vous-même (Alt+T)',
@@ -987,6 +992,7 @@ const es: Dict = {
   stem: { label: 'Inicio de palabra', title: (src, examples) => `Usar «${src}» también en palabras más largas que empiezan así (${examples}). Opcional: mejor no en palabras cortas como «dar».` },
   latinTitle: 'Mantener la palabra en letras latinas y recordarlo (Alt+0)',
   resetTitle: 'Volver a la sugerencia automática. Primero olvida la corrección de este contexto (Alt+R)',
+  spacing: { split: 'Separar', join: 'Unir' },
   notice: { learned: (src, value) => `Aprendido: ${src} → ${value}`, forgottenHere: (src) => `Olvidado aquí: ${src}`, forgottenAll: (src) => `Olvidado en todas partes: ${src}`, forgottenGeneral: (src) => `Corrección general olvidada: ${src}`, undo: 'Deshacer' },
   kb: {
     open: 'Teclado persa: escribe tú mismo la palabra (Alt+T)',
@@ -1184,6 +1190,7 @@ const it: Dict = {
   stem: { label: 'Inizio parola', title: (src, examples) => `Usa «${src}» anche nelle parole più lunghe che iniziano così (${examples}). Facoltativo: meglio di no per parole brevi come «dar».` },
   latinTitle: 'Lascia la parola in lettere latine e ricordalo (Alt+0)',
   resetTitle: 'Torna al suggerimento automatico. Dimentica prima la correzione di questo contesto (Alt+R)',
+  spacing: { split: 'Separa', join: 'Unisci' },
   notice: { learned: (src, value) => `Imparato: ${src} → ${value}`, forgottenHere: (src) => `Dimenticato qui: ${src}`, forgottenAll: (src) => `Dimenticato ovunque: ${src}`, forgottenGeneral: (src) => `Correzione generale dimenticata: ${src}`, undo: 'Annulla' },
   kb: {
     open: 'Tastiera persiana: scrivi tu la parola (Alt+T)',
