@@ -23,6 +23,8 @@ interface State {
 }
 
 const sameContext = (a: WordInContext, b: WordInContext) => a.prev === b.prev && a.next === b.next;
+const sharesNeighbour = (a: WordInContext, b: WordInContext) =>
+  (!!a.prev && a.prev === b.prev) || (!!a.next && a.next === b.next);
 
 /**
  * Remembers split words, so joining one restores its corrections and keeps the other splits.
@@ -76,21 +78,25 @@ export class SplitHistory {
         const splits = state.splits.filter((s) => s !== target);
         const joined = splits.length ? [...state.joined.filter((j) => !sameContext(j, word)), { ...word, value }] : [];
         for (const s of splits) this.store.learn(key, s.split, s);
-        // The remaining splits can become general, so keep the joined words as they were.
+        // The remaining splits can be general, so keep the joined words as they were, and only there.
         for (const j of joined) {
           const spelling = j.value ?? j.base;
-          if (spelling && this.store.lookup(key, j.prev, j.next) !== before(j)) this.store.learn(key, spelling, j);
+          if (!spelling || this.store.lookup(key, j.prev, j.next) === before(j)) continue;
+          if (j.prev || j.next) this.store.setScope(key, spelling, 'here', j);
+          else this.store.learn(key, spelling, j);
         }
         if (splits.length) this.states.set(this.id(key), { entries: state.entries, splits, joined });
       },
     };
   }
 
-  /** The split whose neighbours changed to those of this word, unless several fit. */
+  /** The split whose neighbours changed to those of this word, unless another word may fit it too. */
   private moved(splits: Split[], word: WordInContext, words: readonly WordInContext[]): Split | undefined {
-    const gone = splits.filter((s) => !words.some((w) => w.key === word.key && sameContext(w, s)));
-    if (gone.length < 2) return gone[0];
-    const near = gone.filter((s) => (s.prev && s.prev === word.prev) || (s.next && s.next === word.next));
-    return near.length === 1 ? near[0] : undefined;
+    const same = words.filter((w) => w.key === word.key);
+    const gone = splits.filter((s) => !same.some((w) => sameContext(w, s)));
+    const others = same.filter((w) => !sameContext(w, word) && !splits.some((s) => sameContext(w, s)));
+    if (gone.length === 1 && !others.length) return gone[0];
+    const near = gone.filter((s) => sharesNeighbour(s, word));
+    return near.length === 1 && !others.some((w) => sharesNeighbour(near[0], w)) ? near[0] : undefined;
   }
 }

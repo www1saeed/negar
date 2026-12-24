@@ -59,6 +59,40 @@ it('finds a split by the neighbour it kept', () => {
   expect(store.lookup('daneshju')).toBe(JOINED);
 });
 
+it('leaves the split of another place alone when its neighbour changed', () => {
+  const { history, shown, split } = make(JOINED);
+  const first = word('un', 'shod');
+  split(words[0]);
+  split(words[1]);
+  const text = [first, word('az', 'khub'), words[1]];
+  expect(shown(first)).toBe(SPLIT);
+  history.join(first, SPLIT, text)!.save();
+  expect(text.map(shown)).toEqual([JOINED, SPLIT, SPLIT]);
+  history.join(text[1], SPLIT, text)!.save();
+  expect(text.map(shown)).toEqual([JOINED, JOINED, SPLIT]);
+});
+
+it.each([undefined, JOINED])('keeps the split of a word on its own line (saved: %s)', (learned) => {
+  const { store, history, shown, split } = make(learned);
+  const before = store.entriesFor('daneshju');
+  const text = [word(), word('man')];
+  split(text[0]);
+  expect(shown(text[1])).toBe(SPLIT);
+  history.join(text[1], SPLIT, text)!.save();
+  expect(text.map(shown)).toEqual([SPLIT, learned ?? 'دانشجو']);
+  history.join(text[0], SPLIT, text)!.save();
+  expect(store.entriesFor('daneshju')).toEqual(before);
+});
+
+it('finds the only split after both neighbours changed', () => {
+  const { store, history, split } = make(JOINED);
+  const before = store.entriesFor('daneshju');
+  split(words[0]);
+  const text = [word('az', 'bud')];
+  history.join(text[0], SPLIT, text)!.save();
+  expect(store.entriesFor('daneshju')).toEqual(before);
+});
+
 it('keeps every split when the changed neighbours are ambiguous', () => {
   const { store, history, shown, split } = make(JOINED);
   split(words[0]);
