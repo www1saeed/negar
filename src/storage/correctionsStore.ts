@@ -115,7 +115,7 @@ export class CorrectionsStore {
   // Reading
 
   /** Set attached for a single source word: dafeye never takes the article learned for dafe ye. */
-  lookup = (key: string, prev?: string, next?: string, attached = false): string | undefined => {
+  lookup = (key: string, prev?: string, next?: string, attached = false, entries: ReadonlyMap<string, CorrectionEntry> = this.entries): string | undefined => {
     const ids = [
       ...(prev && next ? [entryId(key, prev, next)] : []),
       ...(prev ? [entryId(key, prev)] : []),
@@ -123,7 +123,7 @@ export class CorrectionsStore {
       key,
     ];
     for (const id of ids) {
-      const e = this.entries.get(id);
+      const e = entries.get(id);
       // An article depends on the following word, so ignore older entries saved without one.
       if (e && !e.partOnly && !(isArticleReading(key, e.value) && (attached || !e.next))) return e.value;
     }

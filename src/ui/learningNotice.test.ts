@@ -325,3 +325,32 @@ it('does not join with a spelling saved for another context', async () => {
   expect(output().value).toBe('من دانشجو');
   expect(saved()).toContainEqual(expect.objectContaining(other));
 });
+
+it('joins the chosen one of two equal words', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  const src = 'in daneshju khub ast vali man daneshju';
+  typeValue(input(), src);
+  const at = (pos: number, label: string) => { placeCaret(input(), pos); act(() => barButton(label).click()); };
+  at(5, 'Split');
+  const one = output().value;
+  at(src.length - 2, 'Split');
+  at(src.length - 2, 'Join');
+  expect(output().value).toBe(one);
+  at(src.length - 2, 'Split');
+  at(5, 'Join');
+  expect(output().value.startsWith(`این ${joined} `)).toBe(true);
+  expect(output().value.endsWith('من دانش جو')).toBe(true);
+  expect(saved().some((e: { prev?: string; value: string }) => e.prev === 'in' && e.value === 'دانش جو')).toBe(false);
+  expect(saved().some((e: { prev?: string; value: string }) => e.prev === 'man' && e.value === 'دانش جو')).toBe(true);
+});
+
+it('joins with the correction for the new neighbour', async () => {
+  await openWith([{ key: 'daneshju', value: joined, prev: 'in' }, { key: 'daneshju', value: 'دانشجو' }]);
+  const before = saved();
+  typeValue(input(), 'in daneshju');
+  act(() => barButton('Split').click());
+  typeValue(input(), 'man daneshju');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe('من دانشجو');
+  expect(saved()).toEqual(before);
+});

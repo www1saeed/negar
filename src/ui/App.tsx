@@ -13,7 +13,7 @@ import {
 } from '../engine';
 import { createLineConverter } from '../engine/lineConverter';
 import { loadLeipzigPairs } from '../engine/leipzigPairs';
-import { CorrectionsStore, type CorrectionEntry, type PartOptions, type Scope } from '../storage/correctionsStore';
+import { CorrectionsStore, entryId, type CorrectionEntry, type PartOptions, type Scope } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
@@ -75,6 +75,8 @@ export interface AppProps {
   /** Fixed locale when mounted on a localized landing page. */
   page?: { lang: Lang };
 }
+
+type SplitState = { key: string; value: string; entries: CorrectionEntry[]; split: string; after: string };
 
 export function App({ page }: AppProps = {}) {
   const [settings, setSettings] = useState<Settings>(() => {
@@ -365,22 +367,30 @@ export function App({ page }: AppProps = {}) {
   );
 
   /** State before each word was split, so joining it again restores its saved corrections. */
-  const beforeSplit = useRef(new Map<string, { value: string; entries: CorrectionEntry[]; split: string; after: string }>());
+  const beforeSplit = useRef(new Map<string, SplitState>());
   const respace = useCallback((value: string, split: boolean) => {
     if (!activeSeg?.key || activeValue === null) return pickCandidate(value);
-    const { key } = activeSeg;
+    const { key, prevKey, nextKey } = activeSeg;
+    const id = learnId(key, prevKey, nextKey);
     if (split) {
       flushLearn(); // Include a spelling typed just before.
       const entries = store.entriesFor(key);
       pickCandidate(value);
-      beforeSplit.current.set(key, { value: activeValue, entries, split: value, after: JSON.stringify(store.entriesFor(key)) });
+      beforeSplit.current.set(id, { key, value: activeValue, entries, split: value, after: JSON.stringify(store.entriesFor(key)) });
       return;
     }
     // Restore only if neither the split word nor its corrections changed since.
-    const before = beforeSplit.current.get(key);
-    if (before && before.split === activeValue && before.after === JSON.stringify(store.entriesFor(key))) pickCandidate(before.value, before.entries);
-    else pickCandidate(value);
-  }, [activeSeg, activeValue, flushLearn, pickCandidate]);
+    const now = JSON.stringify(store.entriesFor(key));
+    const unchanged = (b: SplitState | undefined) => b?.key === key && b.split === activeValue && b.after === now;
+    const own = beforeSplit.current.get(id);
+    if (own && unchanged(own)) return pickCandidate(own.value, own.entries);
+    // The neighbours changed since the split, so use the restored correction that applies next to the new ones.
+    const present = new Set(segments.map((s) => s.key && learnId(s.key, s.prevKey, s.nextKey)));
+    const moved = own ? undefined : [...beforeSplit.current].find(([other, b]) => !present.has(other) && unchanged(b))?.[1];
+    if (!moved) return pickCandidate(value);
+    const entries = new Map(moved.entries.map((e) => [entryId(e.key, e.prev, e.next), e]));
+    pickCandidate(store.lookup(key, prevKey, nextKey, false, entries) ?? value, moved.entries);
+  }, [activeSeg, activeValue, segments, flushLearn, pickCandidate]);
 
   const resetActive = useCallback(() => {
     if (!activeSeg || activeIndex < 0) return;
