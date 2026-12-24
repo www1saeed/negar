@@ -1136,7 +1136,13 @@ Neither set covers a detached article after a vowel, so new unit tests do.
 gave حالای چیز بگم. Editing the first to دفعه یه produced no learning event.
 Both now convert correctly, and corrections containing a space are learned when they match an
 offered reading or only change the spacing. Historical predictions are byte-identical.
-A noun before the article (`tu kuche ye gorbe`) still reads as Ezafe until corrected.
+
+### Article after a common noun
+
+Word pairs alone did not separate the two readings. Requiring a person, animal or place before
+`ye`, a verb that takes an object after the noun, an attested pair with یک and no known pair with
+the head gave 12 of 18 article sentences (none before) and kept all 25 Ezafe sentences. These hand-written
+sentences guided the rule, so they are not an independent evaluation.
 
 ## Negar 1.3.1 final evaluation
 

@@ -9,6 +9,8 @@ export interface WordContext {
   afterAz?: boolean;
   /** A space permits two words in the same editable span. A hyphen binds them. */
   spacedYe?: boolean;
+  /** A marked direct object precedes a detached ye in the same clause. */
+  objectBefore?: boolean;
   /** A following non-verb allows attached Ezafe unless the input ends in -eh. */
   ezafeNext?: boolean;
   /** A following verb rules out Ezafe, while the stem remains a candidate. */
