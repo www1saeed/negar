@@ -108,6 +108,8 @@ export interface PartStem {
   fa: string;
   /** The join was chosen explicitly, so it may respace a word the engine already knows. */
   joined: boolean;
+  /** Only an inflectional ending follows the part, so knowing the stem means knowing the word. */
+  inflected: boolean;
 }
 
 /**
@@ -118,7 +120,7 @@ export function partStem(
   key: string, lex: LexLookup, parts: ReadonlyMap<string, WordPart>, stems: ReadonlyMap<string, string> | undefined,
   byRule: (key: string) => boolean,
 ): PartStem | undefined {
-  let best: { size: number; at: number; part: WordPart } | undefined;
+  let best: { size: number; at: number; part: WordPart; atEnd: boolean } | undefined;
   for (const [partKey, part] of parts) {
     if ((!part.end && !part.middle) || partKey.length >= key.length || (best && best.size >= partKey.length)) continue;
     // Search from the end, where an end part sits.
@@ -132,10 +134,10 @@ export function partStem(
     // Words known to the dictionary or to morphology keep their spelling (dar: madar, saz: besazam).
     if (!part.join && (isKnownWord(key, lex) || isKnownWord(stemKey, lex) ||
       (!byRule(key) && (!atEnd || !byRule(stemKey))))) continue;
-    best = { size: partKey.length, at, part };
+    best = { size: partKey.length, at, part, atEnd };
   }
   if (!best) return undefined;
-  const { at, part, size } = best;
+  const { at, part, size, atEnd } = best;
   // A longer learned start already covers this part.
   const start = stems && startPart(key, stems);
   const before = key.slice(0, at);
@@ -144,7 +146,7 @@ export function partStem(
   const text = part.join && prefix ? prefix.replace(ZWNJ, '') : prefix ?? around(before, lex, stems);
   // Letters such as د and ر do not connect, so the parts stay legible without a ZWNJ.
   const head = text + (part.join ? SEPARATOR[part.join] : prefix || /[اآدذرزژو\u200C]$/.test(text) ? '' : ZWNJ);
-  return { key: key.slice(0, at + size), fa: cleanZwnj(head + part.fa), joined: part.join !== undefined };
+  return { key: key.slice(0, at + size), fa: cleanZwnj(head + part.fa), joined: part.join !== undefined, inflected: atEnd };
 }
 
 /** Example spellings that show where a part applies, for a preview before saving. */

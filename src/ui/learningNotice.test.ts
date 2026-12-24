@@ -230,3 +230,46 @@ it('keeps the key and hidden settings of an edited entry', async () => {
   expect(saved()).toContainEqual(expect.objectContaining({ key: 'tarah', value: 'نو', end: true, partOnly: true }));
   expect(saved()).toContainEqual(expect.objectContaining({ key: 'pa', value: 'نو', stem: true }));
 });
+
+async function openWith(entries: object[]) {
+  act(() => root.unmount());
+  localStorage.setItem(CORRECTIONS_STORAGE_KEY, JSON.stringify({ version: 1, entries: entries.map((e) => ({ updatedAt: 1, hits: 1, ...e })) }));
+  vi.resetModules();
+  const { App: Fresh } = await import('./App');
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => { root.render(createElement(Fresh)); });
+}
+const barButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('.candidates .btn')].find((b) => b.textContent === text)!;
+
+it.each([
+  ['in daneshju', { key: 'daneshju', value: 'دانش\u200cجو' }],
+  ['daneshju', { key: 'daneshju', value: 'دانش\u200cجو' }],
+  ['ketabkhane', { key: 'ketabkhane', value: 'کتابخانه', stem: true, end: true, except: ['ketabkhanei'] }],
+])('split and join restore the saved correction: %s', async (src, entry) => {
+  await openWith([entry]);
+  typeValue(input(), src);
+  const before = [output().value, saved()];
+  act(() => barButton('Split').click());
+  expect(output().value).not.toBe(before[0]);
+  if ('stem' in entry) expect(notice().textContent).toContain('word part removed');
+  act(() => barButton('Join').click());
+  expect([output().value, saved()]).toEqual(before);
+  undo();
+  expect(output().value).not.toBe(before[0]);
+});
+
+it('explains why an article cannot be added and closes the editor of a deleted entry', async () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  await openWith([{ key: 'tarah', value: 'طراح', prev: 'in' }]);
+  altKey('KeyK');
+  const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent === text)!;
+  act(() => button('Edit').click());
+  expect(document.querySelector('.entry')).not.toBeNull();
+  act(() => button('Delete').click());
+  expect(document.querySelector('.entry')).toBeNull();
+  act(() => button('+ Add').click());
+  const [key, value] = document.querySelectorAll<HTMLTextAreaElement>('.entry__fields input');
+  typeValue(key, 'dafe ye');
+  typeValue(value, 'دفعه یه');
+  expect(document.querySelector('.entry')!.textContent).toContain('depends on the next word');
+});

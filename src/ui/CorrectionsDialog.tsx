@@ -165,7 +165,7 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
         />
       </div>
       {message && <p className="dialog__msg">{message}</p>}
-      {editing && (
+      {editing && (editing === 'new' || entries.some((e) => entryId(e.key, e.prev, e.next) === entryId(editing.key, editing.prev, editing.next))) && (
         <EntryEditor
           key={editing === 'new' ? 'new' : entryId(editing.key, editing.prev, editing.next)}
           t={t}

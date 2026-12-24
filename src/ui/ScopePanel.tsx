@@ -76,7 +76,7 @@ export function ScopePanel({ t, store, correctionKey: key, value, prev, next, si
         ))}
       </div>
       <p className="scope__hint">
-        {scope === 'here' ? L.hereHint(ltr([prev, key, next].filter(Boolean).join(' '))) : scope === 'always' ? L.alwaysHint : L.partHint}
+        {!scope ? L.articleHint : scope === 'here' ? L.hereHint(ltr([prev, key, next].filter(Boolean).join(' '))) : scope === 'always' ? L.alwaysHint : L.partHint}
       </p>
       {scope === 'part' && (
         <>

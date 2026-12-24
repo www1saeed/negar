@@ -11,6 +11,9 @@ interface Props {
   isOverridden: boolean;
   options: string[];
   onPick: (value: string) => void;
+  /** Saved spellings of the word, preferred when joining it again. */
+  saved: string[];
+  onRespace: (value: string, split: boolean) => void;
   onReset: () => void;
   keyboardOpen: boolean;
   onToggleKeyboard: () => void;
@@ -21,7 +24,7 @@ interface Props {
 /** Use LRI and PDI to isolate Latin text inside Persian sentences. */
 export const ltr = (s: string) => `\u2066${s}\u2069`;
 
-export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard, scopeOpen, onToggleScope }: Props) {
+export function CandidateBar({ t, segment, current, isOverridden, options, onPick, saved, onRespace, onReset, keyboardOpen, onToggleKeyboard, scopeOpen, onToggleScope }: Props) {
   // The phone layout scrolls this row. Start each word with its best suggestions.
   const listRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -35,7 +38,7 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
     );
   }
   const split = current ? splitWord(current, getDictionary()) : undefined;
-  const respaced = split ?? (current ? joinWord(current, [segment!.base, ...segment!.candidates]) : undefined);
+  const respaced = split ?? (current ? joinWord(current, [...saved, segment.base, ...segment.candidates]) : undefined);
   const canReset = isOverridden || segment.source === 'learned';
   return (
     <div className="candidates">
@@ -78,7 +81,7 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
           type="button"
           className="btn btn--ghost btn--small"
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onPick(respaced)}
+          onClick={() => onRespace(respaced, !!split)}
           title={`${split ? t.spacing.split : t.spacing.join}: ${respaced}`}
         >
           {split ? t.spacing.split : t.spacing.join}
