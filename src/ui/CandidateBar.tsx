@@ -13,19 +13,14 @@ interface Props {
   onReset: () => void;
   keyboardOpen: boolean;
   onToggleKeyboard: () => void;
-  /** Whether the active word can be used as a stem. */
-  stemAvailable: boolean;
-  stemOn: boolean;
-  onToggleStem: () => void;
+  scopeOpen: boolean;
+  onToggleScope: () => void;
 }
 
 /** Use LRI and PDI to isolate Latin text inside Persian sentences. */
 export const ltr = (s: string) => `\u2066${s}\u2069`;
 
-/** Examples for the stem option, such as tarah → tarahi or tarah-ha. */
-export const stemExamples = (src: string) => ltr(`${src}i, ${src}-ha …`);
-
-export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard, stemAvailable, stemOn, onToggleStem }: Props) {
+export function CandidateBar({ t, segment, current, isOverridden, options, onPick, onReset, keyboardOpen, onToggleKeyboard, scopeOpen, onToggleScope }: Props) {
   if (!segment) {
     return (
       <div className="candidates candidates--empty">
@@ -83,20 +78,16 @@ export function CandidateBar({ t, segment, current, isOverridden, options, onPic
           {split ? t.spacing.split : t.spacing.join}
         </button>
       )}
-      {stemAvailable && (
+      {segment.key && (
         <button
           type="button"
-          role="switch"
-          aria-checked={stemOn}
-          className={`stem-toggle${stemOn ? ' is-on' : ''}`}
+          className={`btn btn--ghost btn--small${scopeOpen ? ' is-on' : ''}`}
+          aria-expanded={scopeOpen}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={onToggleStem}
-          title={t.stem.title(ltr(segment.src), stemExamples(segment.src))}
+          onClick={onToggleScope}
+          title={t.scope.title}
         >
-          <span className="stem-toggle__track" aria-hidden="true">
-            <span className="stem-toggle__thumb" />
-          </span>
-          {t.stem.label}
+          {t.scope.button}
         </button>
       )}
       <button

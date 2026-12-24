@@ -53,6 +53,9 @@ export interface PartOptions {
   except?: readonly string[];
 }
 
+/** Where a correction applies: with these neighbours, everywhere, or also inside longer words. */
+export type Scope = 'here' | 'always' | 'part';
+
 const JOINS: readonly PartJoin[] = ['none', 'zwnj', 'space'];
 
 /** Keep only valid part settings, for global entries. */
@@ -288,6 +291,29 @@ export class CorrectionsStore {
     }
     else delete next.stem;
     this.entries.set(key, next);
+    this.commit();
+  }
+
+  /** Save a spelling for exactly the chosen scope, replacing what applied to this context. */
+  setScope(key: string, value: string, scope: Scope, ctx: { prev?: string; next?: string } = {}, part: PartOptions = {}): void {
+    const v = normalizePersian(value).trim();
+    const { prev, next } = ctx;
+    const here = scope === 'here';
+    if (!key || !v || (here && !prev && !next) || (scope === 'part' && /\s/.test(v))) return;
+    const ids = [entryId(key, prev, next), entryId(key, prev), entryId(key, undefined, next)];
+    const old = this.entries.get(here ? ids[0] : key);
+    for (const id of ids) if (id !== key) this.entries.delete(id);
+    if (here) {
+      const global = this.entries.get(key);
+      // The word itself keeps no general spelling, but a word part stays active in longer words.
+      if (global?.stem || global?.middle || global?.end) {
+        if (!global.stem) this.entries.set(key, { ...global, partOnly: true });
+      } else this.entries.delete(key);
+    }
+    this.entries.set(here ? ids[0] : key, {
+      key, ...(here && prev ? { prev } : {}), ...(here && next ? { next } : {}), value: v, updatedAt: this.now(),
+      hits: (old?.hits ?? 0) + (old?.value === v ? 0 : 1), ...(scope === 'part' ? partFields(part, key, v) : {}),
+    });
     this.commit();
   }
 
