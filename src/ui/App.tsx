@@ -13,7 +13,7 @@ import {
 } from '../engine';
 import { createLineConverter } from '../engine/lineConverter';
 import { loadLeipzigPairs } from '../engine/leipzigPairs';
-import { CorrectionsStore, type PartOptions, type Scope } from '../storage/correctionsStore';
+import { CorrectionsStore, entryId, type CorrectionEntry, type PartOptions, type Scope } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
@@ -75,6 +75,8 @@ export interface AppProps {
   /** Fixed locale when mounted on a localized landing page. */
   page?: { lang: Lang };
 }
+
+type SplitState = { key: string; value: string; entries: CorrectionEntry[]; split: string; after: string };
 
 export function App({ page }: AppProps = {}) {
   const [settings, setSettings] = useState<Settings>(() => {
@@ -339,17 +341,20 @@ export function App({ page }: AppProps = {}) {
   };
 
   const pickCandidate = useCallback(
-    (value: string) => {
+    (value: string, restore?: CorrectionEntry[]) => {
       if (!activeSeg || activeIndex < 0) return;
       const ov = segments.map((_, i) => overrides[i]);
-      ov[activeIndex] = value === activeSeg.auto ? undefined : value;
+      ov[activeIndex] = value === activeSeg.auto && !restore ? undefined : value;
       setOvState({ segs: segments, ov });
       if (activeSeg.key) {
         pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
         const { key, prevKey: prev, nextKey: next, base, src } = activeSeg;
         withUndo([{ key, prevKey: prev, nextKey: next, value, restore: overrides[activeIndex] }], () => {
-          store.learn(key, value, { prev, next, base });
-          return learningNotice(key, src, value);
+          const hadPart = store.parts().has(key);
+          if (restore) store.restoreKey(key, restore);
+          else store.learn(key, value, { prev, next, base });
+          const text = learningNotice(key, src, value);
+          return hadPart && !store.parts().has(key) ? `${text} – ${t.notice.partRemoved}` : text;
         });
       }
       if (active.field === 'out') {
@@ -358,8 +363,40 @@ export function App({ page }: AppProps = {}) {
         setActive({ field: 'out', pos });
       }
     },
-    [activeSeg, activeIndex, segments, overrides, active.field, withUndo, learningNotice],
+    [activeSeg, activeIndex, segments, overrides, active.field, withUndo, learningNotice, t],
   );
+
+  /** State before each word was split, so joining it again restores its saved corrections. */
+  const beforeSplit = useRef(new Map<string, SplitState>());
+  useEffect(() => {
+    if (!input.trim()) beforeSplit.current.clear(); // A new text starts here.
+  }, [input]);
+  const respace = useCallback((value: string, split: boolean) => {
+    if (!activeSeg?.key || activeValue === null) return pickCandidate(value);
+    const { key, prevKey, nextKey } = activeSeg;
+    const id = learnId(key, prevKey, nextKey);
+    if (split) {
+      flushLearn(); // Include a spelling typed just before.
+      const entries = store.entriesFor(key);
+      pickCandidate(value);
+      beforeSplit.current.set(id, { key, value: activeValue, entries, split: value, after: JSON.stringify(store.entriesFor(key)) });
+      return;
+    }
+    // Restore only if neither the split word nor its corrections changed since.
+    const now = JSON.stringify(store.entriesFor(key));
+    const unchanged = (b: SplitState | undefined) => b?.key === key && b.split === activeValue && b.after === now;
+    const own = beforeSplit.current.get(id);
+    if (own && unchanged(own)) return pickCandidate(own.value, own.entries);
+    // The neighbours changed since the split, so use the restored correction that applies next to the new ones.
+    const present = new Set(segments.map((s) => s.key && learnId(s.key, s.prevKey, s.nextKey)));
+    const gone = own ? [] : [...beforeSplit.current].filter(([other, b]) => b.key === key && !present.has(other));
+    const moved = gone.length === 1 ? gone[0][1] : undefined; // With several, the right one is unknown.
+    if (!moved || !unchanged(moved)) return pickCandidate(value);
+    const entries = new Map(moved.entries.map((e) => [entryId(e.key, e.prev, e.next), e]));
+    const known = store.lookup(key, prevKey, nextKey, false, entries);
+    if (known && /\s/.test(known)) return pickCandidate(value);
+    pickCandidate(known ?? value, moved.entries);
+  }, [activeSeg, activeValue, segments, flushLearn, pickCandidate]);
 
   const resetActive = useCallback(() => {
     if (!activeSeg || activeIndex < 0) return;
@@ -790,7 +827,9 @@ export function App({ page }: AppProps = {}) {
             current={activeValue}
             isOverridden={activeIndex >= 0 && overrides[activeIndex] !== undefined}
             options={activeOptions}
-            onPick={pickCandidate}
+            onPick={(value) => pickCandidate(value)}
+            saved={activeSeg?.key ? store.lookup(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey) : undefined}
+            onRespace={respace}
             onReset={resetActive}
             keyboardOpen={kbOpen}
             onToggleKeyboard={toggleKeyboard}

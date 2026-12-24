@@ -68,7 +68,7 @@ export interface Dict {
   /** Where a correction applies. */
   scope: {
     button: string; title: string; here: string; always: string; part: string;
-    hereHint: (context: string) => string; alwaysHint: string; partHint: string;
+    hereHint: (context: string) => string; alwaysHint: string; partHint: string; articleHint: string;
     start: string; middle: string; end: string; join: string;
     joins: { auto: string; none: string; zwnj: string; space: string };
     preview: string; save: string;
@@ -76,7 +76,7 @@ export interface Dict {
   latinTitle: string;
   resetTitle: string;
   spacing: { split: string; join: string };
-  notice: { learned: (src: string, value: string) => string; forgottenHere: (src: string) => string; forgottenAll: (src: string) => string; forgottenGeneral: (src: string) => string; undo: string };
+  notice: { learned: (src: string, value: string) => string; forgottenHere: (src: string) => string; forgottenAll: (src: string) => string; forgottenGeneral: (src: string) => string; partRemoved: string; undo: string };
   kb: {
     open: string;
     title: string;
@@ -208,7 +208,7 @@ const en: Dict = {
   scope: {
     button: 'Applies to …', title: 'Where does this correction apply?', here: 'Only here', always: 'Always', part: 'Word part',
     hereHint: (context) => `Only next to the same words: ${context}`, alwaysHint: 'Everywhere this word is typed.',
-    partHint: 'Also inside longer words. Known words keep their spelling.',
+    partHint: 'Also inside longer words. Known words keep their spelling.', articleHint: 'This reading depends on the next word. Learn it by correcting it in a text.',
     start: 'Start', middle: 'Middle', end: 'End', join: 'Join',
     joins: { auto: 'automatic', none: 'together', zwnj: 'half-space', space: 'space' },
     preview: 'Preview – tap a word to exclude it:', save: 'Save',
@@ -216,7 +216,7 @@ const en: Dict = {
   latinTitle: 'Keep this word in Latin letters and remember it (Alt+0)',
   resetTitle: 'Back to the automatic suggestion. Forgets the correction for this context first (Alt+R)',
   spacing: { split: 'Split', join: 'Join' },
-  notice: { learned: (src, value) => `Learned: ${src} → ${value}`, forgottenHere: (src) => `Forgotten here: ${src}`, forgottenAll: (src) => `Forgotten everywhere: ${src}`, forgottenGeneral: (src) => `General correction forgotten: ${src}`, undo: 'Undo' },
+  notice: { learned: (src, value) => `Learned: ${src} → ${value}`, forgottenHere: (src) => `Forgotten here: ${src}`, forgottenAll: (src) => `Forgotten everywhere: ${src}`, forgottenGeneral: (src) => `General correction forgotten: ${src}`, partRemoved: 'word part removed', undo: 'Undo' },
   kb: {
     open: 'Persian keyboard: type the word yourself (Alt+T)',
     title: 'Persian keyboard',
@@ -414,7 +414,7 @@ const de: Dict = {
   scope: {
     button: 'Gilt für …', title: 'Wo gilt diese Korrektur?', here: 'Nur hier', always: 'Immer', part: 'Als Wortteil',
     hereHint: (context) => `Nur neben denselben Wörtern: ${context}`, alwaysHint: 'Überall, wo dieses Wort getippt wird.',
-    partHint: 'Auch in längeren Wörtern. Bekannte Wörter behalten ihre Schreibweise.',
+    partHint: 'Auch in längeren Wörtern. Bekannte Wörter behalten ihre Schreibweise.', articleHint: 'Diese Lesart hängt vom nächsten Wort ab. Sie wird gelernt, wenn du sie im Text korrigierst.',
     start: 'Anfang', middle: 'Mitte', end: 'Ende', join: 'Verbindung',
     joins: { auto: 'automatisch', none: 'zusammen', zwnj: 'Halbabstand', space: 'Leerzeichen' },
     preview: 'Vorschau – Wort antippen, um es auszunehmen:', save: 'Speichern',
@@ -422,7 +422,7 @@ const de: Dict = {
   latinTitle: 'Wort in lateinischen Buchstaben lassen und merken (Alt+0)',
   resetTitle: 'Zurück zum Auto-Vorschlag. Vergisst zuerst nur die Korrektur für diesen Zusammenhang (Alt+R)',
   spacing: { split: 'Trennen', join: 'Verbinden' },
-  notice: { learned: (src, value) => `Gelernt: ${src} → ${value}`, forgottenHere: (src) => `Hier vergessen: ${src}`, forgottenAll: (src) => `Überall vergessen: ${src}`, forgottenGeneral: (src) => `Allgemeine Korrektur vergessen: ${src}`, undo: 'Rückgängig' },
+  notice: { learned: (src, value) => `Gelernt: ${src} → ${value}`, forgottenHere: (src) => `Hier vergessen: ${src}`, forgottenAll: (src) => `Überall vergessen: ${src}`, forgottenGeneral: (src) => `Allgemeine Korrektur vergessen: ${src}`, partRemoved: 'Wortteil entfernt', undo: 'Rückgängig' },
   kb: {
     open: 'Persische Tastatur: Wort selbst eintippen (Alt+T)',
     title: 'Persische Tastatur',
@@ -620,7 +620,7 @@ const fa: Dict = {
   scope: {
     button: 'کاربرد …', title: 'این اصلاحیه کجا به کار رود؟', here: 'فقط اینجا', always: 'همیشه', part: 'جزء واژه',
     hereHint: (context) => `فقط در کنار همین واژه‌ها: ${context}`, alwaysHint: 'هر جا این واژه نوشته شود.',
-    partHint: 'در واژه‌های بلندتر هم به کار می‌رود. املای واژه‌های شناخته‌شده تغییر نمی‌کند.',
+    partHint: 'در واژه‌های بلندتر هم به کار می‌رود. املای واژه‌های شناخته‌شده تغییر نمی‌کند.', articleHint: 'این خوانش به واژه‌ی بعدی بستگی دارد. برای آموختن، آن را در متن اصلاح کنید.',
     start: 'آغاز', middle: 'میان', end: 'پایان', join: 'پیوند',
     joins: { auto: 'خودکار', none: 'چسبیده', zwnj: 'نیم‌فاصله', space: 'فاصله' },
     preview: 'پیش‌نمایش – برای کنار گذاشتن واژه، روی آن بزنید:', save: 'ذخیره',
@@ -628,7 +628,7 @@ const fa: Dict = {
   latinTitle: 'این واژه با حروف لاتین بماند و به خاطر سپرده شود (Alt+0)',
   resetTitle: 'بازگشت به پیشنهاد خودکار. نخست تنها اصلاحیه‌ی همین بافت فراموش می‌شود (Alt+R)',
   spacing: { split: 'جدا', join: 'پیوسته' },
-  notice: { learned: (src, value) => `آموخته شد: ${src} ← ${value}`, forgottenHere: (src) => `در این بافت فراموش شد: ${src}`, forgottenAll: (src) => `در همه‌جا فراموش شد: ${src}`, forgottenGeneral: (src) => `اصلاحیه‌ی کلی فراموش شد: ${src}`, undo: 'واگرد' },
+  notice: { learned: (src, value) => `آموخته شد: ${src} ← ${value}`, forgottenHere: (src) => `در این بافت فراموش شد: ${src}`, forgottenAll: (src) => `در همه‌جا فراموش شد: ${src}`, forgottenGeneral: (src) => `اصلاحیه‌ی کلی فراموش شد: ${src}`, partRemoved: 'جزء واژه حذف شد', undo: 'واگرد' },
   kb: {
     open: 'صفحه‌کلید فارسی: واژه را خودتان بنویسید (Alt+T)',
     title: 'صفحه‌کلید فارسی',
@@ -826,7 +826,7 @@ const fr: Dict = {
   scope: {
     button: 'S’applique …', title: 'Où cette correction s’applique-t-elle ?', here: 'Ici seulement', always: 'Toujours', part: 'Partie de mot',
     hereHint: (context) => `Seulement à côté des mêmes mots : ${context}`, alwaysHint: 'Partout où ce mot est saisi.',
-    partHint: 'Aussi dans les mots plus longs. Les mots connus gardent leur orthographe.',
+    partHint: 'Aussi dans les mots plus longs. Les mots connus gardent leur orthographe.', articleHint: 'Cette lecture dépend du mot suivant. Corrigez-la dans un texte pour l’apprendre.',
     start: 'Début', middle: 'Milieu', end: 'Fin', join: 'Liaison',
     joins: { auto: 'automatique', none: 'collé', zwnj: 'demi-espace', space: 'espace' },
     preview: 'Aperçu – touchez un mot pour l’exclure :', save: 'Enregistrer',
@@ -834,7 +834,7 @@ const fr: Dict = {
   latinTitle: 'Garder ce mot en lettres latines et le mémoriser (Alt+0)',
   resetTitle: 'Revenir à la suggestion automatique. Oublie d’abord la correction de ce contexte (Alt+R)',
   spacing: { split: 'Séparer', join: 'Joindre' },
-  notice: { learned: (src, value) => `Appris : ${src} → ${value}`, forgottenHere: (src) => `Oublié ici : ${src}`, forgottenAll: (src) => `Oublié partout : ${src}`, forgottenGeneral: (src) => `Correction générale oubliée : ${src}`, undo: 'Annuler' },
+  notice: { learned: (src, value) => `Appris : ${src} → ${value}`, forgottenHere: (src) => `Oublié ici : ${src}`, forgottenAll: (src) => `Oublié partout : ${src}`, forgottenGeneral: (src) => `Correction générale oubliée : ${src}`, partRemoved: 'partie de mot supprimée', undo: 'Annuler' },
   kb: {
     open: 'Clavier persan : saisir le mot vous-même (Alt+T)',
     title: 'Clavier persan',
@@ -1032,7 +1032,7 @@ const es: Dict = {
   scope: {
     button: 'Se aplica …', title: '¿Dónde se aplica esta corrección?', here: 'Solo aquí', always: 'Siempre', part: 'Parte de palabra',
     hereHint: (context) => `Solo junto a las mismas palabras: ${context}`, alwaysHint: 'Siempre que se escriba esta palabra.',
-    partHint: 'También en palabras más largas. Las palabras conocidas conservan su grafía.',
+    partHint: 'También en palabras más largas. Las palabras conocidas conservan su grafía.', articleHint: 'Esta lectura depende de la palabra siguiente. Corrígela en un texto para aprenderla.',
     start: 'Inicio', middle: 'Medio', end: 'Final', join: 'Unión',
     joins: { auto: 'automática', none: 'junto', zwnj: 'medio espacio', space: 'espacio' },
     preview: 'Vista previa: toca una palabra para excluirla:', save: 'Guardar',
@@ -1040,7 +1040,7 @@ const es: Dict = {
   latinTitle: 'Mantener la palabra en letras latinas y recordarlo (Alt+0)',
   resetTitle: 'Volver a la sugerencia automática. Primero olvida la corrección de este contexto (Alt+R)',
   spacing: { split: 'Separar', join: 'Unir' },
-  notice: { learned: (src, value) => `Aprendido: ${src} → ${value}`, forgottenHere: (src) => `Olvidado aquí: ${src}`, forgottenAll: (src) => `Olvidado en todas partes: ${src}`, forgottenGeneral: (src) => `Corrección general olvidada: ${src}`, undo: 'Deshacer' },
+  notice: { learned: (src, value) => `Aprendido: ${src} → ${value}`, forgottenHere: (src) => `Olvidado aquí: ${src}`, forgottenAll: (src) => `Olvidado en todas partes: ${src}`, forgottenGeneral: (src) => `Corrección general olvidada: ${src}`, partRemoved: 'parte de palabra eliminada', undo: 'Deshacer' },
   kb: {
     open: 'Teclado persa: escribe tú mismo la palabra (Alt+T)',
     title: 'Teclado persa',
@@ -1238,7 +1238,7 @@ const it: Dict = {
   scope: {
     button: 'Vale per …', title: 'Dove vale questa correzione?', here: 'Solo qui', always: 'Sempre', part: 'Parte di parola',
     hereHint: (context) => `Solo accanto alle stesse parole: ${context}`, alwaysHint: 'Ovunque si scriva questa parola.',
-    partHint: 'Anche nelle parole più lunghe. Le parole note mantengono la grafia.',
+    partHint: 'Anche nelle parole più lunghe. Le parole note mantengono la grafia.', articleHint: 'Questa lettura dipende dalla parola successiva. Correggila in un testo per impararla.',
     start: 'Inizio', middle: 'Mezzo', end: 'Fine', join: 'Unione',
     joins: { auto: 'automatica', none: 'unito', zwnj: 'mezzo spazio', space: 'spazio' },
     preview: 'Anteprima: tocca una parola per escluderla:', save: 'Salva',
@@ -1246,7 +1246,7 @@ const it: Dict = {
   latinTitle: 'Lascia la parola in lettere latine e ricordalo (Alt+0)',
   resetTitle: 'Torna al suggerimento automatico. Dimentica prima la correzione di questo contesto (Alt+R)',
   spacing: { split: 'Separa', join: 'Unisci' },
-  notice: { learned: (src, value) => `Imparato: ${src} → ${value}`, forgottenHere: (src) => `Dimenticato qui: ${src}`, forgottenAll: (src) => `Dimenticato ovunque: ${src}`, forgottenGeneral: (src) => `Correzione generale dimenticata: ${src}`, undo: 'Annulla' },
+  notice: { learned: (src, value) => `Imparato: ${src} → ${value}`, forgottenHere: (src) => `Dimenticato qui: ${src}`, forgottenAll: (src) => `Dimenticato ovunque: ${src}`, forgottenGeneral: (src) => `Correzione generale dimenticata: ${src}`, partRemoved: 'parte di parola rimossa', undo: 'Annulla' },
   kb: {
     open: 'Tastiera persiana: scrivi tu la parola (Alt+T)',
     title: 'Tastiera persiana',

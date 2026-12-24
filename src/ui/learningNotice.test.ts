@@ -230,3 +230,152 @@ it('keeps the key and hidden settings of an edited entry', async () => {
   expect(saved()).toContainEqual(expect.objectContaining({ key: 'tarah', value: 'نو', end: true, partOnly: true }));
   expect(saved()).toContainEqual(expect.objectContaining({ key: 'pa', value: 'نو', stem: true }));
 });
+
+async function openWith(entries: object[]) {
+  act(() => root.unmount());
+  localStorage.setItem(CORRECTIONS_STORAGE_KEY, JSON.stringify({ version: 1, entries: entries.map((e) => ({ updatedAt: 1, hits: 1, ...e })) }));
+  vi.resetModules();
+  const { App: Fresh } = await import('./App');
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => { root.render(createElement(Fresh)); });
+}
+const barButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('.candidates .btn')].find((b) => b.textContent === text)!;
+
+it.each([
+  ['in daneshju', { key: 'daneshju', value: 'دانش\u200cجو' }],
+  ['daneshju', { key: 'daneshju', value: 'دانش\u200cجو' }],
+  ['ketabkhane', { key: 'ketabkhane', value: 'کتابخانه', stem: true, end: true, except: ['ketabkhanei'] }],
+])('split and join restore the saved correction: %s', async (src, entry) => {
+  await openWith([entry]);
+  typeValue(input(), src);
+  const before = [output().value, saved()];
+  act(() => barButton('Split').click());
+  expect(output().value).not.toBe(before[0]);
+  if ('stem' in entry) expect(notice().textContent).toContain('word part removed');
+  act(() => barButton('Join').click());
+  expect([output().value, saved()]).toEqual(before);
+  undo();
+  expect(output().value).not.toBe(before[0]);
+});
+
+it('explains why an article cannot be added and closes the editor of a deleted entry', async () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  await openWith([{ key: 'tarah', value: 'طراح', prev: 'in' }]);
+  altKey('KeyK');
+  const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent === text)!;
+  act(() => button('Edit').click());
+  expect(document.querySelector('.entry')).not.toBeNull();
+  act(() => button('Delete').click());
+  expect(document.querySelector('.entry')).toBeNull();
+  act(() => button('+ Add').click());
+  const [key, value] = document.querySelectorAll<HTMLTextAreaElement>('.entry__fields input');
+  typeValue(key, 'dafe ye');
+  typeValue(value, 'دفعه یه');
+  expect(document.querySelector('.entry')!.textContent).toContain('depends on the next word');
+});
+
+const joined = 'دانش\u200cجو';
+const placeCaret = (field: HTMLTextAreaElement, pos: number) => {
+  act(() => field.focus());
+  field.setSelectionRange(pos, pos);
+  act(() => { field.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft', bubbles: true })); });
+};
+const barWord = () => document.querySelector('.candidates__src')!.textContent;
+
+it('keeps letters typed after a split', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  typeValue(input(), 'daneshju');
+  act(() => barButton('Split').click());
+  typeValue(output(), 'دانش جوی');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe(`${joined}ی`);
+});
+
+it('restores the correction after a neighbour changed and after an undone join', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  const before = saved();
+  typeValue(input(), 'daneshju');
+  act(() => barButton('Split').click());
+  act(() => barButton('Join').click());
+  undo();
+  typeValue(input(), 'daneshju hastam');
+  placeCaret(input(), 2);
+  expect(barWord()).toBe('daneshju');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe(`${joined} هستم`);
+  expect(saved()).toEqual(before);
+});
+
+it('keeps the joined word active in the output', async () => {
+  await openWith([{ key: 'ketabkhane', value: 'کتابخانه', stem: true }]);
+  typeValue(input(), 'ketabkhane man');
+  placeCaret(output(), 3);
+  act(() => barButton('Split').click());
+  act(() => barButton('Join').click());
+  expect(output().value).toBe('کتابخانه من');
+  expect(barWord()).toBe('ketabkhane');
+});
+
+it('does not join with a spelling saved for another context', async () => {
+  const other = { key: 'daneshju', value: joined, prev: 'in' };
+  await openWith([other]);
+  typeValue(input(), 'man daneshju');
+  typeValue(output(), 'من دانش جو');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe('من دانشجو');
+  expect(saved()).toContainEqual(expect.objectContaining(other));
+});
+
+it('joins the chosen one of two equal words', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  const src = 'in daneshju khub ast vali man daneshju';
+  typeValue(input(), src);
+  const at = (pos: number, label: string) => { placeCaret(input(), pos); act(() => barButton(label).click()); };
+  at(5, 'Split');
+  const one = output().value;
+  at(src.length - 2, 'Split');
+  at(src.length - 2, 'Join');
+  expect(output().value).toBe(one);
+  at(src.length - 2, 'Split');
+  at(5, 'Join');
+  expect(output().value.startsWith(`این ${joined} `)).toBe(true);
+  expect(output().value.endsWith('من دانش جو')).toBe(true);
+  expect(saved().some((e: { prev?: string; value: string }) => e.prev === 'in' && e.value === 'دانش جو')).toBe(false);
+  expect(saved().some((e: { prev?: string; value: string }) => e.prev === 'man' && e.value === 'دانش جو')).toBe(true);
+});
+
+it('joins with the correction for the new neighbour', async () => {
+  await openWith([{ key: 'daneshju', value: joined, prev: 'in' }, { key: 'daneshju', value: 'دانشجو' }]);
+  const before = saved();
+  typeValue(input(), 'in daneshju');
+  act(() => barButton('Split').click());
+  typeValue(input(), 'man daneshju');
+  act(() => barButton('Join').click());
+  expect(output().value).toBe('من دانشجو');
+  expect(saved()).toEqual(before);
+});
+
+it('keeps a split from an earlier text', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  typeValue(input(), 'in daneshju khub ast');
+  placeCaret(input(), 5);
+  act(() => barButton('Split').click());
+  altKey('KeyL');
+  typeValue(input(), 'in daneshju ast');
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(saved()).toContainEqual(expect.objectContaining({ next: 'khub', value: 'دانش جو' }));
+});
+
+it('joins the clicked word after the neighbours of two split words changed', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  typeValue(input(), 'in daneshju khub ast vali man daneshju');
+  for (const pos of [5, 33]) {
+    placeCaret(input(), pos);
+    act(() => barButton('Split').click());
+  }
+  typeValue(input(), 'un daneshju khub ast vali un daneshju');
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(output().value.startsWith(`اون ${joined} خوب`)).toBe(true);
+});
