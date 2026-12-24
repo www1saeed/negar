@@ -131,8 +131,10 @@ export interface Dict {
     colContext: string;
     colPersian: string;
     colChanged: string;
-    colStem: string;
-    stemTitle: string;
+    add: string;
+    edit: string;
+    exists: string;
+    badKey: string;
     global: string;
     del: string;
     close: string;
@@ -270,8 +272,10 @@ const en: Dict = {
     colContext: 'Context (word before … or … after)',
     colPersian: 'Persian',
     colChanged: 'Changed',
-    colStem: 'Word start',
-    stemTitle: 'Also apply to longer words starting with this key',
+    add: 'Add',
+    edit: 'Edit',
+    exists: 'This word already has a general correction. Saving replaces it.',
+    badKey: 'Enter one word in Latin letters, as you type it in Pinglish.',
     global: 'global',
     del: 'Delete',
     close: 'Close',
@@ -474,8 +478,10 @@ const de: Dict = {
     colContext: 'Kontext (Wort davor … oder … danach)',
     colPersian: 'Persisch',
     colChanged: 'Geändert',
-    colStem: 'Wortanfang',
-    stemTitle: 'Auch auf längere Wörter mit diesem Anfang anwenden',
+    add: 'Neu',
+    edit: 'Bearbeiten',
+    exists: 'Für dieses Wort gibt es schon eine allgemeine Korrektur. Speichern ersetzt sie.',
+    badKey: 'Ein Wort in lateinischen Buchstaben eingeben, so wie du es auf Pinglish tippst.',
     global: 'global',
     del: 'Löschen',
     close: 'Schließen',
@@ -678,8 +684,10 @@ const fa: Dict = {
     colContext: 'بافت (واژهٔ پیشین … یا … پسین)',
     colPersian: 'فارسی',
     colChanged: 'تاریخ تغییر',
-    colStem: 'آغاز واژه',
-    stemTitle: 'برای واژه‌های بلندتر با همین آغاز هم به کار رود',
+    add: 'افزودن',
+    edit: 'ویرایش',
+    exists: 'این واژه از پیش یک اصلاحیه‌ی کلی دارد. ذخیره جایگزین آن می‌شود.',
+    badKey: 'یک واژه را با حروف لاتین بنویسید، همان‌طور که در پینگلیش می‌نویسید.',
     global: 'همه‌جا',
     del: 'حذف',
     close: 'بستن',
@@ -882,8 +890,10 @@ const fr: Dict = {
     colContext: 'Contexte (mot avant … ou … après)',
     colPersian: 'Persan',
     colChanged: 'Modifié',
-    colStem: 'Début de mot',
-    stemTitle: 'Appliquer aussi aux mots plus longs commençant ainsi',
+    add: 'Ajouter',
+    edit: 'Modifier',
+    exists: 'Ce mot a déjà une correction générale. L’enregistrement la remplace.',
+    badKey: 'Saisissez un seul mot en lettres latines, comme en pinglish.',
     global: 'global',
     del: 'Supprimer',
     close: 'Fermer',
@@ -1086,8 +1096,10 @@ const es: Dict = {
     colContext: 'Contexto (palabra antes … o … después)',
     colPersian: 'Persa',
     colChanged: 'Modificado',
-    colStem: 'Inicio de palabra',
-    stemTitle: 'Aplicar también a palabras más largas con este inicio',
+    add: 'Añadir',
+    edit: 'Editar',
+    exists: 'Esta palabra ya tiene una corrección general. Al guardar, se reemplaza.',
+    badKey: 'Escribe una sola palabra en letras latinas, como en pinglish.',
     global: 'global',
     del: 'Eliminar',
     close: 'Cerrar',
@@ -1290,8 +1302,10 @@ const it: Dict = {
     colContext: 'Contesto (parola prima … o … dopo)',
     colPersian: 'Persiano',
     colChanged: 'Modificato',
-    colStem: 'Inizio parola',
-    stemTitle: 'Applica anche alle parole più lunghe con questo inizio',
+    add: 'Aggiungi',
+    edit: 'Modifica',
+    exists: 'Questa parola ha già una correzione generale. Il salvataggio la sostituisce.',
+    badKey: 'Scrivi una sola parola in lettere latine, come in pinglish.',
     global: 'globale',
     del: 'Elimina',
     close: 'Chiudi',

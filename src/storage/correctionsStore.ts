@@ -337,6 +337,15 @@ export class CorrectionsStore {
     this.commit();
   }
 
+  /** Change only the spelling of a saved entry. */
+  setValue(id: string, value: string): void {
+    const old = this.entries.get(id);
+    const v = normalizePersian(value).trim();
+    if (!old || !v || old.value === v) return;
+    this.entries.set(id, { ...old, value: v, updatedAt: this.now() });
+    this.commit();
+  }
+
   remove(id: string): void {
     if (this.entries.delete(id)) this.commit();
   }

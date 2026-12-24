@@ -35,7 +35,8 @@ export function ScopePanel({ t, store, correctionKey: key, value, prev, next, si
   const saved = store.entriesFor(key);
   const entry = saved.find((e) => !e.prev && !e.next);
   const article = isArticleReading(key, value);
-  const canPart = single && !/\s/.test(value) && key.length >= MIN_PART.start;
+  // Earlier versions allowed shorter word starts.
+  const canPart = single && !/\s/.test(value) && (key.length >= MIN_PART.start || !!entry?.stem);
   const available: Scope[] = [...(prev || next ? ['here' as const] : []), ...(article ? [] : ['always' as const]), ...(canPart ? ['part' as const] : [])];
   const [chosen, setScope] = useState<Scope>(() => initialScope(entry, saved.length > 0 || article));
   const scope = available.includes(chosen) ? chosen : available[0];
@@ -85,7 +86,7 @@ export function ScopePanel({ t, store, correctionKey: key, value, prev, next, si
                 <input
                   type="checkbox"
                   checked={part[p] === true}
-                  disabled={key.length < MIN_PART[p]}
+                  disabled={key.length < MIN_PART[p] && !part[p]}
                   onChange={(e) => {
                     const { checked } = e.currentTarget;
                     setPart((old) => ({ ...old, [p]: checked }));

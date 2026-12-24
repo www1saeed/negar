@@ -8,6 +8,7 @@ All notable changes to Negar are listed here. The format follows
 
 ### Added
 
+- Add and edit saved corrections in the list, which has its own toolbar button.
 - Choose where a correction applies: only here, always, or as a word part with
   positions, a join and a preview to exclude wrong words. This replaces the "Word
   start" switch.
