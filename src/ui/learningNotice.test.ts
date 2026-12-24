@@ -379,3 +379,37 @@ it('joins the clicked word after the neighbours of two split words changed', asy
   act(() => barButton('Join').click());
   expect(output().value.startsWith(`اون ${joined} خوب`)).toBe(true);
 });
+
+it.each([{}, { stem: true, end: true }])('joins equal words in any order without losing the correction: %j', async (part) => {
+  const src = 'in daneshju khub ast vali man daneshju';
+  for (const order of [[5, 33], [33, 5]]) {
+    await openWith([{ key: 'daneshju', value: joined, ...part }]);
+    typeValue(input(), src);
+    const before = [output().value, saved()];
+    const click = (pos: number, label: string) => { placeCaret(input(), pos); act(() => barButton(label).click()); };
+    click(5, 'Split');
+    click(33, 'Split');
+    const split = [output().value, saved()];
+    click(order[0], 'Join');
+    expect(output().value.match(new RegExp(joined, 'g'))).toHaveLength(1);
+    expect(saved().some((e: object) => !('prev' in e) && !('next' in e) && (e as { value: string }).value === joined)).toBe(true);
+    undo();
+    expect([output().value, saved()]).toEqual(split);
+    click(order[0], 'Join');
+    click(order[1], 'Join');
+    expect([output().value, saved()]).toEqual(before);
+  }
+});
+
+it('joins with the general correction in a new text', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  typeValue(input(), 'in daneshju khub ast');
+  placeCaret(input(), 5);
+  act(() => barButton('Split').click());
+  altKey('KeyL');
+  typeValue(input(), 'in daneshju ast');
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(output().value).toBe(`این ${joined} است`);
+  expect(saved().some((e: { prev?: string; next?: string; value: string }) => !e.prev && !e.next && e.value === joined)).toBe(true);
+});
