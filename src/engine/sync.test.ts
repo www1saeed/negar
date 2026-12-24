@@ -124,6 +124,50 @@ describe('realignOverrides', () => {
   });
 });
 
+describe('learning corrections with a space', () => {
+  const load = (src: string) => {
+    const segs = convertText(src);
+    return { segs, text: segmentsToText(segs) };
+  };
+
+  it('learns an offered two-word reading', () => {
+    const { segs, text } = load('kuche ye gorbe');
+    const r = edit(segs, [], text, text.replace(`کوچه${ZWNJ}ی`, 'کوچه یه'));
+    expect(r.learn).toMatchObject([{ key: 'kucheye', nextKey: 'gorbe', value: 'کوچه یه' }]);
+  });
+
+  it.each([
+    ['kuche ye gorbe', 'kucheye', 'کوچه', 'یه', ' گربه'],
+    ['rafte ast', 'rafteast', 'رفته', 'است', ''],
+  ])('learns it when typed one character at a time in %s', (src, key, first, second, rest) => {
+    const { segs } = load(src);
+    let text = segmentsToText(segs);
+    let ov: Overrides = [];
+    let learn: unknown[] = [];
+    const heads = [first, first + ' ', ...[...second].map((_, i) => `${first} ${second.slice(0, i + 1)}`)];
+    for (const head of heads) {
+      const r = edit(segs, ov, text, head + rest, head.length);
+      ({ overrides: ov, learn } = r);
+      text = head + rest;
+    }
+    expect(learn).toMatchObject([{ key, value: `${first} ${second}` }]);
+    expect(ov.filter((v) => v !== undefined)).toEqual([`${first} ${second}`]);
+  });
+
+  it('learns a split of the same letters', () => {
+    const { segs, text } = load('ketabkhane bozorg');
+    const r = edit(segs, [], text, text.replace('کتابخانه', 'کتاب خانه'));
+    expect(r.learn).toMatchObject([{ key: 'ketabkhane', value: 'کتاب خانه' }]);
+  });
+
+  it('keeps a new word typed beside or inside the text local', () => {
+    const { segs, text } = load('salam khubi');
+    expect(edit(segs, [], text, 'من ' + text).learn).toEqual([]);
+    expect(edit(segs, [], text, text.replace('سلام', 'سلام من')).learn).toEqual([]);
+    expect(edit(segs, [], text, text + ' من').learn).toEqual([]);
+  });
+});
+
 describe('segmentAt', () => {
   it('finds the word under the cursor or immediately before it', () => {
     const { segs } = setup('man to');

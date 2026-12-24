@@ -3,7 +3,7 @@ import { canonical, endsWithE } from './canonical';
 import { dictBest, getVerbStems } from './dictionary';
 import type { SegmentSource } from './engine';
 import { iEzafeStem } from './ezafe';
-import type { LexLookup } from './lexicon';
+import { DEFAULT_LEXICON, type LexLookup } from './lexicon';
 import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, nominalRoot, type AstMode } from './morphology';
 import { normalizeChars, ZWNJ } from './orthography';
 import type { RawToken } from './tokenizer';
@@ -52,6 +52,39 @@ function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): 
   return sepIsHyphen;
 }
 
+/** Pronouns, adverbs and function words that cannot head an Ezafe phrase. */
+const NO_YE_LINK = new Set([
+  'ma', 'shoma', 'inja', 'unja', 'anja', 'hala', 'age', 'ama', 'amma', 'vali', 'hata', 'chera',
+  'ya', 'ta', 'ba', 'be', 'ke', 'va',
+].map(canonical));
+const TIME_HEADS = new Set(['dafe', 'martabe', 'hafte', 'daghighe', 'lahze', 'saniye'].map(canonical));
+/** Counted units after the article: ye nafar, ye bar. */
+const COUNTED = new Set(['nafar', 'bar', 'dafe', 'martabe', 'adad', 'chiz', 'chizi'].map(canonical));
+/** Further nouns that read as a new phrase after "ye <time> ye". */
+const AFTER_TIME = new Set(['mard', 'zan', 'ruz', 'shab', 'saat', 'daghighe', 'lahze', 'saniye', 'hafte', 'mah', 'sal'].map(canonical));
+/** Given names ending in a vowel. Before "ye <noun> <verb>" they are the subject. */
+const VOWEL_NAMES = new Set([
+  'ali', 'mehdi', 'reza', 'morteza', 'mostafa', 'sara', 'zahra', 'fateme', 'mina', 'mona', 'leila', 'nima', 'sina', 'parsa',
+].map(canonical));
+
+/**
+ * Is a separately typed ye the article یه rather than a written Ezafe? Then it stays a word of
+ * its own, so both words can be corrected separately (ye dafe ye nafar, hala ye chiz).
+ */
+function isArticleYe(prev: string | undefined, head: string, next: string | undefined, afterNext: string | undefined): boolean {
+  if (!next) return false;
+  if (NO_YE_LINK.has(head)) return true;
+  if (head === 'to' && (prev === 'be' || prev === 'ba' || prev === 'baraye')) return true;
+  if (TIME_HEADS.has(head) && (COUNTED.has(next) || (prev === 'ye' && AFTER_TIME.has(next)))) return true;
+  return VOWEL_NAMES.has(head) && !!afterNext && isVerbGroup([afterNext]) &&
+    !VOWEL_NAMES.has(next) && !ADJECTIVES.has(DEFAULT_LEXICON.get(next)?.fa ?? '');
+}
+
+/** Canonical word at index i if only a space separates it from its neighbor at sepIdx. */
+function spacedWord(tokens: RawToken[], sepIdx: number, i: number): string | undefined {
+  return tokens[sepIdx]?.type === 'space' && tokens[i]?.type === 'word' ? canonical(tokens[i].text) : undefined;
+}
+
 /** Group word tokens, preserving other tokens individually. */
 export function group(tokens: RawToken[]): (RawToken | Group)[] {
   const out: (RawToken | Group)[] = [];
@@ -72,6 +105,11 @@ export function group(tokens: RawToken[]): (RawToken | Group)[] {
       if (!sep || !next || next.type !== 'word') break;
       if (sep.type !== 'space' && !(sep.type === 'hyphen' && sep.text === '-')) break;
       const nc = canonical(next.text);
+      if (nc === 'ye' && canon.length === 1 && sep.type === 'space') {
+        const after = spacedWord(tokens, i + 2, i + 3);
+        const afterNext = after && spacedWord(tokens, i + 4, i + 5);
+        if (isArticleYe(spacedWord(tokens, i - 2, i - 3), canon[0], after, afterNext)) break;
+      }
       if (!shouldMerge(canon, nc, sep.type === 'hyphen')) break;
       g.words.push(next.text);
       g.src += sep.text + next.text;

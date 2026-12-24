@@ -45,6 +45,36 @@ describe('optional written links and ambiguous possessives', () => {
   });
 });
 
+describe('detached article ye', () => {
+  it.each([
+    ['ye dafe ye nafar ro didam', 'یه دفعه یه نفر رو دیدم'],
+    ['ye hafte ye bar', 'یه هفته یه بار'],
+    ['ye daghighe ye lahze sabr kon', 'یه دقیقه یه لحظه صبر کن'],
+    ['hala ye chiz begam', 'حالا یه چیز بگم'],
+    ['ma ye mashin darim', 'ما یه ماشین داریم'],
+    ['inja ye moshkel hast', 'اینجا یه مشکل هست'],
+    ['mikham be to ye chizi begam', 'می‌خوام به تو یه چیزی بگم'],
+    ['ali ye mashin kharid', 'علی یه ماشین خرید'],
+    ['emruz sara ye film did', 'امروز سارا یه فیلم دید'],
+  ])('reads the article in %s', (src, fa) => expect(convert(src)).toBe(fa));
+
+  it.each([
+    ['dafe ye aval', 'دفعه‌ی اول'],
+    ['dafe ye bad', 'دفعه‌ی بعد'],
+    ['hafte ye bad', 'هفته‌ی بعد'],
+    ['khune ye doostam', 'خونه‌ی دوستم'],
+    ['ye khane ye bozorg', 'یه خانه‌ی بزرگ'],
+    ['bache ye khub', 'بچه‌ی خوب'],
+    ['hame ye ma', 'همه‌ی ما'],
+    ['reza ye bozorg amad', 'رضای بزرگ آمد'],
+  ])('keeps the Ezafe in %s', (src, fa) => expect(convert(src)).toBe(fa));
+
+  it('keeps the article and its neighbor separately correctable', () => {
+    const words = convertText('ye dafe ye nafar').filter((s) => s.kind === 'word');
+    expect(words.map((s) => s.src)).toEqual(['ye', 'dafe', 'ye', 'nafar']);
+  });
+});
+
 describe('phrase boundaries', () => {
   it.each([
     ['ketab ro ye bar bekhun', 'کتاب رو یه بار بخون'],

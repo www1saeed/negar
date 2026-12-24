@@ -17,7 +17,7 @@
  * The engine can read corrections synchronously. React observes changes through
  * subscribe and getVersion.
  */
-import { normalizePersian } from '../engine/orthography';
+import { isArticleReading, normalizePersian } from '../engine/orthography';
 import type { KeyValueStore } from './kv';
 
 export interface CorrectionEntry {
@@ -140,6 +140,11 @@ export class CorrectionsStore {
       id: ctxIds[i],
       ctx,
     }));
+    // Whether ye is an article depends on the word after it, so the previous word
+    // alone is no evidence (ye dafe ye nafar, but ye dafe ye digar).
+    if (isArticleReading(key, v) && opts.next) {
+      for (let i = writes.length - 1; i >= 0; i--) if (!writes[i].ctx.next) writes.splice(i, 1);
+    }
     if (this.globalIsSafe(key, v, opts, explicitStem)) writes.push({ id: key, ctx: {} });
     let changed = false;
     for (const { id, ctx } of writes) {
@@ -164,10 +169,12 @@ export class CorrectionsStore {
    * or learned with a different following word. The same pair in "in paye man"
    * and "hamin paye man" counts once. A previous-only entry counts when there is
    * no two-sided entry with the same previous word and the current following word.
+   * An article reading (dafe ye → دفعه یه) stays contextual.
    * Contextual readings take precedence over a distinct global value.
    */
   private globalIsSafe(key: string, v: string, opts: LearnOptions, explicitStem: boolean): boolean {
     if ((!opts.prev && !opts.next) || explicitStem) return true;
+    if (isArticleReading(key, v)) return false;
     for (const e of this.entries.values()) {
       if (e.key !== key || e.value !== v || (!e.prev && !e.next)) continue;
       if (e.next) {

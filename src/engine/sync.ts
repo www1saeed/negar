@@ -30,6 +30,20 @@ function outputs(segs: Segment[], ov: Overrides): string[] {
   return segs.map((s, i) => ov[i] ?? s.auto);
 }
 
+const letters = (s: string) => s.replace(/[\s\u200C]+/g, '');
+
+/**
+ * Can an edit containing a space be learned for this word? Accept an offered reading
+ * (دفعه یه) or the same letters spaced differently (کتابخانه → کتاب خانه). Other text,
+ * such as a new word typed next to this one, stays a local edit.
+ */
+function learnableSpacing(seg: Segment, value: string): boolean {
+  if (/[\r\n]/.test(value)) return false;
+  const v = value.trim();
+  if (v === seg.auto) return false;
+  return seg.candidates.includes(v) || [seg.auto, seg.base].some((a) => letters(a) === letters(v));
+}
+
 /**
  * @param caret Optional caret position after the edit.
  *              Disambiguates edits involving repeated characters.
@@ -116,13 +130,26 @@ export function applyOutputEdit(
     else touched.forEach((i, k) => (ov[i] = k === 0 ? replacement : ''));
   }
 
+  // Typing a second word after an edited one lands in the following space or the end
+  // sentinel (دفعه + " یه "). Move it back when both words form a reading of this segment.
+  for (const i of [...touched]) {
+    const m = /^([ \t]+[^\s]+)(\s*)$/.exec(ov[i] ?? '');
+    const word = segs[i - 1];
+    if (!m || segs[i].kind === 'word' || word?.kind !== 'word' || m[2] !== segs[i].auto) continue;
+    const joined = (ov[i - 1] ?? word.auto) + m[1];
+    if (!word.candidates.includes(joined)) continue;
+    ov[i - 1] = joined;
+    ov[i] = undefined;
+    if (!touched.includes(i - 1)) touched.unshift(i - 1);
+  }
+
   // 4. Drop overrides matching automatic output and collect learning events.
   const learn: LearnEvent[] = [];
   for (const i of touched) {
     const seg = segs[i];
     if (ov[i] === seg.auto) ov[i] = undefined;
     const v = ov[i];
-    if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && !/\s/.test(v)) {
+    if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && (!/\s/.test(v) || learnableSpacing(seg, v))) {
       learn.push({ key: seg.key, prevKey: seg.prevKey, nextKey: seg.nextKey, value: v, base: seg.base });
     }
   }
