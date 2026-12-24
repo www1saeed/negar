@@ -85,11 +85,15 @@ const SCENE_HEADS = new Set([
   'kuche', 'khune', 'khane', 'madrese', 'maghaze', 'edare', 'daneshkade', 'karkhune', 'karkhane', 'ketabkhune', 'ketabkhane',
 ].map(canonical));
 /** Verbs that take the indefinite noun as their object. Motion and speech verbs keep the Ezafe. */
-const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|porsid)(?:am|i|e|im|in|id|an|and)?$|^(?:na)?dar(?:am|i|e|ad|im|in|id|an|and)$/;
+const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|porsid)(am|i|e|im|in|id|an|and)?$|^(?:na)?dar(am|i|e|ad|im|in|id|an|and)$/;
 
 const ASKABLE = new Set(['soal', 'chiz', 'chizi'].map(canonical));
-/** Descriptions of a child or animal that already has an article: ye bache ye pesar. */
-const GENDER = new Set(['pesar', 'dokhtar', 'nar', 'made'].map(canonical));
+/** A person can only be the subject of a third-person verb, unless a preposition precedes. */
+const FIRST_OR_SECOND = /^(?:am|i|im|in|id)$/;
+const TO_PERSON = /^(?:be|ba|az|baraye|vase|vaseye)$/;
+const COUNT = /^(?:yek?|ta|dune|done|do|se|chahar|char|panj|chand)$/;
+/** Descriptions of a counted child or animal: ye bache ye pesar, do ta bache ye gorbe. */
+const GENDER = new Set(['pesar', 'dokhtar', 'nar', 'made', 'gorbe', 'sag'].map(canonical));
 
 /**
  * Does a separately typed ye after this word read as the article یه rather than Ezafe
@@ -111,12 +115,13 @@ function readsAsArticle(head: string, headFa: string, ctx: WordContext): boolean
   // A direct object with Ezafe on the head would normally carry ra or ro. Also require that
   // the noun is attested after یک and does not form a known pair with the head.
   // An earlier object marked with ro or -o leaves no room for another one.
-  if (!TAKES_OBJECT.test(ctx.afterNextKey ?? '') || ctx.objectBefore) return false;
+  const verb = TAKES_OBJECT.exec(ctx.afterNextKey ?? '');
+  if (!verb || ctx.objectBefore) return false;
   if (/porsid/.test(ctx.afterNextKey!) && !ASKABLE.has(next)) return false;
-  if (/^yek?$/.test(ctx.prevWord ?? '') && GENDER.has(next)) return false;
+  if (COUNT.test(ctx.prevWord ?? '') && GENDER.has(next)) return false;
   const noun = ctx.nextFa;
   if (noun !== undefined && isKnownPair('یک', noun) && !isKnownPair(headFa, noun) &&
-      (ANIMATE_HEADS.has(head) || (SCENE_HEADS.has(head) && /^(?:tu|to|dar|ru|tuye|ruye)$/.test(ctx.prevWord ?? '')))) return true;
+      ((ANIMATE_HEADS.has(head) && (TO_PERSON.test(ctx.prevWord ?? '') || !FIRST_OR_SECOND.test(verb[1] ?? verb[2] ?? ''))) || (SCENE_HEADS.has(head) && /^(?:tu|to|dar|ru|tuye|ruye)$/.test(ctx.prevWord ?? '')))) return true;
   return VOWEL_NAMES.has(head) && !VOWEL_NAMES.has(next) && (COUNTED.has(next) || !next.endsWith('i'));
 }
 
