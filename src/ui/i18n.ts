@@ -134,6 +134,7 @@ export interface Dict {
     add: string;
     edit: string;
     exists: string;
+    badKey: string;
     global: string;
     del: string;
     close: string;
@@ -274,6 +275,7 @@ const en: Dict = {
     add: 'Add',
     edit: 'Edit',
     exists: 'This word already has a general correction. Saving replaces it.',
+    badKey: 'Enter one word in Latin letters, as you type it in Pinglish.',
     global: 'global',
     del: 'Delete',
     close: 'Close',
@@ -479,6 +481,7 @@ const de: Dict = {
     add: 'Neu',
     edit: 'Bearbeiten',
     exists: 'Für dieses Wort gibt es schon eine allgemeine Korrektur. Speichern ersetzt sie.',
+    badKey: 'Ein Wort in lateinischen Buchstaben eingeben, so wie du es auf Pinglish tippst.',
     global: 'global',
     del: 'Löschen',
     close: 'Schließen',
@@ -684,6 +687,7 @@ const fa: Dict = {
     add: 'افزودن',
     edit: 'ویرایش',
     exists: 'این واژه از پیش یک اصلاحیه‌ی کلی دارد. ذخیره جایگزین آن می‌شود.',
+    badKey: 'یک واژه را با حروف لاتین بنویسید، همان‌طور که در پینگلیش می‌نویسید.',
     global: 'همه‌جا',
     del: 'حذف',
     close: 'بستن',
@@ -889,6 +893,7 @@ const fr: Dict = {
     add: 'Ajouter',
     edit: 'Modifier',
     exists: 'Ce mot a déjà une correction générale. L’enregistrement la remplace.',
+    badKey: 'Saisissez un seul mot en lettres latines, comme en pinglish.',
     global: 'global',
     del: 'Supprimer',
     close: 'Fermer',
@@ -1094,6 +1099,7 @@ const es: Dict = {
     add: 'Añadir',
     edit: 'Editar',
     exists: 'Esta palabra ya tiene una corrección general. Al guardar, se reemplaza.',
+    badKey: 'Escribe una sola palabra en letras latinas, como en pinglish.',
     global: 'global',
     del: 'Eliminar',
     close: 'Cerrar',
@@ -1299,6 +1305,7 @@ const it: Dict = {
     add: 'Aggiungi',
     edit: 'Modifica',
     exists: 'Questa parola ha già una correzione generale. Il salvataggio la sostituisce.',
+    badKey: 'Scrivi una sola parola in lettere latine, come in pinglish.',
     global: 'globale',
     del: 'Elimina',
     close: 'Chiudi',

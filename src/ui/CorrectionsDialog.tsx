@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { canonical, normalizePersian } from '../engine';
+import { canonical, convertText, normalizePersian } from '../engine';
 import { entryId, type CorrectionEntry, type CorrectionsStore } from '../storage/correctionsStore';
 import type { Dict } from './i18n';
 import { ScopePanel } from './ScopePanel';
@@ -7,12 +7,20 @@ import { ScopePanel } from './ScopePanel';
 /** Canonical key of typed Pinglish, joined as the engine does for word groups (dafe ye → dafeye). */
 const toKey = (src: string) => src.trim().split(/[\s\-_]+/).map(canonical).join('');
 
+/** Does the converter treat this text as one word with this key (dafe ye, but not salam khubi)? */
+function isOneWord(src: string, key: string): boolean {
+  const segments = convertText(src.trim()).filter((s) => s.src);
+  return !!key && segments.length === 1 && segments[0].key === key;
+}
+
 /** Create a correction or edit a saved one. The context of an entry stays fixed. */
 function EntryEditor({ t, store, entry, onClose }: { t: Dict; store: CorrectionsStore; entry: CorrectionEntry | null; onClose: () => void }) {
   const [src, setSrc] = useState(entry?.key ?? '');
   const [value, setValue] = useState(entry?.value ?? '');
   const contextual = !!(entry?.prev || entry?.next);
-  const key = toKey(src);
+  // A stored key is final. Canonicalizing it again could change it (tup ha: tupha → tufa).
+  const key = entry ? entry.key : toKey(src);
+  const valid = !!entry || isOneWord(src, key);
   const clean = normalizePersian(value).trim();
   const taken = !entry && !!key && store.entriesFor(key).some((e) => !e.prev && !e.next);
 
@@ -28,6 +36,7 @@ function EntryEditor({ t, store, entry, onClose }: { t: Dict; store: Corrections
           <input dir="rtl" lang="fa" className="fa" value={value} autoFocus={!!entry} autoComplete="off" spellCheck={false} onChange={(e) => setValue(e.target.value)} />
         </label>
       </div>
+      {!valid && !!src.trim() && <p className="scope__hint" role="status">{t.dlg.badKey}</p>}
       {taken && <p className="scope__hint">{t.dlg.exists}</p>}
       {contextual ? (
         <div className="scope__row">
@@ -45,12 +54,11 @@ function EntryEditor({ t, store, entry, onClose }: { t: Dict; store: Corrections
           t={t}
           store={store}
           correctionKey={key}
-          value={clean}
+          value={valid ? clean : ''}
           single={!/[\s\-_]/.test(src.trim())}
           text=""
           onSave={(scope, part) => {
-            if (!key || !clean) return;
-            store.setScope(key, clean, scope, {}, part);
+            store.setScope(key, clean, scope, {}, { ...part, partOnly: entry?.partOnly });
             onClose();
           }}
           onClose={onClose}

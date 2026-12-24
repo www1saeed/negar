@@ -195,4 +195,38 @@ it('creates and edits corrections in the list', () => {
   expect(saved()).toContainEqual(expect.objectContaining({ key: 'tarah', value: 'طرّاح', stem: true }));
   typeValue(input(), 'tarahi');
   expect(output().value).toBe('طرّاحی');
+  // Text the converter would never look up cannot be saved.
+  for (const src of ['طراح', '123', 'salam khubi']) {
+    act(() => button('Add').click());
+    typeValue(fields()[0], src);
+    typeValue(fields()[1], 'طراح');
+    expect(button('Save').disabled).toBe(true);
+    expect(dialog().textContent).toContain('Latin letters');
+    act(() => button('Close').click());
+  }
+});
+
+it('keeps the key and hidden settings of an edited entry', async () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  const entry = { updatedAt: 1, hits: 1 };
+  act(() => root.unmount());
+  localStorage.setItem(CORRECTIONS_STORAGE_KEY, JSON.stringify({ version: 1, entries: [
+    { ...entry, key: 'tupha', value: 'توپا' },
+    { ...entry, key: 'tarah', value: 'طراح', end: true, partOnly: true },
+    { ...entry, key: 'pa', value: 'پا', stem: true },
+  ] }));
+  vi.resetModules();
+  const { App: Fresh } = await import('./App');
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => { root.render(createElement(Fresh)); });
+  altKey('KeyK');
+  for (const key of ['tupha', 'tarah', 'pa']) {
+    act(() => document.querySelector<HTMLButtonElement>(`[aria-label="Edit: ${key}"]`)!.click());
+    typeValue([...document.querySelectorAll<HTMLTextAreaElement>('.entry__fields input')][1], 'نو');
+    act(() => [...document.querySelectorAll<HTMLButtonElement>('.entry .scope button')].find((b) => b.textContent === 'Save')!.click());
+  }
+  expect(saved()).toHaveLength(3);
+  expect(saved()).toContainEqual(expect.objectContaining({ key: 'tupha', value: 'نو' }));
+  expect(saved()).toContainEqual(expect.objectContaining({ key: 'tarah', value: 'نو', end: true, partOnly: true }));
+  expect(saved()).toContainEqual(expect.objectContaining({ key: 'pa', value: 'نو', stem: true }));
 });
