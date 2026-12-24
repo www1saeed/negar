@@ -152,3 +152,21 @@ it('says what was forgotten', () => {
   expect(output().value).not.toContain('طراح');
   expect(notice().textContent).toContain('General');
 });
+
+it('saves a word part with positions and an exception from the preview', () => {
+  const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('.candidates button, .scope button')].find((b) => b.textContent!.includes(text))!;
+  typeValue(input(), 'hamtarahi tarah');
+  pick('طراح');
+  act(() => button('Applies to').click());
+  act(() => button('Word part').click());
+  act(() => [...document.querySelectorAll<HTMLInputElement>('.scope input[type=checkbox]')][2].click());
+  expect(button('hamtarahi').textContent).toContain('همطراحی');
+  act(() => button('tarahha').click());
+  act(() => button('Save').click());
+  expect(document.querySelector('.scope')).toBeNull();
+  expect(output().value).toBe('همطراحی طراح');
+  expect(saved()).toEqual([expect.objectContaining({ key: 'tarah', stem: true, end: true, except: ['tarahha'] })]);
+  expect(notice().textContent).toContain('Word part');
+  undo();
+  expect(output().value).not.toContain('همطراحی');
+});

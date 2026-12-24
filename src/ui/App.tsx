@@ -13,13 +13,14 @@ import {
 } from '../engine';
 import { createLineConverter } from '../engine/lineConverter';
 import { loadLeipzigPairs } from '../engine/leipzigPairs';
-import { CorrectionsStore } from '../storage/correctionsStore';
+import { CorrectionsStore, type PartOptions, type Scope } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
+import { ScopePanel } from './ScopePanel';
 import { WordComposer } from './WordComposer';
 import { AboutDialog } from './AboutDialog';
 import { BookIcon, InfoIcon, InstallIcon, KeyboardIcon, SettingsIcon } from './icons';
@@ -87,6 +88,7 @@ export function App({ page }: AppProps = {}) {
   const [ovState, setOvState] = useState<OvState>({ segs: [], ov: [] });
   const [active, setActive] = useState<{ field: 'in' | 'out'; pos: number }>({ field: 'in', pos: 0 });
   const [copied, setCopied] = useState<'idle' | 'ok' | 'err'>('idle');
+  const [scopeOpen, setScopeOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
@@ -381,15 +383,17 @@ export function App({ page }: AppProps = {}) {
     }
   }, [activeSeg, activeIndex, segments, overrides, active.field, withUndo, t]);
 
-  // Optional correction for longer words sharing the same stem.
-  const stemAvailable = !!activeSeg?.key && !/[\s\-_]/.test(activeSeg.src.trim());
-  const stemOn = stemAvailable && store.isStem(activeSeg!.key!);
-
-  const toggleStem = useCallback(() => {
+  /** Save the active spelling for the chosen scope. */
+  const saveScope = useCallback((scope: Scope, part: PartOptions) => {
     if (!activeSeg?.key || activeValue === null) return;
-    flushLearn(); // Save the current correction before setting its stem flag.
-    store.setStem(activeSeg.key, !store.isStem(activeSeg.key), activeValue);
-  }, [activeSeg, activeValue, flushLearn]);
+    flushLearn(); // Save the current correction before changing its scope.
+    const { key, prevKey, nextKey, src } = activeSeg;
+    withUndo([{ key, prevKey, nextKey, value: activeValue, restore: overrides[activeIndex] }], () => {
+      store.setScope(key, activeValue, scope, { prev: prevKey, next: nextKey }, part);
+      return `${t.notice.learned(ltr(src), activeValue)} (${t.scope[scope]})`;
+    });
+    setScopeOpen(false);
+  }, [activeSeg, activeIndex, activeValue, overrides, flushLearn, withUndo, t]);
 
   const closeKeyboard = useCallback(() => {
     setKbOpen(false);
@@ -403,12 +407,11 @@ export function App({ page }: AppProps = {}) {
 
   /** Apply the on-screen spelling, learn it, and restore focus. */
   const applyKeyboard = useCallback(
-    (value: string, stem: boolean) => {
+    (value: string) => {
       pickCandidate(value);
-      if (activeSeg?.key && (stem || store.isStem(activeSeg.key))) store.setStem(activeSeg.key, stem, value);
       closeKeyboard();
     },
-    [pickCandidate, activeSeg, closeKeyboard],
+    [pickCandidate, closeKeyboard],
   );
 
   // Editor actions.
@@ -788,10 +791,24 @@ export function App({ page }: AppProps = {}) {
             onReset={resetActive}
             keyboardOpen={kbOpen}
             onToggleKeyboard={toggleKeyboard}
-            stemAvailable={stemAvailable}
-            stemOn={stemOn}
-            onToggleStem={toggleStem}
+            scopeOpen={scopeOpen}
+            onToggleScope={() => setScopeOpen((o) => !o)}
           />
+          {scopeOpen && activeSeg?.key && activeValue !== null && (
+            <ScopePanel
+              key={`${activeIndex}:${activeSeg.key}:${activeValue}`}
+              t={t}
+              store={store}
+              correctionKey={activeSeg.key}
+              value={activeValue}
+              prev={activeSeg.prevKey}
+              next={activeSeg.nextKey}
+              single={!/[\s\-_]/.test(activeSeg.src.trim())}
+              text={input}
+              onSave={saveScope}
+              onClose={() => setScopeOpen(false)}
+            />
+          )}
           <div className="notice" role="status">
             {notice && (
               <>
@@ -808,8 +825,6 @@ export function App({ page }: AppProps = {}) {
               src={activeSeg.src}
               initial={activeValue}
               resetKey={`${activeIndex}:${activeSeg.src}`}
-              stemAvailable={stemAvailable}
-              stemInitial={stemOn}
               onApply={applyKeyboard}
               onClose={closeKeyboard}
             />

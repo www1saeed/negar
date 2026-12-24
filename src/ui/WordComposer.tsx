@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ZWNJ } from '../engine';
-import { ltr, stemExamples } from './CandidateBar';
 import type { Dict } from './i18n';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
 
@@ -22,16 +21,12 @@ interface Props {
   initial: string;
   /** Reset the correction field when the active word changes. */
   resetKey: string;
-  /** Availability and initial value of the stem option. */
-  stemAvailable: boolean;
-  stemInitial: boolean;
-  onApply: (value: string, stem: boolean) => void;
+  onApply: (value: string) => void;
   onClose: () => void;
 }
 
-export function WordComposer({ t, src, initial, resetKey, stemAvailable, stemInitial, onApply, onClose }: Props) {
+export function WordComposer({ t, src, initial, resetKey, onApply, onClose }: Props) {
   const [value, setValue] = useState(() => show(initial));
-  const [stem, setStem] = useState(stemInitial);
   const inputRef = useRef<HTMLInputElement>(null);
   const { flash, pulse } = useKeyFlash();
   const onChange = useCallback((next: string) => setValue(next), []);
@@ -44,9 +39,8 @@ export function WordComposer({ t, src, initial, resetKey, stemAvailable, stemIni
     lastKey.current = resetKey;
     const v = show(initial);
     setValue(v);
-    setStem(stemInitial);
     placeCaret(v.length);
-  }, [resetKey, initial, stemInitial, placeCaret]);
+  }, [resetKey, initial, placeCaret]);
 
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
@@ -55,7 +49,7 @@ export function WordComposer({ t, src, initial, resetKey, stemAvailable, stemIni
 
   const apply = () => {
     const out = value.replaceAll(ZWNJ_VISIBLE, ZWNJ).trim();
-    if (out) onApply(out, stemAvailable && stem);
+    if (out) onApply(out);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -125,12 +119,6 @@ export function WordComposer({ t, src, initial, resetKey, stemAvailable, stemIni
         onPulse={pulse}
       />
 
-      {stemAvailable && src && (
-        <label className="kb__stem">
-          <input type="checkbox" checked={stem} onChange={(e) => setStem(e.target.checked)} onMouseUp={() => inputRef.current?.focus({ preventScroll: true })} />
-          <span>{t.kb.stem(ltr(src), stemExamples(src))}</span>
-        </label>
-      )}
       <p className="kb__tip">{t.kb.tip}</p>
     </div>
   );

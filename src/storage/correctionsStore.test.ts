@@ -408,3 +408,43 @@ describe('Word parts', () => {
     expect(store.parts().get('tarah')).toMatchObject({ fa: 'طراح', end: true });
   });
 });
+
+describe('Scope of a correction', () => {
+  const ctx = { prev: 'in', next: 'ast' };
+  it('applies only with the same neighbours', () => {
+    const { store } = make();
+    store.learn('tarah', 'طراح');
+    store.setScope('tarah', 'طراح', 'here', ctx);
+    expect(store.lookup('tarah', 'in', 'ast')).toBe('طراح');
+    expect(store.lookup('tarah', 'in', 'bud')).toBeUndefined();
+    expect(store.lookup('tarah')).toBeUndefined();
+  });
+
+  it('keeps a word part when the word itself is limited to one context', () => {
+    const { store } = make();
+    store.setPart('tarah', 'طراح', { start: true, end: true });
+    store.setScope('tarah', 'طراح', 'here', ctx);
+    expect(store.parts().get('tarah')).toMatchObject({ fa: 'طراح', start: false, end: true });
+    expect(store.lookup('tarah')).toBeUndefined();
+    expect(store.lookup('tarah', 'in', 'ast')).toBe('طراح');
+  });
+
+  it('keeps a different general correction', () => {
+    const { store } = make();
+    store.learn('tarah', 'طراح');
+    store.setScope('tarah', 'ترح', 'here', ctx);
+    expect(store.lookup('tarah', 'in', 'ast')).toBe('ترح');
+    expect(store.lookup('tarah', 'yek')).toBe('طراح');
+  });
+
+  it('switches between always and word part', () => {
+    const { store } = make();
+    store.learn('tarah', 'طراح', ctx);
+    store.setScope('tarah', 'طراح', 'part', ctx, { start: true, end: true, except: ['hamtarah'] });
+    expect(store.list()).toHaveLength(1);
+    expect(store.parts().get('tarah')).toMatchObject({ start: true, end: true, except: new Set(['hamtarah']) });
+    store.setScope('tarah', 'طراح', 'always', ctx);
+    expect(store.parts().size).toBe(0);
+    expect(store.lookup('tarah', 'an')).toBe('طراح');
+  });
+});

@@ -8,6 +8,9 @@ All notable changes to Negar are listed here. The format follows
 
 ### Added
 
+- Choose where a correction applies: only here, always, or as a word part with
+  positions, a join and a preview to exclude wrong words. This replaces the "Word
+  start" switch.
 - Split or join the active word with one button. The browser extension also learns
   corrections that contain a space.
 - Show what Negar learned or forgot, with an undo button. Resetting a word first
