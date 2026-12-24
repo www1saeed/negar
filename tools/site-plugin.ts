@@ -38,7 +38,7 @@ export async function siteRenderer(root: string) {
  *   /index.html             language-neutral home page with the full app
  *   /{fa,en,de,fr,es,it}/   localized static pages with the embedded converter
  *   /{fa,en,de}/{algorithm,extension,benchmark}/  information pages
- *   /404.html, /sitemap.xml, /robots.txt
+ *   /404.html, /sitemap.xml, /robots.txt, /llms.txt
  *   /sw.js                  service worker with a versioned precache list
  * The dev server renders the same routes on request.
  */
@@ -61,6 +61,11 @@ export function sitePages(opts: Options): Plugin {
       const load = () => runtime ??= siteRenderer(opts.root);
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '/').split(/[?#]/)[0];
+        if (path === '/llms.txt') {
+          const { renderLlms } = await load();
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          return res.end(renderLlms());
+        }
         const info = /^\/([a-z]{2})\/([a-z]+)\/?$/.exec(path);
         if (info && isInfoLang(info[1]) && isInfoPage(info[2])) {
           if (!path.endsWith('/')) {
@@ -91,7 +96,7 @@ export function sitePages(opts: Options): Plugin {
     },
 
     async generateBundle(_o, bundle) {
-      const { renderPages, renderSitemap, renderRobots, loadBenchData } = await siteRenderer(opts.root);
+      const { renderPages, renderSitemap, renderRobots, renderLlms, loadBenchData } = await siteRenderer(opts.root);
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') throw new Error('site-plugin: index.html fehlt im Bundle');
       const font = Object.keys(bundle).find((f) => /vazirmatn-arabic-400-normal[^/]*\.woff2$/.test(f));
@@ -108,9 +113,9 @@ export function sitePages(opts: Options): Plugin {
         if (p.file === 'index.html') index.source = p.html;
         else this.emitFile({ type: 'asset', fileName: p.file, source: p.html });
       }
-      const today = new Date().toISOString().slice(0, 10);
-      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: renderSitemap(today) });
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: renderSitemap() });
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobots() });
+      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: renderLlms() });
 
       // Version the service worker and its precache by content.
       const hash = createHash('sha256');

@@ -15,11 +15,10 @@ import { registerServiceWorker } from './ui/pwa';
  */
 const pageLang = document.documentElement.dataset.pageLang as Lang | undefined;
 const page = pageLang && LANGS.some((l) => l.code === pageLang) ? { lang: pageLang } : undefined;
-const demoTarget = document.getElementById('converter-demo');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App page={page} demoTarget={demoTarget} />
+    <App page={page} />
   </StrictMode>,
 );
 
