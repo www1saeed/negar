@@ -567,8 +567,7 @@ export function App({ page }: AppProps = {}) {
         {/* Auf Landingpages trägt der statische Hero-Bereich die <h1>. */}
         <Brand className="brand">
           <img src={logoUrl} alt="" width={30} height={30} />
-          <span>{APP_NAME}</span>
-          <span className="brand__fa fa">{APP_NAME_FA}</span>
+          {lang === 'fa' ? <span className="brand__fa fa">{APP_NAME_FA}</span> : <span>{APP_NAME}</span>}
           <span className="brand__tag">{t.tagline}</span>
         </Brand>
         <div className="toolbar">

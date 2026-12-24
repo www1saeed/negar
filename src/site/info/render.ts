@@ -286,7 +286,7 @@ function shell(s: Shell): string {
     <a class="skip" href="#main">${esc(c.common.top)}</a>
     <header class="ihead">
       <div class="wrap ihead__bar">
-        ${brand(`/${s.lang}/`)}
+        ${brand(`/${s.lang}/`, s.lang)}
         <nav class="inav" aria-label="${esc(c.nav.label)}"><ul>${nav}</ul></nav>
         <nav class="ilangs" aria-label="${esc(c.nav.languages)}"><ul>${langs}</ul></nav>
       </div>

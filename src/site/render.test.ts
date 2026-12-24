@@ -81,7 +81,8 @@ describe('Sprach-Landingpages', () => {
       for (const id of ['tool', 'examples', 'features', 'offline', 'privacy', 'faq']) expect(html).toContain(`id="${id}"`);
       for (const l of SITE_LANGS) expect(html).toContain(`href="/${l}/" hreflang="${l}"`);
       expect(html).toContain('aria-current="page"');
-      expect(html).toContain(`<a class="site-brand" href="/${lang}/">`);
+      const brand = attr(html, /<a class="site-brand"[^>]+>(.*?)<\/a>/);
+      expect(brand?.replace(/<[^>]+>/g, '')).toBe(lang === 'fa' ? 'نگار' : 'Negar');
       expect(html.match(/<a [^>]*href="#tool"/g)!.length).toBeGreaterThanOrEqual(2);
     });
   }

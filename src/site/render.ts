@@ -223,8 +223,9 @@ function langNav(current: Lang | null, label: string, cls: string): string {
   return `<nav class="${cls}" aria-label="${esc(label)}"><ul>${links}</ul></nav>`;
 }
 
-export function brand(href: string): string {
-  return `<a class="site-brand" href="${href}"><img src="/logo.svg" width="28" height="28" alt=""><span>${APP_NAME}</span><span class="fa" lang="fa">${APP_NAME_FA}</span></a>`;
+export function brand(href: string, lang: Lang): string {
+  const label = lang === 'fa' ? `<span class="fa">${APP_NAME_FA}</span>` : `<span>${APP_NAME}</span>`;
+  return `<a class="site-brand" href="${href}"><img src="/logo.svg" width="28" height="28" alt="">${label}</a>`;
 }
 
 function examplesTable(c: SiteContent): string {
@@ -285,7 +286,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
     <a class="skip" href="#tool">${esc(c.skipToTool)}</a>
     <header class="site-head">
       <div class="wrap site-head__bar">
-        ${brand(langPath(lang))}
+        ${brand(langPath(lang), lang)}
         ${langNav(lang, c.languages, 'langs')}
       </div>
     </header>
@@ -433,7 +434,7 @@ export function render404(assets: Pick<PageAssets, 'head'>): string {
   </head>
   <body class="site">
     <main class="wrap block notfound">
-      ${brand('/')}
+      ${brand('/', 'en')}
       <h1>Page not found · <span lang="fa" dir="rtl">صفحه پیدا نشد</span></h1>
       <p><a class="cta cta--primary" href="/">${APP_NAME} · ${APP_NAME_FA}</a></p>
       <ul class="notfound__langs">${links}</ul>
