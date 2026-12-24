@@ -462,7 +462,7 @@ it('removes a split after its word was retyped and a neighbour changed', async (
   expect(saved()).toEqual(before);
 });
 
-it('does not split a word again that no longer shows its split', async () => {
+it('keeps a split on screen while both neighbours change', async () => {
   await openWith([{ key: 'daneshju', value: joined, stem: true, end: true }]);
   const rest = '\nman daneshju shod\nun daneshju raft';
   type([`in daneshju khub ast${rest}`]);
@@ -471,7 +471,38 @@ it('does not split a word again that no longer shows its split', async () => {
   click('Split', input().value.length - 8);
   type([`ba daneshju khub ast${rest}`, `ba daneshju bud ast${rest}`]);
   const first = output().value.split('\n')[0];
+  expect(first).toContain('دانش جو');
   click('Join', input().value.length - 8);
   expect(output().value.split('\n')[0]).toBe(first);
-  expect(saved().some((e: { prev?: string }) => e.prev === 'ba')).toBe(false);
+  expect(saved()).toContainEqual(expect.objectContaining({ prev: 'ba', next: 'bud', value: 'دانش جو' }));
+});
+
+it.each([{}, { stem: true, end: true }])('keeps chosen spellings through typing, another choice and undo: %j', async (part) => {
+  await openWith([{ key: 'daneshju', value: joined, ...part }]);
+  type(['in daneshju khub ast vali ketab']);
+  placeCaret(input(), 5);
+  act(() => barButton('Split').click());
+  // Choosing something for another word does not release the split.
+  placeCaret(input(), input().value.length - 2);
+  act(() => document.querySelectorAll<HTMLButtonElement>('.candidates__list button')[1].click());
+  const other = output().value.split(' ').pop()!;
+  type(['i daneshju khub ast vali ketab', 'ba daneshju khub ast vali ketab', 'ba daneshju bud ast vali ketab', 'ba daneshju bud ast ke ketab']);
+  expect(output().value).toContain('دانش جو');
+  expect(output().value.endsWith(other)).toBe(true);
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(output().value).toContain(joined);
+  undo();
+  type(['un daneshju bud ast ke ketab', 'un daneshju raft ast ke ketab']);
+  expect(output().value).toContain('دانش جو');
+});
+
+it('releases a chosen spelling on reset', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  type(['in daneshju khub ast']);
+  placeCaret(input(), 5);
+  act(() => barButton('Split').click());
+  altKey('KeyR');
+  type(['ba daneshju khub ast', 'ba daneshju bud ast']);
+  expect(output().value).not.toContain('دانش جو');
 });

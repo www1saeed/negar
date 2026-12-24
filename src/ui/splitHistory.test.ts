@@ -147,6 +147,16 @@ it('keeps the twin of a split word whose neighbour changed', () => {
   expect(store.entriesFor('daneshju')).toEqual(before);
 });
 
+it('leaves a split behind that the word no longer shows', () => {
+  const { store, history, split } = make(JOINED);
+  split(words[0]);
+  split(words[1]);
+  const text = [{ ...word('az', 'bud'), shown: JOINED }, { ...words[1], shown: SPLIT }];
+  history.join(text[1], SPLIT, text)!.save();
+  expect(store.entriesFor('daneshju').some((e) => e.prev === 'az')).toBe(false);
+  expect(store.lookup('daneshju', 'in', 'khub')).toBe(SPLIT);
+});
+
 it('forgets the state when the corrections changed', () => {
   const { store, history, split } = make(JOINED);
   split(words[0]);

@@ -22,6 +22,7 @@ All notable changes to Negar are listed here. The format follows
 
 ### Fixed
 
+- A chosen spelling stays on screen when the words on both sides of it change.
 - Joining a word again after splitting it restores its saved spelling and word part.
   Other places where the same word was split keep their spelling, even if their
   neighbouring words changed.

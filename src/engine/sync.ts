@@ -160,8 +160,18 @@ export function applyOutputEdit(
   return { overrides: ov, touched, learn };
 }
 
-/** Transfer overrides for the shared source prefix and suffix. */
+/** Hide overrides that match the automatic output. */
+export function visibleOverrides(segs: Segment[], ov: Overrides): Overrides {
+  return ov.map((v, i) => (v === segs[i].auto ? undefined : v));
+}
+
+/** Transfer overrides for the shared source prefix and suffix, and hide those matching the automatic output. */
 export function realignOverrides(oldSegs: Segment[], oldOv: Overrides, newSegs: Segment[]): Overrides {
+  return visibleOverrides(newSegs, carryOverrides(oldSegs, oldOv, newSegs));
+}
+
+/** Transfer overrides for the shared source prefix and suffix, including those that match the automatic output. */
+export function carryOverrides(oldSegs: Segment[], oldOv: Overrides, newSegs: Segment[]): Overrides {
   const ov: Overrides = new Array(newSegs.length).fill(undefined);
   if (!oldOv.some((v) => v !== undefined)) return ov;
   const same = (i: number, j: number) => oldSegs[i].src === newSegs[j].src && oldSegs[i].kind === newSegs[j].kind;
@@ -179,7 +189,7 @@ export function realignOverrides(oldSegs: Segment[], oldOv: Overrides, newSegs: 
     ov[newSegs.length - 1 - s] = oldOv[oldSegs.length - 1 - s];
     s++;
   }
-  return ov.map((v, i) => (v === newSegs[i].auto ? undefined : v));
+  return ov;
 }
 
 /** Return the word segment at the caret, or -1. */
