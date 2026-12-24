@@ -413,3 +413,65 @@ it('joins with the general correction in a new text', async () => {
   expect(output().value).toBe(`این ${joined} است`);
   expect(saved().some((e: { prev?: string; next?: string; value: string }) => !e.prev && !e.next && e.value === joined)).toBe(true);
 });
+
+it('keeps the other word split after the neighbours of both changed', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  typeValue(input(), 'in daneshju khub ast vali man daneshju');
+  for (const pos of [5, 33]) {
+    placeCaret(input(), pos);
+    act(() => barButton('Split').click());
+  }
+  typeValue(input(), 'un daneshju khub ast vali un daneshju');
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(output().value).toBe(`اون ${joined} خوب است ولی اون دانش جو`);
+  const before = saved();
+  await openWith(before);
+  typeValue(input(), 'un daneshju khub ast vali un daneshju');
+  expect(output().value).toBe(`اون ${joined} خوب است ولی اون دانش جو`);
+});
+
+it.each([{}, { stem: true, end: true }])('leaves other words alone after a split word was deleted: %j', async (part) => {
+  const lines = ['in daneshju khub ast', 'man daneshju shod', 'un daneshju raft'];
+  await openWith([{ key: 'daneshju', value: joined, ...part }]);
+  typeValue(input(), lines.join('\n'));
+  for (const pos of [5, lines.join('\n').length - 8]) {
+    placeCaret(input(), pos);
+    act(() => barButton('Split').click());
+  }
+  typeValue(input(), lines.slice(1).join('\n'));
+  placeCaret(input(), lines.slice(1).join('\n').length - 8);
+  act(() => barButton('Join').click());
+  expect(output().value.match(new RegExp(joined, 'g'))).toHaveLength(2);
+  expect(saved().some((e: { prev?: string; value: string }) => e.prev === 'man' && e.value === 'دانش جو')).toBe(false);
+  expect(saved()).toContainEqual(expect.objectContaining({ prev: 'in', next: 'khub', value: 'دانش جو' }));
+});
+
+const type = (texts: string[]) => texts.forEach((text) => typeValue(input(), text));
+
+it('removes a split after its word was retyped and a neighbour changed', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  const before = saved();
+  type(['in daneshju khub ast']);
+  placeCaret(input(), 5);
+  act(() => barButton('Split').click());
+  type(['in daneshj khub ast', 'in danesh khub ast', 'in daneshj khub ast', 'in daneshju khub ast', 'ba daneshju khub ast']);
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(output().value).toContain(joined);
+  expect(saved()).toEqual(before);
+});
+
+it('does not split a word again that no longer shows its split', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true, end: true }]);
+  const rest = '\nman daneshju shod\nun daneshju raft';
+  type([`in daneshju khub ast${rest}`]);
+  const click = (label: string, pos: number) => { placeCaret(input(), pos); act(() => barButton(label).click()); };
+  click('Split', 5);
+  click('Split', input().value.length - 8);
+  type([`ba daneshju khub ast${rest}`, `ba daneshju bud ast${rest}`]);
+  const first = output().value.split('\n')[0];
+  click('Join', input().value.length - 8);
+  expect(output().value.split('\n')[0]).toBe(first);
+  expect(saved().some((e: { prev?: string }) => e.prev === 'ba')).toBe(false);
+});

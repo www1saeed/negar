@@ -350,6 +350,16 @@ export class CorrectionsStore {
     if (this.entries.delete(id)) this.commit();
   }
 
+  /** Save a spelling for exactly these neighbours, without changing any other entry. */
+  pin(key: string, value: string, { prev, next }: { prev?: string; next?: string }): void {
+    const v = normalizePersian(value).trim();
+    if (!key || !v || (!prev && !next)) return;
+    const id = entryId(key, prev, next);
+    const old = this.entries.get(id);
+    this.entries.set(id, { key, ...(prev ? { prev } : {}), ...(next ? { next } : {}), value: v, updatedAt: this.now(), hits: (old?.hits ?? 0) + 1 });
+    this.commit();
+  }
+
   /** All entries of a key, to restore them with restoreKey. */
   entriesFor(key: string): CorrectionEntry[] {
     return [...this.entries.values()].filter((e) => e.key === key);
