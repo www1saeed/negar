@@ -8,6 +8,8 @@ All notable changes to Negar are listed here. The format follows
 
 ### Added
 
+- Show what Negar learned or forgot, with an undo button. Resetting a word first
+  forgets only the correction for its context.
 - Word parts: a saved spelling can apply at the start, inside or at the end of
   longer words, with a chosen join and exceptions. Known words keep their
   spelling (`dar` → دار no longer changes `darya`).
