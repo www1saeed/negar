@@ -609,6 +609,7 @@ div.pref { cursor: default; }
 /* On phones, suggestions scroll in one row so the editors keep their height. */
 @media (max-width: 760px) {
   .candidates { gap: 6px; padding: 6px 10px; }
+  .candidates .badge { display: none; }
   .candidates__src { flex: 1 1 0; min-width: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .candidates__list { order: 1; flex: 1 0 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .chip { flex: none; }
