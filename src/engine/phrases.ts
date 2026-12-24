@@ -15,7 +15,7 @@ const PREFIX_FA: Record<string, string> = { mi: 'می' + ZWNJ, nemi: 'نمی' + 
 /** Words ending in -e that cannot be followed by the auxiliaries am, i or ast. */
 const NO_AUX_AFTER = new Set(['ke', 'che', 'ye', 'be', 'se', 'ne', 'de', 'na']);
 
-interface Group {
+export interface Group {
   words: string[];
   src: string;
 }

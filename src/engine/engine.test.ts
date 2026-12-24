@@ -290,6 +290,43 @@ describe('Word parts', () => {
     expect(convert(src, { dar: { fa: 'دار', start: true, end: true } })).toBe(p2f(src));
   });
 
+  it('keeps words that morphology already knows', () => {
+    const parts: Record<string, WordPart> = {
+      dar: { fa: 'دار', end: true }, saz: { fa: 'ساز', end: true }, bin: { fa: 'بین', end: true },
+      khan: { fa: 'خان', end: true }, kard: { fa: 'کرد', middle: true, end: true },
+    };
+    for (const src of ['madaram', 'baradaram', 'madarha', 'pedare man', 'besazam', 'nasazi', 'bebinam', 'bekhanam', 'nakardam', 'nakarde bud']) {
+      expect(convert(src, parts)).toBe(p2f(src));
+    }
+  });
+
+  it.each([
+    ['hamtarahan', 'همطراحان'],
+    ['hamtarahe khub', 'همطراح خوب'],
+    ['hamtarah ha', `همطراح${Z}ها`],
+    ['hamtarahha', `همطراح${Z}ها`],
+    ['bitarah e khub', `بی${Z}طراح خوب`],
+  ])('inflects a word with a part: %s', (src, fa) => {
+    expect(convert(src, { tarah })).toBe(fa);
+    expect(convert(src, { tarah: { fa: 'طراح', end: true } })).toBe(fa);
+  });
+
+  it('prefers a longer learned start and respaces known compounds on request', () => {
+    const pur: WordPart = { fa: 'پور', end: true };
+    expect(convert('hatamipuri', { pur, hatamipur: { fa: 'حاتم‌پور', start: true } })).toBe('حاتم‌پوری');
+    expect(p2f('karimzade')).toBe(`کریم${Z}زاده`);
+    expect(convert('karimzade', { zade: { fa: 'زاده', end: true, join: 'space' } })).toBe('کریم زاده');
+  });
+
+  it.each([
+    ['rezam', { reza: 'رضا' }, 'رضام'],
+    ['sinayi', { sina: 'سینا' }, 'سینایی'],
+    ['alim', { ali: 'علی' }, 'علیم'],
+    ['taram', { tara: 'تارا' }, 'تارام'],
+  ])('keeps a saved name ending in a vowel before short endings: %s', (src, stems, fa) => {
+    expect(p2f(src, { stems: new Map(Object.entries(stems)) })).toBe(fa);
+  });
+
   it('keeps exceptions and offers the part as an alternative', () => {
     const except = new Set(['tarahi', 'hamtarah']);
     for (const src of ['tarahi', 'hamtarah']) expect(convert(src, { tarah: { ...tarah, except } })).toBe(p2f(src));

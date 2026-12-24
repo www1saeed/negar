@@ -5,11 +5,12 @@ import { DEFAULT_LEXICON, withDictionary, withStems, type LexLookup } from './le
 import type { AstMode } from './morphology';
 import { cleanZwnj, mapPunctuation, normalizeChars, toPersianDigits } from './orthography';
 import { isKnownPair } from './pairs';
-import { convertGroup, group, nextWordKey, PERSIAN_WORD, rawKey, readWordContext } from './phrases';
+import { convertGroup, group, type Group, nextWordKey, PERSIAN_WORD, rawKey, readWordContext } from './phrases';
 import { tokenize, type RawToken } from './tokenizer';
-import type { WordResult } from './word';
-import { PRONOUNS } from './wordContext';
-import { applyWordParts, startApplies, type WordPart } from './wordParts';
+import { sameLetters } from './spacing';
+import { convertWord, type WordResult } from './word';
+import { PRONOUNS, type WordContext } from './wordContext';
+import { isKnownWord, partStem, startApplies, type WordPart } from './wordParts';
 import { rankContext, type RankConfig } from './contextRank';
 
 export { convertWord } from './word';
@@ -89,6 +90,20 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   const pairAlts = new Map<number, string[]>();
   let prevKey: string | undefined;
 
+  /** Convert a word that contains a learned end or middle part, unless the engine already knows it. */
+  const convertWithPart = (item: Group, ctx: WordContext, plain: WordResult): WordResult | undefined => {
+    const word = canonical(item.words[0]);
+    if (opts.stems?.has(word) || opts.stems?.has(item.words.map(canonical).join(''))) return undefined;
+    const found = partStem(word, lex, opts.parts!, opts.stems, (k) => convertWord(k, lex, astMode).source === 'rule');
+    if (!found) return undefined;
+    const partLex = withStems(lex, new Map([...(opts.stems ?? []), [found.key, found.fa]]));
+    const result = convertGroup(item.words, partLex, astMode, ctx);
+    // An explicit join may respace a known word, but not change its letters.
+    if (found.joined && !sameLetters(result.fa, plain.fa) &&
+        (isKnownWord(word, lex) || convertWord(found.key, lex, astMode).source !== 'rule')) return undefined;
+    return result;
+  };
+
   items.forEach((item, idx) => {
     if ('words' in item) {
       const key = item.words.map(canonical).join('');
@@ -99,11 +114,10 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       // Derived words only inherit the lock when the stem changes them.
       const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode, ctx) : null;
       const stemAllowed = viaStem !== null && startApplies(item.words.length > 1 ? canonical(item.words[0]) : key, lex, opts.stems!, opts.parts, plain.fa);
-      const viaPart = opts.parts?.size && item.words.length === 1 && !opts.stems?.has(key)
-        ? applyWordParts(key, lex, opts.parts, opts.stems) : undefined;
+      const viaPart = opts.parts?.size ? convertWithPart(item, ctx, plain) : undefined;
       const stemUsed = stemAllowed && (opts.stems?.get(key) === viaStem.fa ||
         cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa));
-      const r: WordResult = viaPart !== undefined ? { fa: viaPart, alts: [plain.fa, ...plain.alts], source: 'stem' }
+      const r: WordResult = viaPart !== undefined ? { ...viaPart, alts: [plain.fa, ...plain.alts] }
         : stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] }
         : viaStem && !stemAllowed ? { ...plain, alts: [...plain.alts.slice(0, 3), viaStem.fa, ...plain.alts.slice(3)] } : plain;
       const base = cleanZwnj(r.fa);

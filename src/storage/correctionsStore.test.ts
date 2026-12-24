@@ -384,10 +384,14 @@ describe('Word parts', () => {
     expect(store.list().find((e) => e.prev)?.end).toBeUndefined();
   });
 
-  it('keeps end and middle parts when a computed value is restored in one context', () => {
+  it('keeps end and middle parts when the word itself returns to its computed value', () => {
     const { store } = make();
     store.setPart('tarah', 'طراح', { end: true });
     store.learn('tarah', 'طرح', { prev: 'in', base: 'طرح' });
     expect(store.parts().has('tarah')).toBe(true);
+    expect(store.lookup('tarah', 'in')).toBeUndefined();
+    store.learn('tarah', 'طراح');
+    expect(store.lookup('tarah')).toBe('طراح');
+    expect(store.parts().get('tarah')).toMatchObject({ fa: 'طراح', end: true });
   });
 });
