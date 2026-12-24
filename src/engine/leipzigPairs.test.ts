@@ -41,6 +41,13 @@ describe('Leipzig word pairs (#37)', () => {
       ['chera esrar mikoni', `چرا اصرار می${Z}کنی`],
       ['tu kuche ye gorbe didam', 'تو کوچه یه گربه دیدم'],
       ['baraye khale ye hedye kharidam', 'برای خاله یه هدیه خریدم'],
+      ['az baba ye soal porsidam', 'از بابا یه سؤال پرسیدم'],
+      ['ali ro tu khune ye doost didam', `علی رو تو خونه${Z}ی دوست دیدم`],
+      ['mano tu khune ye doost did', `منو تو خونه${Z}ی دوست دید`],
+      ['kelido be hamsaye ye madar dadam', `کلیدو به همسایه${Z}ی مادر دادم`],
+      ['az bacheha ye kelas porsidam', `از بچه${Z}های کلاس پرسیدم`],
+      ['maryam ye bache ye pesar dare', `مریم یه بچه${Z}ی پسر داره`],
+      ['az baba ye dokhtar porsidam', 'از بابای دختر پرسیدم'],
     ])('decide between close readings: %s → %s', (input, expected) => {
       expect(p2f(input)).toBe(expected);
     });
