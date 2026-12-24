@@ -90,7 +90,7 @@ const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|ne
 const ASKABLE = new Set(['soal', 'chiz', 'chizi'].map(canonical));
 /** A person can only be the subject of a third-person verb, unless a preposition precedes. */
 const FIRST_OR_SECOND = /^(?:am|i|im|in|id)$/;
-const TO_PERSON = /^(?:be|ba|az|baraye|vase|vaseye)$/;
+const TO_PERSON = /^(?:be|ba|az|bara|baraye|vase|vaseye)$/;
 const COUNT = /^(?:yek?|ta|dune|done|do|se|chahar|char|panj|chand)$/;
 /** Descriptions of a counted child or animal: ye bache ye pesar, do ta bache ye gorbe. */
 const GENDER = new Set(['pesar', 'dokhtar', 'nar', 'made', 'gorbe', 'sag'].map(canonical));
