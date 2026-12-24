@@ -48,6 +48,9 @@ describe('Leipzig word pairs (#37)', () => {
       ['az bacheha ye kelas porsidam', `از بچه${Z}های کلاس پرسیدم`],
       ['maryam ye bache ye pesar dare', `مریم یه بچه${Z}ی پسر داره`],
       ['az baba ye dokhtar porsidam', 'از بابای دختر پرسیدم'],
+      ['do ta bache ye pesar daram', `دو تا بچه${Z}ی پسر دارم`],
+      ['ye doone bache ye pesar daram', `یه دونه بچه${Z}ی پسر دارم`],
+      ['diruz ye bache ye gorbe didam', `دیروز یه بچه${Z}ی گربه دیدم`],
     ])('decide between close readings: %s → %s', (input, expected) => {
       expect(p2f(input)).toBe(expected);
     });
