@@ -373,11 +373,12 @@ export function App({ page }: AppProps = {}) {
     if (!activeSeg?.key || activeValue === null) return pickCandidate(value);
     const inContext = (s: Segment) => ({ key: s.key ?? '', prev: s.prevKey, next: s.nextKey, base: s.base });
     const word = inContext(activeSeg);
+    const words = segments.map(inContext);
     if (split) {
       flushLearn(); // Include a spelling typed just before.
-      return splits.current.split(word, activeValue, value, () => pickCandidate(value));
+      return splits.current.split(word, activeValue, value, words, () => pickCandidate(value));
     }
-    const joined = splits.current.join(word, activeValue, segments.map(inContext));
+    const joined = splits.current.join(word, activeValue, words);
     pickCandidate(joined?.value ?? value, joined?.save);
   }, [activeSeg, activeValue, segments, flushLearn, pickCandidate]);
 

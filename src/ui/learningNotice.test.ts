@@ -413,3 +413,20 @@ it('joins with the general correction in a new text', async () => {
   expect(output().value).toBe(`این ${joined} است`);
   expect(saved().some((e: { prev?: string; next?: string; value: string }) => !e.prev && !e.next && e.value === joined)).toBe(true);
 });
+
+it('keeps the other word split after the neighbours of both changed', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  typeValue(input(), 'in daneshju khub ast vali man daneshju');
+  for (const pos of [5, 33]) {
+    placeCaret(input(), pos);
+    act(() => barButton('Split').click());
+  }
+  typeValue(input(), 'un daneshju khub ast vali un daneshju');
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(output().value).toBe(`اون ${joined} خوب است ولی اون دانش جو`);
+  const before = saved();
+  await openWith(before);
+  typeValue(input(), 'un daneshju khub ast vali un daneshju');
+  expect(output().value).toBe(`اون ${joined} خوب است ولی اون دانش جو`);
+});

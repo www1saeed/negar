@@ -19,7 +19,7 @@ function make(learned?: string) {
   return {
     store, history, shown,
     // A word that already took over the split spelling has no split button.
-    split: (w: WordInContext) => shown(w) !== SPLIT && history.split(w, shown(w)!, SPLIT, () => store.learn(w.key, SPLIT, w)),
+    split: (w: WordInContext, text = words) => shown(w) !== SPLIT && history.split(w, shown(w)!, SPLIT, text, () => store.learn(w.key, SPLIT, w)),
   };
 }
 
@@ -55,7 +55,7 @@ it('finds a split by the neighbour it kept', () => {
   expect(found.value).toBe(JOINED);
   found.save();
   expect(shown(moved[0])).toBe(JOINED);
-  expect(shown(words[1])).toBe(SPLIT);
+  expect(shown(moved[1])).toBe(SPLIT);
   expect(store.lookup('daneshju')).toBe(JOINED);
 });
 
@@ -103,6 +103,36 @@ it('keeps every split when the changed neighbours are ambiguous', () => {
   expect(shown(words[0])).toBe(SPLIT);
   expect(shown(words[1])).toBe(SPLIT);
   expect(store.entriesFor('daneshju').length).toBeGreaterThan(1);
+});
+
+it('uses the correction for the new neighbours after a split moved', () => {
+  const { store, history, shown, split } = make('دانشجوی');
+  store.learn('daneshju', JOINED, { prev: 'in' });
+  const text = [word('in'), word('man', 'hast')];
+  split(text[0], text);
+  const edited = [word('az'), text[1]];
+  split(text[1], edited);
+  const found = history.join(edited[0], SPLIT, edited)!;
+  expect(found.value).toBe('دانشجوی');
+  found.save();
+  expect(edited.map(shown)).toEqual(['دانشجوی', SPLIT]);
+});
+
+it('moves splits to their new neighbours when another word is joined', () => {
+  for (const learned of [undefined, JOINED]) {
+    const { store, history, shown, split } = make(learned);
+    const before = store.entriesFor('daneshju');
+    const text = [word('in', 'khub'), word('man', 'hast'), word('ke')];
+    split(text[0], text);
+    split(text[1], text);
+    const edited = [word('un', 'bud'), word('to', 'shod'), word('ke')];
+    history.join(edited[0], SPLIT, edited)!.save();
+    expect(edited.map(shown).slice(0, 2)).toEqual([learned ?? 'دانشجو', SPLIT]);
+    // The joined word moves too.
+    const again = [word('az', 'bud'), word('to', 'shod'), word('ke')];
+    history.join(again[1], SPLIT, again)!.save();
+    expect(store.entriesFor('daneshju')).toEqual(before);
+  }
 });
 
 it('forgets the state when the corrections changed', () => {
