@@ -3,7 +3,7 @@ import { canonical } from './canonical';
 import { getDictionary, type Dictionary } from './dictionary';
 import { DEFAULT_LEXICON, withDictionary, withStems, type LexLookup } from './lexicon';
 import type { AstMode } from './morphology';
-import { cleanZwnj, isArticleReading, mapPunctuation, normalizeChars, toPersianDigits } from './orthography';
+import { cleanZwnj, mapPunctuation, normalizeChars, toPersianDigits } from './orthography';
 import { isKnownPair } from './pairs';
 import { convertGroup, group, nextWordKey, PERSIAN_WORD, rawKey, readWordContext } from './phrases';
 import { tokenize, type RawToken } from './tokenizer';
@@ -38,7 +38,8 @@ export interface Segment {
   latin?: string;
 }
 
-export type LearnedLookup = (key: string, prevKey?: string, nextKey?: string) => string | undefined;
+/** attached is true if the source is a single word, which rules out a learned article reading. */
+export type LearnedLookup = (key: string, prevKey?: string, nextKey?: string, attached?: boolean) => string | undefined;
 
 export interface ConvertOptions {
   lookup?: LearnedLookup;
@@ -98,10 +99,8 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
       const base = cleanZwnj(r.fa);
       const nextKey = nextWordKey(items, idx);
-      let learned = opts.lookup?.(key, prevKey, nextKey);
       // dafe ye and dafeye share a key. A learned article (دفعه یه) needs a separately typed ye.
-      if (learned !== undefined && isArticleReading(key, learned) &&
-          (item.words.length < 2 || canonical(item.words[item.words.length - 1]) !== 'ye')) learned = undefined;
+      const learned = opts.lookup?.(key, prevKey, nextKey, item.words.length < 2);
       const auto = learned ?? base;
       if (r.pairAlts?.length && !stemUsed) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({

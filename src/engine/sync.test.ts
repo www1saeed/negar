@@ -139,6 +139,8 @@ describe('learning corrections with a space', () => {
   it.each([
     ['kuche ye gorbe', 'kucheye', 'کوچه', 'یه', ' گربه'],
     ['rafte ast', 'rafteast', 'رفته', 'است', ''],
+    ['rafte ast.', 'rafteast', 'رفته', 'است', '.'],
+    ['rafte ast, man', 'rafteast', 'رفته', 'است', '، من'],
   ])('learns it when typed one character at a time in %s', (src, key, first, second, rest) => {
     const { segs } = load(src);
     let text = segmentsToText(segs);

@@ -130,13 +130,15 @@ export function applyOutputEdit(
     else touched.forEach((i, k) => (ov[i] = k === 0 ? replacement : ''));
   }
 
-  // Typing a second word after an edited one lands in the following space or the end
-  // sentinel (دفعه + " یه "). Move it back when both words form a reading of this segment.
+  // Typing a second word after an edited one lands in the following space,
+  // punctuation or end sentinel (دفعه + " یه "). Move it back when both words form a reading of this segment.
   for (const i of [...touched]) {
-    const m = /^([ \t]+[^\s]+)(\s*)$/.exec(ov[i] ?? '');
+    const text = ov[i];
     const word = segs[i - 1];
-    if (!m || segs[i].kind === 'word' || word?.kind !== 'word' || m[2] !== segs[i].auto) continue;
-    const joined = (ov[i - 1] ?? word.auto) + m[1];
+    if (!text?.endsWith(segs[i].auto) || segs[i].kind === 'word' || word?.kind !== 'word') continue;
+    const typed = text.slice(0, text.length - segs[i].auto.length);
+    if (!/^[ \t]+\S+$/.test(typed)) continue;
+    const joined = (ov[i - 1] ?? word.auto) + typed;
     if (!word.candidates.includes(joined)) continue;
     ov[i - 1] = joined;
     ov[i] = undefined;

@@ -3,12 +3,12 @@ import { canonical, endsWithE } from './canonical';
 import { dictBest, getVerbStems } from './dictionary';
 import type { SegmentSource } from './engine';
 import { iEzafeStem } from './ezafe';
-import { DEFAULT_LEXICON, type LexLookup } from './lexicon';
+import type { LexLookup } from './lexicon';
 import { analyzeVerb, analyzeVerbWithStems, AUX_FA, DETACHED_SUFFIXES, nominalRoot, type AstMode } from './morphology';
 import { normalizeChars, ZWNJ } from './orthography';
 import type { RawToken } from './tokenizer';
 import { convertWord, type WordResult } from './word';
-import { afterNounReading, possessiveEnding, PROGRESSIVE_AUX, type WordContext } from './wordContext';
+import { afterNounReading, possessiveEnding, PROGRESSIVE_AUX, PRONOUNS, type WordContext } from './wordContext';
 
 const PREFIX_FA: Record<string, string> = { mi: 'می' + ZWNJ, nemi: 'نمی' + ZWNJ };
 /** Words ending in -e that cannot be followed by the auxiliaries am, i or ast. */
@@ -52,37 +52,49 @@ function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): 
   return sepIsHyphen;
 }
 
-/** Pronouns, adverbs and function words that cannot head an Ezafe phrase. */
+/** Adverbs and function words that cannot head an Ezafe phrase. */
 const NO_YE_LINK = new Set([
-  'ma', 'shoma', 'inja', 'unja', 'anja', 'hala', 'age', 'ama', 'amma', 'vali', 'hata', 'chera',
-  'ya', 'ta', 'ba', 'be', 'ke', 'va',
+  'hala', 'age', 'ama', 'amma', 'vali', 'hata', 'chera', 'ya', 'ta', 'ba', 'be', 'ke', 'va',
 ].map(canonical));
-const TIME_HEADS = new Set(['dafe', 'martabe', 'hafte', 'daghighe', 'lahze', 'saniye'].map(canonical));
+const PRONOUN_HEADS = new Set(['ma', 'shoma'].map(canonical));
+const PLACE_HEADS = new Set(['inja', 'unja', 'anja'].map(canonical));
+/** Descriptions of a person that follow a pronoun with Ezafe: shoma ye aziz, ma ye irani. */
+const ADDRESS = new Set([
+  'aziz', 'bozorgvar', 'mehraban', 'mehrabun', 'khub', 'irani', 'mardom', 'javan', 'javun', 'ahmagh', 'divune',
+  'divane', 'namard', 'bichare', 'badbakht', 'nazanin', 'gerami', 'mohtaram',
+].map(canonical));
+const TIME_HEADS = new Set(['dafe', 'martabe', 'daghighe', 'lahze', 'saniye'].map(canonical));
+/** Complements that keep the Ezafe even in "ye dafe ye …". */
+const TIME_COMPLEMENTS = new Set([
+  'dige', 'digar', 'digari', 'aval', 'avval', 'dovom', 'sevom', 'bad', 'badi', 'ghabl', 'ghabli', 'akhar', 'pish', 'kutah', 'tulani',
+].map(canonical));
 /** Counted units after the article: ye nafar, ye bar. */
 const COUNTED = new Set(['nafar', 'bar', 'dafe', 'martabe', 'adad', 'chiz', 'chizi'].map(canonical));
-/** Further nouns that read as a new phrase after "ye <time> ye". */
-const AFTER_TIME = new Set(['mard', 'zan', 'ruz', 'shab', 'saat', 'daghighe', 'lahze', 'saniye', 'hafte', 'mah', 'sal'].map(canonical));
-/** Given names ending in a vowel. Before "ye <noun> <verb>" they are the subject. */
+/** Given names ending in a vowel. Before "ye <noun> <transitive verb>" they are the subject or recipient. */
 const VOWEL_NAMES = new Set([
   'ali', 'mehdi', 'reza', 'morteza', 'mostafa', 'sara', 'zahra', 'fateme', 'mina', 'mona', 'leila', 'nima', 'sina', 'parsa',
 ].map(canonical));
+/** Verbs that take the indefinite noun as their object. Motion and speech verbs keep the Ezafe. */
+const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|peyda)(?:am|i|e|im|in|id|an|and)?$|^(?:na)?dar(?:am|i|e|ad|im|in|id|an|and)$/;
 
 /**
- * Is a separately typed ye the article یه rather than a written Ezafe? Then it stays a word of
- * its own, so both words can be corrected separately (ye dafe ye nafar, hala ye chiz).
+ * Does a separately typed ye after this word read as the article یه rather than Ezafe
+ * (ye dafe ye nafar, hala ye chiz)? The other reading always stays a candidate.
  */
-function isArticleYe(prev: string | undefined, head: string, next: string | undefined, afterNext: string | undefined): boolean {
+function readsAsArticle(head: string, ctx: WordContext): boolean {
+  const next = ctx.nextKey;
   if (!next) return false;
   if (NO_YE_LINK.has(head)) return true;
-  if (head === 'to' && (prev === 'be' || prev === 'ba' || prev === 'baraye')) return true;
-  if (TIME_HEADS.has(head) && (COUNTED.has(next) || (prev === 'ye' && AFTER_TIME.has(next)))) return true;
-  return VOWEL_NAMES.has(head) && !!afterNext && isVerbGroup([afterNext]) &&
-    !VOWEL_NAMES.has(next) && !ADJECTIVES.has(DEFAULT_LEXICON.get(next)?.fa ?? '');
-}
-
-/** Canonical word at index i if only a space separates it from its neighbor at sepIdx. */
-function spacedWord(tokens: RawToken[], sepIdx: number, i: number): string | undefined {
-  return tokens[sepIdx]?.type === 'space' && tokens[i]?.type === 'word' ? canonical(tokens[i].text) : undefined;
+  // A word of its own such as ghalam only looks possessed.
+  const possessed = ctx.nextFa === undefined && /^.{2,}(?:am|at|ash|et|esh|mun|tun|shun)$/.test(next);
+  const pronoun = ctx.nextFa !== undefined && PRONOUNS.has(ctx.nextFa);
+  if (pronoun || ctx.beforeAdjective || ADJECTIVES.has(ctx.nextFa ?? '') || possessed) return false;
+  if (PRONOUN_HEADS.has(head) || (head === 'to' && /^(?:be|ba|baraye)$/.test(ctx.prevWord ?? ''))) return !ADDRESS.has(next);
+  if (PLACE_HEADS.has(head)) return ctx.prevWord !== 'ta';
+  if (head === 'hafte') return COUNTED.has(next);
+  if (TIME_HEADS.has(head)) return COUNTED.has(next) || (ctx.prevWord === 'ye' && !TIME_COMPLEMENTS.has(next));
+  return VOWEL_NAMES.has(head) && TAKES_OBJECT.test(ctx.afterNextKey ?? '') &&
+    !VOWEL_NAMES.has(next) && (COUNTED.has(next) || !next.endsWith('i'));
 }
 
 /** Group word tokens, preserving other tokens individually. */
@@ -105,11 +117,6 @@ export function group(tokens: RawToken[]): (RawToken | Group)[] {
       if (!sep || !next || next.type !== 'word') break;
       if (sep.type !== 'space' && !(sep.type === 'hyphen' && sep.text === '-')) break;
       const nc = canonical(next.text);
-      if (nc === 'ye' && canon.length === 1 && sep.type === 'space') {
-        const after = spacedWord(tokens, i + 2, i + 3);
-        const afterNext = after && spacedWord(tokens, i + 4, i + 5);
-        if (isArticleYe(spacedWord(tokens, i - 2, i - 3), canon[0], after, afterNext)) break;
-      }
       if (!shouldMerge(canon, nc, sep.type === 'hyphen')) break;
       g.words.push(next.text);
       g.src += sep.text + next.text;
@@ -352,7 +359,7 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
         !isVerbGroup([ctx.prevWord]) && (measure || ctx.ezafeCandidateOnly);
       const opensPhrase = NO_EZAFE_BEFORE.has(cs[0]) || /^(?:ruye|tuye|baraye|kashki|vali|vaghti)$/.test(cs[0]);
       const quantified = ctx.prevWord === 'har' && ctx.nextKey.endsWith('e');
-      if (object || (opensPhrase && cs[0] !== 'ro') ||
+      if (object || (opensPhrase && cs[0] !== 'ro') || readsAsArticle(cs[0], ctx) ||
           ((measure || quantified) && head.endsWith('ی') && !ctx.beforeAdjective)) {
         return { fa: article, alts: [fa, ...alts], source };
       }
