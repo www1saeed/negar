@@ -136,6 +136,17 @@ it('moves splits to their new neighbours when another word is joined', () => {
   }
 });
 
+it('keeps the twin of a split word whose neighbour changed', () => {
+  const { store, history, shown, split } = make(JOINED);
+  const before = store.entriesFor('daneshju');
+  split(words[0], [words[0], words[0]]);
+  const text = [word('ba', 'khub'), words[0]];
+  history.join(text[0], SPLIT, text)!.save();
+  expect(text.map(shown)).toEqual([JOINED, SPLIT]);
+  history.join(text[1], SPLIT, text)!.save();
+  expect(store.entriesFor('daneshju')).toEqual(before);
+});
+
 it('forgets the state when the corrections changed', () => {
   const { store, history, split } = make(JOINED);
   split(words[0]);

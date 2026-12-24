@@ -66,7 +66,7 @@ export class SplitHistory {
     learn();
     this.states.set(this.id(word.key), {
       entries,
-      places: [...this.locate(places).filter((p) => !sameContext(p, word)), { ...word, at: this.indexOf(word), value, split }],
+      places: [...this.locate(places).filter((p) => !sameContext(p, word)), ...this.places({ ...word, value, split })],
     });
   }
 
@@ -88,7 +88,7 @@ export class SplitHistory {
       value,
       save: () => {
         this.store.restoreKey(key, state.entries);
-        const rest: Place[] = [...places.filter((p) => !sameContext(p, word)), { ...word, at: this.indexOf(word), value }];
+        const rest: Place[] = [...places.filter((p) => !sameContext(p, word)), ...this.places({ ...word, value })];
         const splits = rest.filter((p) => p.split);
         if (!splits.length) return;
         for (const p of splits) this.store.learn(key, p.split!, p);
@@ -104,9 +104,10 @@ export class SplitHistory {
     };
   }
 
-  private indexOf(word: WordInContext): number | undefined {
-    const at = this.words.findIndex((w) => w.key === word.key && sameContext(w, word));
-    return at < 0 ? undefined : at;
+  /** One place for every occurrence with these neighbours, because they share the correction. */
+  private places(place: Omit<Place, 'at'>): Place[] {
+    const found = this.words.flatMap((w, at) => (w.key === place.key && sameContext(w, place) ? [{ ...place, at }] : []));
+    return found.length ? found : [place];
   }
 
   /** Give places their current neighbours. Places removed from the text keep their old ones. */
