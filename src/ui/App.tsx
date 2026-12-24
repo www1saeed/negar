@@ -23,7 +23,7 @@ import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } fro
 import { ScopePanel } from './ScopePanel';
 import { WordComposer } from './WordComposer';
 import { AboutDialog } from './AboutDialog';
-import { BookIcon, InfoIcon, InstallIcon, KeyboardIcon, SettingsIcon } from './icons';
+import { BookIcon, CorrectionsIcon, InfoIcon, InstallIcon, KeyboardIcon, SettingsIcon } from './icons';
 import { SettingsDialog } from './SettingsDialog';
 import { langSwitchUrl } from './langUrl';
 import { OfflineStatus } from './OfflineStatus';
@@ -667,6 +667,9 @@ export function App({ page }: AppProps = {}) {
           <button type="button" className="btn btn--icon toolbar__btn" onClick={() => setGuideOpen(true)} title={`${t.help} (F1 / Alt+H)`} aria-label={t.help}>
             <BookIcon size={18} />
             <span className="toolbar__label">{t.help}</span>
+          </button>
+          <button type="button" className="btn btn--icon toolbar__btn" onClick={() => setDialogOpen(true)} title={`${t.dlg.title(store.list().length)} (Alt+K)`} aria-label={t.dlg.title(store.list().length)}>
+            <CorrectionsIcon size={18} />
           </button>
           <button type="button" className="btn btn--icon toolbar__btn" onClick={() => setAboutOpen(true)} title={t.about.title} aria-label={t.about.title}>
             <InfoIcon size={18} />

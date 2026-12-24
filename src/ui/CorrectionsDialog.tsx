@@ -1,6 +1,64 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { entryId, type CorrectionsStore } from '../storage/correctionsStore';
+import { canonical, normalizePersian } from '../engine';
+import { entryId, type CorrectionEntry, type CorrectionsStore } from '../storage/correctionsStore';
 import type { Dict } from './i18n';
+import { ScopePanel } from './ScopePanel';
+
+/** Canonical key of typed Pinglish, joined as the engine does for word groups (dafe ye → dafeye). */
+const toKey = (src: string) => src.trim().split(/[\s\-_]+/).map(canonical).join('');
+
+/** Create a correction or edit a saved one. The context of an entry stays fixed. */
+function EntryEditor({ t, store, entry, onClose }: { t: Dict; store: CorrectionsStore; entry: CorrectionEntry | null; onClose: () => void }) {
+  const [src, setSrc] = useState(entry?.key ?? '');
+  const [value, setValue] = useState(entry?.value ?? '');
+  const contextual = !!(entry?.prev || entry?.next);
+  const key = toKey(src);
+  const clean = normalizePersian(value).trim();
+  const taken = !entry && !!key && store.entriesFor(key).some((e) => !e.prev && !e.next);
+
+  return (
+    <div className="entry" role="group" aria-label={entry ? t.dlg.edit : t.dlg.add}>
+      <div className="entry__fields">
+        <label>
+          {t.dlg.colKey}
+          <input dir="ltr" value={src} readOnly={!!entry} autoFocus={!entry} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setSrc(e.target.value)} />
+        </label>
+        <label>
+          {t.dlg.colPersian}
+          <input dir="rtl" lang="fa" className="fa" value={value} autoFocus={!!entry} autoComplete="off" spellCheck={false} onChange={(e) => setValue(e.target.value)} />
+        </label>
+      </div>
+      {taken && <p className="scope__hint">{t.dlg.exists}</p>}
+      {contextual ? (
+        <div className="scope__row">
+          <button type="button" className="btn btn--primary" disabled={!clean} onClick={() => {
+            store.setValue(entryId(entry!.key, entry!.prev, entry!.next), clean);
+            onClose();
+          }}>
+            {t.scope.save}
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onClose}>{t.kb.close}</button>
+        </div>
+      ) : (
+        <ScopePanel
+          key={key}
+          t={t}
+          store={store}
+          correctionKey={key}
+          value={clean}
+          single={!/[\s\-_]/.test(src.trim())}
+          text=""
+          onSave={(scope, part) => {
+            if (!key || !clean) return;
+            store.setScope(key, clean, scope, {}, part);
+            onClose();
+          }}
+          onClose={onClose}
+        />
+      )}
+    </div>
+  );
+}
 
 interface Props {
   t: Dict;
@@ -16,12 +74,15 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
   const fileRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState('');
   const [message, setMessage] = useState('');
+  /** Entry being edited, or 'new'. */
+  const [editing, setEditing] = useState<CorrectionEntry | 'new' | null>(null);
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
+    if (!open) setEditing(null);
   }, [open]);
 
   const entries = useMemo(() => store.list(), [store, version]);
@@ -71,6 +132,9 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
+        <button type="button" className="btn btn--primary" onClick={() => setEditing('new')}>
+          + {t.dlg.add}
+        </button>
         <button type="button" className="btn" onClick={doExport} disabled={!entries.length}>
           {t.dlg.exportJson}
         </button>
@@ -93,6 +157,15 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
         />
       </div>
       {message && <p className="dialog__msg">{message}</p>}
+      {editing && (
+        <EntryEditor
+          key={editing === 'new' ? 'new' : entryId(editing.key, editing.prev, editing.next)}
+          t={t}
+          store={store}
+          entry={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
       <div className="dialog__body">
         {shown.length === 0 ? (
           <p className="muted">
@@ -105,7 +178,7 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
                 <th>{t.dlg.colKey}</th>
                 <th>{t.dlg.colContext}</th>
                 <th>{t.dlg.colPersian}</th>
-                <th title={t.dlg.stemTitle}>{t.dlg.colStem}</th>
+                <th>{t.scope.part}</th>
                 <th>{t.dlg.colChanged}</th>
                 <th />
               </tr>
@@ -137,18 +210,13 @@ export function CorrectionsDialog({ t, dir, open, store, version, onClose }: Pro
                     {e.value}
                   </td>
                   <td>
-                    {!e.prev && !e.next && (
-                      <input
-                        type="checkbox"
-                        checked={e.stem === true}
-                        onChange={(ev) => store.setStem(e.key, ev.target.checked)}
-                        title={t.dlg.stemTitle}
-                        aria-label={`${t.dlg.colStem}: ${e.key}`}
-                      />
-                    )}
+                    {[e.stem && t.scope.start, e.middle && t.scope.middle, e.end && t.scope.end].filter(Boolean).join(' · ')}
                   </td>
                   <td className="muted">{new Date(e.updatedAt).toLocaleString(document.documentElement.lang || undefined)}</td>
-                  <td>
+                  <td className="table__actions">
+                    <button type="button" className="btn btn--ghost btn--small" aria-label={`${t.dlg.edit}: ${e.key}`} onClick={() => setEditing(e)}>
+                      {t.dlg.edit}
+                    </button>
                     <button
                       type="button"
                       className="btn btn--ghost btn--small"

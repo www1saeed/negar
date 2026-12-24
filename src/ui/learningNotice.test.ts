@@ -170,3 +170,29 @@ it('saves a word part with positions and an exception from the preview', () => {
   undo();
   expect(output().value).not.toContain('همطراحی');
 });
+
+it('creates and edits corrections in the list', () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+  const dialog = () => [...document.querySelectorAll('dialog')].find((d) => d.querySelector('.search'))!;
+  const button = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes(text))!;
+  const fields = () => [...dialog().querySelectorAll<HTMLTextAreaElement>('.entry__fields input')];
+  altKey('KeyK');
+  act(() => button('Add').click());
+  typeValue(fields()[0], 'Dafe ye');
+  typeValue(fields()[1], 'دفعهٔ');
+  act(() => button('Save').click());
+  expect(saved()).toEqual([expect.objectContaining({ key: 'dafeye' })]);
+  act(() => button('Add').click());
+  typeValue(fields()[0], 'tarah');
+  typeValue(fields()[1], 'طراح');
+  act(() => button('Word part').click());
+  act(() => button('Save').click());
+  expect(dialog().querySelector('.entry')).toBeNull();
+  act(() => dialog().querySelector<HTMLButtonElement>('[aria-label="Edit: tarah"]')!.click());
+  typeValue(fields()[1], 'طرّاح');
+  act(() => button('Save').click());
+  expect(saved()).toContainEqual(expect.objectContaining({ key: 'tarah', value: 'طرّاح', stem: true }));
+  typeValue(input(), 'tarahi');
+  expect(output().value).toBe('طرّاحی');
+});

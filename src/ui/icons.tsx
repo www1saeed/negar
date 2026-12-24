@@ -41,6 +41,25 @@ export function BookIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+export function CorrectionsIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="icon"
+    >
+      <path d="m3 7 2 2 3-4M3 17l2 2 3-4M12 7h9M12 17h9" />
+    </svg>
+  );
+}
+
 export function KeyboardIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
