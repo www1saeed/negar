@@ -350,6 +350,16 @@ describe('Engine and store integration', () => {
 });
 
 describe('Word parts', () => {
+  it('keeps a word start when the word itself is written apart', () => {
+    const { store } = make();
+    store.learn('ketabkhane', 'کتابخانه', { stem: true });
+    store.learn('ketabkhane', 'کتاب خانه', { prev: 'in' });
+    expect(store.lookup('ketabkhane', 'in')).toBe('کتاب خانه');
+    expect(store.stems().get('ketabkhane')).toBe('کتابخانه');
+    store.learn('ketabkhane', 'کتاب خانه');
+    expect(store.stems().size).toBe(0);
+  });
+
   it('stores positions, join and exceptions across restart and export', () => {
     const { kv, store } = make();
     store.setPart('tarah', 'طراح', { start: true, middle: true, end: true, join: 'zwnj', except: ['tarahi', 'tarahi'] });
@@ -412,11 +422,19 @@ describe('Scope of a correction', () => {
 
   it('keeps a word part when the word itself is limited to one context', () => {
     const { store } = make();
-    store.setPart('tarah', 'طراح', { end: true });
-    store.setScope('tarah', 'ترح', 'here', ctx);
-    expect(store.parts().get('tarah')).toMatchObject({ fa: 'طراح', end: true });
+    store.setPart('tarah', 'طراح', { start: true, end: true });
+    store.setScope('tarah', 'طراح', 'here', ctx);
+    expect(store.parts().get('tarah')).toMatchObject({ fa: 'طراح', start: false, end: true });
     expect(store.lookup('tarah')).toBeUndefined();
+    expect(store.lookup('tarah', 'in', 'ast')).toBe('طراح');
+  });
+
+  it('keeps a different general correction', () => {
+    const { store } = make();
+    store.learn('tarah', 'طراح');
+    store.setScope('tarah', 'ترح', 'here', ctx);
     expect(store.lookup('tarah', 'in', 'ast')).toBe('ترح');
+    expect(store.lookup('tarah', 'yek')).toBe('طراح');
   });
 
   it('switches between always and word part', () => {

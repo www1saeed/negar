@@ -12,10 +12,11 @@ export function splitWord(value: string, dict: Pick<Dictionary, 'has'>): string 
   if (/\s/.test(value)) return undefined;
   if (value.includes(ZWNJ)) return value.split(ZWNJ).filter(Boolean).join(' ');
   let best: string | undefined;
-  let bestSize = 1;
-  for (let i = 2; i <= value.length - 2; i++) {
+  // Shorter halves cut ordinary words apart (مادر → ما در).
+  let bestSize = 2;
+  for (let i = 3; i <= value.length - 3; i++) {
     const [a, b] = [value.slice(0, i), value.slice(i)];
-    // Prefer balanced halves, because short fragments are often words by accident.
+    // Prefer balanced halves.
     const size = Math.min(a.length, b.length);
     if (size > bestSize && dict.has(a) && dict.has(b)) {
       best = `${a} ${b}`;
@@ -25,8 +26,9 @@ export function splitWord(value: string, dict: Pick<Dictionary, 'has'>): string 
   return best;
 }
 
-/** Join separated parts with ZWNJs. */
-export function joinWord(value: string): string | undefined {
+/** Join separated parts as in a known spelling with the same letters, otherwise with ZWNJs. */
+export function joinWord(value: string, known: readonly string[] = []): string | undefined {
   const parts = value.trim().split(/\s+/);
-  return parts.length > 1 ? cleanZwnj(parts.join(ZWNJ)) : undefined;
+  if (parts.length < 2) return undefined;
+  return known.find((k) => !/\s/.test(k) && sameLetters(k, value)) ?? cleanZwnj(parts.join(ZWNJ));
 }
