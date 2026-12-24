@@ -3,7 +3,7 @@ import {
   applyOutputEdit,
   normalizeChars,
   normalizePersian,
-  realignOverrides,
+  visibleOverrides,
   segmentAt,
   segmentsToText,
   ZWNJ,
@@ -17,6 +17,7 @@ import { CorrectionsStore, type PartOptions, type Scope } from '../storage/corre
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
+import { followChoices, type OvState, type Places } from './chosenSpellings';
 import { SplitHistory } from './splitHistory';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
@@ -59,11 +60,6 @@ const hashParams = new URLSearchParams(typeof location !== 'undefined' ? locatio
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
-interface OvState {
-  segs: Segment[];
-  ov: Overrides;
 }
 
 /**
@@ -202,10 +198,27 @@ export function App({ page }: AppProps = {}) {
   );
   const segments = useMemo(() => convertInput(input), [convertInput, input]);
 
-  const overrides = useMemo(
-    () => (ovState.segs === segments ? ovState.ov : realignOverrides(ovState.segs, ovState.ov, segments)),
+  const lastPlaces = useRef<{ state: OvState; places: Places } | null>(null);
+  const places = useMemo(
+    () => followChoices(ovState, lastPlaces.current?.state === ovState ? lastPlaces.current.places : null, segments),
     [ovState, segments],
   );
+  useLayoutEffect(() => {
+    lastPlaces.current = { state: ovState, places };
+  }, [ovState, places]);
+  /** Every chosen spelling, even while it matches the automatic output because it was learned. */
+  const chosen = useMemo(() => places.from.map((o) => (o === undefined ? undefined : ovState.ov[o])), [ovState, places]);
+  const overrides = useMemo(() => visibleOverrides(segments, chosen), [segments, chosen]);
+  // Changing a correction in the list also changes the words that only repeat it.
+  const beforeDialog = useRef({ version, segments, chosen, overrides });
+  useLayoutEffect(() => {
+    const before = beforeDialog.current;
+    beforeDialog.current = { version, segments, chosen, overrides };
+    if (!dialogOpen || before.version === version) return;
+    const released = (i: number) => before.chosen[i] !== undefined && before.overrides[i] === undefined &&
+      before.segments[i]?.auto !== segments[i].auto;
+    if (segments.some((_, i) => released(i))) setOvState({ segs: segments, ov: chosen.map((v, i) => (released(i) ? undefined : v)) });
+  }, [dialogOpen, version, segments, chosen, overrides]);
 
   const outputText = useMemo(() => segmentsToText(segments, overrides), [segments, overrides]);
   const display = settings.showZwnj ? outputText.replaceAll(ZWNJ, ZWNJ_VISIBLE) : outputText;
@@ -219,8 +232,8 @@ export function App({ page }: AppProps = {}) {
     }
   });
 
-  const shown = useRef<OvState>({ segs: segments, ov: overrides });
-  shown.current = { segs: segments, ov: overrides };
+  const shown = useRef({ segs: segments, ov: overrides, chosen });
+  shown.current = { segs: segments, ov: overrides, chosen };
 
   /** Say whether a chosen spelling was saved or an earlier correction was dropped. */
   const learningNotice = useCallback((key: string, src: string, value: string) => {
@@ -241,8 +254,8 @@ export function App({ page }: AppProps = {}) {
     setNotice({
       text,
       undo: () => {
-        const { segs, ov } = shown.current;
-        const restored = segs.map((_, i) => ov[i]);
+        const { segs, ov, chosen } = shown.current;
+        const restored = segs.map((_, i) => chosen[i]);
         segs.forEach((s, i) => {
           const word = words.find((w) => s.key === w.key && s.prevKey === w.prevKey && s.nextKey === w.nextKey);
           if (word && (word.value === undefined ? ov[i] === undefined : (ov[i] ?? s.auto) === word.value)) restored[i] = word.restore;
@@ -296,7 +309,8 @@ export function App({ page }: AppProps = {}) {
       let next = normalizeChars(raw); // This preserves offsets (ي→ی, ك→ک).
       if (settings.showZwnj) next = next.replaceAll(ZWNJ_VISIBLE, ZWNJ);
       const res = applyOutputEdit(segments, overrides, outputText, next, caret);
-      setOvState({ segs: segments, ov: res.overrides });
+      const touched = new Set(res.touched);
+      setOvState({ segs: segments, ov: res.overrides.map((v, i) => (touched.has(i) ? v : chosen[i])) });
       pendingSelection.current = caret;
       // Drop intermediate corrections for these words.
       for (const i of res.touched) {
@@ -305,7 +319,7 @@ export function App({ page }: AppProps = {}) {
       }
       queueLearn(res.learn);
     },
-    [segments, overrides, outputText, settings.showZwnj, queueLearn],
+    [segments, overrides, chosen, outputText, settings.showZwnj, queueLearn],
   );
 
   const activeIndex = useMemo(() => {
@@ -341,16 +355,22 @@ export function App({ page }: AppProps = {}) {
     return acc;
   };
 
+  /** Chosen spellings with a new one for the active word. Words with the same neighbours follow the saved correction. */
+  const withActive = useCallback((value: string | undefined): Overrides => segments.map((s, i) => {
+    if (i === activeIndex) return value;
+    const twin = s.key && s.key === activeSeg?.key && s.prevKey === activeSeg.prevKey && s.nextKey === activeSeg.nextKey;
+    return twin ? overrides[i] : chosen[i];
+  }), [segments, activeIndex, activeSeg, overrides, chosen]);
+
   const pickCandidate = useCallback(
     (value: string, save?: () => void) => {
       if (!activeSeg || activeIndex < 0) return;
-      const ov = segments.map((_, i) => overrides[i]);
-      ov[activeIndex] = value === activeSeg.auto && !save ? undefined : value;
+      const ov = withActive(value === activeSeg.auto && !save ? undefined : value);
       setOvState({ segs: segments, ov });
       if (activeSeg.key) {
         pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
         const { key, prevKey: prev, nextKey: next, base, src } = activeSeg;
-        withUndo([{ key, prevKey: prev, nextKey: next, value, restore: overrides[activeIndex] }], () => {
+        withUndo([{ key, prevKey: prev, nextKey: next, value, restore: chosen[activeIndex] }], () => {
           const hadPart = store.parts().has(key);
           if (save) save();
           else store.learn(key, value, { prev, next, base });
@@ -364,7 +384,7 @@ export function App({ page }: AppProps = {}) {
         setActive({ field: 'out', pos });
       }
     },
-    [activeSeg, activeIndex, segments, overrides, active.field, withUndo, learningNotice, t],
+    [activeSeg, activeIndex, segments, chosen, withActive, active.field, withUndo, learningNotice, t],
   );
 
   const splits = useRef(new SplitHistory(store));
@@ -389,34 +409,33 @@ export function App({ page }: AppProps = {}) {
     if (activeSeg.key) {
       pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
       const { key, prevKey, nextKey, src } = activeSeg;
-      withUndo([{ key, prevKey, nextKey, restore: overrides[activeIndex] }], () => {
+      withUndo([{ key, prevKey, nextKey, restore: chosen[activeIndex] }], () => {
         const scope = store.forget(key, prevKey, nextKey);
         if (!scope) return undefined;
         const { forgottenHere, forgottenAll, forgottenGeneral } = t.notice;
         return (!store.entriesFor(key).length ? forgottenAll : scope === 'context' ? forgottenHere : forgottenGeneral)(ltr(src));
       });
     }
-    const ov = segments.map((_, i) => overrides[i]);
-    ov[activeIndex] = undefined;
+    const ov = withActive(undefined);
     setOvState({ segs: segments, ov });
     if (active.field === 'out') {
       const pos = segmentStart(activeIndex, ov) + activeSeg.base.length;
       pendingSelection.current = pos;
       setActive({ field: 'out', pos });
     }
-  }, [activeSeg, activeIndex, segments, overrides, active.field, withUndo, t]);
+  }, [activeSeg, activeIndex, segments, chosen, withActive, active.field, withUndo, t]);
 
   /** Save the active spelling for the chosen scope. */
   const saveScope = useCallback((scope: Scope, part: PartOptions) => {
     if (!activeSeg?.key || activeValue === null) return;
     flushLearn(); // Save the current correction before changing its scope.
     const { key, prevKey, nextKey, src } = activeSeg;
-    withUndo([{ key, prevKey, nextKey, value: activeValue, restore: overrides[activeIndex] }], () => {
+    withUndo([{ key, prevKey, nextKey, value: activeValue, restore: chosen[activeIndex] }], () => {
       store.setScope(key, activeValue, scope, { prev: prevKey, next: nextKey }, part);
       return `${t.notice.learned(ltr(src), activeValue)} (${t.scope[scope]})`;
     });
     setScopeOpen(false);
-  }, [activeSeg, activeIndex, activeValue, overrides, flushLearn, withUndo, t]);
+  }, [activeSeg, activeIndex, activeValue, chosen, flushLearn, withUndo, t]);
 
   const closeKeyboard = useCallback(() => {
     setKbOpen(false);

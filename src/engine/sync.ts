@@ -160,26 +160,34 @@ export function applyOutputEdit(
   return { overrides: ov, touched, learn };
 }
 
-/** Transfer overrides for the shared source prefix and suffix. */
+/** Hide overrides that match the automatic output. */
+export function visibleOverrides(segs: Segment[], ov: Overrides): Overrides {
+  return ov.map((v, i) => (v === segs[i].auto ? undefined : v));
+}
+
+/** Transfer overrides for the shared source prefix and suffix, and hide those matching the automatic output. */
 export function realignOverrides(oldSegs: Segment[], oldOv: Overrides, newSegs: Segment[]): Overrides {
-  const ov: Overrides = new Array(newSegs.length).fill(undefined);
+  return visibleOverrides(newSegs, carryOverrides(oldSegs, oldOv, newSegs));
+}
+
+/** Transfer overrides for the shared source prefix and suffix, including those that match the automatic output. */
+export function carryOverrides<T>(oldSegs: Segment[], oldOv: (T | undefined)[], newSegs: Segment[]): (T | undefined)[] {
+  const ov: (T | undefined)[] = new Array(newSegs.length).fill(undefined);
   if (!oldOv.some((v) => v !== undefined)) return ov;
   const same = (i: number, j: number) => oldSegs[i].src === newSegs[j].src && oldSegs[i].kind === newSegs[j].kind;
+  const shorter = Math.min(oldSegs.length, newSegs.length);
   let p = 0;
-  while (p < oldSegs.length && p < newSegs.length && same(p, p)) {
-    ov[p] = oldOv[p];
-    p++;
-  }
+  while (p < shorter && same(p, p)) p++;
   let s = 0;
-  while (
-    s < oldSegs.length - p &&
-    s < newSegs.length - p &&
-    same(oldSegs.length - 1 - s, newSegs.length - 1 - s)
-  ) {
-    ov[newSegs.length - 1 - s] = oldOv[oldSegs.length - 1 - s];
-    s++;
+  while (s < shorter && same(oldSegs.length - 1 - s, newSegs.length - 1 - s)) s++;
+  // Repeated words can match on both sides (typing daneshju before daneshju). The longer match wins.
+  if (p + s > shorter) {
+    if (s > p) p = shorter - s;
+    else s = shorter - p;
   }
-  return ov.map((v, i) => (v === newSegs[i].auto ? undefined : v));
+  for (let i = 0; i < p; i++) ov[i] = oldOv[i];
+  for (let i = 1; i <= s; i++) ov[newSegs.length - i] = oldOv[oldSegs.length - i];
+  return ov;
 }
 
 /** Return the word segment at the caret, or -1. */
