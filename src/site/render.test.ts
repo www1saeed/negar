@@ -3,7 +3,7 @@ import { version } from '../../package.json';
 import { LANGS, REPO_URL } from '../ui/i18n';
 import { CONTENT, SITE_LANGS, SITE_URL } from './config';
 import { INFO_LANGS, INFO_PAGES } from './info/config';
-import { exampleRows, inline, renderLangPage, renderPages, renderRobots, renderRootPage, renderSitemap } from './render';
+import { exampleRows, inline, renderLangPage, renderLlms, renderPages, renderRobots, renderRootPage, renderSitemap } from './render';
 
 const assets = { head: '<script type="module" src="/assets/app.js"></script>', fontPreload: '/assets/font.woff2' };
 
@@ -152,7 +152,7 @@ describe('Startseite, 404, Sitemap, robots.txt', () => {
   });
 
   it('Sitemap enthält alle Seiten mit hreflang-Alternativen', () => {
-    const xml = renderSitemap('2026-12-10');
+    const xml = renderSitemap();
     expect(all(xml, /<loc>(.*?)<\/loc>/g)).toEqual([
       `${SITE_URL}/`,
       ...SITE_LANGS.map((l) => `${SITE_URL}/${l}/`),
@@ -160,7 +160,16 @@ describe('Startseite, 404, Sitemap, robots.txt', () => {
     ]);
     // 7 landing URLs × 7 alternates, each information URL × 4 alternates (fa, en, de, x-default).
     expect(xml.match(/<xhtml:link /g)).toHaveLength(7 * 7 + INFO_LANGS.length * INFO_PAGES.length * (INFO_LANGS.length + 1));
-    expect(xml).toContain('<lastmod>2026-12-10</lastmod>');
+    expect(xml).not.toContain('<lastmod>');
+  });
+
+  it('llms.txt names Negar and links directly to the converter in each locale', () => {
+    const txt = renderLlms();
+    expect(txt).toMatch(/^# Negar \(نگار\)\n\n> Convert Finglish or Pinglish/);
+    const converterLinks = txt.split('## Documentation')[0];
+    expect(all(converterLinks, /\]\((https:\/\/[^)]+)\)/g)).toEqual(SITE_LANGS.map((lang) => `${SITE_URL}/${lang}/`));
+    const pageUrls = renderPages(assets).map((page) => `${SITE_URL}/${page.file.replace(/index\.html$/, '')}`);
+    for (const link of all(txt, /\]\((https:\/\/[^)]+)\)/g)) expect(pageUrls).toContain(link);
   });
 
   it('robots.txt erlaubt alles und nennt die Sitemap', () => {

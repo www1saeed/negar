@@ -52,6 +52,7 @@ export const plain = (s: string) => s.replace(/`([^`]+)`/g, '$1').replace(/\*\*(
 export const dirOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.dir;
 const labelOf = (lang: Lang) => LANGS.find((l) => l.code === lang)!.label;
 const abs = (path: string) => SITE_URL + path;
+const converterSummary = 'Convert Finglish or Pinglish (Persian in Latin letters) to Persian script with Negar. Free, no account required, and works offline after the first visit.';
 const desktopDownload = `${REPO_URL}/releases/download/v${version}/negar.html`;
 const faqId = (id: string) => `faq-${id}`;
 
@@ -361,7 +362,7 @@ export function renderRootPage(assets: PageAssets): string {
   const en = CONTENT.en;
   const fa = CONTENT.fa;
   const title = `${APP_NAME} · ${APP_NAME_FA} – Finglish to Persian Converter (Offline)`;
-  const description = `Convert Finglish / Pinglish to Persian (Farsi) – free, private and offline. ${fa.hub.text}`;
+  const description = converterSummary;
   const url = abs('/');
   const downloadUrl = assets.desktopDownloadAvailable === false ? undefined : desktopDownload;
   const ld = {
@@ -455,30 +456,31 @@ export function renderPages(assets: PageAssets): Page[] {
   ];
 }
 
-// --- sitemap.xml / robots.txt ------------------------------------------------------------
+// --- Crawler and discovery files ---------------------------------------------------------
 
-export function renderSitemap(lastmod: string): string {
+/** Omit lastmod because build dates do not track significant edits to individual pages. */
+export function renderSitemap(): string {
   const alt = [
     ...SITE_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${abs(langPath(l))}"/>`),
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${abs('/')}"/>`,
   ].join('\n');
   const url = (path: string, priority: string) =>
-    `  <url>\n    <loc>${abs(path)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${priority}</priority>\n${alt}\n  </url>`;
+    `  <url>\n    <loc>${abs(path)}</loc>\n    <priority>${priority}</priority>\n${alt}\n  </url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${[url('/', '1.0'), ...SITE_LANGS.map((l) => url(langPath(l), l === 'fa' || l === 'en' ? '0.9' : '0.8')), ...infoUrls(lastmod)].join('\n')}
+${[url('/', '1.0'), ...SITE_LANGS.map((l) => url(langPath(l), l === 'fa' || l === 'en' ? '0.9' : '0.8')), ...infoUrls()].join('\n')}
 </urlset>
 `;
 }
 
 /** Sitemap entries of the information pages, with their fa / en / de alternates. */
-function infoUrls(lastmod: string): string[] {
+function infoUrls(): string[] {
   return INFO_PAGES.flatMap((p) => {
     const alt = [
       ...INFO_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${abs(infoPath(l, p))}"/>`),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${abs(infoPath('en', p))}"/>`,
     ].join('\n');
-    return INFO_LANGS.map((l) => `  <url>\n    <loc>${abs(infoPath(l, p))}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>0.7</priority>\n${alt}\n  </url>`);
+    return INFO_LANGS.map((l) => `  <url>\n    <loc>${abs(infoPath(l, p))}</loc>\n    <priority>0.7</priority>\n${alt}\n  </url>`);
   });
 }
 
@@ -488,5 +490,31 @@ User-agent: *
 Allow: /
 
 Sitemap: ${abs('/sitemap.xml')}
+`;
+}
+
+export function renderLlms(): string {
+  const converters = SITE_LANGS.map((lang) => {
+    const { name, text } = CONTENT[lang].hub;
+    return `- [${name} (\`${lang}\`)](${abs(langPath(lang))}): ${plain(text)}`;
+  });
+  const docs = INFO_LANGS.flatMap((lang) => [
+    `- [Conversion algorithm (${lang})](${abs(infoPath(lang, 'algorithm'))})`,
+    `- [Browser extension (${lang})](${abs(infoPath(lang, 'extension'))})`,
+    `- [Benchmarks (${lang})](${abs(infoPath(lang, 'benchmark'))})`,
+  ]);
+  return `# ${APP_NAME} (${APP_NAME_FA})
+
+> ${converterSummary}
+
+Negar transliterates Latin-script Persian into Persian script. The conversion and learned corrections stay in the browser.
+
+## Web converter by interface language
+
+${converters.join('\n')}
+
+## Documentation
+
+${docs.join('\n')}
 `;
 }
