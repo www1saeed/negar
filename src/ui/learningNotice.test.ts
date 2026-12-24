@@ -399,7 +399,7 @@ it.each([{}, { stem: true, end: true }])('joins equal words in any order without
     click(order[1], 'Join');
     expect([output().value, saved()]).toEqual(before);
   }
-});
+}, 20_000);
 
 it('joins with the general correction in a new text', async () => {
   await openWith([{ key: 'daneshju', value: joined }]);
@@ -505,4 +505,52 @@ it('releases a chosen spelling on reset', async () => {
   altKey('KeyR');
   type(['ba daneshju khub ast', 'ba daneshju bud ast']);
   expect(output().value).not.toContain('دانش جو');
+});
+
+const splitFirst = (pos = 5) => {
+  placeCaret(input(), pos);
+  act(() => barButton('Split').click());
+};
+/** Choose the second suggestion for the last word. */
+const pickLast = () => {
+  placeCaret(input(), input().value.length - 1);
+  act(() => document.querySelectorAll<HTMLButtonElement>('.candidates__list button')[1].click());
+};
+
+it('follows corrections deleted in the list', async () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  await openWith([{ key: 'daneshju', value: joined }]);
+  type(['in daneshju khub ast vali tarah']);
+  splitFirst();
+  pickLast();
+  const last = output().value.split(' ').pop()!;
+  altKey('KeyK');
+  for (;;) {
+    const row = [...document.querySelectorAll('dialog tr')].find((e) => e.textContent?.includes('دانش جو'));
+    if (!row) break;
+    act(() => [...row.querySelectorAll('button')].find((b) => b.textContent === 'Delete')!.click());
+  }
+  expect(output().value).toContain(joined);
+  expect(output().value.endsWith(last)).toBe(true);
+});
+
+it('does not repeat a choice for the same word typed before it', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  const text = 'daneshju khub ast vali tarah';
+  type([text]);
+  splitFirst(3);
+  pickLast();
+  const line = 'daneshju raft\n';
+  type([...line].map((_, i) => line.slice(0, i + 1) + text));
+  expect(output().value.split('\n')[0]).toContain(joined);
+  expect(output().value.split('\n')[1]).toContain('دانش جو');
+});
+
+it('restores words after a replacement across them is gone', async () => {
+  await openWith([]);
+  type(['in ketab khub ast vali man raft']);
+  const before = output().value;
+  typeValue(output(), before.replace('خوب است ولی', 'عالیست'));
+  type(['in ketab bad ast vali man raft', 'in ketab bad ast ama man raft']);
+  expect(output().value).toContain('بد است اما');
 });

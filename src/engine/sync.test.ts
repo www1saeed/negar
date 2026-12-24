@@ -100,6 +100,15 @@ describe('applyOutputEdit', () => {
 });
 
 describe('realignOverrides', () => {
+  it('keeps a correction on its word when the same word is typed before or after it', () => {
+    const old = convertText('ketab khub ast');
+    const ov: Overrides = old.map((_, i) => (i === 0 ? 'کتابی' : undefined));
+    const before = convertText('ketab ketab khub ast');
+    expect(realignOverrides(old, ov, before).map((v, i) => (v ? i : -1)).filter((i) => i >= 0)).toEqual([2]);
+    const after = convertText('ketab khub ast ketab');
+    expect(realignOverrides(old, ov, after)[0]).toBe('کتابی');
+  });
+
   it('retains overrides for unchanged words while typing', () => {
     const a = setup('sorat man');
     const r = applyOutputEdit(a.segs, a.ov, a.text, 'صورت من', 4);

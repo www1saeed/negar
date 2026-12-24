@@ -3,7 +3,6 @@ import {
   applyOutputEdit,
   normalizeChars,
   normalizePersian,
-  carryOverrides,
   visibleOverrides,
   segmentAt,
   segmentsToText,
@@ -18,6 +17,7 @@ import { CorrectionsStore, type PartOptions, type Scope } from '../storage/corre
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
+import { followChoices, type OvState, type Places } from './chosenSpellings';
 import { SplitHistory } from './splitHistory';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
@@ -60,11 +60,6 @@ const hashParams = new URLSearchParams(typeof location !== 'undefined' ? locatio
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
-interface OvState {
-  segs: Segment[];
-  ov: Overrides;
 }
 
 /**
@@ -203,19 +198,27 @@ export function App({ page }: AppProps = {}) {
   );
   const segments = useMemo(() => convertInput(input), [convertInput, input]);
 
-  /** Spellings after the last edit. Following each edit keeps them when both neighbours change one after the other. */
-  const carried = useRef<OvState & { from: OvState | null }>({ segs: [], ov: [], from: null });
-  /** Every chosen spelling, even while it matches the automatic output because it was learned. */
-  const chosen = useMemo(() => {
-    if (ovState.segs === segments) return ovState.ov;
-    const chosenLast = carryOverrides(ovState.segs, ovState.ov, segments); // Also restores text that was deleted and typed again.
-    if (carried.current.from !== ovState) return chosenLast;
-    return carryOverrides(carried.current.segs, carried.current.ov, segments).map((v, i) => v ?? chosenLast[i]);
-  }, [ovState, segments]);
+  const lastPlaces = useRef<{ state: OvState; places: Places } | null>(null);
+  const places = useMemo(
+    () => followChoices(ovState, lastPlaces.current?.state === ovState ? lastPlaces.current.places : null, segments),
+    [ovState, segments],
+  );
   useLayoutEffect(() => {
-    carried.current = { segs: segments, ov: chosen, from: ovState };
-  }, [segments, chosen, ovState]);
+    lastPlaces.current = { state: ovState, places };
+  }, [ovState, places]);
+  /** Every chosen spelling, even while it matches the automatic output because it was learned. */
+  const chosen = useMemo(() => places.from.map((o) => (o === undefined ? undefined : ovState.ov[o])), [ovState, places]);
   const overrides = useMemo(() => visibleOverrides(segments, chosen), [segments, chosen]);
+  // Changing a correction in the list also changes the words that only repeat it.
+  const beforeDialog = useRef({ version, segments, chosen, overrides });
+  useLayoutEffect(() => {
+    const before = beforeDialog.current;
+    beforeDialog.current = { version, segments, chosen, overrides };
+    if (!dialogOpen || before.version === version) return;
+    const released = (i: number) => before.chosen[i] !== undefined && before.overrides[i] === undefined &&
+      before.segments[i]?.auto !== segments[i].auto;
+    if (segments.some((_, i) => released(i))) setOvState({ segs: segments, ov: chosen.map((v, i) => (released(i) ? undefined : v)) });
+  }, [dialogOpen, version, segments, chosen, overrides]);
 
   const outputText = useMemo(() => segmentsToText(segments, overrides), [segments, overrides]);
   const display = settings.showZwnj ? outputText.replaceAll(ZWNJ, ZWNJ_VISIBLE) : outputText;
