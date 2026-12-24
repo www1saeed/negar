@@ -66,6 +66,23 @@ export function exampleRows(): { src: string; fa: string }[] {
   return EXAMPLES.map((src) => ({ src, fa: pinglishToPersian(src) }));
 }
 
+const demoLabel: Record<Lang, string> = {
+  fa: 'امتحان کردن نمونه',
+  en: 'Try example',
+  de: 'Beispiel ausprobieren',
+  fr: 'Essayer un exemple',
+  es: 'Probar un ejemplo',
+  it: 'Prova un esempio',
+};
+
+function renderDemo(lang: Lang): string {
+  const src = EXAMPLES[0];
+  return `<div class="wrap demo">
+        <p class="demo__example" dir="ltr"><bdi lang="fa-Latn" dir="ltr">${esc(src)}</bdi> <span aria-hidden="true">→</span> <bdi class="fa" lang="fa" dir="rtl">${esc(pinglishToPersian(src))}</bdi></p>
+        <span id="converter-demo" data-example="${esc(src)}" data-label="${esc(demoLabel[lang])}"></span>
+      </div>`;
+}
+
 // --- <head> --------------------------------------------------------------------------
 
 export const googleTagManager = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TRKPTBG2"></script>
@@ -298,6 +315,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
       </div>
       <section id="tool" class="tool" aria-labelledby="tool-h">
         <h2 id="tool-h" class="sr-only">${esc(c.tool.heading)}</h2>
+        ${renderDemo(lang)}
         <div id="root"><p class="boot">${esc(c.tool.loading)}</p><noscript><p class="boot boot--noscript">${esc(c.tool.noscript)}</p></noscript></div>
       </section>
       <nav class="wrap toc" aria-label="${esc(c.nav.label)}">
@@ -390,6 +408,7 @@ export function renderRootPage(assets: PageAssets): string {
     ${h}
   </head>
   <body class="root">
+    ${renderDemo('en')}
     <div id="root">
       <div class="boot boot--root">
         <h1>${APP_NAME} · <span lang="fa">${APP_NAME_FA}</span> – Finglish → Persian</h1>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import {
   applyOutputEdit,
   normalizeChars,
@@ -61,9 +62,11 @@ const staticHead = typeof document !== 'undefined' && !!document.documentElement
 export interface AppProps {
   /** Fixed locale when mounted on a localized landing page. */
   page?: { lang: Lang };
+  /** Slot for the button alongside the static preview on web pages. */
+  demoTarget?: HTMLElement | null;
 }
 
-export function App({ page }: AppProps = {}) {
+export function App({ page, demoTarget }: AppProps = {}) {
   const [settings, setSettings] = useState<Settings>(() => {
     const s = loadSettings(kv);
     const lang = hashParams.get('lang');
@@ -423,6 +426,24 @@ export function App({ page }: AppProps = {}) {
     [kbMode, setInputMode],
   );
 
+  const tryExample = () => {
+    const example = demoTarget?.dataset.example;
+    if (!example) return;
+
+    // Keep an existing draft and avoid inserting the example again on repeated clicks.
+    const alreadyPresent = input === example || input.endsWith(`\n${example}`);
+    const next = alreadyPresent
+      ? input
+      : input + (input && !input.endsWith('\n') ? '\n' : '') + example;
+    setInput(next);
+    setActive({ field: 'in', pos: next.length });
+    setInputMode('pinglish');
+    requestAnimationFrame(() => {
+      inRef.current?.focus();
+      inRef.current?.setSelectionRange(next.length - example.length, next.length);
+    });
+  };
+
   /** Replace the Persian draft, with confirmation if it has manual edits. */
   const canTakeOver = kbMode && !!convertedFa && convertedFa !== faText;
   const confirmTakeOver = () => {
@@ -563,6 +584,10 @@ export function App({ page }: AppProps = {}) {
       dir={langDir}
       style={{ ['--fa-size' as string]: `${settings.fontSize}px` }}
     >
+      {demoTarget && createPortal(
+        <button type="button" className="btn btn--primary" onClick={tryExample}>{demoTarget.dataset.label}</button>,
+        demoTarget,
+      )}
       <header className="topbar">
         {/* Auf Landingpages trägt der statische Hero-Bereich die <h1>. */}
         <Brand className="brand">
@@ -627,7 +652,7 @@ export function App({ page }: AppProps = {}) {
               lang="fa"
               inputMode="none"
               spellCheck={false}
-              autoFocus
+              autoFocus={!demoTarget}
               placeholder={t.mode.placeholder}
               value={faDisplay}
               onChange={(e) => setFaText(fromDisplay(e.target.value))}
@@ -667,7 +692,7 @@ export function App({ page }: AppProps = {}) {
             autoCorrect="off"
             autoComplete="off"
             enterKeyHint="enter"
-            autoFocus
+            autoFocus={!demoTarget}
             placeholder={t.inputPlaceholder}
             value={input}
             onFocus={() => setKbOpen(false)}
