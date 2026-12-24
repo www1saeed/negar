@@ -5,6 +5,7 @@ import { bodyContext, ezafeStem, EZAFE_PENALTY, EZAFE_PENALTY_BEFORE_ADJECTIVE, 
 import type { LexLookup } from './lexicon';
 import { analyzeNoun, nounAnalyses, verbAnalyses, analyzeVerbWithStems, AUX_FA, derivedNominal, formalPlural, nominalRoot, patternedNoun, splitUnknownMiVerb, type AstMode } from './morphology';
 import { loanAlternatives, loanHiatus, loanSpelling, transliterate } from './translit';
+import { partEnding } from './wordParts';
 import { pairStrength } from './pairs';
 import { copulaNext, endOfClause, afterNounReading, LEXICON_AFTER, LEXICON_PAIRS, predicateBoundary, PRONOUNS, PROGRESSIVE_AUX, temporalBeforeAz, temporalContext, type WordContext } from './wordContext';
 
@@ -554,7 +555,8 @@ function applyStemPrefix(c: string, stems: ReadonlyMap<string, string> | undefin
   }
   if (!best) return null;
   const rest = c.slice(best.length);
-  return stems.get(best)! + (STEM_VOWEL_TAIL[rest] ?? transliterate(rest).text);
+  const fa = stems.get(best)!;
+  return fa + (partEnding(fa, rest) ?? STEM_VOWEL_TAIL[rest] ?? transliterate(rest).text);
 }
 
 /** Single vowels after a stem use medial or final forms (rather than اِ/ای/او). */

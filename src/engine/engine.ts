@@ -7,7 +7,9 @@ import { cleanZwnj, mapPunctuation, normalizeChars, toPersianDigits } from './or
 import { isKnownPair } from './pairs';
 import { convertGroup, group, nextWordKey, PERSIAN_WORD, rawKey, readWordContext } from './phrases';
 import { tokenize, type RawToken } from './tokenizer';
+import type { WordResult } from './word';
 import { PRONOUNS } from './wordContext';
+import { applyWordParts, startApplies, type WordPart } from './wordParts';
 import { rankContext, type RankConfig } from './contextRank';
 
 export { convertWord } from './word';
@@ -50,6 +52,8 @@ export interface ConvertOptions {
   lexicon?: LexLookup;
   /** Learned word stems keyed by canonical Pinglish spelling. */
   stems?: ReadonlyMap<string, string>;
+  /** Learned parts reused inside or at the end of longer words, and exceptions to learned stems. */
+  parts?: ReadonlyMap<string, WordPart>;
   /** Defaults to the built-in dictionary. Pass null to disable dictionary lookup. */
   dictionary?: Dictionary | null;
 }
@@ -94,15 +98,20 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       // initial conversion. The pair and context passes can still change it.
       // Derived words only inherit the lock when the stem changes them.
       const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode, ctx) : null;
-      const stemUsed = viaStem !== null && (opts.stems?.get(key) === viaStem.fa ||
+      const stemAllowed = viaStem !== null && startApplies(key, lex, opts.stems!, opts.parts);
+      const viaPart = opts.parts?.size && item.words.length === 1 && !opts.stems?.has(key)
+        ? applyWordParts(key, lex, opts.parts, opts.stems) : undefined;
+      const stemUsed = stemAllowed && (opts.stems?.get(key) === viaStem.fa ||
         cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa));
-      const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
+      const r: WordResult = viaPart !== undefined ? { fa: viaPart, alts: [plain.fa, ...plain.alts], source: 'stem' }
+        : stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] }
+        : viaStem && !stemAllowed ? { ...plain, alts: [...plain.alts.slice(0, 3), viaStem.fa, ...plain.alts.slice(3)] } : plain;
       const base = cleanZwnj(r.fa);
       const nextKey = nextWordKey(items, idx);
       // dafe ye and dafeye share a key. A learned article (دفعه یه) needs a separately typed ye.
       const learned = opts.lookup?.(key, prevKey, nextKey, item.words.length < 2);
       const auto = learned ?? base;
-      if (r.pairAlts?.length && !stemUsed) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
+      if (r.pairAlts?.length && !stemUsed && viaPart === undefined) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({
         kind: 'word',
         ...(ctx.subjunctiveComplement && /^nago?zasht/.test(key) ? { subjunctiveComplement: true } : {}),
@@ -113,7 +122,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
         prevKey,
         nextKey,
         candidates: uniq([base, ...r.alts.map(cleanZwnj)], undefined).slice(0, MAX_RANK_INPUTS),
-        source: learned !== undefined ? 'learned' : stemUsed ? 'stem' : r.source,
+        source: learned !== undefined ? 'learned' : stemUsed || viaPart !== undefined ? 'stem' : r.source,
         latin: item.src,
       });
       prevKey = key;
