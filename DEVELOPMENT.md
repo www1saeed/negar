@@ -1120,6 +1120,24 @@ For a decoder rollback, rebuild `07592bd` and rerun the gates. For a full
 rollback, retain Negar 1.3.0 at `8355d38`. Neither requires changing saved
 corrections or model files.
 
+## Detached ye and spaced corrections
+
+Measured at `3c21cf4` before the engine change, with the local minimal model.
+Neither set covers a detached article after a vowel, so new unit tests do.
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Public exact matches | 650/672 | 650/672 |
+| Historical exact matches | 257/500 | 257/500 |
+| Historical character / word edits | 527 / 446 | 527 / 446 |
+| Unit tests | 1,455 | 1,504 |
+
+`ye dafe ye nafar ro didam` gave یه دفعه‌ی نفر رو دیدم, and `hala ye chiz begam`
+gave حالای چیز بگم. Editing the first to دفعه یه produced no learning event.
+Both now convert correctly, and corrections containing a space are learned when they match an
+offered reading or only change the spacing. Historical predictions are byte-identical.
+A noun before the article (`tu kuche ye gorbe`) still reads as Ezafe until corrected.
+
 ## Negar 1.3.1 final evaluation
 
 The optimization work concluded at the recorded 500-sentence development result of 471/500. The [release evaluation](bench/release-1.3.1.md) documents the blinded comparison, subsequent tuning, candidate recall and paired timing. The [public regression benchmark](bench/results/v1.3.1.md) covers 672 separate cases.

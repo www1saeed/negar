@@ -17,7 +17,7 @@
  * The engine can read corrections synchronously. React observes changes through
  * subscribe and getVersion.
  */
-import { normalizePersian } from '../engine/orthography';
+import { isArticleReading, normalizePersian } from '../engine/orthography';
 import type { KeyValueStore } from './kv';
 
 export interface CorrectionEntry {
@@ -70,20 +70,20 @@ export class CorrectionsStore {
 
   // Reading
 
-  lookup = (key: string, prev?: string, next?: string): string | undefined => {
-    if (prev && next) {
-      const both = this.entries.get(entryId(key, prev, next));
-      if (both) return both.value;
+  /** Set attached for a single source word: dafeye never takes the article learned for dafe ye. */
+  lookup = (key: string, prev?: string, next?: string, attached = false): string | undefined => {
+    const ids = [
+      ...(prev && next ? [entryId(key, prev, next)] : []),
+      ...(prev ? [entryId(key, prev)] : []),
+      ...(next ? [entryId(key, undefined, next)] : []),
+      key,
+    ];
+    for (const id of ids) {
+      const e = this.entries.get(id);
+      // An article depends on the following word, so ignore older entries saved without one.
+      if (e && !(isArticleReading(key, e.value) && (attached || !e.next))) return e.value;
     }
-    if (prev) {
-      const ctx = this.entries.get(entryId(key, prev));
-      if (ctx) return ctx.value;
-    }
-    if (next) {
-      const ctx = this.entries.get(entryId(key, undefined, next));
-      if (ctx) return ctx.value;
-    }
-    return this.entries.get(key)?.value;
+    return undefined;
   };
 
   /** Corrections marked as stems, keyed by canonical Pinglish spelling. */
@@ -128,7 +128,17 @@ export class CorrectionsStore {
     // existing stem flag (tarah → طراح).
     const explicitStem = opts.stem === true;
     const keepStem = opts.stem ?? this.entries.get(key)?.stem === true;
-    if (opts.base !== undefined && v === normalizePersian(opts.base) && !explicitStem) {
+    const isBase = opts.base !== undefined && v === normalizePersian(opts.base) && !explicitStem;
+    if (isBase && opts.next && isArticleReading(key, v)) {
+      // Returning to a computed article concerns this following word only. Store it if another
+      // correction for the key would still win here.
+      let changed = false;
+      for (const c of contexts) if (c.next) changed = this.entries.delete(entryId(key, c.prev, c.next)) || changed;
+      if (this.lookup(key, opts.prev, opts.next) === undefined) {
+        if (changed) this.commit();
+        return;
+      }
+    } else if (isBase) {
       let changed = false;
       // Reverting a contextual correction preserves any existing global stem.
       const ids = keepStem ? ctxIds : [key, ...ctxIds];
@@ -140,8 +150,21 @@ export class CorrectionsStore {
       id: ctxIds[i],
       ctx,
     }));
-    if (this.globalIsSafe(key, v, opts, explicitStem)) writes.push({ id: key, ctx: {} });
+    // Whether ye is an article depends on the word after it (ye dafe ye nafar, but ye dafe ye
+    // digar), so store either choice only together with that word.
+    const byNext = isArticleReading(key, v) || (!!opts.next && isArticleReading(key, opts.base ?? ''));
     let changed = false;
+    if (byNext) {
+      const replaced = opts.prev && opts.next ? this.entries.get(entryId(key, opts.prev, opts.next))?.value : undefined;
+      for (let i = writes.length - 1; i >= 0; i--) {
+        if (writes[i].ctx.next) continue;
+        const { id } = writes[i];
+        // Drop the previous-word copy of the reading that this correction replaces.
+        if (replaced !== undefined && replaced !== v && this.entries.get(id)?.value === replaced) changed = this.entries.delete(id);
+        writes.splice(i, 1);
+      }
+    }
+    if (!byNext && this.globalIsSafe(key, v, opts, explicitStem)) writes.push({ id: key, ctx: {} });
     for (const { id, ctx } of writes) {
       const old = this.entries.get(id);
       const stem = id === key && keepStem;

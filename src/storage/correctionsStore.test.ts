@@ -11,6 +11,69 @@ const make = () => {
 };
 
 describe('CorrectionsStore', () => {
+  it('applies a learned article reading without changing Ezafe elsewhere', () => {
+    const { store } = make();
+    const learn = (src: string) => {
+      const s = convertText(src, { lookup: store.lookup }).find((x) => x.key === 'kucheye')!;
+      store.learn('kucheye', 'کوچه یه', { prev: s.prevKey, next: s.nextKey, base: s.base });
+    };
+    const p2f = (src: string) => pinglishToPersian(src, { lookup: store.lookup, stems: store.stems() });
+    learn('tu kuche ye gorbe');
+    learn('tu kuche ye sag');
+    expect(p2f('tu kuche ye gorbe')).toBe('تو کوچه یه گربه');
+    expect(p2f('in kuche ye gorbe')).toContain('کوچه یه گربه');
+    expect(p2f('tu kuche ye ma')).toContain('کوچه‌ی ما');
+    expect(p2f('tu kucheye gorbe')).not.toContain('کوچه یه');
+    expect(store.list().every((e) => e.next)).toBe(true);
+  });
+
+  it('ignores an article reading saved without the following word', () => {
+    const { store } = make();
+    store.importJSON('{"dafeye":"دفعه یه"}');
+    for (const src of ['dafeye aval', 'dafe ye aval']) {
+      expect(pinglishToPersian(src, { lookup: store.lookup })).toBe('دفعه‌ی اول');
+    }
+    store.clear();
+    store.learn('kucheye', 'کوچه یه');
+    store.learn('kucheye', 'کوچه یه', { prev: 'tu' });
+    expect(store.size).toBe(0);
+  });
+
+  it('replaces an earlier reading in every context and falls through for the attached spelling', () => {
+    const { store } = make();
+    store.learn('kucheye', 'کوچۀ');
+    const ctx = { prev: 'tu', next: 'gorbe' };
+    store.learn('kucheye', 'کوچه ی', ctx);
+    store.learn('kucheye', 'کوچه یه', ctx);
+    expect(store.lookup('kucheye', 'tu', 'gorbe')).toBe('کوچه یه');
+    expect(store.lookup('kucheye', 'tu', 'gorbe', true)).toBe('کوچۀ');
+    expect(store.lookup('kucheye', 'tu', 'ma')).toBe('کوچۀ');
+  });
+
+  it.each([false, true])('returns to a computed article without losing a global correction (stem: %s)', (stem) => {
+    const { store } = make();
+    store.learn('dafeye', 'دفعۀ', { stem });
+    const p2f = (src: string) => pinglishToPersian(src, { lookup: store.lookup, stems: store.stems() });
+    expect(p2f('ye dafe ye nafar')).toBe('یه دفعۀ نفر');
+    store.learn('dafeye', 'دفعه یه', { prev: 'ye', next: 'nafar', base: 'دفعه یه' });
+    expect(p2f('ye dafe ye nafar')).toBe('یه دفعه یه نفر');
+    expect(p2f('dafeye sevom')).toBe('دفعۀ سوم');
+    expect(store.isStem('dafeye')).toBe(stem);
+  });
+
+  it('does not apply a learned article to a hyphenated Ezafe', () => {
+    const { store } = make();
+    store.learn('kucheye', 'کوچه یه', { prev: 'tu', next: 'gorbe' });
+    expect(pinglishToPersian('tu kuche-ye gorbe', { lookup: store.lookup })).toBe('تو کوچه‌ی گربه');
+  });
+
+  it('keeps an Ezafe chosen over the computed article with its following word', () => {
+    const { store } = make();
+    for (const next of ['ketab', 'film']) store.learn('shomaye', 'شمای', { prev: 'be', next, base: 'شما یه' });
+    expect(store.lookup('shomaye', 'be', 'film')).toBe('شمای');
+    expect(store.lookup('shomaye', 'be', 'nafar')).toBeUndefined();
+  });
+
   it('invalidates cached stems and persists the new entries when importing in replace mode', () => {
     const { kv, store } = make();
     store.learn('tarah', 'طراح', { stem: true });

@@ -38,7 +38,8 @@ export interface Segment {
   latin?: string;
 }
 
-export type LearnedLookup = (key: string, prevKey?: string, nextKey?: string) => string | undefined;
+/** attached is true if the source is a single word, which rules out a learned article reading. */
+export type LearnedLookup = (key: string, prevKey?: string, nextKey?: string, attached?: boolean) => string | undefined;
 
 export interface ConvertOptions {
   lookup?: LearnedLookup;
@@ -98,7 +99,8 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       const r = stemUsed ? { ...viaStem, alts: [plain.fa, ...viaStem.alts] } : plain;
       const base = cleanZwnj(r.fa);
       const nextKey = nextWordKey(items, idx);
-      const learned = opts.lookup?.(key, prevKey, nextKey);
+      // dafe ye and dafeye share a key. A learned article (دفعه یه) needs a separately typed ye.
+      const learned = opts.lookup?.(key, prevKey, nextKey, !ctx.spacedYe);
       const auto = learned ?? base;
       if (r.pairAlts?.length && !stemUsed) pairAlts.set(segments.length, r.pairAlts.map(cleanZwnj));
       segments.push({
