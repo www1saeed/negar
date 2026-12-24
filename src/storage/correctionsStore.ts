@@ -183,8 +183,12 @@ export class CorrectionsStore {
     const ctxIds = contexts.map((c) => entryId(key, c.prev, c.next));
     // An explicit stem can be stored globally. An ordinary update preserves the
     // existing stem flag (tarah → طراح).
-    const explicitStem = opts.stem === true;
-    const keepStem = opts.stem ?? this.entries.get(key)?.stem === true;
+    // A spelling with a space cannot be part of a longer word.
+    const spaced = /\s/.test(v);
+    const explicitStem = opts.stem === true && !spaced;
+    const saved = this.entries.get(key);
+    const keepStem = !spaced && (opts.stem ?? saved?.stem === true);
+    const keepsPart = spaced && !!(saved?.stem || saved?.middle || saved?.end) && !!(opts.prev || opts.next);
     const isBase = opts.base !== undefined && v === normalizePersian(opts.base) && !explicitStem;
     if (isBase && opts.next && isArticleReading(key, v)) {
       // Returning to a computed article concerns this following word only. Store it if another
@@ -228,7 +232,8 @@ export class CorrectionsStore {
         writes.splice(i, 1);
       }
     }
-    if (!byNext && this.globalIsSafe(key, v, opts, explicitStem)) writes.push({ id: key, ctx: {} });
+    // In a sentence, leave a saved word part to the longer words.
+    if (!byNext && !keepsPart && this.globalIsSafe(key, v, opts, explicitStem)) writes.push({ id: key, ctx: {} });
     for (const { id, ctx } of writes) {
       const old = this.entries.get(id);
       const stem = id === key && keepStem;

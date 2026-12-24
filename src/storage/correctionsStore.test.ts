@@ -350,6 +350,16 @@ describe('Engine and store integration', () => {
 });
 
 describe('Word parts', () => {
+  it('keeps a word start when the word itself is written apart', () => {
+    const { store } = make();
+    store.learn('ketabkhane', 'کتابخانه', { stem: true });
+    store.learn('ketabkhane', 'کتاب خانه', { prev: 'in' });
+    expect(store.lookup('ketabkhane', 'in')).toBe('کتاب خانه');
+    expect(store.stems().get('ketabkhane')).toBe('کتابخانه');
+    store.learn('ketabkhane', 'کتاب خانه');
+    expect(store.stems().size).toBe(0);
+  });
+
   it('stores positions, join and exceptions across restart and export', () => {
     const { kv, store } = make();
     store.setPart('tarah', 'طراح', { start: true, middle: true, end: true, join: 'zwnj', except: ['tarahi', 'tarahi'] });

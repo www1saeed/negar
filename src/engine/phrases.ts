@@ -408,6 +408,8 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
     : fa.includes(' است')
       ? fa.replace(' است', ZWNJ + 'است')
       : '';
+  // Keep the article (علی یه) ahead of the joined word (علیه).
+  if (alts[0]?.endsWith(' یه')) return { fa, alts: [...alts, glued], source };
   return { fa, alts: [astFlip, ...variants, glued, ...alts], source };
 }
 
