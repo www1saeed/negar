@@ -16,7 +16,7 @@ import { loadLeipzigPairs } from '../engine/leipzigPairs';
 import { CorrectionsStore } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
-import { CandidateBar } from './CandidateBar';
+import { CandidateBar, ltr } from './CandidateBar';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
 import { handlePhysicalKey, useKeyFlash, useTextInsertion, VirtualKeyboard } from './keyboard';
@@ -32,6 +32,7 @@ import logoUrl from './logo.svg';
 /** Visible ZWNJ placeholder that preserves caret offsets. */
 const ZWNJ_VISIBLE = '·';
 const LEARN_DELAY_MS = 1200;
+const NOTICE_MS = 8000;
 /** Word and context ID for queued learning events. */
 const learnId = (key: string, prev?: string, next?: string) => `${prev ?? ''}\u241f${key}\u241f${next ?? ''}`;
 
@@ -83,6 +84,8 @@ export function App({ page }: AppProps = {}) {
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
   // Becomes true once the lazily loaded Leipzig word pairs are available (#37).
   const [morePairs, setMorePairs] = useState(false);
+  /** Last learning step, shown until it times out or is undone. */
+  const [notice, setNotice] = useState<{ text: string; undo: () => void } | null>(null);
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -200,13 +203,39 @@ export function App({ page }: AppProps = {}) {
     }
   });
 
+  /** Run a change to saved corrections and offer to undo it. */
+  const withUndo = useCallback((keys: string[], change: () => string | undefined, restoreOutput?: OvState) => {
+    const saved = [...new Set(keys)].map((key) => [key, store.entriesFor(key)] as const);
+    const before = store.getVersion();
+    const text = change();
+    if (!text || store.getVersion() === before) return;
+    setNotice({
+      text,
+      undo: () => {
+        for (const [key, entries] of saved) store.restoreKey(key, entries);
+        if (restoreOutput) setOvState(restoreOutput);
+        setNotice(null);
+      },
+    });
+  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   // Debounce learning so interim spelling edits are discarded.
   const flushLearn = useCallback(() => {
     window.clearTimeout(learnTimer.current);
     const events = [...pendingLearn.current.values()];
     pendingLearn.current.clear();
-    for (const ev of events) store.learn(ev.key, ev.value, { prev: ev.prevKey, next: ev.nextKey, base: ev.base });
-  }, []);
+    if (!events.length) return;
+    withUndo(events.map((ev) => ev.key), () => {
+      for (const ev of events) store.learn(ev.key, ev.value, { prev: ev.prevKey, next: ev.nextKey, base: ev.base });
+      const last = events[events.length - 1];
+      return t.notice.learned(ltr(last.src), last.value);
+    });
+  }, [withUndo, t]);
 
   const queueLearn = useCallback(
     (events: LearnEvent[]) => {
@@ -282,7 +311,11 @@ export function App({ page }: AppProps = {}) {
       setOvState({ segs: segments, ov });
       if (activeSeg.key) {
         pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
-        store.learn(activeSeg.key, value, { prev: activeSeg.prevKey, next: activeSeg.nextKey, base: activeSeg.base });
+        const { key, prevKey: prev, nextKey: next, base, src } = activeSeg;
+        withUndo([key], () => {
+          store.learn(key, value, { prev, next, base });
+          return t.notice.learned(ltr(src), value);
+        }, { segs: segments, ov: segments.map((_, i) => overrides[i]) });
       }
       if (active.field === 'out') {
         const pos = segmentStart(activeIndex, ov) + value.length;
@@ -290,14 +323,18 @@ export function App({ page }: AppProps = {}) {
         setActive({ field: 'out', pos });
       }
     },
-    [activeSeg, activeIndex, segments, overrides, active.field],
+    [activeSeg, activeIndex, segments, overrides, active.field, withUndo, t],
   );
 
   const resetActive = useCallback(() => {
     if (!activeSeg || activeIndex < 0) return;
     if (activeSeg.key) {
       pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
-      store.removeKey(activeSeg.key);
+      const { key, prevKey, nextKey, src } = activeSeg;
+      withUndo([key], () => {
+        const scope = store.forget(key, prevKey, nextKey);
+        return scope && (scope === 'context' ? t.notice.forgottenHere : t.notice.forgottenAll)(ltr(src));
+      }, { segs: segments, ov: segments.map((_, i) => overrides[i]) });
     }
     const ov = segments.map((_, i) => overrides[i]);
     ov[activeIndex] = undefined;
@@ -307,7 +344,7 @@ export function App({ page }: AppProps = {}) {
       pendingSelection.current = pos;
       setActive({ field: 'out', pos });
     }
-  }, [activeSeg, activeIndex, segments, overrides, active.field]);
+  }, [activeSeg, activeIndex, segments, overrides, active.field, withUndo, t]);
 
   // Optional correction for longer words sharing the same stem.
   const stemAvailable = !!activeSeg?.key && !/[\s\-_]/.test(activeSeg.src.trim());
@@ -720,6 +757,16 @@ export function App({ page }: AppProps = {}) {
             stemOn={stemOn}
             onToggleStem={toggleStem}
           />
+          <div className="notice" role="status">
+            {notice && (
+              <>
+                <span className="notice__text">{notice.text}</span>
+                <button type="button" className="btn btn--ghost btn--small" onMouseDown={(e) => e.preventDefault()} onClick={notice.undo}>
+                  {t.notice.undo}
+                </button>
+              </>
+            )}
+          </div>
           {kbOpen && activeSeg && activeValue !== null && (
             <WordComposer
               t={t}

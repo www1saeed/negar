@@ -13,6 +13,8 @@ import type { Segment } from './engine';
 export type Overrides = (string | undefined)[];
 
 export interface LearnEvent {
+  /** Pinglish source as typed. */
+  src: string;
   key: string;
   prevKey?: string;
   nextKey?: string;
@@ -152,7 +154,7 @@ export function applyOutputEdit(
     if (ov[i] === seg.auto) ov[i] = undefined;
     const v = ov[i];
     if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && (!/\s/.test(v) || learnableSpacing(seg, v))) {
-      learn.push({ key: seg.key, prevKey: seg.prevKey, nextKey: seg.nextKey, value: v, base: seg.base });
+      learn.push({ src: seg.src, key: seg.key, prevKey: seg.prevKey, nextKey: seg.nextKey, value: v, base: seg.base });
     }
   }
   return { overrides: ov, touched, learn };

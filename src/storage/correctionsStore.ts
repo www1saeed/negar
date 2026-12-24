@@ -291,6 +291,31 @@ export class CorrectionsStore {
     if (this.entries.delete(id)) this.commit();
   }
 
+  /** All entries of a key, to restore them with restoreKey. */
+  entriesFor(key: string): CorrectionEntry[] {
+    return [...this.entries.values()].filter((e) => e.key === key);
+  }
+
+  /** Undo later changes to a key by putting back exactly these entries. */
+  restoreKey(key: string, entries: readonly CorrectionEntry[]): void {
+    for (const [id, e] of this.entries) if (e.key === key) this.entries.delete(id);
+    for (const e of entries) this.entries.set(entryId(e.key, e.prev, e.next), e);
+    this.commit();
+  }
+
+  /**
+   * Forget the corrections that apply here. Entries for this context go first, so other
+   * sentences and a word part keep theirs. Without any, the global entry is removed.
+   * @returns What was removed, if anything.
+   */
+  forget(key: string, prev?: string, next?: string): 'context' | 'global' | undefined {
+    const ids = [entryId(key, prev, next), entryId(key, prev), entryId(key, undefined, next)].filter((id) => id !== key);
+    const context = ids.map((id) => this.entries.delete(id)).some(Boolean);
+    if (!context && !this.entries.delete(key)) return undefined;
+    this.commit();
+    return context ? 'context' : 'global';
+  }
+
   /** Remove a key's global and contextual entries. */
   removeKey(key: string): void {
     let changed = false;

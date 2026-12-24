@@ -184,6 +184,9 @@ body {
   border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 92%, var(--accent-soft));
 }
+.notice { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; border-top: 1px solid var(--line); font: 13px/1.5 var(--fa-font); }
+.notice:empty { padding: 0; border: 0; }
+.notice__text { min-width: 0; overflow-wrap: anywhere; }
 .candidates--empty { color: var(--muted); font-size: 12px; }
 .candidates__src { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
 .candidates__list { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 260px; }
