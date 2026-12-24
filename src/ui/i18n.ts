@@ -69,7 +69,7 @@ export interface Dict {
   latinTitle: string;
   resetTitle: string;
   spacing: { split: string; join: string };
-  notice: { learned: (src: string, value: string) => string; forgottenHere: (src: string) => string; forgottenAll: (src: string) => string; undo: string };
+  notice: { learned: (src: string, value: string) => string; forgottenHere: (src: string) => string; forgottenAll: (src: string) => string; forgottenGeneral: (src: string) => string; undo: string };
   kb: {
     open: string;
     title: string;
@@ -201,7 +201,7 @@ const en: Dict = {
   latinTitle: 'Keep this word in Latin letters and remember it (Alt+0)',
   resetTitle: 'Back to the automatic suggestion. Forgets the correction for this context first (Alt+R)',
   spacing: { split: 'Split', join: 'Join' },
-  notice: { learned: (src, value) => `Learned: ${src} → ${value}`, forgottenHere: (src) => `Forgotten here: ${src}`, forgottenAll: (src) => `Forgotten everywhere: ${src}`, undo: 'Undo' },
+  notice: { learned: (src, value) => `Learned: ${src} → ${value}`, forgottenHere: (src) => `Forgotten here: ${src}`, forgottenAll: (src) => `Forgotten everywhere: ${src}`, forgottenGeneral: (src) => `General correction forgotten: ${src}`, undo: 'Undo' },
   kb: {
     open: 'Persian keyboard: type the word yourself (Alt+T)',
     title: 'Persian keyboard',
@@ -399,7 +399,7 @@ const de: Dict = {
   latinTitle: 'Wort in lateinischen Buchstaben lassen und merken (Alt+0)',
   resetTitle: 'Zurück zum Auto-Vorschlag. Vergisst zuerst nur die Korrektur für diesen Zusammenhang (Alt+R)',
   spacing: { split: 'Trennen', join: 'Verbinden' },
-  notice: { learned: (src, value) => `Gelernt: ${src} → ${value}`, forgottenHere: (src) => `Hier vergessen: ${src}`, forgottenAll: (src) => `Überall vergessen: ${src}`, undo: 'Rückgängig' },
+  notice: { learned: (src, value) => `Gelernt: ${src} → ${value}`, forgottenHere: (src) => `Hier vergessen: ${src}`, forgottenAll: (src) => `Überall vergessen: ${src}`, forgottenGeneral: (src) => `Allgemeine Korrektur vergessen: ${src}`, undo: 'Rückgängig' },
   kb: {
     open: 'Persische Tastatur: Wort selbst eintippen (Alt+T)',
     title: 'Persische Tastatur',
@@ -597,7 +597,7 @@ const fa: Dict = {
   latinTitle: 'این واژه با حروف لاتین بماند و به خاطر سپرده شود (Alt+0)',
   resetTitle: 'بازگشت به پیشنهاد خودکار. نخست تنها اصلاحیه‌ی همین بافت فراموش می‌شود (Alt+R)',
   spacing: { split: 'جدا', join: 'پیوسته' },
-  notice: { learned: (src, value) => `آموخته شد: ${src} ← ${value}`, forgottenHere: (src) => `در این بافت فراموش شد: ${src}`, forgottenAll: (src) => `در همه‌جا فراموش شد: ${src}`, undo: 'واگرد' },
+  notice: { learned: (src, value) => `آموخته شد: ${src} ← ${value}`, forgottenHere: (src) => `در این بافت فراموش شد: ${src}`, forgottenAll: (src) => `در همه‌جا فراموش شد: ${src}`, forgottenGeneral: (src) => `اصلاحیه‌ی کلی فراموش شد: ${src}`, undo: 'واگرد' },
   kb: {
     open: 'صفحه‌کلید فارسی: واژه را خودتان بنویسید (Alt+T)',
     title: 'صفحه‌کلید فارسی',
@@ -795,7 +795,7 @@ const fr: Dict = {
   latinTitle: 'Garder ce mot en lettres latines et le mémoriser (Alt+0)',
   resetTitle: 'Revenir à la suggestion automatique. Oublie d’abord la correction de ce contexte (Alt+R)',
   spacing: { split: 'Séparer', join: 'Joindre' },
-  notice: { learned: (src, value) => `Appris : ${src} → ${value}`, forgottenHere: (src) => `Oublié ici : ${src}`, forgottenAll: (src) => `Oublié partout : ${src}`, undo: 'Annuler' },
+  notice: { learned: (src, value) => `Appris : ${src} → ${value}`, forgottenHere: (src) => `Oublié ici : ${src}`, forgottenAll: (src) => `Oublié partout : ${src}`, forgottenGeneral: (src) => `Correction générale oubliée : ${src}`, undo: 'Annuler' },
   kb: {
     open: 'Clavier persan : saisir le mot vous-même (Alt+T)',
     title: 'Clavier persan',
@@ -993,7 +993,7 @@ const es: Dict = {
   latinTitle: 'Mantener la palabra en letras latinas y recordarlo (Alt+0)',
   resetTitle: 'Volver a la sugerencia automática. Primero olvida la corrección de este contexto (Alt+R)',
   spacing: { split: 'Separar', join: 'Unir' },
-  notice: { learned: (src, value) => `Aprendido: ${src} → ${value}`, forgottenHere: (src) => `Olvidado aquí: ${src}`, forgottenAll: (src) => `Olvidado en todas partes: ${src}`, undo: 'Deshacer' },
+  notice: { learned: (src, value) => `Aprendido: ${src} → ${value}`, forgottenHere: (src) => `Olvidado aquí: ${src}`, forgottenAll: (src) => `Olvidado en todas partes: ${src}`, forgottenGeneral: (src) => `Corrección general olvidada: ${src}`, undo: 'Deshacer' },
   kb: {
     open: 'Teclado persa: escribe tú mismo la palabra (Alt+T)',
     title: 'Teclado persa',
@@ -1191,7 +1191,7 @@ const it: Dict = {
   latinTitle: 'Lascia la parola in lettere latine e ricordalo (Alt+0)',
   resetTitle: 'Torna al suggerimento automatico. Dimentica prima la correzione di questo contesto (Alt+R)',
   spacing: { split: 'Separa', join: 'Unisci' },
-  notice: { learned: (src, value) => `Imparato: ${src} → ${value}`, forgottenHere: (src) => `Dimenticato qui: ${src}`, forgottenAll: (src) => `Dimenticato ovunque: ${src}`, undo: 'Annulla' },
+  notice: { learned: (src, value) => `Imparato: ${src} → ${value}`, forgottenHere: (src) => `Dimenticato qui: ${src}`, forgottenAll: (src) => `Dimenticato ovunque: ${src}`, forgottenGeneral: (src) => `Correzione generale dimenticata: ${src}`, undo: 'Annulla' },
   kb: {
     open: 'Tastiera persiana: scrivi tu la parola (Alt+T)',
     title: 'Tastiera persiana',
