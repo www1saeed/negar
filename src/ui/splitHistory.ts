@@ -6,6 +6,8 @@ export interface WordInContext {
   prev?: string;
   next?: string;
   base?: string;
+  /** Spelling in the text at the moment. */
+  shown?: string;
 }
 
 /** An occurrence of the word that the user split or joined again. */
@@ -56,6 +58,12 @@ export class SplitHistory {
     const moved = align(old, this.words, used);
     for (const state of this.states.values()) {
       state.places = state.places.map((p) => ({ ...p, at: p.at === undefined ? undefined : moved.get(p.at) }));
+      // A word that was retyped in the same place is found again.
+      for (const p of state.places) {
+        if (p.at !== undefined) continue;
+        const at = this.words.findIndex((w) => w.key === p.key && sameContext(w, p));
+        if (at >= 0 && !state.places.some((o) => o.at === at)) p.at = at;
+      }
     }
   }
 
@@ -115,6 +123,8 @@ export class SplitHistory {
     return places.map((p) => {
       const word = p.at === undefined ? undefined : this.words[p.at];
       if (!word || sameContext(word, p)) return p;
+      // The split is gone from the text, so it only stays learned for its old neighbours.
+      if (p.split && word.shown !== undefined && word.shown !== p.split) return p;
       return { ...p, prev: word.prev, next: word.next, base: word.base, value: undefined };
     });
   }
