@@ -316,6 +316,10 @@ describe('Word parts', () => {
     expect(convert('hatamipuri', { pur, hatamipur: { fa: 'حاتم‌پور', start: true } })).toBe('حاتم‌پوری');
     expect(p2f('karimzade')).toBe(`کریم${Z}زاده`);
     expect(convert('karimzade', { zade: { fa: 'زاده', end: true, join: 'space' } })).toBe('کریم زاده');
+    expect(convert('karimpure aziz', { pur: { ...pur, join: 'space' } })).toBe('کریم پور عزیز');
+    for (const join of ['none', 'zwnj', 'space'] as const) {
+      expect(convert('rudkhaneye bozorg', { khan: { fa: 'خان', middle: true, end: true, join } })).toBe(p2f('rudkhaneye bozorg'));
+    }
   });
 
   it.each([

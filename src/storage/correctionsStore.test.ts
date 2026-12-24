@@ -390,6 +390,9 @@ describe('Word parts', () => {
     store.learn('tarah', 'طرح', { prev: 'in', base: 'طرح' });
     expect(store.parts().has('tarah')).toBe(true);
     expect(store.lookup('tarah', 'in')).toBeUndefined();
+    store.setStem('tarah', true, 'طرح');
+    expect(store.stems().get('tarah')).toBe('طرح');
+    store.setPart('tarah', 'طراح', { end: true });
     store.learn('tarah', 'طراح');
     expect(store.lookup('tarah')).toBe('طراح');
     expect(store.parts().get('tarah')).toMatchObject({ fa: 'طراح', end: true });
