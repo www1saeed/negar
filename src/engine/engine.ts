@@ -99,8 +99,11 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
     const partLex = withStems(lex, new Map([...(opts.stems ?? []), [found.key, found.fa]]));
     const result = convertGroup(item.words, partLex, astMode, ctx);
     // An explicit join may respace a known word, but not change its letters.
-    if (found.joined && !sameLetters(result.fa, plain.fa) &&
-        (isKnownWord(word, lex) || convertWord(found.key, lex, astMode).source !== 'rule')) return undefined;
+    if (found.joined && !sameLetters(result.fa, plain.fa)) {
+      if (plain.source !== 'rule' || isKnownWord(word, lex)) return undefined;
+      const known = convertWord(found.key, lex, astMode);
+      if (known.source !== 'rule' && !sameLetters(found.fa, known.fa)) return undefined;
+    }
     return result;
   };
 
