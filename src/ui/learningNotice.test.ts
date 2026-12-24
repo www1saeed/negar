@@ -354,3 +354,28 @@ it('joins with the correction for the new neighbour', async () => {
   expect(output().value).toBe('من دانشجو');
   expect(saved()).toEqual(before);
 });
+
+it('keeps a split from an earlier text', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  typeValue(input(), 'in daneshju khub ast');
+  placeCaret(input(), 5);
+  act(() => barButton('Split').click());
+  altKey('KeyL');
+  typeValue(input(), 'in daneshju ast');
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(saved()).toContainEqual(expect.objectContaining({ next: 'khub', value: 'دانش جو' }));
+});
+
+it('joins the clicked word after the neighbours of two split words changed', async () => {
+  await openWith([{ key: 'daneshju', value: joined, stem: true }]);
+  typeValue(input(), 'in daneshju khub ast vali man daneshju');
+  for (const pos of [5, 33]) {
+    placeCaret(input(), pos);
+    act(() => barButton('Split').click());
+  }
+  typeValue(input(), 'un daneshju khub ast vali un daneshju');
+  placeCaret(input(), 5);
+  act(() => barButton('Join').click());
+  expect(output().value.startsWith(`اون ${joined} خوب`)).toBe(true);
+});

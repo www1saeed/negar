@@ -368,6 +368,9 @@ export function App({ page }: AppProps = {}) {
 
   /** State before each word was split, so joining it again restores its saved corrections. */
   const beforeSplit = useRef(new Map<string, SplitState>());
+  useEffect(() => {
+    if (!input.trim()) beforeSplit.current.clear(); // A new text starts here.
+  }, [input]);
   const respace = useCallback((value: string, split: boolean) => {
     if (!activeSeg?.key || activeValue === null) return pickCandidate(value);
     const { key, prevKey, nextKey } = activeSeg;
@@ -386,10 +389,13 @@ export function App({ page }: AppProps = {}) {
     if (own && unchanged(own)) return pickCandidate(own.value, own.entries);
     // The neighbours changed since the split, so use the restored correction that applies next to the new ones.
     const present = new Set(segments.map((s) => s.key && learnId(s.key, s.prevKey, s.nextKey)));
-    const moved = own ? undefined : [...beforeSplit.current].find(([other, b]) => !present.has(other) && unchanged(b))?.[1];
-    if (!moved) return pickCandidate(value);
+    const gone = own ? [] : [...beforeSplit.current].filter(([other, b]) => b.key === key && !present.has(other));
+    const moved = gone.length === 1 ? gone[0][1] : undefined; // With several, the right one is unknown.
+    if (!moved || !unchanged(moved)) return pickCandidate(value);
     const entries = new Map(moved.entries.map((e) => [entryId(e.key, e.prev, e.next), e]));
-    pickCandidate(store.lookup(key, prevKey, nextKey, false, entries) ?? value, moved.entries);
+    const known = store.lookup(key, prevKey, nextKey, false, entries);
+    if (known && /\s/.test(known)) return pickCandidate(value);
+    pickCandidate(known ?? value, moved.entries);
   }, [activeSeg, activeValue, segments, flushLearn, pickCandidate]);
 
   const resetActive = useCallback(() => {
