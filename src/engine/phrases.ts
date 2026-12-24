@@ -75,7 +75,7 @@ const VOWEL_NAMES = new Set([
   'ali', 'mehdi', 'reza', 'morteza', 'mostafa', 'sara', 'zahra', 'fateme', 'mina', 'mona', 'leila', 'nima', 'sina', 'parsa',
 ].map(canonical));
 /** Verbs that take the indefinite noun as their object. Motion and speech verbs keep the Ezafe. */
-const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|peyda)(?:am|i|e|im|in|id|an|and)?$|^(?:na)?dar(?:am|i|e|ad|im|in|id|an|and)$/;
+const TAKES_OBJECT = /^(?:na|ne|nemi|mi)?(?:kharid|did|khord|gereft|dad|pokht|nevesht|sakht|avard|avord|bord|dasht|khund|khast|porsid)(?:am|i|e|im|in|id|an|and)?$|^(?:na)?dar(?:am|i|e|ad|im|in|id|an|and)$/;
 
 /**
  * Does a separately typed ye after this word read as the article یه rather than Ezafe

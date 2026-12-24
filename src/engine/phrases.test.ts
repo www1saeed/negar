@@ -58,6 +58,7 @@ describe('detached article ye', () => {
     ['emruz sara ye film did', 'امروز سارا یه فیلم دید'],
     ['be sara ye ketab dadam', 'به سارا یه کتاب دادم'],
     ['baraye nima ye ketab kharidam', 'برای نیما یه کتاب خریدم'],
+    ['az mina ye soal porsidam', 'از مینا یه سؤال پرسیدم'],
     ['ye dafe ye dokhtar didam', 'یه دفعه یه دختر دیدم'],
     ['ye lahze ye fekri kardam', 'یه لحظه یه فکری کردم'],
   ])('reads the article in %s', (src, fa) => expect(convert(src)).toBe(fa));
