@@ -62,8 +62,9 @@ it('finds a split by the neighbour it kept', () => {
 it('leaves the split of another place alone when its neighbour changed', () => {
   const { history, shown, split } = make(JOINED);
   const first = word('un', 'shod');
-  split(words[0]);
-  split(words[1]);
+  const original = [first, words[0], words[1]];
+  split(words[0], original);
+  split(words[1], original);
   const text = [first, word('az', 'khub'), words[1]];
   expect(shown(first)).toBe(SPLIT);
   history.join(first, SPLIT, text)!.save();

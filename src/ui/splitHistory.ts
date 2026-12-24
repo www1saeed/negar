@@ -14,9 +14,8 @@ interface Place extends WordInContext {
   value?: string;
   /** The split spelling, or undefined once joined. */
   split?: string;
-  /** Position among the occurrences of the word, to find it after its neighbours changed. */
-  nth: number;
-  total: number;
+  /** Index of the word in the current text, or undefined once it was removed. */
+  at?: number;
 }
 
 /** Corrections of a key before its first split, and the places changed since. */
@@ -36,6 +35,7 @@ const sharesNeighbour = (a: WordInContext, b: WordInContext) =>
  */
 export class SplitHistory {
   private states = new Map<string, State>();
+  private words: readonly WordInContext[] = [];
 
   constructor(private readonly store: CorrectionsStore) {}
 
@@ -47,24 +47,36 @@ export class SplitHistory {
     return `${key} ${JSON.stringify(this.store.entriesFor(key))}`;
   }
 
+  /** Follow the split words through an edit. Call this with the words of the text after every change. */
+  track(words: readonly WordInContext[]): void {
+    const old = this.words;
+    this.words = words.filter((w) => w.key);
+    if (!this.states.size) return;
+    const used = new Set([...this.states.values()].flatMap((s) => s.places.map((p) => p.at)));
+    const moved = align(old, this.words, used);
+    for (const state of this.states.values()) {
+      state.places = state.places.map((p) => ({ ...p, at: p.at === undefined ? undefined : moved.get(p.at) }));
+    }
+  }
+
   /** Run a change that learns the split spelling, and remember how to take it back. */
   split(word: WordInContext, value: string, split: string, words: readonly WordInContext[], learn: () => void): void {
-    const same = words.filter((w) => w.key === word.key);
+    this.track(words);
     const { entries, places } = this.states.get(this.id(word.key)) ?? { entries: this.store.entriesFor(word.key), places: [] };
     learn();
     this.states.set(this.id(word.key), {
       entries,
-      places: [...locate(places, same).filter((p) => !sameContext(p, word)), { ...word, ...position(word, same), value, split }],
+      places: [...this.locate(places).filter((p) => !sameContext(p, word)), { ...word, at: this.indexOf(word), value, split }],
     });
   }
 
   /** Find the spelling to join a split word with, and how to save it. */
   join(word: WordInContext, split: string, words: readonly WordInContext[]): { value?: string; save: () => void } | undefined {
     const { key } = word;
+    this.track(words);
     const state = this.states.get(this.id(key));
     if (!state) return undefined;
-    const same = words.filter((w) => w.key === key);
-    const places = locate(state.places, same);
+    const places = this.locate(state.places);
     const own = places.find((p) => sameContext(p, word) && p.split);
     // Without a split of its own, the word took over the spelling of the others.
     if (own ? own.split !== split : !places.some((p) => p.split === split)) return undefined;
@@ -76,7 +88,7 @@ export class SplitHistory {
       value,
       save: () => {
         this.store.restoreKey(key, state.entries);
-        const rest: Place[] = [...places.filter((p) => !sameContext(p, word)), { ...word, ...position(word, same), value }];
+        const rest: Place[] = [...places.filter((p) => !sameContext(p, word)), { ...word, at: this.indexOf(word), value }];
         const splits = rest.filter((p) => p.split);
         if (!splits.length) return;
         for (const p of splits) this.store.learn(key, p.split!, p);
@@ -91,35 +103,49 @@ export class SplitHistory {
       },
     };
   }
+
+  private indexOf(word: WordInContext): number | undefined {
+    const at = this.words.findIndex((w) => w.key === word.key && sameContext(w, word));
+    return at < 0 ? undefined : at;
+  }
+
+  /** Give places their current neighbours. Places removed from the text keep their old ones. */
+  private locate(places: readonly Place[]): Place[] {
+    return places.map((p) => {
+      const word = p.at === undefined ? undefined : this.words[p.at];
+      if (!word || sameContext(word, p)) return p;
+      return { ...p, prev: word.prev, next: word.next, base: word.base, value: undefined };
+    });
+  }
 }
 
-function position(word: WordInContext, same: readonly WordInContext[]): { nth: number; total: number } {
-  return { nth: same.findIndex((w) => sameContext(w, word)), total: same.length };
-}
-
-/** Move places whose neighbours changed to the current ones. Places that cannot be found stay as they are. */
-function locate(places: readonly Place[], same: readonly WordInContext[]): Place[] {
-  const moved = new Map<Place, WordInContext>();
-  const gone = () => places.filter((p) => !moved.has(p) && !same.some((w) => sameContext(w, p)));
-  const free = () => same.filter((w, i) => ![...places, ...moved.values()].some((p) => sameContext(p, w)) &&
-    same.findIndex((o) => sameContext(o, w)) === i);
-  // Editing neighbours keeps the order of the occurrences, so position and one neighbour identify a place best.
-  const byPosition = (accept: (p: Place, w: WordInContext) => boolean) => {
-    for (const p of gone()) {
-      const word = p.total === same.length ? same[p.nth] : undefined;
-      if (word && free().includes(word) && accept(p, word)) moved.set(p, word);
+/** Map the indices of words before an edit to those after it. Only the used ones are searched for in rewritten text. */
+function align(old: readonly WordInContext[], now: readonly WordInContext[], used: ReadonlySet<number | undefined>): Map<number, number> {
+  const moved = new Map<number, number>();
+  let [start, oldEnd, nowEnd] = [0, old.length, now.length];
+  const trim = (equal: (a: WordInContext, b: WordInContext) => boolean) => {
+    while (start < oldEnd && start < nowEnd && equal(old[start], now[start])) moved.set(start, start++);
+    while (oldEnd > start && nowEnd > start && equal(old[oldEnd - 1], now[nowEnd - 1])) moved.set(--oldEnd, --nowEnd);
+  };
+  const sameKey = (a: WordInContext, b: WordInContext) => a.key === b.key;
+  // Unchanged text around the edit comes first, then the words whose neighbours were edited.
+  trim((a, b) => sameKey(a, b) && sameContext(a, b));
+  trim(sameKey);
+  // Longer rewritten text: a place needs the same neighbours, or one that no other word shares.
+  const rewritten = [...used].filter((i) => i !== undefined && i >= start && i < oldEnd) as number[];
+  const taken = new Set<number>();
+  const find = (matches: (a: WordInContext, b: WordInContext) => boolean, unique: boolean) => {
+    for (const i of rewritten) {
+      if (moved.has(i)) continue;
+      const found: number[] = [];
+      for (let k = start; k < nowEnd; k++) if (!taken.has(k) && sameKey(old[i], now[k]) && matches(old[i], now[k])) found.push(k);
+      if (!found.length || (unique && (found.length > 1 ||
+        old.some((o, k) => k !== i && k >= start && k < oldEnd && !moved.has(k) && sameKey(o, old[i]) && matches(o, now[found[0]]))))) continue;
+      moved.set(i, found[0]);
+      taken.add(found[0]);
     }
   };
-  byPosition(sharesNeighbour);
-  for (const p of gone()) {
-    const near = free().filter((w) => sharesNeighbour(p, w));
-    if (near.length === 1 && gone().filter((o) => sharesNeighbour(o, near[0])).length === 1) moved.set(p, near[0]);
-  }
-  byPosition(() => true);
-  const [lost, left] = [gone(), free()];
-  if (lost.length === 1 && left.length === 1) moved.set(lost[0], left[0]);
-  return places.map((p) => {
-    const word = moved.get(p);
-    return word ? { ...p, ...word, ...position(word, same), value: undefined } : p;
-  });
+  find(sameContext, false);
+  find(sharesNeighbour, true);
+  return moved;
 }

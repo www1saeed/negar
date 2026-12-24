@@ -77,6 +77,8 @@ export interface AppProps {
   page?: { lang: Lang };
 }
 
+const inContext = (s: Segment) => ({ key: s.key ?? '', prev: s.prevKey, next: s.nextKey, base: s.base });
+
 export function App({ page }: AppProps = {}) {
   const [settings, setSettings] = useState<Settings>(() => {
     const s = loadSettings(kv);
@@ -368,10 +370,10 @@ export function App({ page }: AppProps = {}) {
   const splits = useRef(new SplitHistory(store));
   useEffect(() => {
     if (!input.trim()) splits.current.clear(); // A new text starts here.
-  }, [input]);
+    splits.current.track(segments.map(inContext));
+  }, [input, segments]);
   const respace = useCallback((value: string, split: boolean) => {
     if (!activeSeg?.key || activeValue === null) return pickCandidate(value);
-    const inContext = (s: Segment) => ({ key: s.key ?? '', prev: s.prevKey, next: s.nextKey, base: s.base });
     const word = inContext(activeSeg);
     const words = segments.map(inContext);
     if (split) {

@@ -430,3 +430,19 @@ it('keeps the other word split after the neighbours of both changed', async () =
   typeValue(input(), 'un daneshju khub ast vali un daneshju');
   expect(output().value).toBe(`اون ${joined} خوب است ولی اون دانش جو`);
 });
+
+it.each([{}, { stem: true, end: true }])('leaves other words alone after a split word was deleted: %j', async (part) => {
+  const lines = ['in daneshju khub ast', 'man daneshju shod', 'un daneshju raft'];
+  await openWith([{ key: 'daneshju', value: joined, ...part }]);
+  typeValue(input(), lines.join('\n'));
+  for (const pos of [5, lines.join('\n').length - 8]) {
+    placeCaret(input(), pos);
+    act(() => barButton('Split').click());
+  }
+  typeValue(input(), lines.slice(1).join('\n'));
+  placeCaret(input(), lines.slice(1).join('\n').length - 8);
+  act(() => barButton('Join').click());
+  expect(output().value.match(new RegExp(joined, 'g'))).toHaveLength(2);
+  expect(saved().some((e: { prev?: string; value: string }) => e.prev === 'man' && e.value === 'دانش جو')).toBe(false);
+  expect(saved()).toContainEqual(expect.objectContaining({ prev: 'in', next: 'khub', value: 'دانش جو' }));
+});
