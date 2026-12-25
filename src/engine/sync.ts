@@ -132,6 +132,10 @@ export function applyOutputEdit(
 
   if (a === b) {
     ov[a] = replacement;
+  } else if (!inserted && p === starts[a] && /^\s+$/.test(segs[b].auto) && outs[b].trim()) {
+    // Deleting a word leaves text typed into the space behind it (خوب و است) where it is.
+    for (let i = a; i < b; i++) ov[i] = '';
+    ov[b] = replacement;
   } else {
     const parts = replacement.match(/\s+|[^\s]+/g) ?? [];
     const shape = touched.map((i) => /^\s+$/.test(outs[i]));

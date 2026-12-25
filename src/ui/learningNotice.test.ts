@@ -944,3 +944,58 @@ it('adds no space next to one typed over deleted words', async () => {
   type(['in ketab khub ast vali man\nsib']);
   expect(output().value).toBe('این کتاب ولی من\nسیب');
 });
+
+describe('text typed into a space next to a deleted word', () => {
+  /** Replace text in the output with the caret behind it. */
+  const replaceText = (old: string, text: string) => {
+    const at = output().value.indexOf(old);
+    expect(at).toBeGreaterThanOrEqual(0);
+    typeValue(output(), output().value.slice(0, at) + text + output().value.slice(at + old.length), at + text.length);
+  };
+  const cases: [string, string, string, string, string, string][] = [
+    ['خوب است', 'خوب، است', ' است', 'ast', 'این خوب، ولی', 'این خوب، بود ولی'],
+    ['خوب', 'خوب و', ' است', 'ast', 'این خوب و ولی', 'این خوب و بود ولی'],
+    ['خوب', 'خوب و', 'خوب ', 'khub', 'این و است ولی', 'این بود و است ولی'],
+    // Nothing is added after an opening bracket.
+    ['خوب', 'خوب (', ' است', 'ast', 'این خوب ( ولی', 'این خوب (بود ولی'],
+  ];
+
+  it.each(cases)('keeps the space when the word changes: %s → %s, without %s', async (old, text, deleted, word, before, expected) => {
+    await openWith([]);
+    type(['in khub ast vali']);
+    replaceText(old, text);
+    deleteText(deleted);
+    expect(output().value).toBe(before);
+    type(['in khub ast vali'.replace(word, 'bud')]);
+    expect(output().value).toBe(expected);
+    type(['in khub ast vali']);
+    expect(output().value).toBe(before);
+  });
+
+  it('keeps the space if the new word brings a comma', async () => {
+    await openWith([]);
+    type(['in khub ast vali']);
+    replaceText('خوب است', 'خوب، است');
+    deleteText('است ');
+    type(['in khub bud, vali']);
+    expect(output().value).toBe('این خوب، بود، ولی');
+  });
+
+  it.each(cases)('keeps the space on reset and removes it on undo: %s → %s, without %s', async (old, text, deleted, word, before, expected) => {
+    await openWith([]);
+    type(['in khub ast vali']);
+    replaceText(old, text);
+    deleteText(deleted);
+    placeCaret(input(), 'in khub ast vali'.indexOf(word) + 1);
+    const own = word === 'ast' ? 'است' : 'خوب';
+    act(() => document.querySelectorAll<HTMLButtonElement>('.candidates__list button')[1].click());
+    const [start, end] = expected.split('بود');
+    const picked = output().value.slice(start.length, -end.length);
+    expect(output().value).toBe(start + picked + end);
+    expect(picked).toMatch(/^[^\s،]+$/);
+    undo();
+    expect(output().value).toBe(before);
+    altKey('KeyR');
+    expect(output().value).toBe(start + own + end);
+  });
+});

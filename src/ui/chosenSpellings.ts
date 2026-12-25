@@ -101,7 +101,7 @@ export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (w
     shown[i] = undefined;
     restored.add(i);
   };
-  const isBack = (word: number, separator: number) => !!segs[word] && hasContent(segs[word]) && shown[word] !== '' && returned(word, separator);
+  const isBack = (word: number, separator: number) => !!segs[word] && hasText(segs[word]) && shown[word] !== '' && returned(word, separator);
 
   const partner = bracketPairs(segs);
   const opens = (i: number) => partner.get(i)! > i;
@@ -133,8 +133,35 @@ export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (w
   });
   return restored;
 }
-const NO_SPACE_BEFORE = /^[\s.,:;!?،؛؟…)\]}»%٪]/;
-const NO_SPACE_AFTER = /[\s([{«]$/;
+
+/** The choices as shown in the later text. */
+export function choicesAt({ ov }: OvState, { segs, from }: Places): Overrides {
+  const shown = from.map((o) => (o === undefined ? undefined : ov[o]));
+  const returned = (word: number, separator: number) => from[word] === undefined && from[separator] !== undefined && ov[from[separator]! + word - separator] === '';
+  for (const [i, value] of spacesToRestore(segs, shown, returned)) shown[i] = value;
+  return shown;
+}
+
+/**
+ * Text typed into a space (خوب، است) loses the rest of that space if the word next to it is deleted.
+ * Lists these texts with their space for words that are shown again.
+ */
+export function spacesToRestore(segs: Segment[], shown: Overrides, returned: (word: number, separator: number) => boolean): Map<number, string> {
+  const restored = new Map<number, string>();
+  shown.forEach((typed, i) => {
+    if (!typed || !/^\s+$/.test(segs[i].auto)) return;
+    const textOf = (word: number) => (segs[word] && hasText(segs[word]) && returned(word, i) ? shown[word] ?? segs[word].auto : '');
+    const [before, after] = [textOf(i - 1), textOf(i + 1)];
+    const start = before && !NO_SPACE_AFTER.test(before) && !NO_SPACE_BEFORE.test(typed) ? segs[i].auto : '';
+    const end = after && !NO_SPACE_AFTER.test(typed) && !NO_SPACE_BEFORE.test(after) ? segs[i].auto : '';
+    if (start || end) restored.set(i, start + typed + end);
+  });
+  return restored;
+}
+/** Words and punctuation: a new word can bring its own comma. */
+const hasText = (s: Segment) => /\S/.test(s.auto);
+const NO_SPACE_BEFORE = /^[\s\u200c.,:;!?،؛؟…)\]}»%٪]/;
+const NO_SPACE_AFTER = /[\s\u200c([{«]$/;
 const CLOSING: Record<string, string> = { '(': ')', '[': ']', '{': '}', '«': '»', '“': '”' };
 
 /** Matching brackets and quotes within a line, in both directions. */

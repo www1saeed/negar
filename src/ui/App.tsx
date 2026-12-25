@@ -17,7 +17,7 @@ import { CorrectionsStore, type PartOptions, type Scope } from '../storage/corre
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadDraftChoices, loadSettings, saveDraft, saveDraftChoices, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
-import { followChoices, packChoices, separatorsToRestore, unpackChoices, type OvState, type Places } from './chosenSpellings';
+import { choicesAt, followChoices, packChoices, separatorsToRestore, spacesToRestore, unpackChoices, type OvState, type Places } from './chosenSpellings';
 import { hasContent, OutputEdits, PAUSE_MS } from './outputEdits';
 import { SplitHistory } from './splitHistory';
 import { CorrectionsDialog } from './CorrectionsDialog';
@@ -39,8 +39,8 @@ const NOTICE_MS = 8000;
 
 /** A word changed by a learning step. */
 interface UndoWord {
-  /** For a word that was deleted: its segment, the separators that returned with it, and whether no other word had this context. */
-  deleted?: { at: number; separators: number[]; unique: boolean };
+  /** For a word that was deleted: its segment, the separators that returned with it as shown now and before, and whether no other word had this context. */
+  deleted?: { at: number; separators: { at: number; shown?: string; before: string }[]; unique: boolean };
   key: string;
   prevKey?: string;
   nextKey?: string;
@@ -210,7 +210,7 @@ export function App({ page }: AppProps = {}) {
     lastPlaces.current = { state: ovState, places };
   }, [ovState, places]);
   /** Every chosen spelling, even while it matches the automatic output because it was learned. */
-  const chosen = useMemo(() => places.from.map((o) => (o === undefined ? undefined : ovState.ov[o])), [ovState, places]);
+  const chosen = useMemo(() => choicesAt(ovState, places), [ovState, places]);
   const overrides = useMemo(() => visibleOverrides(segments, chosen), [segments, chosen]);
   // Restore the choices of the draft before they are saved again.
   const restored = useRef(false);
@@ -303,7 +303,10 @@ export function App({ page }: AppProps = {}) {
           if (word?.deleted && findDeleted(word) !== i) return;
           if (word && (word.value === undefined ? ov[i] === undefined : (ov[i] ?? s.auto) === word.value)) {
             restored[i] = word.restore;
-            for (const j of word.deleted?.separators.map((k) => k + i - word.deleted!.at) ?? []) if (segs[j] && !hasContent(segs[j]) && restored[j] === undefined) restored[j] = '';
+            for (const { at, shown, before } of word.deleted?.separators ?? []) {
+              const j = at + i - word.deleted!.at;
+              if (segs[j] && !hasContent(segs[j]) && restored[j] === shown) restored[j] = before;
+            }
           }
         });
         for (const [key, entries] of saved) {
@@ -409,8 +412,13 @@ export function App({ page }: AppProps = {}) {
       return twin ? overrides[i] : chosen[i];
     });
     if (chosen[activeIndex] !== '') return { ov };
-    const separators = [...separatorsToRestore(segments, ov, (word) => word === activeIndex)];
-    for (const i of separators) ov[i] = undefined;
+    const isActive = (word: number) => word === activeIndex;
+    const returned = [
+      ...[...separatorsToRestore(segments, ov, isActive)].map((at) => ({ at, shown: undefined })),
+      ...[...spacesToRestore(segments, ov, isActive)].map(([at, shown]) => ({ at, shown })),
+    ];
+    const separators = returned.map((s) => ({ ...s, before: ov[s.at]! }));
+    for (const { at, shown } of separators) ov[at] = shown;
     const same = segments.filter((s) => s.key === activeSeg?.key && s.prevKey === activeSeg?.prevKey && s.nextKey === activeSeg?.nextKey);
     return { ov, deleted: { at: activeIndex, separators, unique: same.length === 1 } };
   }, [segments, activeIndex, activeSeg, overrides, chosen]);
