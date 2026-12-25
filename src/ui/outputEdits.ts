@@ -22,7 +22,7 @@ export class OutputEdits {
   private run = 0;
   /** Segments written in the current run. */
   private written = new Set<number>();
-  /** Whether a spelling of a source word stood for several words when it was last typed. */
+  /** Whether a spelling of a source word ever stood for several words. */
   private known = new Map<string, boolean>();
   private last = -Infinity;
 
@@ -56,7 +56,8 @@ export class OutputEdits {
 
   /** Restore what was saved with a draft. */
   remember(src: string, value: string, merged: boolean): void {
-    this.known.set(spelling({ src }, value), merged);
+    const key = spelling({ src }, value);
+    this.known.set(key, merged || !!this.known.get(key));
   }
 
   /** Apply an edit. `replaced` lists the words near it whose text also stands for a neighbour. */
@@ -76,8 +77,9 @@ export class OutputEdits {
       // The automatic spelling ends a replacement, unless typing only passes through it (خوبه → خوب → خوبی).
       if (ov[i] === undefined && !this.written.has(i)) this.merged[i] = undefined;
       this.written.add(i);
-      // Text typed into a deleted passage replaces everything deleted in the same run.
-      if (ov[i] === '' && this.emptyNextTo(i).some((j) => this.emptiedIn[j] === this.emptiedIn[i])) this.merged[i] = true;
+      // Text typed into a deleted passage replaces everything deleted in the same run, and a number deleted later.
+      const run = this.emptiedIn[i] ?? -1;
+      if (ov[i] === '' && this.emptyNextTo(i).some((j) => (this.emptiedIn[j] ?? -1) >= run)) this.merged[i] = true;
     }
     const { touched } = result;
     const near = [this.neighbour(touched[0], -1), ...touched, this.neighbour(touched[touched.length - 1], 1)].filter((i) => this.ov[i]);
