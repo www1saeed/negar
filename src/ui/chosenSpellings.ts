@@ -56,16 +56,16 @@ function editedWord(before: Segment[], now: Segment[]): number {
   return now.some((s, i) => i > changed && s.src !== before[i].src) ? -1 : changed;
 }
 
-/** Choices as they are saved with the draft: position and source of the segment, and its spelling. */
-export type SavedChoice = [start: number, src: string, value: string];
+/** Choices as they are saved with the draft: position and source of the segment, its spelling, and whether that stands for several words. */
+export type SavedChoice = [start: number, src: string, value: string, merged?: boolean];
 
-export function packChoices(segs: Segment[], chosen: Overrides): SavedChoice[] {
+export function packChoices(segs: Segment[], chosen: Overrides, isMerged: (i: number) => boolean): SavedChoice[] {
   let start = 0;
   return segs.flatMap((s, i): SavedChoice[] => {
     const at = start;
     start += s.src.length;
     const value = chosen[i];
-    return value === undefined ? [] : [[at, s.src, value]];
+    return value === undefined ? [] : [value ? [at, s.src, value, isMerged(i)] : [at, s.src, value]];
   });
 }
 

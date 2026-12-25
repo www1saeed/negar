@@ -48,19 +48,20 @@ export function saveSettings(kv: KeyValueStore, s: Settings): void {
 
 /** Spellings chosen by hand in the Pinglish draft, valid only for exactly this text. */
 const CHOICES_KEY = 'pinglish.draft-choices.v1';
+type DraftChoice = [start: number, src: string, value: string, merged?: boolean];
 
-export function loadDraftChoices(kv: KeyValueStore, text: string): [number, string, string][] {
+export function loadDraftChoices(kv: KeyValueStore, text: string): DraftChoice[] {
   try {
     const saved = JSON.parse(kv.getItem(CHOICES_KEY) ?? 'null') as { text?: unknown; choices?: unknown } | null;
     if (!text || saved?.text !== text || !Array.isArray(saved.choices)) return [];
-    return saved.choices.filter((c): c is [number, string, string] =>
-      Array.isArray(c) && typeof c[0] === 'number' && typeof c[1] === 'string' && typeof c[2] === 'string');
+    return saved.choices.filter((c): c is DraftChoice =>
+      Array.isArray(c) && typeof c[0] === 'number' && typeof c[1] === 'string' && typeof c[2] === 'string' && (c[3] === undefined || typeof c[3] === 'boolean'));
   } catch {
     return [];
   }
 }
 
-export function saveDraftChoices(kv: KeyValueStore, text: string, choices: [number, string, string][]): void {
+export function saveDraftChoices(kv: KeyValueStore, text: string, choices: DraftChoice[]): void {
   try {
     if (text && choices.length) return kv.setItem(CHOICES_KEY, JSON.stringify({ text, choices }));
   } catch {

@@ -19,6 +19,8 @@ function session(src: string) {
   };
   const self = {
     text,
+    /** Source words holding changed text. */
+    changed: () => segs.flatMap((s, i) => (ov[i] ? [`${s.src}=${ov[i]}`] : [])),
     learned: () => [...pending].map(([key, value]) => `${key}=${value}`),
     pause: () => { now += PAUSE_MS + 1; return self; },
     /** Convert again, as after learning a correction. */
@@ -30,6 +32,14 @@ function session(src: string) {
       segs = changed;
       edits.follow(segs, ov);
       pending.clear();
+      return self;
+    },
+    /** Clear the input and paste the same text again. */
+    leaveAndReturn: () => {
+      const before = { segs, ov };
+      self.input('');
+      ({ segs, ov } = before);
+      edits.follow(segs, ov);
       return self;
     },
     /** Open the saved draft again. */
@@ -114,6 +124,39 @@ describe('corrections of one word are still learned', () => {
     const s = session(SRC);
     const at = s.text().indexOf('خوب');
     expect(s.over(' است', '').pause().backspace('خوب').insert(at, 'عالی').learned()).toEqual(['khub=عالی']);
+  });
+
+  it('when it is typed after the words were deleted one after the other', () => {
+    const s = session(SRC);
+    const at = s.text().indexOf('خوب');
+    s.over(' است', '').pause().over('خوب', '').pause().insert(at, 'عالی');
+    expect(s.learned()).toEqual(['khub=عالی']);
+    expect(s.pause().over('عالی', 'قشنگ').learned()).toEqual(['khub=قشنگ']);
+    // The text stands for the word deleted last, not for the first one.
+    expect(session(SRC).over('خوب ', '').pause().over('است', '').pause().insert(at, 'بود').learned()).toEqual(['ast=بود']);
+  });
+
+  it('and the text always goes to a word, not to a deleted space or number', () => {
+    const at = session(SRC).text().indexOf('خوب');
+    const s = session(SRC).over('خوب', '').pause().over(' است', '').pause().insert(at, 'عالی');
+    expect([s.changed(), s.learned()]).toEqual([['ast=عالی'], ['ast=عالی']]);
+    const t = session(SRC).over('خوب', '').pause().over('است', '').pause().over('  ', ' ').pause().insert(at, 'عالی');
+    expect([t.changed(), t.learned()]).toEqual([['ast=عالی'], ['ast=عالی']]);
+    // It replaces the number as well and is not learned for the word.
+    const n = session('in sal 1400 bud').over('سال ', '').pause().over('۱۴۰۰', '').pause().insert(at - 'کتاب '.length, 'امسال');
+    expect([n.changed(), n.learned()]).toEqual([['sal=امسال'], []]);
+  });
+
+  it('but not when the same spelling also replaced several words before', () => {
+    const s = session('in khub ast vali un ketab khub bud').over('خوب است', 'عالیه').pause().over('خوب', 'عالیه').pause();
+    expect(s.leaveAndReturn().over('عالیه', 'قشنگ').learned()).toEqual([]);
+  });
+
+  it('when a correction returns with a deleted word', () => {
+    const s = session(SRC).over('است ', '').pause().over('ولی', 'اما').pause();
+    expect(s.leaveAndReturn().over('اما', 'لیکن').learned()).toEqual(['vali=لیکن']);
+    const merged = session(SRC).over('خوب است', 'عالیه').pause();
+    expect(merged.leaveAndReturn().over('عالیه', 'قشنگ').learned()).toEqual([]);
   });
 
   it('behind a replacement or after the replacement was reset', () => {

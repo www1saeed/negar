@@ -215,9 +215,10 @@ export function App({ page }: AppProps = {}) {
     if (restored.current) return;
     restored.current = true;
     const saved = loadDraftChoices(kv, input);
+    for (const [, src, value, merged] of saved) if (merged !== undefined) outputEdits.current.remember(src, value, merged);
     if (saved.length) setOvState({ segs: segments, ov: unpackChoices(segments, saved) });
   }, [input, segments]);
-  const saveChoices = useCallback(() => saveDraftChoices(kv, input, packChoices(segments, chosen)), [input, segments, chosen]);
+  const saveChoices = useCallback(() => saveDraftChoices(kv, input, packChoices(segments, chosen, (i) => outputEdits.current.isMerged(i))), [input, segments, chosen]);
   useEffect(() => {
     const timer = window.setTimeout(saveChoices, 300);
     // Choices only fit their draft, so save both before the page closes.

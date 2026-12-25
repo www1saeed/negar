@@ -49,6 +49,7 @@ function learnableSpacing(seg: Segment, value: string): boolean {
 /**
  * @param caret Optional caret position after the edit.
  *              Disambiguates edits involving repeated characters.
+ * @param emptiedIn Optional order in which segments were emptied. New text goes to the word emptied last.
  */
 export function applyOutputEdit(
   segs: Segment[],
@@ -56,6 +57,7 @@ export function applyOutputEdit(
   oldText: string,
   newText: string,
   caret?: number,
+  emptiedIn: (number | undefined)[] = [],
 ): EditResult {
   const ov: Overrides = segs.map((_, i) => overrides[i]);
   if (oldText === newText) return { overrides: ov, touched: [], learn: [] };
@@ -97,14 +99,18 @@ export function applyOutputEdit(
       let prev = -1;
       let next = -1;
       let empty = -1; // Empty segment at the insertion point.
+      let lastWord = -1; // Word emptied last at the insertion point.
       for (let i = 0; i < segs.length; i++) {
         if (outs[i].length === 0) {
-          if (starts[i] === p && empty < 0 && i > prev) empty = i;
+          if (starts[i] !== p || i <= prev) continue;
+          if (empty < 0) empty = i;
+          if (segs[i].kind === 'word' && (emptiedIn[i] ?? -1) > (emptiedIn[lastWord] ?? -1)) lastWord = i;
           continue;
         }
         if (end(i) === p) prev = i;
         if (starts[i] === p && next < 0) next = i;
       }
+      if (lastWord > prev) empty = lastWord;
       const isWord = (i: number) => i >= 0 && segs[i].kind === 'word';
       if (isWord(prev) && !/^\s/.test(inserted)) a = prev;
       else if (isWord(next) && !/\s$/.test(inserted)) a = next;
