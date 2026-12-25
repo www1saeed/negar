@@ -31,6 +31,8 @@ html[lang='fa'] body.info { font-family:var(--fa-font); }
 .ihead .site-brand { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:17px; color:var(--ink); text-decoration:none; }
 .ihead .site-brand img { border-radius:7px; }
 .ihead .site-brand .fa { color:var(--accent); }
+/* The header is sticky, so its menu follows the viewport. */
+.ihead .langmenu:popover-open { position:fixed; max-height:calc(100dvh - 56px); overflow-y:auto; }
 .inav { flex:1; }
 .inav ul { display:flex; flex-wrap:wrap; gap:2px 4px; margin:0; padding:0; list-style:none; }
 .inav a { display:inline-block; padding:6px 12px; border-radius:999px; font-size:14px; color:var(--muted); text-decoration:none; transition:background .15s, color .15s; }
@@ -40,6 +42,9 @@ html[lang='fa'] body.info { font-family:var(--fa-font); }
    Only the strip stays on screen while reading. */
 @media (max-width:900px) {
   .ihead { top:-48px; }
+  /* Show the first row while the keyboard is in it or its menu is open. */
+  .ihead:has(.site-brand:focus-visible, .langmenu-btn:focus-visible, .langmenu a:focus-visible) { top:0; }
+  .ihead:has(.langmenu:popover-open) { top:0; }
   .ihead__bar { gap:0 12px; min-height:0; padding-block:0; justify-content:space-between; }
   .ihead .site-brand { min-height:48px; }
   .inav { order:1; flex:0 0 100%; min-width:0; margin-inline:-16px; flex-basis:calc(100% + 32px); }

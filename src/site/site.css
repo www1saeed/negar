@@ -101,6 +101,22 @@ html[lang='fa'] body.site { font-family: var(--fa-font); }
 .langmenu ul a[lang='fa'] { font-family: var(--fa-font); }
 .langmenu ul a:hover { color: var(--ink); background: var(--accent-soft); }
 .langmenu ul a[aria-current='page'] { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+/* At every width: the menu stays open when a phone is turned to landscape. */
+.langmenu:popover-open {
+  position: absolute;
+  inset: 48px auto auto;
+  inset-inline-end: 16px;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.35);
+}
+.langmenu:popover-open ul { flex-direction: column; flex-wrap: nowrap; }
+.langmenu:popover-open ul a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; font-size: 15px; color: var(--ink); }
+.langmenu:popover-open ul a[aria-current='page'] { color: var(--accent); }
 @media (max-width: 760px) {
   .site-head { padding-block: 2px; }
   /* Browsers without popovers keep the row of links. */
@@ -120,20 +136,6 @@ html[lang='fa'] body.site { font-family: var(--fa-font); }
     }
     .langmenu-btn::after { content: ''; width: 6px; height: 6px; margin-block-start: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
     .langmenu:not(:popover-open) { display: none; }
-    .langmenu:popover-open {
-      position: absolute;
-      inset: 48px auto auto;
-      inset-inline-end: 16px;
-      min-width: 160px;
-      padding: 6px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      color: var(--ink);
-      box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.35);
-    }
-    .langmenu ul { flex-direction: column; }
-    .langmenu ul a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; font-size: 15px; color: var(--ink); }
   }
 }
 
