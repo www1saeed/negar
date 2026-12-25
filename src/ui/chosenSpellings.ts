@@ -39,8 +39,9 @@ export function followChoices(state: OvState, last: Places | null, segs: Segment
     paused[i] = undefined;
   });
   const placed = new Set([...followed, ...paused]);
-  const from = restoreSeparators(state.ov, segs, keepReplacements(state.ov, followed.map((o, i) => o ?? (placed.has(original[i]) ? undefined : original[i]))));
-  return { segs, from, followed: followed.map((o, i) => (from[i] === undefined ? undefined : o)), paused };
+  const kept = keepReplacements(state.ov, followed.map((o, i) => o ?? (placed.has(original[i]) ? undefined : original[i])));
+  // Later edits decide again which separators are needed, so keep following the restored ones.
+  return { segs, from: restoreSeparators(state.ov, segs, kept), followed: followed.map((o, i) => (kept[i] === undefined ? undefined : o)), paused };
 }
 
 /** Whether a word is being corrected rather than replaced. A replacement across several words is released as a whole. */
@@ -52,32 +53,72 @@ function isRetyped({ segs, ov }: OvState, choice: number, src: string): boolean 
 /** Release separators deleted next to a word that returns because its source changed. */
 function restoreSeparators(ov: Overrides, segs: Segment[], from: Places['from']): Places['from'] {
   const now = from.map((o) => (o === undefined ? undefined : ov[o]));
-  const restored = new Set(separatorsToRestore(segs, now, (word, separator) => from[word] === undefined && ov[from[separator]! + word - separator] === ''));
+  const restored = separatorsToRestore(segs, now, (word, separator) => from[word] === undefined && ov[from[separator]! + word - separator] === '');
   return restored.size ? from.map((o, i) => (restored.has(i) ? undefined : o)) : from;
 }
 
 /**
  * Space and punctuation deleted together with a word that is shown again. They return with it if
- * the word would otherwise stick to the next text. A separator deleted on its own stays deleted.
+ * the word would otherwise stick to the next text. Brackets and quotes only return in pairs.
+ * A separator deleted on its own stays deleted.
  */
-export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (word: number, separator: number) => boolean): number[] {
-  const found: number[] = [];
-  ov.forEach((v, i) => {
-    if (v !== '' || hasContent(segs[i])) return;
+export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (word: number, separator: number) => boolean): Set<number> {
+  const restored = new Set<number>();
+  if (!ov.some((v, i) => v === '' && !hasContent(segs[i]))) return restored;
+  const shown = [...ov];
+  const restore = (i: number) => {
+    shown[i] = undefined;
+    restored.add(i);
+  };
+  const isBack = (word: number, separator: number) => !!segs[word] && hasContent(segs[word]) && shown[word] !== '' && returned(word, separator);
+
+  const partner = bracketPairs(segs);
+  const opens = (i: number) => partner.get(i)! > i;
+  const closes = (i: number) => partner.get(i)! < i;
+  for (const [open, close] of partner) {
+    if (open > close) continue;
+    if ((ov[open] === '' && isBack(open + 1, open)) || (ov[close] === '' && isBack(close - 1, close))) {
+      for (const i of [open, close]) if (ov[i] === '') restore(i);
+    }
+  }
+  segs.forEach((s, i) => {
+    if (shown[i] !== '' || hasContent(s)) return;
     for (const step of [-1, 1]) {
-      const word = i - step;
-      if (!segs[word] || !hasContent(segs[word]) || ov[word] === '' || !returned(word, i)) continue;
+      const beside = i - step;
+      const outsideBracket = restored.has(beside) && (step < 0 ? opens(beside) : closes(beside));
+      if (!outsideBracket && !isBack(beside, i)) continue;
       let next = i;
-      while (ov[next] === '') next += step;
-      const text = ov[next] ?? segs[next]?.auto;
-      if (!text || (step > 0 ? NO_SPACE_BEFORE.test(text) : NO_SPACE_AFTER.test(text))) continue;
-      for (let j = i; ov[j] === '' && !hasContent(segs[j]); j += step) found.push(j);
+      while (shown[next] === '') next += step;
+      const text = shown[next] ?? segs[next]?.auto;
+      if (!text || (step > 0 ? closes(next) || NO_SPACE_BEFORE.test(text) : opens(next) || NO_SPACE_AFTER.test(text))) continue;
+      for (let j = i; shown[j] === '' && !hasContent(segs[j]); j += step) {
+        if (shown[partner.get(j) ?? -1] !== '') restore(j);
+      }
     }
   });
-  return found;
+  return restored;
 }
 const NO_SPACE_BEFORE = /^[\s.,:;!?،؛؟…)\]}»%٪]/;
 const NO_SPACE_AFTER = /[\s([{«]$/;
+const CLOSING: Record<string, string> = { '(': ')', '[': ']', '{': '}', '«': '»', '“': '”' };
+
+/** Matching brackets and quotes within a line, in both directions. */
+function bracketPairs(segs: Segment[]): Map<number, number> {
+  const pairs = new Map<number, number>();
+  let open: { at: number; closing: string }[] = [];
+  segs.forEach((s, at) => {
+    if (hasContent(s)) return;
+    for (const char of s.auto) {
+      if (char === '\n') open = [];
+      const match = open.map((o) => o.closing).lastIndexOf(char);
+      if (match >= 0) {
+        pairs.set(open[match].at, at).set(at, open[match].at);
+        open.length = match;
+      } else if (CLOSING[char] || char === '"') open.push({ at, closing: CLOSING[char] ?? char });
+    }
+  });
+  return pairs;
+}
 
 /** The index of the only word that changed, or -1. */
 function editedWord(before: Segment[], now: Segment[]): number {

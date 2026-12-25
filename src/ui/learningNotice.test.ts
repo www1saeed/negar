@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, beforeEach, expect, it, vi } from 'vitest';
 import { CORRECTIONS_STORAGE_KEY } from '../storage/correctionsStore';
 
 let root: ReturnType<typeof createRoot>;
@@ -826,4 +826,77 @@ it('undoes a suggestion for a deleted word after a word was typed before it', as
   type(['va in ketab tarah raft']);
   undo();
   expect(output().value).toBe(`و ${before}`);
+});
+
+it.each<[string, string, string, string, string]>([
+  ['in khub (ast) vali', ' (است)', 'ast', 'in khub (bud) vali', 'این خوب (بود) ولی'],
+  ['in khub (ast) vali', '(است) ', 'ast', 'in khub (bud) vali', 'این خوب (بود) ولی'],
+  ['in khub "ast" vali', ' "است"', 'ast', 'in khub "bud" vali', 'این خوب "بود" ولی'],
+  // The other word in the brackets stays deleted.
+  ['in khub (ast man) vali', ' (است من)', 'ast', 'in khub (bud man) vali', 'این خوب (بود) ولی'],
+  // Brackets around a word that stays deleted stay deleted.
+  ['in khub ast (sib) vali', ' است (سیب)', 'ast', 'in khub bud (sib) vali', 'این خوب بود ولی'],
+])('returns brackets and quotes in pairs: %s', async (text, old, word, changed, expected) => {
+  await openWith([]);
+  type([text]);
+  deleteText(old);
+  const before = output().value;
+  type([changed]);
+  expect(output().value).toBe(expected);
+  type([text]);
+  expect(output().value).toBe(before);
+  placeCaret(input(), text.indexOf(word) + 1);
+  altKey('KeyR');
+  expect(output().value).toBe(expected.replace('بود', 'است'));
+});
+
+it('leaves brackets away that were deleted without their word', async () => {
+  await openWith([]);
+  type(['in khub (ast) vali']);
+  deleteText('(');
+  deleteText(')');
+  type(['in khub (bud) vali']);
+  expect(output().value).toBe('این خوب بود ولی');
+});
+
+it('decides again after each edit which spaces are needed', async () => {
+  await openWith([]);
+  type(['vali ast bud bad sib']);
+  deleteText('است بود ');
+  type(['vali raft bud bad sib']);
+  expect(output().value).toBe('ولی رفت بد سیب');
+  type(['vali raft bud ast bad sib']);
+  expect(output().value).toBe('ولی رفت است بد سیب');
+});
+
+describe('undo with the same word and context twice', () => {
+  const twice = 'in ketab tarah raft in ketab tarah raft';
+  /** Delete one of the two words and pick a suggestion for it. */
+  const pickDeleted = async (n: 0 | 1) => {
+    await openWith([]);
+    type([twice]);
+    const word = output().value.split(' ')[2];
+    const at = n ? output().value.lastIndexOf(word) : output().value.indexOf(word);
+    typeValue(output(), output().value.slice(0, at) + output().value.slice(at + word.length + 1), at);
+    const before = output().value;
+    placeCaret(input(), (n ? twice.lastIndexOf('tarah') : twice.indexOf('tarah')) + 2);
+    act(() => document.querySelectorAll<HTMLButtonElement>('.candidates__list button')[1].click());
+    return before;
+  };
+
+  it('removes the right one after words were typed before it', async () => {
+    const before = await pickDeleted(1);
+    type([`va ${twice}`, `va man ${twice}`, `va man ro ${twice}`, `va man ro kar ${twice}`]);
+    undo();
+    expect(output().value.endsWith(before)).toBe(true);
+  });
+
+  it('keeps the other one if the word is gone', async () => {
+    await pickDeleted(0);
+    type(['in ketab tarah raft']);
+    const text = output().value;
+    expect(text.split(' ')).toHaveLength(4);
+    undo();
+    expect(output().value.split(' ')).toHaveLength(4);
+  });
 });
