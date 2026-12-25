@@ -21,19 +21,21 @@ bestätigte Korrekturen, solange der lokale Browserspeicher verfügbar bleibt.
   <img src="docs/screenshot.png" alt="Negar Screenshot" width="900">
 </p>
 
-## Negar 1.3.1
+## Negar 1.4.0
 
-Die normalisierte Satzgenauigkeit auf 500 Sätzen lag in der verblindeten Messung bei 64,0 % und nach der Optimierung auf denselben Sätzen bei 94,2 %. Im separaten öffentlichen Regressionsbenchmark stimmen 650 von 672 Fällen exakt überein. Details stehen in der [Auswertung zu Negar 1.3.1](bench/release-1.3.1.md).
+Gespeicherte Korrekturen lassen sich jetzt hinzufügen, bearbeiten und rückgängig machen. Du legst fest, wo jede Korrektur gilt. Die Browser-Erweiterung gibt es auf Persisch, Englisch und Deutsch. Mehr dazu im [Changelog](CHANGELOG.md) und im [Release-Bericht](bench/release-1.4.0.md).
+
+Die Umwandlung liefert auf beiden Testsets dieselben Ergebnisse wie 1.3.1. Die normalisierte Satzgenauigkeit auf 500 Sätzen lag in der verblindeten Messung bei 64,0 % und nach der Optimierung auf denselben Sätzen bei 94,2 %. Im separaten öffentlichen Regressionsbenchmark stimmen 650 von 672 Fällen exakt überein. Details stehen in der [Auswertung zu Negar 1.3.1](bench/release-1.3.1.md).
 
 Tippe `in chie dige?` in [Negar](https://negar.1irani.com/) und lies **این چیه دیگه؟**.
 Sobald die App offline bereit ist, kannst du die Verbindung trennen und die Seite neu laden.
 Korrigiere einen Namen, schließe die persische Tastatur und tippe im ursprünglichen Feld weiter.
 
-Negar 1.3.1 kombiniert das Wissen aus 200 eigens verfassten Dialogzeilen
+Negar kombiniert das Wissen aus 200 eigens verfassten Dialogzeilen
 mit dem komprimierten V5 Minimal. Beide Modelle arbeiten lokal. Auf 868 zurückgehaltenen
 Sätzen sank die Wortfehlerrate gegenüber dem Dialogmodell allein von 19,32 % auf 17,90 %.
 Der größte Anteil der Verbesserung entfiel auf synthetische Umschriften.
-[Benchmark mit 672 Testfällen](bench/results/v1.3.1.md) · [Studie und Grenzen](docs/RESEARCH.md) · [Leistung](docs/PERFORMANCE.md) · [Datenschutz](docs/PRIVACY.md)
+[Benchmark mit 672 Testfällen](bench/results/v1.4.0.md) · [Studie und Grenzen](docs/RESEARCH.md) · [Leistung](docs/PERFORMANCE.md) · [Datenschutz](docs/PRIVACY.md)
 
 Die Downloads verweisen auf veröffentlichte Versionen. Für einen kleineren eigenen Build
 setze `NEGAR_MINIMAL_MODEL=0` vor dem Build der App und der Erweiterung.
@@ -55,9 +57,11 @@ setze `NEGAR_MINIMAL_MODEL=0` vor dem Build der App und der Erweiterung.
 - **Englische Wörter lateinisch lassen** mit einem Klick (`Alt+0`), z. B. *WhatsApp*
 - **Wort selbst schreiben** auf der persischen Bildschirmtastatur (`Alt+T`), wenn die richtige
   Schreibweise nicht unter den Alternativen ist, z. B. `tarahi` → طراحی. Negar ersetzt das Wort und merkt es sich.
-- **Korrekturen für Wortanfänge (optional)**: Eine Korrektur als Wortanfang markieren, dann gilt sie
-  auch für längere Wörter, die so beginnen. `tarah` → طراح ergibt dann auch `tarahi` → طراحی,
-  `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Standardmäßig aus, damit kurze Wörter wie `dar` unberührt bleiben.
+- **Festlegen, wo eine Korrektur gilt**: nur hier, immer oder als Wortteil am Anfang, in der Mitte
+  oder am Ende längerer Wörter. `tarah` → طراح ergibt dann auch `tarahi` → طراحی und
+  `tarahha` / `tarah-ha` → طراح‌ها. Bekannte Wörter behalten ihre Schreibweise, weitere schließt du in der Vorschau aus.
+- **Gelerntes rückgängig machen**: Negar zeigt an, was es gelernt oder vergessen hat, mit einem Knopf zum Rückgängigmachen.
+  Korrekturen lassen sich in der Liste anlegen und bearbeiten, Wörter mit einem Knopf trennen oder verbinden.
 - **Tastaturmodus** (`Alt+M`): Persisch direkt in einem eigenen Editor mit realistischer
   Bildschirmtastatur schreiben. Auch die Computertastatur schreibt persisch (Layout „Persisch Standard“).
   Der Text bleibt genau so, wie getippt, ohne Umwandlung oder Korrektur. Beim Umschalten wird der

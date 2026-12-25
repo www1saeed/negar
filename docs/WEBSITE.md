@@ -1,6 +1,6 @@
 # Website, SEO, PWA & offline – technical guide
 
-The Negar 1.3.1 PWA bundles compressed V5 Minimal with the application. For an update, wait for the offline indicator, reload offline and check `in chie dige?` against **این چیه دیگه؟**. Verify an existing correction in the same profile. Follow the [rollback instructions](../bench/release-1.3.md#rollback) to restore the complete web tree including the service worker. The desktop link depends on a matching published `negar.html` asset.
+The Negar 1.4.0 PWA bundles compressed V5 Minimal with the application. For an update, wait for the offline indicator, reload offline and check `in chie dige?` against **این چیه دیگه؟**. Verify an existing correction in the same profile. Follow the [rollback instructions](../bench/release-1.3.md#rollback) to restore the complete web tree including the service worker. The desktop link depends on a matching published `negar.html` asset.
 
 Negar is built from one code base in **two operating modes**:
 
