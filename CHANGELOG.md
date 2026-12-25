@@ -6,7 +6,7 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
-## [1.4.0]
+## [1.4.0] – 2026-12-25
 
 ### Added
 
