@@ -15,9 +15,9 @@ import { createLineConverter } from '../engine/lineConverter';
 import { loadLeipzigPairs } from '../engine/leipzigPairs';
 import { CorrectionsStore, type PartOptions, type Scope } from '../storage/correctionsStore';
 import { browserKV } from '../storage/kv';
-import { loadDraft, loadSettings, saveDraft, saveSettings, type Settings } from '../storage/settingsStore';
+import { loadDraft, loadDraftChoices, loadSettings, saveDraft, saveDraftChoices, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
-import { followChoices, type OvState, type Places } from './chosenSpellings';
+import { followChoices, packChoices, unpackChoices, type OvState, type Places } from './chosenSpellings';
 import { SplitHistory } from './splitHistory';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
@@ -209,6 +209,19 @@ export function App({ page }: AppProps = {}) {
   /** Every chosen spelling, even while it matches the automatic output because it was learned. */
   const chosen = useMemo(() => places.from.map((o) => (o === undefined ? undefined : ovState.ov[o])), [ovState, places]);
   const overrides = useMemo(() => visibleOverrides(segments, chosen), [segments, chosen]);
+  // Restore the choices of the draft before they are saved again.
+  const restored = useRef(false);
+  useLayoutEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const saved = loadDraftChoices(kv, input);
+    if (saved.length) setOvState({ segs: segments, ov: unpackChoices(segments, saved) });
+  }, [input, segments]);
+  const saveChoices = useCallback(() => saveDraftChoices(kv, input, packChoices(segments, chosen)), [input, segments, chosen]);
+  useEffect(() => {
+    const timer = window.setTimeout(saveChoices, 300);
+    return () => window.clearTimeout(timer);
+  }, [saveChoices]);
   // Changing a correction in the list also changes the words that only repeat it.
   const beforeDialog = useRef({ version, segments, chosen, overrides });
   useLayoutEffect(() => {
@@ -499,6 +512,7 @@ export function App({ page }: AppProps = {}) {
     flushLearn();
     saveSettings(kv, { ...settings, lang: code });
     saveDraft(kv, input);
+    saveChoices();
     saveDraft(kv, faText, 'persian');
     location.assign(langSwitchUrl(code, location.hash));
   };

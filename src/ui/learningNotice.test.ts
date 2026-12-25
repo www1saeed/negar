@@ -554,3 +554,44 @@ it('restores words after a replacement across them is gone', async () => {
   type(['in ketab bad ast vali man raft', 'in ketab bad ast ama man raft']);
   expect(output().value).toContain('بد است اما');
 });
+
+it('keeps a chosen spelling when its word is retyped and both neighbours change', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  type(['in daneshju khub ast']);
+  splitFirst();
+  type(['in daneshj khub ast', 'in danesh khub ast', 'in daneshj khub ast', 'in daneshju khub ast']);
+  expect(output().value).toContain('دانش جو');
+  type(['ba daneshju khub ast', 'ba daneshju bud ast']);
+  expect(output().value).toContain('دانش جو');
+});
+
+it('restores chosen spellings with the draft', async () => {
+  const reload = async () => {
+    act(() => root.unmount());
+    vi.resetModules();
+    const { App: Fresh } = await import('./App');
+    root = createRoot(document.body.appendChild(document.createElement('div')));
+    await act(async () => { root.render(createElement(Fresh)); });
+  };
+  const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 400)); });
+  await openWith([{ key: 'daneshju', value: joined }]);
+  type(['in daneshju khub ast']);
+  splitFirst();
+  type(['ba daneshju khub ast', 'ba daneshju bud ast']);
+  const text = output().value;
+  expect(text).toContain('دانش جو');
+  await settle();
+  await reload();
+  expect(output().value).toBe(text);
+  // The restored choice still follows the text, and a reset is saved too.
+  type(['un daneshju bud ast', 'un daneshju raft ast']);
+  expect(output().value).toContain('دانش جو');
+  placeCaret(input(), 5);
+  altKey('KeyR');
+  const reset = output().value;
+  expect(reset).not.toContain('دانش جو');
+  await settle();
+  await reload();
+  expect(output().value).toBe(reset);
+  expect(localStorage.getItem('pinglish.draft-choices.v1')).toBeNull();
+}, 20_000);

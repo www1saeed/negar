@@ -21,6 +21,7 @@ the website's analytics scripts.
 | Extension | `storage.local` holds origins you disable and corrections you confirm. Corrections can include neighboring word keys and metadata such as time and the word-stem flag. Full field text stays in memory during the operation and moves within the browser between the tab adapter and the background script. |
 
 The app's keys are `pinglish.settings.v1`, `pinglish.draft.v1`, `pinglish.draft-fa.v1`,
+`pinglish.draft-choices.v1` (the Pinglish draft with the spellings chosen in it),
 and `pinglish.corrections.v1`. There is no synchronization between different profiles or
 between the extension and the app. In the app, use **Settings → Corrections** to view, erase
 or export learned entries. Clear each editor mode to remove its draft, or clear the site's
