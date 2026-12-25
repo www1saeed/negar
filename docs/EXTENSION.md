@@ -62,6 +62,8 @@ setting does not affect it.
 - Language and direction come from the `localeCode` message, not `@@bidi_dir`. That value describes
   the browser: an Arabic browser is right to left but shows the English fallback.
 - Browsers keep context-menu titles, so the background script renews them at every browser start.
+- A panel stays open when the browser updates the extension, but its message API then fails. Panels
+  read later texts up front with `texts(...)`.
 - The Persian keyboard always shows Persian key caps. Its accessible names are translated.
 
 To add a language, copy the English file, translate each `message`, set `localeCode` and extend

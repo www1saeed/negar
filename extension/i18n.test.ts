@@ -23,6 +23,7 @@ function usedKeys(): Set<string> {
   const keys = [
     ...[...manifestText.matchAll(/__MSG_(\w+)__/g)].map((match) => match[1]),
     ...[...popupHtml.matchAll(/data-i18n="(\w+)"/g)].map((match) => match[1]),
+    ...[...sources.matchAll(/\btexts\(([^()]*)\)/g)].flatMap(([, list]) => [...list.matchAll(/'(\w+)'/g)].map((match) => match[1])),
     // The key is the first argument, possibly chosen by a condition: t(on ? 'a' : 'b').
     ...[...sources.matchAll(/\bt\(([^,()]*)/g)].flatMap(([, argument]) => [...argument.matchAll(/'(\w+)'/g)].map((match) => match[1])),
   ];

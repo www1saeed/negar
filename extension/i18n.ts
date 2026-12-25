@@ -9,6 +9,19 @@ export function t(key: MessageKey, ...substitutions: string[]): string {
 }
 
 /**
+ * Texts read up front. An open panel outlives an update of the extension, but getMessage then
+ * throws "Extension context invalidated", so anything a panel shows later must come from here.
+ */
+export function texts<Key extends MessageKey>(...keys: Key[]): Record<Key, string> {
+  return Object.fromEntries(keys.map((key) => [key, t(key)])) as Record<Key, string>;
+}
+
+/** Language tag for a word in the field, which is Persian or still Finglish. */
+export function wordLang(word: string): string {
+  return /[a-z]/i.test(word) ? 'fa-Latn' : 'fa';
+}
+
+/**
  * Language and direction of the texts from `t`. The predefined @@ui_locale and @@bidi_dir describe
  * the browser instead: an Arabic browser is RTL but shows Negar's English fallback.
  */
