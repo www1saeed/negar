@@ -110,7 +110,7 @@ export function applyOutputEdit(
         if (end(i) === p) prev = i;
         if (starts[i] === p && next < 0) next = i;
       }
-      if (lastWord > prev) empty = lastWord;
+      if (lastWord > prev && !/^\s/.test(inserted)) empty = lastWord;
       const isWord = (i: number) => i >= 0 && segs[i].kind === 'word';
       if (isWord(prev) && !/^\s/.test(inserted)) a = prev;
       else if (isWord(next) && !/\s$/.test(inserted)) a = next;

@@ -147,6 +147,13 @@ describe('corrections of one word are still learned', () => {
     expect([n.changed(), n.learned()]).toEqual([['sal=امسال'], []]);
   });
 
+  it('when the space before the word was deleted and typed again', () => {
+    const s = session(SRC);
+    const at = s.text().indexOf(' است');
+    s.over(' است', '').pause().insert(at, ' بود');
+    expect([s.changed(), s.learned()]).toEqual([['ast=بود'], ['ast=بود']]);
+  });
+
   it('but not when the same spelling also replaced several words before', () => {
     const s = session('in khub ast vali un ketab khub bud').over('خوب است', 'عالیه').pause().over('خوب', 'عالیه').pause();
     expect(s.leaveAndReturn().over('عالیه', 'قشنگ').learned()).toEqual([]);

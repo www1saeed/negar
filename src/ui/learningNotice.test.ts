@@ -734,3 +734,36 @@ it.each(['clearing the input', 'a reload'])('still learns a word next to a delet
   await settle();
   expect(new Set(saved().map((e) => `${e.key}=${e.value}`))).toEqual(new Set(['vali=لیکن']));
 }, 20_000);
+
+it.each<[string, [string, string][], string, string]>([
+  ['the first of two replaced one after the other', [['خوب', ''], [' است', ''], ['کتاب ', 'کتاب عالی']], 'in ketab bad ast vali man', 'این کتاب بد عالی ولی من'],
+  ['the second of two replaced together', [['خوب است', 'عالیه']], 'in ketab khub bud vali man', 'این کتاب عالیه بود ولی من'],
+  ['one deleted with the space behind it', [['است ', '']], 'in ketab khub bud vali man', 'این کتاب خوب بود ولی من'],
+  ['one deleted with the space before it', [[' است', '']], 'in ketab khub bud vali man', 'این کتاب خوب بود ولی من'],
+  ['the first of two deleted with a space', [['خوب است ', '']], 'in ketab bad ast vali man', 'این کتاب بد ولی من'],
+  ['the second of two deleted with a space', [['خوب است ', '']], 'in ketab khub bud vali man', 'این کتاب بود ولی من'],
+  ['the last word', [[' من', '']], 'in ketab khub ast vali to', 'این کتاب خوب است ولی تو'],
+  // A space deleted on its own stays deleted.
+  ['a word next to a deleted space', [['خوب است', 'خوباست']], 'in ketab bad ast vali man', 'این کتاب بداست ولی من'],
+  ['a word near a passage that stays deleted', [[' است ', '']], 'un ketab khub ast vali man', 'اون کتاب خوبولی من'],
+])('keeps the words apart after changing %s in the input', async (_, edits, next, expected) => {
+  await openWith([]);
+  type(['in ketab khub ast vali man']);
+  const start = Date.now();
+  let step = 0;
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => start + step * 2000);
+  for (const [old, text] of edits) {
+    step++; // Every step is a run of its own.
+    const at = output().value.indexOf(old);
+    expect(at).toBeGreaterThanOrEqual(0);
+    const caret = old === 'خوب است' && text === 'خوباست' ? at + 'خوب'.length : at + text.length;
+    typeValue(output(), output().value.slice(0, at) + text + output().value.slice(at + old.length), caret);
+  }
+  clock.mockRestore();
+  const before = output().value;
+  type([next]);
+  expect(output().value).toBe(expected);
+  // The old text brings the edited output back.
+  type(['in ketab khub ast vali man']);
+  expect(output().value).toBe(before);
+});
