@@ -403,9 +403,9 @@ export const de: InfoContent = {
       intro: 'Vier Schritte von Finglish zu Persisch:',
       steps: [
         { title: 'Finglish tippen', text: 'Schreib wie gewohnt in ein unterstütztes Feld: `salam, chetori? farda mibinamet`.' },
-        { title: 'Umwandeln', text: 'Drück **Alt+Umschalt+Y** oder Rechtsklick → **Convert Finglish to Persian**. Mit Auswahl wird nur die Auswahl umgewandelt, sonst das ganze Feld.' },
-        { title: 'Schreibweise wählen', text: 'Setz den Cursor auf ein umgewandeltes Wort: Vorschläge erscheinen. Wähl einen oder tipp deine eigene Schreibweise und drück **Learn**.' },
-        { title: 'Jederzeit rückgängig', text: 'Strg+Z stellt den Text wieder her. **Automatic** vergisst eine gelernte Korrektur.' },
+        { title: 'Umwandeln', text: 'Drück **Alt+Umschalt+Y** oder Rechtsklick → **Finglish in Persisch umwandeln** (Convert Finglish to Persian). Mit Auswahl wird nur die Auswahl umgewandelt, sonst das ganze Feld.' },
+        { title: 'Schreibweise wählen', text: 'Setz den Cursor auf ein umgewandeltes Wort: Vorschläge erscheinen. Wähl einen oder tipp deine eigene Schreibweise und drück **Lernen** (Learn).' },
+        { title: 'Jederzeit rückgängig', text: 'Strg+Z stellt den Text wieder her. **Automatisch** (Automatic) vergisst eine gelernte Korrektur.' },
       ],
     },
     shortcuts: {
@@ -416,7 +416,7 @@ export const de: InfoContent = {
       rows: [
         { action: 'Auswahl oder Feld umwandeln', win: 'Alt+Shift+Y', mac: 'Control+Shift+Y' },
         { action: 'Negar für diese Website an/aus', win: 'Alt+Shift+O', mac: 'Control+Shift+O' },
-        { action: 'Persische Tastatur öffnen', win: 'Rechtsklick → Open Persian keyboard', mac: 'Rechtsklick → Open Persian keyboard' },
+        { action: 'Persische Tastatur öffnen', win: 'Rechtsklick → Persische Tastatur öffnen (Open Persian keyboard)', mac: 'Rechtsklick → Persische Tastatur öffnen (Open Persian keyboard)' },
       ],
       note: 'Kürzel lassen sich unter `chrome://extensions/shortcuts`, `edge://extensions/shortcuts` oder in Firefox unter „Tastenkombinationen für Erweiterungen verwalten“ ändern.',
     },
@@ -455,7 +455,7 @@ export const de: InfoContent = {
         { q: 'Sendet die Erweiterung meinen Text irgendwohin?', a: 'Nein. Die Engine ist Teil der Erweiterung, die Umwandlung läuft auf deinem Gerät. Es gibt keine Analyse.' },
         { q: 'Werden Korrekturen mit der Website oder App geteilt?', a: 'Nein, jede hat ihren eigenen Speicher. In der Web-App kannst du Korrekturen als JSON exportieren und importieren.' },
         { q: 'Warum ist Edge „in Prüfung“?', a: 'Microsoft prüft jeden Eintrag, bevor er erscheint. Bis dahin kann Edge die Version aus dem Chrome Web Store installieren.' },
-        { q: 'Auf einer Seite passiert nichts – warum?', a: 'Das Feld wird vielleicht nicht unterstützt (siehe oben), oder Negar ist für diese Seite aus: Das Symbol zeigt OFF, und Negar blendet beim Aufruf einen Hinweis ein. Auf das Negar-Symbol klicken und „Turn on for this site“ wählen oder Alt+Umschalt+O drücken.' },
+        { q: 'Auf einer Seite passiert nichts – warum?', a: 'Das Feld wird vielleicht nicht unterstützt (siehe oben), oder Negar ist für diese Seite aus: Das Symbol zeigt AUS (OFF), und Negar blendet beim Aufruf einen Hinweis ein. Auf das Negar-Symbol klicken und „Für diese Website einschalten“ (Turn on for this site) wählen oder Alt+Umschalt+O drücken.' },
       ],
     },
   },

@@ -20,6 +20,7 @@ it.each([undefined, '0', '1'])('keeps research artifacts out of Firefox source a
     expect(Boolean(files['licenses/v5-minimal.txt'])).toBe(mode === '1');
     expect(new TextDecoder().decode(files['README.md'])).toContain('to `' + mode + '`');
     expect(files['extension/notices.mjs']).toBeDefined();
+    for (const locale of ['en', 'de', 'fa']) expect(files[`extension/_locales/${locale}/messages.json`]).toBeDefined();
     const notices = ['LICENSE', 'licenses/hazm.txt', 'licenses/common-voice.txt',
       'licenses/leipzig-corpora.txt', 'licenses/colloquial.txt'];
     if (mode === '1') notices.push('licenses/v5-minimal.txt');

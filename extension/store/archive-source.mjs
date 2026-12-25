@@ -27,6 +27,7 @@ const files = [
   'tools/minimal-model.ts',
   ...(minimal ? ['src/engine/ngramData/minimal.bin', 'bench/embedded-model.ts', 'bench/packed.ts'] : []),
   ...await sourceFiles('extension'),
+  ...await sourceFiles('extension/_locales', true),
   // src/engine/orthography.ts re-exports the @1irani/negar sources.
   ...await sourceFiles('packages/core/src', true),
   // Never read private model inputs when packaging a checkout used for benchmarks.

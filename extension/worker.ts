@@ -1,6 +1,7 @@
 import { extensionApi } from './api';
 import { convertField, type Correction, type FieldConversion } from './convert';
 import { ExtensionCorrections } from './corrections';
+import { t, textLocale } from './i18n';
 import { infoPageUrl } from './info';
 import { addLeipzigPairs } from '../src/engine/leipzigPairsStatic';
 
@@ -28,7 +29,7 @@ async function siteDisabled(origin: string): Promise<boolean> {
 }
 
 async function setBadge(tabId: number, disabled: boolean) {
-  await extensionApi.action.setBadgeText({ tabId, text: disabled ? 'OFF' : '' });
+  await extensionApi.action.setBadgeText({ tabId, text: disabled ? t('badgeOff') : '' });
 }
 
 // Serialize badge refreshes with site toggles so an older state cannot overwrite a newer one.
@@ -84,7 +85,7 @@ function openFieldTool(tab: chrome.tabs.Tab | undefined, tool: 'convert' | 'keyb
     });
     if (disabled) {
       // Say why nothing happens instead of staying silent.
-      await extensionApi.scripting.executeScript({ target: { tabId: id }, func: showDisabledNotice });
+      await extensionApi.scripting.executeScript({ target: { tabId: id }, func: showDisabledNotice, args: [t('siteOffNotice'), textLocale()] });
       return;
     }
     const file = tool === 'keyboard' ? 'keyboard-entry.js' : 'adapter.js';
@@ -93,13 +94,14 @@ function openFieldTool(tab: chrome.tabs.Tab | undefined, tool: 'convert' | 'keyb
 }
 
 /** Runs in the page: a short notice that Negar is off for this site. Must be self-contained. */
-function showDisabledNotice(): void {
+function showDisabledNotice(text: string, locale: { lang: string; dir: string }): void {
   document.querySelector('negar-notice')?.remove();
   const host = document.createElement('negar-notice');
   const shadow = host.attachShadow({ mode: 'closed' });
   const box = document.createElement('div');
   box.setAttribute('role', 'status');
-  box.textContent = 'Negar is turned off on this site. Click the Negar button in the browser toolbar to turn it on.';
+  Object.assign(box, locale);
+  box.textContent = text;
   box.style.cssText = 'all:initial;position:fixed;z-index:2147483647;inset-block-end:16px;inset-inline-end:16px;' +
     'max-width:min(360px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:#11705d;color:#fff;' +
     'font:14px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0004;';
@@ -120,20 +122,23 @@ extensionApi.commands.onCommand.addListener((command, tab) => {
     .then(([active]) => openFieldTool(active, 'convert'), () => {});
 });
 
-extensionApi.runtime.onInstalled.addListener(() => {
+function createMenus(): void {
   void extensionApi.contextMenus.removeAll().then(() => {
     const context: Pick<chrome.contextMenus.CreateProperties, 'contexts' | 'documentUrlPatterns'> = {
       contexts: ['editable'], documentUrlPatterns: ['http://*/*', 'https://*/*'],
     };
-    extensionApi.contextMenus.create({ ...context, id: CONVERT_MENU, title: 'Convert Finglish to Persian' });
-    extensionApi.contextMenus.create({ ...context, id: KEYBOARD_MENU, title: 'Open Persian keyboard' });
-    extensionApi.contextMenus.create({ id: ABOUT_MENU, contexts: ['action'], title: 'About Negar' });
+    extensionApi.contextMenus.create({ ...context, id: CONVERT_MENU, title: t('menuConvert') });
+    extensionApi.contextMenus.create({ ...context, id: KEYBOARD_MENU, title: t('menuKeyboard') });
+    extensionApi.contextMenus.create({ id: ABOUT_MENU, contexts: ['action'], title: t('menuAbout') });
   });
-});
+}
+extensionApi.runtime.onInstalled.addListener(createMenus);
+// Browsers keep the menu titles, so renew them in case the browser language changed.
+extensionApi.runtime.onStartup.addListener(createMenus);
 
 extensionApi.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === ABOUT_MENU) {
-    void extensionApi.tabs.create({ url: infoPageUrl(extensionApi.i18n?.getUILanguage()) }).catch(() => {});
+    void extensionApi.tabs.create({ url: infoPageUrl() }).catch(() => {});
     return;
   }
   if (!info.editable || (info.frameId ?? 0) !== 0) return;

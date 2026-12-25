@@ -1,5 +1,6 @@
 import { extensionApi } from './api';
 import { readField, type Field } from './fields';
+import { t, textLocale } from './i18n';
 import { infoPageUrl, negarLogo } from './info';
 import panelStyles from './panel.css?inline';
 
@@ -17,15 +18,15 @@ export function panelHeader(title: string, close: () => void) {
   const heading = document.createElement('strong');
   const brand = document.createElement('a');
   brand.className = 'brand';
-  brand.href = infoPageUrl(navigator.language);
+  brand.href = infoPageUrl();
   brand.target = '_blank';
   brand.rel = 'noopener noreferrer';
-  brand.title = 'About Negar – negar.1irani.com';
-  brand.append(negarLogo(document, 18), 'Negar');
+  brand.title = t('aboutLink', 'negar.1irani.com');
+  brand.append(negarLogo(document, 18), t('brandName'));
   heading.append(brand, ` · ${title}`);
   const dismiss = panelButton('×', close);
   dismiss.className = 'dismiss';
-  dismiss.setAttribute('aria-label', 'Close');
+  dismiss.setAttribute('aria-label', t('close'));
   header.append(heading, dismiss);
   return header;
 }
@@ -38,6 +39,7 @@ export function openFieldPanel(initial: Field, session: AbortController, label: 
   styles.replaceSync(panelStyles);
   shadow.adoptedStyleSheets = [styles];
   const region = document.createElement('section');
+  Object.assign(region, textLocale());
   region.setAttribute('aria-label', label);
   region.addEventListener('keydown', (event) => event.stopPropagation());
   shadow.append(region);

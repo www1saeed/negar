@@ -1,9 +1,8 @@
-const INFO_LANGUAGES = ['fa', 'de'];
+import { textLocale } from './i18n';
 
-/** The website's extension page in the given language, English when it has no page for it. */
-export function infoPageUrl(uiLanguage = ''): string {
-  const language = uiLanguage.toLowerCase().split(/[-_]/)[0];
-  return `https://negar.1irani.com/${INFO_LANGUAGES.includes(language) ? language : 'en'}/extension/`;
+/** The website's extension page in the language of the extension's texts. */
+export function infoPageUrl(): string {
+  return `https://negar.1irani.com/${textLocale().lang}/extension/`;
 }
 
 // The Negar logo (public/logo.svg) with flat colors. Built from DOM nodes because pages with

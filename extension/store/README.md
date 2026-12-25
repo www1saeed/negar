@@ -23,6 +23,8 @@ node extension/store/archive-source.mjs --out-dir dist-extension/store-ready
 
 Use `https://negar.1irani.com/extension-privacy.html` once deployed, and confirm the URL is publicly reachable before entering it in the dashboards. The [privacy page source](../../public/extension-privacy.html) and [review instructions](REVIEW.md) are ready to review locally. The Mozilla archive includes the [build instructions](AMO-BUILD.md) as its root README.
 
+The package contains `_locales` for Persian, English and German. The stores read the name and short summary for each language from it. Check which listing languages each dashboard then expects. Only the English long description and screenshots are prepared here.
+
 ## English listing
 
 **Name** — Negar – Finglish to Persian

@@ -8,6 +8,8 @@ Use the [Negar extension demo](https://negar.1irani.com/extension-review.html) o
 python -m http.server 8000 --bind 127.0.0.1 --directory public
 ```
 
+The extension follows the browser language in Persian, German and English. These steps use the English labels, so review in an English browser profile.
+
 Once Negar is installed and enabled on the test site, check the following in a fresh browser profile.
 
 1. **Context menu and conversion.** Right-click the first field and choose **Negar → Convert Finglish to Persian**. The example `salam, emruz chetori?` becomes `سلام، امروز چطوری؟`. When text is selected, the command converts that selection. With a collapsed selection, it converts the whole field.

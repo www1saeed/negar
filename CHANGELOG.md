@@ -8,6 +8,8 @@ All notable changes to Negar are listed here. The format follows
 
 ### Added
 
+- The browser extension is available in Persian, English and German. It follows the
+  browser language, with English for all others, and lays out Persian right to left.
 - Add and edit saved corrections in the list, which has its own toolbar button.
 - Choose where a correction applies: only here, always, or as a word part with
   positions, a join and a preview to exclude wrong words. This replaces the "Word

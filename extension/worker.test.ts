@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeI18n } from './testI18n';
 
 const api = vi.hoisted(() => {
   const event = () => ({ addListener: vi.fn() });
@@ -6,26 +8,30 @@ const api = vi.hoisted(() => {
     action: { onClicked: event(), setBadgeText: vi.fn() },
     tabs: { onUpdated: event(), get: vi.fn(), query: vi.fn(), create: vi.fn() },
     commands: { onCommand: event() },
-    contextMenus: { onClicked: event() },
-    runtime: { id: 'negar', getURL: (path: string) => 'chrome-extension://negar/' + path, onInstalled: event(), onMessage: event() },
+    contextMenus: { onClicked: event(), removeAll: vi.fn(), create: vi.fn() },
+    runtime: { id: 'negar', getURL: (path: string) => 'chrome-extension://negar/' + path, onInstalled: event(), onStartup: event(), onMessage: event() },
     scripting: { executeScript: vi.fn() },
-    i18n: { getUILanguage: vi.fn(() => 'de-DE') },
+    i18n: {} as { getMessage: (key: string, substitutions?: string[]) => string },
     storage: { local: { get: vi.fn(), remove: vi.fn(), set: vi.fn() } },
   };
 });
 
 vi.mock('./api', () => ({ extensionApi: api }));
 await import('./worker');
-const { infoPageUrl } = await import('./info');
 
 const command = api.commands.onCommand.addListener.mock.calls[0][0];
 const toggle = (tab: unknown) => command('toggle-site', tab);
 const messages = api.runtime.onMessage.addListener.mock.calls.map((call) => call[0]);
 const update = api.tabs.onUpdated.addListener.mock.calls[0][0];
 const menuClick = api.contextMenus.onClicked.addListener.mock.calls[0][0];
+const startup = {
+  onInstalled: api.runtime.onInstalled.addListener.mock.calls[0][0],
+  onStartup: api.runtime.onStartup.addListener.mock.calls[0][0],
+};
 const disabledOrigin = 'https://example.test';
 
 beforeEach(() => {
+  api.i18n = fakeI18n('en');
   api.action.setBadgeText.mockReset().mockResolvedValue(undefined);
   api.tabs.get.mockReset();
   api.tabs.query.mockReset().mockResolvedValue([]);
@@ -82,17 +88,22 @@ describe('site badge', () => {
 });
 
 describe('about menu', () => {
-  it('links to the extension page in the browser language, else English', () => {
-    expect(infoPageUrl('fa')).toBe('https://negar.1irani.com/fa/extension/');
-    expect(infoPageUrl('de-AT')).toBe('https://negar.1irani.com/de/extension/');
-    expect(infoPageUrl('fr-FR')).toBe('https://negar.1irani.com/en/extension/');
-    expect(infoPageUrl()).toBe('https://negar.1irani.com/en/extension/');
-  });
-
-  it('opens the info page from the toolbar menu without touching the page', async () => {
+  it.each(['en', 'de', 'fa'])('opens the %s info page from the toolbar menu without touching the page', async (locale) => {
+    api.i18n = fakeI18n(locale);
     api.tabs.create.mockReset().mockResolvedValue({});
     menuClick({ menuItemId: 'negar-about' }, { id: 1, url: 'https://example.test' });
-    await vi.waitFor(() => expect(api.tabs.create).toHaveBeenCalledWith({ url: 'https://negar.1irani.com/de/extension/' }));
+    await vi.waitFor(() => expect(api.tabs.create).toHaveBeenCalledWith({ url: `https://negar.1irani.com/${locale}/extension/` }));
+  });
+});
+
+describe('context menus', () => {
+  it.each(['onInstalled', 'onStartup'] as const)('creates titles in the current language on %s', async (event) => {
+    api.i18n = fakeI18n('de');
+    api.contextMenus.removeAll.mockReset().mockResolvedValue(undefined);
+    api.contextMenus.create.mockReset();
+    startup[event]();
+    await vi.waitFor(() => expect(api.contextMenus.create.mock.calls.map(([menu]) => menu.title))
+      .toEqual(['Finglish in Persisch umwandeln', 'Persische Tastatur öffnen', 'Über Negar']));
   });
 });
 
@@ -126,5 +137,19 @@ describe('popup and disabled sites', () => {
     expect(target).toEqual({ tabId: 3 });
     expect(files).toBeUndefined();
     expect(func.name).toBe('showDisabledNotice');
+  });
+
+  it('passes the translated notice and its direction to the page', async () => {
+    api.i18n = fakeI18n('fa');
+    api.storage.local.get.mockResolvedValue({ ['disabled:' + disabledOrigin]: true });
+    api.scripting.executeScript.mockReset().mockResolvedValue([]);
+    command('convert-field', { id: 3, url: disabledOrigin + '/page' });
+    await vi.waitFor(() => expect(api.scripting.executeScript).toHaveBeenCalledOnce());
+    const [{ func, args }] = api.scripting.executeScript.mock.calls[0];
+    const attach = vi.spyOn(Element.prototype, 'attachShadow');
+    func(...args);
+    const box = attach.mock.results[0].value.querySelector('[role="status"]') as HTMLElement;
+    attach.mockRestore();
+    expect([box.textContent, box.lang, box.dir]).toEqual([fakeI18n('fa').getMessage('siteOffNotice'), 'fa', 'rtl']);
   });
 });
