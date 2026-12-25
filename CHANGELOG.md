@@ -6,6 +6,11 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Long website pages show a round button that leads back to the top. Its ring fills as you
+  read. Next to the converter it stays hidden, so it never covers the text fields.
+
 ## [1.4.0] – 2026-12-25
 
 ### Added
