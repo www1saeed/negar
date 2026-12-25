@@ -49,27 +49,35 @@ function isRetyped({ segs, ov }: OvState, choice: number, src: string): boolean 
   return ov[choice] !== '' && ov[choice + 1] !== '' && (src[0] === original[0] || src.at(-1) === original.at(-1));
 }
 
-/**
- * A deleted word returns when it is changed in the input. If the space or punctuation next to it was
- * deleted as well and the word would stick to the next one, they return too.
- */
+/** Release separators deleted next to a word that returns because its source changed. */
 function restoreSeparators(ov: Overrides, segs: Segment[], from: Places['from']): Places['from'] {
-  const isEmpty = (i: number) => from[i] !== undefined && ov[from[i]!] === '';
-  const result = [...from];
-  from.forEach((o, i) => {
-    if (o === undefined || !isEmpty(i) || hasContent(segs[i])) return;
+  const now = from.map((o) => (o === undefined ? undefined : ov[o]));
+  const restored = new Set(separatorsToRestore(segs, now, (word, separator) => from[word] === undefined && ov[from[separator]! + word - separator] === ''));
+  return restored.size ? from.map((o, i) => (restored.has(i) ? undefined : o)) : from;
+}
+
+/**
+ * Space and punctuation deleted together with a word that is shown again. They return with it if
+ * the word would otherwise stick to the next text. A separator deleted on its own stays deleted.
+ */
+export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (word: number, separator: number) => boolean): number[] {
+  const found: number[] = [];
+  ov.forEach((v, i) => {
+    if (v !== '' || hasContent(segs[i])) return;
     for (const step of [-1, 1]) {
       const word = i - step;
-      if (ov[o - step] !== '' || from[word] !== undefined || !segs[word] || !hasContent(segs[word])) continue;
+      if (!segs[word] || !hasContent(segs[word]) || ov[word] === '' || !returned(word, i)) continue;
       let next = i;
-      while (isEmpty(next)) next += step;
-      const text = from[next] === undefined ? segs[next]?.auto : ov[from[next]!];
-      if (!text || !/[\p{L}\p{N}]/u.test(step > 0 ? text[0] : text[text.length - 1])) continue;
-      for (let j = i; isEmpty(j) && !hasContent(segs[j]); j += step) result[j] = undefined;
+      while (ov[next] === '') next += step;
+      const text = ov[next] ?? segs[next]?.auto;
+      if (!text || (step > 0 ? NO_SPACE_BEFORE.test(text) : NO_SPACE_AFTER.test(text))) continue;
+      for (let j = i; ov[j] === '' && !hasContent(segs[j]); j += step) found.push(j);
     }
   });
-  return result;
+  return found;
 }
+const NO_SPACE_BEFORE = /^[\s.,:;!?،؛؟…)\]}»%٪]/;
+const NO_SPACE_AFTER = /[\s([{«]$/;
 
 /** The index of the only word that changed, or -1. */
 function editedWord(before: Segment[], now: Segment[]): number {

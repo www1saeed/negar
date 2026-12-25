@@ -767,3 +767,51 @@ it.each<[string, [string, string][], string, string]>([
   type(['in ketab khub ast vali man']);
   expect(output().value).toBe(before);
 });
+
+const deleteText = (old: string) => {
+  const at = output().value.indexOf(old);
+  expect(at).toBeGreaterThanOrEqual(0);
+  typeValue(output(), output().value.slice(0, at) + output().value.slice(at + old.length), at);
+};
+
+it.each([
+  ['with the space before it', 'in ketab khub ast vali man', ' است', 'ast'],
+  ['with the space behind it', 'in ketab khub ast vali man', 'است ', 'ast'],
+  ['before a bracket', 'in khub ast (sib) man', 'است ', 'ast'],
+  ['after a comma', 'in khub, ast vali', ' است', 'ast'],
+  ['before a comma', 'in khub ast, vali', ' است', 'ast'],
+])('resets a word deleted %s together with the space', async (_, text, old, word) => {
+  await openWith([]);
+  type([text]);
+  const automatic = output().value;
+  deleteText(old);
+  placeCaret(input(), text.indexOf(word) + 1);
+  altKey('KeyR');
+  expect(output().value).toBe(automatic);
+});
+
+it('keeps words apart next to brackets and commas when the source changes', async () => {
+  await openWith([]);
+  type(['in khub ast (sib) man']);
+  deleteText('است ');
+  type(['in khub bud (sib) man']);
+  expect(output().value).toBe('این خوب بود (سیب) من');
+  altKey('KeyL');
+  type(['in khub, ast vali']);
+  deleteText(' است');
+  type(['in khub, bud vali']);
+  expect(output().value).toBe('این خوب، بود ولی');
+});
+
+it('picks a suggestion for a deleted word with its space and undoes both', async () => {
+  await openWith([]);
+  type(['in ketab tarah raft va in ketab tarah raft']);
+  deleteText(output().value.split(' ')[2] + ' ');
+  const before = output().value;
+  placeCaret(input(), 'in ketab ta'.length);
+  const second = document.querySelectorAll<HTMLButtonElement>('.candidates__list button')[1];
+  act(() => second.click());
+  expect(output().value.split(' ')).toHaveLength(9);
+  undo();
+  expect(output().value).toBe(before);
+});
