@@ -223,6 +223,21 @@ function langNav(current: Lang | null, label: string, cls: string): string {
   return `<nav class="${cls}" aria-label="${esc(label)}"><ul>${links}</ul></nav>`;
 }
 
+/**
+ * Language links in a page header. Phones show the current language as a button that opens the
+ * list as a native popover, so it needs no script. Wider screens show the links in a row.
+ */
+export function langMenu(label: string, current: Lang, langs: { code: Lang; label: string; href: string }[]): string {
+  const links = langs.map((l) =>
+    `<li><a href="${l.href}" hreflang="${l.code}" lang="${l.code}"${l.code === current ? ' aria-current="page"' : ''}>${esc(l.label)}</a></li>`).join('');
+  const currentLabel = esc(labelOf(current));
+  return `<button type="button" class="langmenu-btn" popovertarget="lang-menu" aria-label="${esc(label)}: ${currentLabel}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
+          <span>${currentLabel}</span>
+        </button>
+        <nav class="langmenu" id="lang-menu" popover aria-label="${esc(label)}"><ul>${links}</ul></nav>`;
+}
+
 export function brand(href: string, lang: Lang): string {
   const label = lang === 'fa' ? `<span class="fa">${APP_NAME_FA}</span>` : `<span>${APP_NAME}</span>`;
   return `<a class="site-brand" href="${href}"><img src="/logo.svg" width="28" height="28" alt="">${label}</a>`;
@@ -287,7 +302,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
     <header class="site-head">
       <div class="wrap site-head__bar">
         ${brand(langPath(lang), lang)}
-        ${langNav(lang, c.languages, 'langs')}
+        ${langMenu(c.languages, lang, SITE_LANGS.map((l) => ({ code: l, label: labelOf(l), href: langPath(l) })))}
       </div>
     </header>
     <main class="lang-main">

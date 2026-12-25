@@ -22,6 +22,13 @@ All notable changes to Negar are listed here. The format follows
   longer words, with a chosen join and exceptions. Known words keep their
   spelling (`dar` → دار no longer changes `darya`).
 
+### Changed
+
+- Headers on phones are compact: a language menu replaces the row of links, and the
+  information pages show their navigation in one strip that scrolls sideways.
+- The information pages show the version in small print above the title. Persian pages
+  use the name نگار in titles.
+
 ### Fixed
 
 - A chosen spelling stays on screen when the words on both sides of it change.

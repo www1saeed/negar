@@ -83,6 +83,25 @@ describe('Informationsseiten', () => {
     expect(improvements).toContain('data-variant="runtime"');
   });
 
+  it.each(INFO_LANGS)('shows the version in small print and the localized name in titles (%s)', (lang) => {
+    const label = lang === 'fa' ? `نگار ${version.replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]).replaceAll('.', '٫')}` : `Negar ${version}`;
+    for (const page of INFO_PAGES) {
+      const html = renderInfoPage(lang, page, assets);
+      expect(attr(html, /<h1>(.*?)<\/h1>/), page).not.toMatch(/[\d۰-۹][.٫][\d۰-۹]/);
+      expect(html, page).toContain(`<span class="ihero__version">${label}</span>`);
+      expect(attr(html, /<title>(.*?)<\/title>/), page).toContain(label);
+      if (lang === 'fa') expect(`${attr(html, /<title>(.*?)<\/title>/)} ${attr(html, /<h1>(.*?)<\/h1>/)}`, page).not.toContain('Negar');
+    }
+  });
+
+  it.each(INFO_LANGS)('offers the page in every language from the header menu (%s)', (lang) => {
+    const header = renderInfoPage(lang, 'benchmark', assets).split('<header class="ihead">')[1].split('</header>')[0];
+    expect(header).toContain('popovertarget="lang-menu"');
+    const menu = header.split('id="lang-menu" popover')[1];
+    expect(all(menu, /href="([^"]+)"/g)).toEqual(INFO_LANGS.map((l) => `/${l}/benchmark/`));
+    expect(menu).toContain(`lang="${lang}" aria-current="page"`);
+  });
+
   it.each([
     ['de', '672 Fälle des öffentlichen Benchmarks dienten auch zur Verbesserung'],
     ['en', '672 public benchmark cases also informed converter development'],

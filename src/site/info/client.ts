@@ -7,6 +7,15 @@
 export function infoClient(): void {
   const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => Array.from(root.querySelectorAll<T & Element>(sel)) as T[];
 
+  // Header strip on phones: show the current page. Works in both directions.
+  const pages = document.querySelector<HTMLElement>('.inav ul');
+  const here = pages?.querySelector<HTMLElement>('[aria-current]');
+  if (pages && here) {
+    const strip = pages.getBoundingClientRect();
+    const item = here.getBoundingClientRect();
+    pages.scrollLeft += item.left + item.width / 2 - (strip.left + strip.width / 2);
+  }
+
   // Tabs: [role=tablist] with [role=tab][aria-controls]; works for the pipeline, trace and tables.
   const selectTab = (tab: HTMLElement, focus = false) => {
     const list = tab.closest('[role=tablist]');
