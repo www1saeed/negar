@@ -28,7 +28,10 @@ export function followChoices(state: OvState, last: Places | null, segs: Segment
   const followed = last ? carryOverrides(last.segs, last.followed, segs) : original;
   const paused = last ? carryOverrides(last.segs, last.paused, segs) : [];
   const edited = last ? editedWord(last.segs, segs) : -1;
-  if (edited >= 0) paused[edited] = last!.followed[edited] ?? last!.paused[edited];
+  if (edited >= 0) {
+    const choice = last!.followed[edited] ?? last!.paused[edited];
+    paused[edited] = choice !== undefined && isRetyped(state, choice, segs[edited].src) ? choice : undefined;
+  }
   paused.forEach((o, i) => {
     if (o === undefined || segs[i].src !== state.segs[o].src) return;
     followed[i] = o;
@@ -37,6 +40,12 @@ export function followChoices(state: OvState, last: Places | null, segs: Segment
   const placed = new Set([...followed, ...paused]);
   const from = keepReplacements(state.ov, followed.map((o, i) => o ?? (placed.has(original[i]) ? undefined : original[i])));
   return { segs, from, followed: followed.map((o, i) => (from[i] === undefined ? undefined : o)), paused };
+}
+
+/** Whether a word is being corrected rather than replaced. A replacement across several words is released as a whole. */
+function isRetyped({ segs, ov }: OvState, choice: number, src: string): boolean {
+  const original = segs[choice].src;
+  return ov[choice] !== '' && ov[choice + 1] !== '' && (src[0] === original[0] || src.at(-1) === original.at(-1));
 }
 
 /** The index of the only word that changed, or -1. */

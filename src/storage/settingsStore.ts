@@ -61,8 +61,12 @@ export function loadDraftChoices(kv: KeyValueStore, text: string): [number, stri
 }
 
 export function saveDraftChoices(kv: KeyValueStore, text: string, choices: [number, string, string][]): void {
-  if (text && choices.length) kv.setItem(CHOICES_KEY, JSON.stringify({ text, choices }));
-  else kv.removeItem(CHOICES_KEY);
+  try {
+    if (text && choices.length) return kv.setItem(CHOICES_KEY, JSON.stringify({ text, choices }));
+  } catch {
+    // The storage is full. Without the choices, the draft still converts automatically.
+  }
+  kv.removeItem(CHOICES_KEY);
 }
 
 export function loadDraft(kv: KeyValueStore, kind: DraftKind = 'pinglish'): string {

@@ -220,8 +220,17 @@ export function App({ page }: AppProps = {}) {
   const saveChoices = useCallback(() => saveDraftChoices(kv, input, packChoices(segments, chosen)), [input, segments, chosen]);
   useEffect(() => {
     const timer = window.setTimeout(saveChoices, 300);
-    return () => window.clearTimeout(timer);
-  }, [saveChoices]);
+    // Choices only fit their draft, so save both before the page closes.
+    const saveNow = () => {
+      saveChoices();
+      saveDraft(kv, input);
+    };
+    window.addEventListener('beforeunload', saveNow);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('beforeunload', saveNow);
+    };
+  }, [saveChoices, input]);
   // Changing a correction in the list also changes the words that only repeat it.
   const beforeDialog = useRef({ version, segments, chosen, overrides });
   useLayoutEffect(() => {
@@ -230,8 +239,8 @@ export function App({ page }: AppProps = {}) {
     if (!dialogOpen || before.version === version) return;
     const released = (i: number) => before.chosen[i] !== undefined && before.overrides[i] === undefined &&
       before.segments[i]?.auto !== segments[i].auto;
-    if (segments.some((_, i) => released(i))) setOvState({ segs: segments, ov: chosen.map((v, i) => (released(i) ? undefined : v)) });
-  }, [dialogOpen, version, segments, chosen, overrides]);
+    if (segments.some((_, i) => released(i)) || places.paused.some((o) => o !== undefined)) setOvState({ segs: segments, ov: chosen.map((v, i) => (released(i) ? undefined : v)) });
+  }, [dialogOpen, version, segments, chosen, overrides, places]);
 
   const outputText = useMemo(() => segmentsToText(segments, overrides), [segments, overrides]);
   const display = settings.showZwnj ? outputText.replaceAll(ZWNJ, ZWNJ_VISIBLE) : outputText;
