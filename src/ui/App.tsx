@@ -281,12 +281,19 @@ export function App({ page }: AppProps = {}) {
       undo: () => {
         const { segs, ov, chosen } = shown.current;
         const restored = segs.map((_, i) => chosen[i]);
+        const isAt = (w: UndoWord, s?: Segment) => s?.key === w.key && s.prevKey === w.prevKey && s.nextKey === w.nextKey;
+        // Words typed before a deleted word move it. Look for it again if it is the only one.
+        const findDeleted = (w: UndoWord, at: number) => {
+          if (isAt(w, segs[at])) return at;
+          const places = segs.flatMap((s, i) => (isAt(w, s) ? [i] : []));
+          return places.length === 1 ? places[0] : -1;
+        };
         segs.forEach((s, i) => {
-          const word = words.find((w) => s.key === w.key && s.prevKey === w.prevKey && s.nextKey === w.nextKey);
-          if (word?.deleted && word.deleted.at !== i) return;
+          const word = words.find((w) => isAt(w, s));
+          if (word?.deleted && findDeleted(word, word.deleted.at) !== i) return;
           if (word && (word.value === undefined ? ov[i] === undefined : (ov[i] ?? s.auto) === word.value)) {
             restored[i] = word.restore;
-            for (const j of word.deleted?.separators ?? []) if (segs[j] && !hasContent(segs[j]) && restored[j] === undefined) restored[j] = '';
+            for (const j of word.deleted?.separators.map((k) => k + i - word.deleted!.at) ?? []) if (segs[j] && !hasContent(segs[j]) && restored[j] === undefined) restored[j] = '';
           }
         });
         for (const [key, entries] of saved) {

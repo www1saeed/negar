@@ -815,3 +815,15 @@ it('picks a suggestion for a deleted word with its space and undoes both', async
   undo();
   expect(output().value).toBe(before);
 });
+
+it('undoes a suggestion for a deleted word after a word was typed before it', async () => {
+  await openWith([]);
+  type(['in ketab tarah raft']);
+  deleteText(output().value.split(' ')[2] + ' ');
+  const before = output().value;
+  placeCaret(input(), 'in ketab ta'.length);
+  act(() => document.querySelectorAll<HTMLButtonElement>('.candidates__list button')[1].click());
+  type(['va in ketab tarah raft']);
+  undo();
+  expect(output().value).toBe(`و ${before}`);
+});
