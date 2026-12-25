@@ -152,12 +152,15 @@ export function spacesToRestore(segs: Segment[], shown: Overrides, returned: (wo
     if (!typed || !/^\s+$/.test(segs[i].auto)) return;
     const textOf = (word: number) => (segs[word] && hasText(segs[word]) && returned(word, i) ? shown[word] ?? segs[word].auto : '');
     const [before, after] = [textOf(i - 1), textOf(i + 1)];
-    const start = before && !NO_SPACE_AFTER.test(before) && !NO_SPACE_BEFORE.test(typed) ? segs[i].auto : '';
-    const end = after && !NO_SPACE_AFTER.test(typed) && !NO_SPACE_BEFORE.test(after) ? segs[i].auto : '';
+    const start = before && !NO_SPACE_AFTER.test(before) && !NO_SPACE_BEFORE.test(typed) && !(JOINS_BEFORE.test(typed) && !/\s$/.test(typed)) ? segs[i].auto : '';
+    const end = after && !NO_SPACE_AFTER.test(typed) && !NO_SPACE_BEFORE.test(after) && !(JOINS_AFTER.test(typed) && !/^\s/.test(typed)) ? segs[i].auto : '';
     if (start || end) restored.set(i, start + typed + end);
   });
   return restored;
 }
+/** Signs that join words (تهران-کرج), unless a space is left on their other side. */
+const JOINS_BEFORE = /^[-–—_/\\+&@#=~*|'’]/;
+const JOINS_AFTER = /[-–—_/\\+&@#=~*|'’]$/;
 /** Words and punctuation: a new word can bring its own comma. */
 const hasText = (s: Segment) => /\S/.test(s.auto);
 const NO_SPACE_BEFORE = /^[\s\u200c.,:;!?،؛؟…)\]}»%٪]/;

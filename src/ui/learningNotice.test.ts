@@ -972,6 +972,22 @@ describe('text typed into a space next to a deleted word', () => {
     expect(output().value).toBe(before);
   });
 
+  it.each([
+    ['/', 'است', 'ast', 'این خوب/بود ولی'],
+    ['-', 'است', 'ast', 'این خوب-بود ولی'],
+    ['-', 'خوب', 'khub', 'این بود-است ولی'],
+    ['_', 'خوب', 'khub', 'این بود_است ولی'],
+    [' -', 'است ', 'ast', 'این خوب - بود ولی'],
+  ])('keeps words joined with "%s" when one is deleted and changed', async (sign, deleted, word, expected) => {
+    await openWith([]);
+    type(['in khub ast vali']);
+    // With a space before it, the sign is typed in front of the existing space.
+    replaceText(sign.startsWith(' ') ? 'خوب' : 'خوب ', `خوب${sign}`);
+    deleteText(deleted);
+    type(['in khub ast vali'.replace(word, 'bud')]);
+    expect(output().value).toBe(expected);
+  });
+
   it('keeps the space if the new word brings a comma', async () => {
     await openWith([]);
     type(['in khub ast vali']);
