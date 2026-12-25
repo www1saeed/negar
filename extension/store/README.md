@@ -17,13 +17,13 @@ node extension/store/archive-source.mjs --out-dir dist-extension/store-ready
 
 | Store | Upload package | Additional files |
 |---|---|---|
-| Chrome Web Store | `dist-extension/store-ready/negar-extension.zip` | [128×128 icon](../icon-128.png), screenshots, privacy URL |
+| Chrome Web Store | `dist-extension/store-ready/negar-extension.zip` | [128×128 icon](../icon-128.png), screenshots, promotional images, privacy URL |
 | Microsoft Edge Add-ons | `dist-extension/store-ready/negar-extension.zip` | [Square store logo](../icon-128.png), screenshots, privacy URL and review instructions |
 | Firefox Add-ons | `dist-extension/store-ready/negar-firefox.zip` | `dist-extension/store-ready/negar-firefox-source.zip`, screenshots, privacy URL and review instructions |
 
 Use `https://negar.1irani.com/extension-privacy.html` once deployed, and confirm the URL is publicly reachable before entering it in the dashboards. The [privacy page source](../../public/extension-privacy.html) and [review instructions](REVIEW.md) are ready to review locally. The Mozilla archive includes the [build instructions](AMO-BUILD.md) as its root README.
 
-The package contains `_locales` for Persian, English and German. The stores read the name and short summary for each language from it. Check which listing languages each dashboard then expects. Only the English long description and screenshots are prepared here.
+The package contains `_locales` for Persian, English and German. The stores read the name and short summary for each language from it. Check which listing languages each dashboard then expects. Screenshots are prepared for all three languages, the long description only in English.
 
 ## English listing
 
@@ -50,12 +50,27 @@ Negar supports standard text inputs, textareas, and simple editable regions. Use
 
 The extension bundles its code and dictionaries. It does not collect analytics, transmit user text, or load remote code. Firefox declares `data_collection_permissions.required: ["none"]` for the add-on.
 
-## Screenshots
+## Screenshots and promotional images
 
-The 1280×800 PNGs show the installed extension on the same demo page used by reviewers.
+| Language | Screenshots (1280×800) | Small tile | Marquee |
+|---|---|---|---|
+| Persian | [1](screenshots/fa/01-conversion-and-suggestions.png) · [2](screenshots/fa/02-correction-keyboard.png) · [3](screenshots/fa/03-typing-with-the-persian-keyboard.png) | [440×280](promo/fa/small-tile-440x280.png) | [1400×560](promo/fa/marquee-1400x560.png) |
+| English | [1](screenshots/en/01-conversion-and-suggestions.png) · [2](screenshots/en/02-correction-keyboard.png) · [3](screenshots/en/03-typing-with-the-persian-keyboard.png) | [440×280](promo/en/small-tile-440x280.png) | [1400×560](promo/en/marquee-1400x560.png) |
+| German | [1](screenshots/de/01-conversion-and-suggestions.png) · [2](screenshots/de/02-correction-keyboard.png) · [3](screenshots/de/03-typing-with-the-persian-keyboard.png) | [440×280](promo/de/small-tile-440x280.png) | [1400×560](promo/de/marquee-1400x560.png) |
 
-1. [Conversion and word suggestions](screenshots/01-conversion-and-suggestions.png)
-2. [Persian keyboard for a word correction](screenshots/02-correction-keyboard.png)
-3. [Persian keyboard in a website field](screenshots/03-typing-with-the-persian-keyboard.png)
+The screenshots show the installed extension in each browser language on a translated copy of the reviewer demo page:
+
+1. Conversion and word suggestions
+2. Persian keyboard for a word correction
+3. Persian keyboard in a website field
+
+The Chrome Web Store takes screenshots for each listing language, but only one small tile and one marquee for all languages. Use the English pair there.
+
+Regenerate all images after a visible change to the extension. The script needs Edge or Chrome:
+
+```sh
+npm run build:extension
+npm run store-images
+```
 
 [Chrome listing image rules](https://developer.chrome.com/docs/webstore/images) · [Edge submission guide](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension) · [Firefox source submission](https://extensionworkshop.com/documentation/publish/source-code-submission/)

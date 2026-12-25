@@ -165,6 +165,7 @@ npm run build:desktop
 npm run build:web
 npm run preview      # dist-web/ auf http://localhost:4173 (mit Service Worker)
 npm run og-image     # public/og-image.png (Social-Media-Vorschau) neu erzeugen
+npm run store-images # Store-Screenshots und Werbebilder neu erzeugen
 npm run bench        # Qualitäts-Benchmark: Exact Match, CER, WER, ZWNJ … (docs/BENCHMARK.md)
 npm run build:extension
 npm run bench:performance -- --offline-check
