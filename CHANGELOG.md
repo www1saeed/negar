@@ -6,6 +6,8 @@ All notable changes to Negar are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0]
+
 ### Added
 
 - The browser extension is available in Persian, English and German. It follows the
@@ -49,7 +51,12 @@ All notable changes to Negar are listed here. The format follows
   Learned article readings apply only before the same word and never to
   attached Ezafe (`dafeye aval`).
 
-## [1.3.1]
+### Quality
+
+- Conversion matches 1.3.1 on all 672 public benchmark cases and on the 500-sentence
+  development set. The [release report](bench/release-1.4.0.md) also covers updates from 1.3.1.
+
+## [1.3.1] – 2026-12-23
 
 ### Changed
 
@@ -318,8 +325,9 @@ written Persian script while you type, fully on your device.
   phone keyboard open (#5, #33).
 - Static landing pages in six languages with SEO metadata and structured data (#1, #33).
 
-[Unreleased]: https://github.com/www1saeed/negar/compare/v1.3.0...HEAD
-[1.3.1]: bench/release-1.3.1.md
+[Unreleased]: https://github.com/www1saeed/negar/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/www1saeed/negar/compare/v1.3.1...v1.4.0
+[1.3.1]: https://github.com/www1saeed/negar/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/www1saeed/negar/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/www1saeed/negar/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/www1saeed/negar/compare/v1.1.0...v1.2.0

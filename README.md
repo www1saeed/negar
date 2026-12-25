@@ -24,16 +24,18 @@ Persian script with right-to-left layout, correct half-spaces (نیم‌فاصل
 punctuation. The Persian output is directly editable, and Negar can remember confirmed
 corrections in this browser profile while local storage is available.
 
-### Negar 1.3.1
+### Negar 1.4.0
 
-On the 500-sentence evaluation, normalized exact match was 64.0% at the blind checkpoint and 94.2% after tuning on the same sentences. The separate public regression benchmark matched 650 of 672 cases. See the [Negar 1.3.1 evaluation](bench/release-1.3.1.md).
+Add, edit and undo saved corrections, and choose where each one applies. The browser extension is available in Persian, English and German. See the [changelog](CHANGELOG.md) and the [release report](bench/release-1.4.0.md).
+
+Conversion matches 1.3.1 on both evaluation sets. On the 500-sentence evaluation, normalized exact match was 64.0% at the blind checkpoint and 94.2% after tuning on the same sentences. The separate public regression benchmark matched 650 of 672 cases. See the [Negar 1.3.1 evaluation](bench/release-1.3.1.md).
 
 Type `in chie dige?` in [Negar](https://negar.1irani.com/) to get **این چیه دیگه؟**.
 After the offline indicator appears, disconnect and reload to try it again.
 Close the correction keyboard to resume Latin typing in the original editor.
 [Read the research report](docs/RESEARCH.md) or [check the performance results](docs/PERFORMANCE.md).
 
-Negar 1.3.1 uses neighboring words to rank alternative spellings offline.
+Negar uses neighboring words to rank alternative spellings offline.
 Your saved corrections still take priority. The desktop file, PWA and browser
 extensions use the existing dictionary, word pairs and a small colloquial
 Persian model trained on 200 original dialogue lines. The model ranks existing
@@ -51,7 +53,7 @@ from the 600 examples with synthetic romanization.
 Before the colloquial model was added, 161 of 600 external sentences matched exactly after
 normalization, compared with 159 for 1.2.1. Four sentences became correct and
 two lost an exact match. See the [release evaluation](bench/release-1.3.md)
-for error rates, performance costs and limitations. The [benchmark report](bench/results/v1.3.1.md) covers 672 development cases.
+for error rates, performance costs and limitations. The [benchmark report](bench/results/v1.4.0.md) covers 672 development cases.
 Download links point to published versions.
 
 <p align="center">
@@ -75,9 +77,11 @@ Download links point to published versions.
 - **Keep English words** in Latin letters with one click (`Alt+0`), e.g. *WhatsApp*
 - **Write a word yourself** on the Persian on-screen keyboard (`Alt+T`) when the right spelling
   is not among the alternatives, e.g. `tarahi` → طراحی. Negar replaces the word and learns it.
-- **Word-start corrections (optional)**: mark a correction as a word start and it also applies to
-  longer words beginning with it. `tarah` → طراح then also gives `tarahi` → طراحی,
-  `tarahha` / `tarah-ha` → طراح‌ها, `tarahan` → طراحان. Off by default, so short words like `dar` stay safe.
+- **Choose where a correction applies**: only here, always, or as a word part at the start, in the
+  middle or at the end of longer words. `tarah` → طراح then also gives `tarahi` → طراحی and
+  `tarahha` / `tarah-ha` → طراح‌ها. Known words keep their spelling, and a preview lets you exclude others.
+- **Undo what was learned**: Negar shows each correction it learned or forgot, with an undo button.
+  Add and edit corrections in the list, and split or join a word with one button.
 - **Keyboard mode** (`Alt+M`): type Persian directly in a single editor with a realistic on-screen
   keyboard. Your computer keyboard types Persian too (standard Persian layout). The text is kept
   exactly as typed, with no conversion or correction. When you switch, the already converted text

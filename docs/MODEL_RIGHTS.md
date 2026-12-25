@@ -1,5 +1,7 @@
 # Negar 1.3.1 offline model distribution review
 
+Negar 1.4.0 ships the same model files, so this decision still applies.
+
 ## Negar 1.3.1 distribution decision
 
 | Artifact | Distribution decision | Basis |

@@ -1,6 +1,6 @@
 # Negar for Chrome, Edge and Firefox
 
-The Negar 1.3.1 build includes the dialogue table and compressed V5 Minimal. Test the unpacked extension on a disposable draft before using it on a live form. The extension stores confirmed corrections separately from the PWA. See [installation and checks](https://github.com/www1saeed/negar/blob/main/docs/EXTENSION.md) and [model notices](https://github.com/www1saeed/negar/blob/main/docs/MODEL_RIGHTS.md).
+The Negar 1.4.0 build includes the dialogue table and compressed V5 Minimal. Test the unpacked extension on a disposable draft before using it on a live form. The extension stores confirmed corrections separately from the PWA. See [installation and checks](https://github.com/www1saeed/negar/blob/main/docs/EXTENSION.md) and [model notices](https://github.com/www1saeed/negar/blob/main/docs/MODEL_RIGHTS.md).
 
 Run `npm ci` and `npm run build:extension`.
 

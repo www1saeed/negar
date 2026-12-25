@@ -1,5 +1,10 @@
 # Quality benchmark
 
+## Negar 1.4.0
+
+The [672-case benchmark](../bench/results/v1.4.0.md) yields the same prediction as 1.3.1 for
+every case. The [release report](../bench/release-1.4.0.md) covers the other checks.
+
 ## Negar 1.3.1
 
 The [672-case benchmark](../bench/results/v1.3.1.md) yields 650 exact matches,

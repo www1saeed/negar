@@ -1,8 +1,8 @@
-# Introducing Negar 1.3.1
+# Introducing Negar 1.4.0
 
 Write a Persian message with the keyboard you already use. Type `in chie dige?` and Negar gives you **این چیه دیگه؟**. When a name needs a different spelling, correct it once in the editor. Negar can remember your choice on this device. After the web app is ready offline, you can finish the draft without a connection.
 
-Use the [Negar 1.3.1 evaluation](../bench/release-1.3.1.md) for quantitative claims. The versioned public benchmark matched 650 of 672 development cases. The blinded comparison measured 64.0% normalized sentence accuracy on 500 additional examples. The 94.2% result was measured after using those sentences for tuning. Verify store versions independently of the website.
+Use the [Negar 1.3.1 evaluation](../bench/release-1.3.1.md) for quantitative claims. Negar 1.4.0 [gives the same results](../bench/release-1.4.0.md) on both sets. The versioned public benchmark matched 650 of 672 development cases. The blinded comparison measured 64.0% normalized sentence accuracy on 500 additional examples. The 94.2% result was measured after using those sentences for tuning. Verify store versions independently of the website.
 
 Link Persian-language readers to [the Persian converter](https://negar.1irani.com/fa/) and English-language readers to [the English converter](https://negar.1irani.com/en/). Each page explains the tool and lets readers try it immediately. Use [the extension demo](https://negar.1irani.com/extension-review.html) for browser-specific instructions and the [benchmark documentation](BENCHMARK.md) for technical readers.
 
