@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html>
 <head>
   <meta charset="utf-8">
   <meta name="color-scheme" content="light dark">
-  <title>Negar</title>
+  <title data-i18n="brandName"></title>
   <style>
     body { margin: 0; width: 320px; font: 14px/1.45 system-ui, sans-serif; color: light-dark(#1a251c, #eaf3eb); background: light-dark(#fcfefb, #1d2722); }
     main { padding: 14px 16px 12px; display: grid; gap: 12px; }
@@ -14,6 +14,7 @@
     section { padding: 10px 12px; border: 1px solid light-dark(#cbd5cb, #52665a); border-radius: 10px; }
     .site { display: grid; gap: 8px; }
     .origin { font-weight: 600; overflow-wrap: anywhere; }
+    .state:not(:empty)::before { content: "· "; }
     .state[data-on="true"] { color: light-dark(#1e7a45, #7fd19c); }
     .state[data-on="false"] { color: light-dark(#a13a2a, #f19a8a); }
     button { font: inherit; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: inherit;
@@ -31,25 +32,25 @@
     <header>
       <span id="logo"></span>
       <div>
-        <h1>Negar <span id="version" class="tagline"></span></h1>
-        <p class="tagline">Finglish to Persian, offline in your browser</p>
+        <h1><span data-i18n="brandName"></span> <span id="version" class="tagline"></span></h1>
+        <p class="tagline" data-i18n="tagline"></p>
       </div>
     </header>
     <section class="site" aria-live="polite">
-      <div><span class="origin" id="origin"></span> <span class="state" id="state"></span></div>
+      <div><bdi class="origin" id="origin"></bdi> <span class="state" id="state"></span></div>
       <button type="button" id="toggle" hidden></button>
     </section>
     <section>
-      <h2>How to use</h2>
+      <h2 data-i18n="popupHowTo"></h2>
       <ol>
-        <li>Type Finglish in a text field, for example <i>salam khubi</i>.</li>
-        <li>Right-click the field and choose <b>Negar → Convert Finglish to Persian</b>, or press <kbd id="convert-key">Alt+Shift+Y</kbd>.</li>
-        <li>Pick a different spelling in the suggestions below the field, or teach Negar your own.</li>
-        <li>For Persian letters, right-click and choose <b>Open Persian keyboard</b>.</li>
+        <li data-i18n="popupStepType"><i lang="fa-Latn" dir="ltr">salam khubi</i></li>
+        <li data-i18n="popupStepConvert"><b id="convert-menu"></b><kbd id="convert-key" dir="ltr">Alt+Shift+Y</kbd></li>
+        <li data-i18n="popupStepSuggestions"></li>
+        <li data-i18n="popupStepKeyboard"><b data-i18n="menuKeyboard"></b></li>
       </ol>
     </section>
     <footer>
-      <a id="info" href="https://negar.1irani.com/en/extension/" target="_blank" rel="noopener noreferrer">Help and about Negar</a>
+      <a id="info" href="https://negar.1irani.com/en/extension/" target="_blank" rel="noopener noreferrer" data-i18n="popupHelp"></a>
       <a href="https://negar.1irani.com/" target="_blank" rel="noopener noreferrer">negar.1irani.com</a>
     </footer>
   </main>

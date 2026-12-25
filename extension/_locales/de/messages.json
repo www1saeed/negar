@@ -1,0 +1,216 @@
+{
+  "localeCode": {
+    "message": "de",
+    "description": "Language of this file. Sets the lang and dir attributes; do not translate, use the folder name."
+  },
+  "extensionName": {
+    "message": "Negar – Finglish zu Persisch",
+    "description": "Extension name in the browser, its stores and the toolbar tooltip. At most 45 characters."
+  },
+  "extensionDescription": {
+    "message": "Wandelt Finglish im aktiven Textfeld offline in Persisch um.",
+    "description": "Extension description in the browser and its stores. At most 132 characters."
+  },
+  "commandConvert": {
+    "message": "Auswahl oder aktives Feld in Persisch umwandeln",
+    "description": "Shortcut description on the browser's shortcut page."
+  },
+  "commandToggleSite": {
+    "message": "Negar für die aktuelle Website ein- oder ausschalten",
+    "description": "Shortcut description on the browser's shortcut page."
+  },
+  "brandName": {
+    "message": "Negar",
+    "description": "Short product name."
+  },
+  "tagline": {
+    "message": "Finglish zu Persisch, offline im Browser",
+    "description": "Line under the name in the popup."
+  },
+  "menuConvert": {
+    "message": "Finglish in Persisch umwandeln",
+    "description": "Context menu entry for text fields."
+  },
+  "menuKeyboard": {
+    "message": "Persische Tastatur öffnen",
+    "description": "Context menu entry for text fields."
+  },
+  "menuAbout": {
+    "message": "Über Negar",
+    "description": "Context menu entry of the toolbar button."
+  },
+  "badgeOff": {
+    "message": "AUS",
+    "description": "Toolbar badge on a site where Negar is off. At most 4 characters."
+  },
+  "siteOffNotice": {
+    "message": "Negar ist auf dieser Website ausgeschaltet. Klicke in der Symbolleiste des Browsers auf das Negar-Symbol, um es einzuschalten.",
+    "description": "Notice in the page after a command on a disabled site."
+  },
+  "popupNoSite": {
+    "message": "Negar funktioniert in Textfeldern auf Webseiten.",
+    "description": "Popup on a page without a site, such as browser settings."
+  },
+  "popupSiteOn": {
+    "message": "Negar ist an",
+    "description": "State after the site name."
+  },
+  "popupSiteOff": {
+    "message": "Negar ist aus",
+    "description": "State after the site name."
+  },
+  "popupTurnOn": {
+    "message": "Für diese Website einschalten",
+    "description": "Popup button."
+  },
+  "popupTurnOff": {
+    "message": "Für diese Website ausschalten",
+    "description": "Popup button."
+  },
+  "popupHowTo": {
+    "message": "So geht’s",
+    "description": "Popup heading."
+  },
+  "popupStepType": {
+    "message": "Tippe Finglish in ein Textfeld, zum Beispiel $EXAMPLE$.",
+    "description": "Popup step 1.",
+    "placeholders": {
+      "example": {
+        "content": "$1",
+        "example": "salam khubi"
+      }
+    }
+  },
+  "popupMenuPath": {
+    "message": "Negar → $COMMAND$",
+    "description": "Path in the context menu. The arrow points in reading direction.",
+    "placeholders": {
+      "command": {
+        "content": "$1",
+        "example": "Convert Finglish to Persian"
+      }
+    }
+  },
+  "popupStepConvert": {
+    "message": "Klicke mit der rechten Maustaste in das Feld und wähle $MENU$ oder drücke $SHORTCUT$.",
+    "description": "Popup step 2.",
+    "placeholders": {
+      "menu": {
+        "content": "$1",
+        "example": "Negar → Convert Finglish to Persian"
+      },
+      "shortcut": {
+        "content": "$2",
+        "example": "Alt+Shift+Y"
+      }
+    }
+  },
+  "popupStepSuggestions": {
+    "message": "Wähle in den Vorschlägen unter dem Feld eine andere Schreibweise oder bring Negar deine eigene bei.",
+    "description": "Popup step 3."
+  },
+  "popupStepKeyboard": {
+    "message": "Für persische Buchstaben klicke mit der rechten Maustaste und wähle $COMMAND$.",
+    "description": "Popup step 4.",
+    "placeholders": {
+      "command": {
+        "content": "$1",
+        "example": "Open Persian keyboard"
+      }
+    }
+  },
+  "popupHelp": {
+    "message": "Hilfe und über Negar",
+    "description": "Popup link to the website."
+  },
+  "aboutLink": {
+    "message": "Über Negar – $SITE$",
+    "description": "Tooltip of the name in a panel title.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "negar.1irani.com"
+      }
+    }
+  },
+  "close": {
+    "message": "Schließen",
+    "description": "Accessible name of the × button."
+  },
+  "suggestionsRegion": {
+    "message": "Negar-Wortvorschläge",
+    "description": "Accessible name of the suggestions panel."
+  },
+  "suggestionsTitle": {
+    "message": "Wortvorschläge",
+    "description": "Title of the suggestions panel."
+  },
+  "automatic": {
+    "message": "Automatisch",
+    "description": "Button that restores the computed spelling."
+  },
+  "automaticTitle": {
+    "message": "Gelernte Korrekturen für dieses Wort vergessen",
+    "description": "Tooltip of the Automatic button."
+  },
+  "customCorrection": {
+    "message": "Eigene Korrektur für das Wort",
+    "description": "Accessible name of the correction input."
+  },
+  "learn": {
+    "message": "Lernen",
+    "description": "Button that applies and saves the correction."
+  },
+  "useAsStem": {
+    "message": "Als Wortstamm verwenden",
+    "description": "Checkbox: also apply the correction to related words."
+  },
+  "persianKeyboard": {
+    "message": "Persische Tastatur",
+    "description": "Button, title and accessible name of the keyboard."
+  },
+  "keyboardRegion": {
+    "message": "Persische Tastatur von Negar",
+    "description": "Accessible name of the keyboard panel."
+  },
+  "keyLetters": {
+    "message": "Buchstaben",
+    "description": "Accessible name of the layer key."
+  },
+  "keySymbols": {
+    "message": "Ziffern, Vokalzeichen & Hamza-Formen",
+    "description": "Accessible name of the layer key."
+  },
+  "keySpace": {
+    "message": "Leerzeichen",
+    "description": "Space bar."
+  },
+  "keyHalfSpace": {
+    "message": "Halbleerzeichen",
+    "description": "Accessible name of the half-space (ZWNJ) key."
+  },
+  "keyBackspace": {
+    "message": "Löschen",
+    "description": "Accessible name of the ⌫ key."
+  },
+  "errorCorrectionRejected": {
+    "message": "Dieses Feld hat die Korrektur nicht angenommen.",
+    "description": "Status message."
+  },
+  "errorCorrectionNotSaved": {
+    "message": "Die Korrektur konnte nicht gespeichert werden.",
+    "description": "Status message."
+  },
+  "errorOneWord": {
+    "message": "Gib ein einzelnes Wort zum Lernen ein.",
+    "description": "Status message."
+  },
+  "errorStemSpace": {
+    "message": "Ein Wortstamm darf kein Leerzeichen enthalten.",
+    "description": "Status message."
+  },
+  "errorKeyRejected": {
+    "message": "Dieses Feld hat die Taste nicht angenommen.",
+    "description": "Status message."
+  }
+}

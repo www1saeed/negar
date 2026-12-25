@@ -1,0 +1,216 @@
+{
+  "localeCode": {
+    "message": "en",
+    "description": "Language of this file. Sets the lang and dir attributes; do not translate, use the folder name."
+  },
+  "extensionName": {
+    "message": "Negar – Finglish to Persian",
+    "description": "Extension name in the browser, its stores and the toolbar tooltip. At most 45 characters."
+  },
+  "extensionDescription": {
+    "message": "Convert Finglish in the focused text field to Persian, offline.",
+    "description": "Extension description in the browser and its stores. At most 132 characters."
+  },
+  "commandConvert": {
+    "message": "Convert selected text or the focused field to Persian",
+    "description": "Shortcut description on the browser's shortcut page."
+  },
+  "commandToggleSite": {
+    "message": "Turn Negar on or off for the current site",
+    "description": "Shortcut description on the browser's shortcut page."
+  },
+  "brandName": {
+    "message": "Negar",
+    "description": "Short product name."
+  },
+  "tagline": {
+    "message": "Finglish to Persian, offline in your browser",
+    "description": "Line under the name in the popup."
+  },
+  "menuConvert": {
+    "message": "Convert Finglish to Persian",
+    "description": "Context menu entry for text fields."
+  },
+  "menuKeyboard": {
+    "message": "Open Persian keyboard",
+    "description": "Context menu entry for text fields."
+  },
+  "menuAbout": {
+    "message": "About Negar",
+    "description": "Context menu entry of the toolbar button."
+  },
+  "badgeOff": {
+    "message": "OFF",
+    "description": "Toolbar badge on a site where Negar is off. At most 4 characters."
+  },
+  "siteOffNotice": {
+    "message": "Negar is turned off on this site. Click the Negar button in the browser toolbar to turn it on.",
+    "description": "Notice in the page after a command on a disabled site."
+  },
+  "popupNoSite": {
+    "message": "Negar works in text fields on web pages.",
+    "description": "Popup on a page without a site, such as browser settings."
+  },
+  "popupSiteOn": {
+    "message": "Negar is on",
+    "description": "State after the site name."
+  },
+  "popupSiteOff": {
+    "message": "Negar is off",
+    "description": "State after the site name."
+  },
+  "popupTurnOn": {
+    "message": "Turn on for this site",
+    "description": "Popup button."
+  },
+  "popupTurnOff": {
+    "message": "Turn off for this site",
+    "description": "Popup button."
+  },
+  "popupHowTo": {
+    "message": "How to use",
+    "description": "Popup heading."
+  },
+  "popupStepType": {
+    "message": "Type Finglish in a text field, for example $EXAMPLE$.",
+    "description": "Popup step 1.",
+    "placeholders": {
+      "example": {
+        "content": "$1",
+        "example": "salam khubi"
+      }
+    }
+  },
+  "popupMenuPath": {
+    "message": "Negar → $COMMAND$",
+    "description": "Path in the context menu. The arrow points in reading direction.",
+    "placeholders": {
+      "command": {
+        "content": "$1",
+        "example": "Convert Finglish to Persian"
+      }
+    }
+  },
+  "popupStepConvert": {
+    "message": "Right-click the field and choose $MENU$, or press $SHORTCUT$.",
+    "description": "Popup step 2.",
+    "placeholders": {
+      "menu": {
+        "content": "$1",
+        "example": "Negar → Convert Finglish to Persian"
+      },
+      "shortcut": {
+        "content": "$2",
+        "example": "Alt+Shift+Y"
+      }
+    }
+  },
+  "popupStepSuggestions": {
+    "message": "Pick a different spelling in the suggestions below the field, or teach Negar your own.",
+    "description": "Popup step 3."
+  },
+  "popupStepKeyboard": {
+    "message": "For Persian letters, right-click and choose $COMMAND$.",
+    "description": "Popup step 4.",
+    "placeholders": {
+      "command": {
+        "content": "$1",
+        "example": "Open Persian keyboard"
+      }
+    }
+  },
+  "popupHelp": {
+    "message": "Help and about Negar",
+    "description": "Popup link to the website."
+  },
+  "aboutLink": {
+    "message": "About Negar – $SITE$",
+    "description": "Tooltip of the name in a panel title.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "negar.1irani.com"
+      }
+    }
+  },
+  "close": {
+    "message": "Close",
+    "description": "Accessible name of the × button."
+  },
+  "suggestionsRegion": {
+    "message": "Negar word suggestions",
+    "description": "Accessible name of the suggestions panel."
+  },
+  "suggestionsTitle": {
+    "message": "Word suggestions",
+    "description": "Title of the suggestions panel."
+  },
+  "automatic": {
+    "message": "Automatic",
+    "description": "Button that restores the computed spelling."
+  },
+  "automaticTitle": {
+    "message": "Forget learned corrections for this word",
+    "description": "Tooltip of the Automatic button."
+  },
+  "customCorrection": {
+    "message": "Custom word correction",
+    "description": "Accessible name of the correction input."
+  },
+  "learn": {
+    "message": "Learn",
+    "description": "Button that applies and saves the correction."
+  },
+  "useAsStem": {
+    "message": "Use as word stem",
+    "description": "Checkbox: also apply the correction to related words."
+  },
+  "persianKeyboard": {
+    "message": "Persian keyboard",
+    "description": "Button, title and accessible name of the keyboard."
+  },
+  "keyboardRegion": {
+    "message": "Negar Persian keyboard",
+    "description": "Accessible name of the keyboard panel."
+  },
+  "keyLetters": {
+    "message": "Letters",
+    "description": "Accessible name of the layer key."
+  },
+  "keySymbols": {
+    "message": "Numbers and symbols",
+    "description": "Accessible name of the layer key."
+  },
+  "keySpace": {
+    "message": "Space",
+    "description": "Space bar."
+  },
+  "keyHalfSpace": {
+    "message": "Half-space",
+    "description": "Accessible name of the half-space (ZWNJ) key."
+  },
+  "keyBackspace": {
+    "message": "Backspace",
+    "description": "Accessible name of the ⌫ key."
+  },
+  "errorCorrectionRejected": {
+    "message": "This field did not accept the correction.",
+    "description": "Status message."
+  },
+  "errorCorrectionNotSaved": {
+    "message": "The correction could not be saved.",
+    "description": "Status message."
+  },
+  "errorOneWord": {
+    "message": "Enter one word to learn.",
+    "description": "Status message."
+  },
+  "errorStemSpace": {
+    "message": "A word stem cannot contain a space.",
+    "description": "Status message."
+  },
+  "errorKeyRejected": {
+    "message": "This field did not accept the key.",
+    "description": "Status message."
+  }
+}

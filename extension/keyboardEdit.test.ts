@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { keyboardEdit, persianKeyboard } from './keyboard';
+
+vi.mock('./api', async () => ({ extensionApi: { i18n: (await import('./testI18n')).fakeI18n('en') } }));
 
 describe('virtual keyboard edits', () => {
   it('inserts common punctuation directly from the letters layer', () => {

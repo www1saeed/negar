@@ -1,5 +1,6 @@
 import { BASE_LAYER, EXTRA_LEFT, EXTRA_RIGHT, SHIFT_LAYER, ZWNJ } from '../src/ui/keyboard/layout';
 import { readField, replaceFieldRange, type Field } from './fields';
+import { t } from './i18n';
 import { openFieldPanel, panelButton, panelHeader } from './panel';
 
 /** Backspace removes the selection or one code point, including half-spaces. */
@@ -12,7 +13,7 @@ export function persianKeyboard(edit: (key: string | null) => void): HTMLElement
   const keyboard = document.createElement('div');
   keyboard.className = 'keyboard';
   keyboard.setAttribute('role', 'group');
-  keyboard.setAttribute('aria-label', 'Persian keyboard');
+  keyboard.setAttribute('aria-label', t('persianKeyboard'));
   let shifted = false;
 
   function keyButton(label: string, run: () => void, description?: string) {
@@ -56,14 +57,14 @@ export function persianKeyboard(edit: (key: string | null) => void): HTMLElement
       shifted = !shifted;
       render();
       if (hadFocus) keyboard.querySelector<HTMLButtonElement>('.keyboard__shift')?.focus();
-    }, shifted ? 'Letters' : 'Numbers and symbols');
+    }, t(shifted ? 'keyLetters' : 'keySymbols'));
     shift.className = 'keyboard__fn keyboard__shift';
     shift.setAttribute('aria-pressed', String(shifted));
-    const space = keyButton('Space', () => edit(' '));
+    const space = keyButton(t('keySpace'), () => edit(' '));
     space.className = 'keyboard__fn keyboard__space';
-    const halfSpace = keyButton('نیم‌فاصله', () => edit(ZWNJ), 'Half-space');
+    const halfSpace = keyButton('نیم‌فاصله', () => edit(ZWNJ), t('keyHalfSpace'));
     halfSpace.className = 'keyboard__fn';
-    const backspace = keyButton('⌫', () => edit(null), 'Backspace');
+    const backspace = keyButton('⌫', () => edit(null), t('keyBackspace'));
     backspace.className = 'keyboard__fn';
     controls.append(shift, ...EXTRA_LEFT.map(({ ch }) => keyButton(ch, () => edit(ch))),
       space, halfSpace, ...EXTRA_RIGHT.map(({ ch }) => keyButton(ch, () => edit(ch))), backspace);
@@ -75,7 +76,7 @@ export function persianKeyboard(edit: (key: string | null) => void): HTMLElement
 
 export function showFieldKeyboard(initial: Field, session: AbortController): void {
   let last = initial;
-  const { region, position, readTarget, close } = openFieldPanel(initial, session, 'Negar Persian keyboard', () => last);
+  const { region, position, readTarget, close } = openFieldPanel(initial, session, t('keyboardRegion'), () => last);
   const status = document.createElement('div');
   status.setAttribute('role', 'status');
   const keyboard = persianKeyboard(async (key) => {
@@ -91,9 +92,9 @@ export function showFieldKeyboard(initial: Field, session: AbortController): voi
     const changed = await replaceFieldRange(document, field, edit.start, edit.end, edit.text, {
       start: caret, end: caret, direction: 'none',
     });
-    status.textContent = changed ? '' : 'This field did not accept the key.';
+    status.textContent = changed ? '' : t('errorKeyRejected');
   });
-  region.append(panelHeader('Persian keyboard', () => close(true)), keyboard, status);
+  region.append(panelHeader(t('persianKeyboard'), () => close(true)), keyboard, status);
   position();
 
   function trackSelection() {

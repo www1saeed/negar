@@ -48,6 +48,26 @@ For a local build, run `npm ci` and `npm run build:extension`.
   negar.1irani.com (Persian, German or English, after the browser language). The manifest's
   `homepage_url` points to the English page.
 
+## Languages
+
+The interface follows the browser language in Persian, English and German. Labels in this guide
+are the English ones. There is no language switch in the extension, and the website's own language
+setting does not affect it.
+
+- Texts live in `extension/_locales/<locale>/messages.json`, in the
+  [Chrome i18n format](https://developer.chrome.com/docs/extensions/reference/api/i18n) that Edge
+  and Firefox share. The manifest refers to them with `__MSG_key__`, `popup.html` with `data-i18n`
+  and scripts with `t('key')` from `i18n.ts`.
+- `default_locale` is `en`, the same fallback as the website for unsupported languages.
+- Language and direction come from the `localeCode` message, not `@@bidi_dir`. That value describes
+  the browser: an Arabic browser is right to left but shows the English fallback.
+- Browsers keep context-menu titles, so the background script renews them at every browser start.
+- The Persian keyboard always shows Persian key caps. Its accessible names are translated.
+
+To add a language, copy the English file, translate each `message`, set `localeCode` and extend
+`LOCALES` in `testI18n.ts`. Direction (`textLocale` in `i18n.ts`) and the website's extension page
+need the language too. The tests compare keys, placeholders and length limits.
+
 ## Architecture, permissions and privacy
 
 The Manifest V3 background bundle (`worker.ts`) registers the menu and shortcuts. Chrome

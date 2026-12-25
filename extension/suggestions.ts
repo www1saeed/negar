@@ -3,6 +3,7 @@ import { sameLetters } from '../src/engine/spacing';
 import { extensionApi } from './api';
 import type { Correction, WordSuggestion } from './convert';
 import { readField, replaceFieldRange, type Field } from './fields';
+import { t } from './i18n';
 import { keyboardEdit, persianKeyboard } from './keyboard';
 import { openFieldPanel, panelButton as button, panelHeader } from './panel';
 
@@ -30,7 +31,7 @@ export function showSuggestions(
   let active = indexAt(words, last.start);
   let replacing = false;
   let keyboardOpen = false;
-  const { region, position, readTarget, close } = openFieldPanel(initial, session, 'Negar word suggestions', () => last);
+  const { region, position, readTarget, close } = openFieldPanel(initial, session, t('suggestionsRegion'), () => last);
 
   async function apply(word: WordSuggestion, value: string, action: Correction['action'], stem?: boolean) {
     if (signal.aborted || replacing) return;
@@ -52,7 +53,7 @@ export function showSuggestions(
         if (signal.aborted) return;
         const updated = readField(document);
         if (!ok) {
-          status.textContent = 'This field did not accept the correction.';
+          status.textContent = t('errorCorrectionRejected');
           return;
         }
         if (updated?.element !== initial.element || updated.text !== nextText) {
@@ -77,8 +78,8 @@ export function showSuggestions(
       const { key, prev, next, base } = word;
       const message: Correction = { type: 'correct-word', key, prev, next, base, value, action, stem };
       void extensionApi.runtime.sendMessage(message).then((saved: boolean) => {
-        if (!saved) status.textContent = 'The correction could not be saved.';
-      }, () => { status.textContent = 'The correction could not be saved.'; });
+        if (!saved) status.textContent = t('errorCorrectionNotSaved');
+      }, () => { status.textContent = t('errorCorrectionNotSaved'); });
     } finally {
       replacing = false;
     }
@@ -86,7 +87,7 @@ export function showSuggestions(
 
   function render() {
     const word = words[active];
-    const header = panelHeader('Word suggestions', () => close(true));
+    const header = panelHeader(t('suggestionsTitle'), () => close(true));
     const source = document.createElement('span');
     source.className = 'source';
     source.dir = 'ltr';
@@ -101,8 +102,8 @@ export function showSuggestions(
       option.setAttribute('aria-pressed', String(value === word.value));
       options.append(option);
     }
-    const reset = button('Automatic', () => apply(word, word.base, 'reset'));
-    reset.title = 'Forget learned corrections for this word';
+    const reset = button(t('automatic'), () => apply(word, word.base, 'reset'));
+    reset.title = t('automaticTitle');
     options.append(reset);
 
     const form = document.createElement('form');
@@ -112,8 +113,8 @@ export function showSuggestions(
     input.dir = 'auto';
     input.spellcheck = false;
     input.autocomplete = 'off';
-    input.setAttribute('aria-label', 'Custom word correction');
-    const remember = button('Learn');
+    input.setAttribute('aria-label', t('customCorrection'));
+    const remember = button(t('learn'));
     remember.type = 'submit';
     const keyboard = persianKeyboard((key) => {
       const edit = keyboardEdit(input.value, input.selectionStart!, input.selectionEnd!, key);
@@ -122,7 +123,7 @@ export function showSuggestions(
     });
     keyboard.id = 'persian-keyboard';
     keyboard.hidden = !keyboardOpen;
-    const keyboardToggle = button('Persian keyboard', () => {
+    const keyboardToggle = button(t('persianKeyboard'), () => {
       keyboardOpen = !keyboardOpen;
       keyboard.hidden = !keyboardOpen;
       keyboardToggle.setAttribute('aria-expanded', String(keyboardOpen));
@@ -140,7 +141,7 @@ export function showSuggestions(
     form.append(input, remember, keyboardToggle);
     if (word.canBeStem) {
       const label = document.createElement('label');
-      label.append(stem, ' Use as word stem');
+      label.append(stem, ' ', t('useAsStem'));
       form.append(label);
     }
     form.addEventListener('submit', (event) => {
@@ -149,11 +150,11 @@ export function showSuggestions(
       // A spaced reading is fine if it was offered or only separates the same letters.
       const spaced = /\s/.test(value);
       if (!value || (spaced && !word.alternatives.includes(value) && ![word.value, word.base].some((v) => sameLetters(v, value)))) {
-        status.textContent = 'Enter one word to learn.';
+        status.textContent = t('errorOneWord');
         return;
       }
       if (spaced && word.canBeStem && stem.checked) {
-        status.textContent = 'A word stem cannot contain a space.';
+        status.textContent = t('errorStemSpace');
         return;
       }
       apply(word, value, 'learn', word.canBeStem && (stem.checked || word.stem) ? stem.checked : undefined);

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -49,6 +49,7 @@ const files = [
 ];
 await mkdir(join(outDir, 'licenses'), { recursive: true });
 await Promise.all(files.map(([source, destination]) => copyFile(join(root, source), join(outDir, destination))));
+await cp(join(root, 'extension/_locales'), join(outDir, '_locales'), { recursive: true });
 
 const packageEntries = await readdir(outDir, { recursive: true, withFileTypes: true });
 const entries = await Promise.all(packageEntries.filter((entry) => entry.isFile()).map(async (entry) => {

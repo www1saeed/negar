@@ -1,0 +1,216 @@
+{
+  "localeCode": {
+    "message": "fa",
+    "description": "Language of this file. Sets the lang and dir attributes; do not translate, use the folder name."
+  },
+  "extensionName": {
+    "message": "نگار – فینگلیش به فارسی",
+    "description": "Extension name in the browser, its stores and the toolbar tooltip. At most 45 characters."
+  },
+  "extensionDescription": {
+    "message": "فینگلیش را در کادر متن فعال، آفلاین به فارسی تبدیل می‌کند.",
+    "description": "Extension description in the browser and its stores. At most 132 characters."
+  },
+  "commandConvert": {
+    "message": "تبدیل متن انتخاب‌شده یا کل کادر به فارسی",
+    "description": "Shortcut description on the browser's shortcut page."
+  },
+  "commandToggleSite": {
+    "message": "روشن یا خاموش کردن نگار برای سایت فعلی",
+    "description": "Shortcut description on the browser's shortcut page."
+  },
+  "brandName": {
+    "message": "نگار",
+    "description": "Short product name."
+  },
+  "tagline": {
+    "message": "فینگلیش به فارسی، آفلاین در مرورگر شما",
+    "description": "Line under the name in the popup."
+  },
+  "menuConvert": {
+    "message": "تبدیل فینگلیش به فارسی",
+    "description": "Context menu entry for text fields."
+  },
+  "menuKeyboard": {
+    "message": "باز کردن صفحه‌کلید فارسی",
+    "description": "Context menu entry for text fields."
+  },
+  "menuAbout": {
+    "message": "دربارهٔ نگار",
+    "description": "Context menu entry of the toolbar button."
+  },
+  "badgeOff": {
+    "message": "قطع",
+    "description": "Toolbar badge on a site where Negar is off. At most 4 characters."
+  },
+  "siteOffNotice": {
+    "message": "نگار در این سایت خاموش است. برای روشن کردن، روی دکمهٔ نگار در نوار ابزار مرورگر بزنید.",
+    "description": "Notice in the page after a command on a disabled site."
+  },
+  "popupNoSite": {
+    "message": "نگار در کادرهای متن صفحه‌های وب کار می‌کند.",
+    "description": "Popup on a page without a site, such as browser settings."
+  },
+  "popupSiteOn": {
+    "message": "نگار روشن است",
+    "description": "State after the site name."
+  },
+  "popupSiteOff": {
+    "message": "نگار خاموش است",
+    "description": "State after the site name."
+  },
+  "popupTurnOn": {
+    "message": "روشن کردن برای این سایت",
+    "description": "Popup button."
+  },
+  "popupTurnOff": {
+    "message": "خاموش کردن برای این سایت",
+    "description": "Popup button."
+  },
+  "popupHowTo": {
+    "message": "روش استفاده",
+    "description": "Popup heading."
+  },
+  "popupStepType": {
+    "message": "در یک کادر متن فینگلیش بنویسید، برای نمونه $EXAMPLE$.",
+    "description": "Popup step 1.",
+    "placeholders": {
+      "example": {
+        "content": "$1",
+        "example": "salam khubi"
+      }
+    }
+  },
+  "popupMenuPath": {
+    "message": "نگار ← $COMMAND$",
+    "description": "Path in the context menu. The arrow points in reading direction.",
+    "placeholders": {
+      "command": {
+        "content": "$1",
+        "example": "Convert Finglish to Persian"
+      }
+    }
+  },
+  "popupStepConvert": {
+    "message": "روی کادر کلیک راست کنید و $MENU$ را انتخاب کنید یا $SHORTCUT$ را بزنید.",
+    "description": "Popup step 2.",
+    "placeholders": {
+      "menu": {
+        "content": "$1",
+        "example": "Negar → Convert Finglish to Persian"
+      },
+      "shortcut": {
+        "content": "$2",
+        "example": "Alt+Shift+Y"
+      }
+    }
+  },
+  "popupStepSuggestions": {
+    "message": "از پیشنهادهای زیر کادر املای دیگری انتخاب کنید یا املای خودتان را به نگار یاد بدهید.",
+    "description": "Popup step 3."
+  },
+  "popupStepKeyboard": {
+    "message": "برای حروف فارسی کلیک راست کنید و $COMMAND$ را انتخاب کنید.",
+    "description": "Popup step 4.",
+    "placeholders": {
+      "command": {
+        "content": "$1",
+        "example": "Open Persian keyboard"
+      }
+    }
+  },
+  "popupHelp": {
+    "message": "راهنما و دربارهٔ نگار",
+    "description": "Popup link to the website."
+  },
+  "aboutLink": {
+    "message": "دربارهٔ نگار – $SITE$",
+    "description": "Tooltip of the name in a panel title.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "negar.1irani.com"
+      }
+    }
+  },
+  "close": {
+    "message": "بستن",
+    "description": "Accessible name of the × button."
+  },
+  "suggestionsRegion": {
+    "message": "پیشنهادهای واژهٔ نگار",
+    "description": "Accessible name of the suggestions panel."
+  },
+  "suggestionsTitle": {
+    "message": "پیشنهادهای واژه",
+    "description": "Title of the suggestions panel."
+  },
+  "automatic": {
+    "message": "خودکار",
+    "description": "Button that restores the computed spelling."
+  },
+  "automaticTitle": {
+    "message": "فراموش کردن اصلاحیه‌های آموخته‌شدهٔ این واژه",
+    "description": "Tooltip of the Automatic button."
+  },
+  "customCorrection": {
+    "message": "اصلاحیهٔ دلخواه برای واژه",
+    "description": "Accessible name of the correction input."
+  },
+  "learn": {
+    "message": "یاد بگیر",
+    "description": "Button that applies and saves the correction."
+  },
+  "useAsStem": {
+    "message": "به‌عنوان ریشهٔ واژه به کار رود",
+    "description": "Checkbox: also apply the correction to related words."
+  },
+  "persianKeyboard": {
+    "message": "صفحه‌کلید فارسی",
+    "description": "Button, title and accessible name of the keyboard."
+  },
+  "keyboardRegion": {
+    "message": "صفحه‌کلید فارسی نگار",
+    "description": "Accessible name of the keyboard panel."
+  },
+  "keyLetters": {
+    "message": "حروف",
+    "description": "Accessible name of the layer key."
+  },
+  "keySymbols": {
+    "message": "اعداد، اعراب و شکل‌های همزه",
+    "description": "Accessible name of the layer key."
+  },
+  "keySpace": {
+    "message": "فاصله",
+    "description": "Space bar."
+  },
+  "keyHalfSpace": {
+    "message": "نیم‌فاصله",
+    "description": "Accessible name of the half-space (ZWNJ) key."
+  },
+  "keyBackspace": {
+    "message": "پاک کردن",
+    "description": "Accessible name of the ⌫ key."
+  },
+  "errorCorrectionRejected": {
+    "message": "این کادر اصلاحیه را نپذیرفت.",
+    "description": "Status message."
+  },
+  "errorCorrectionNotSaved": {
+    "message": "اصلاحیه ذخیره نشد.",
+    "description": "Status message."
+  },
+  "errorOneWord": {
+    "message": "برای یادگیری یک واژه بنویسید.",
+    "description": "Status message."
+  },
+  "errorStemSpace": {
+    "message": "ریشهٔ واژه نمی‌تواند فاصله داشته باشد.",
+    "description": "Status message."
+  },
+  "errorKeyRejected": {
+    "message": "این کادر کلید را نپذیرفت.",
+    "description": "Status message."
+  }
+}
