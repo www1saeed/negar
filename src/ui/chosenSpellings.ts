@@ -82,7 +82,7 @@ function restoreSeparators({ segs: original, ov }: OvState, segs: Segment[], fro
   const wasApart = (separator: number) => [-1, 1].some((step) => {
     let i = from[separator]!;
     while (ov[i] === '') i += step;
-    return i < 0 || i >= original.length || (ov[i] === undefined && !hasContent(original[i]));
+    return i < 0 || i >= original.length || /^\s+$/.test(ov[i] ?? original[i].auto);
   });
   const restored = separatorsToRestore(segs, now, wasDeleted, wasApart);
   return restored.size ? from.map((o, i) => (restored.has(i) ? undefined : o)) : from;
@@ -120,7 +120,7 @@ export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (w
       const outsideBracket = restored.has(beside) && (step < 0 ? opens(beside) : closes(beside));
       const applies = forReturned
         ? outsideBracket || isBack(beside, i)
-        : segs[beside] && hasContent(segs[beside]) && shown[beside] !== '' && wasApart(i);
+        : segs[beside] && hasContent(segs[beside]) && shown[beside] !== '' && !(step > 0 ? /\s$/ : /^\s/).test(shown[beside] ?? segs[beside].auto) && wasApart(i);
       if (!applies) continue;
       let next = i;
       while (shown[next] === '') next += step;

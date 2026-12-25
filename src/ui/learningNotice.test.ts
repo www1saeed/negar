@@ -916,3 +916,31 @@ describe('undo with the same word and context twice', () => {
     expect(output().value.split(' ')).toHaveLength(4);
   });
 });
+
+it.each([
+  ['in khub: ast vali man', ': ', ':'],
+  ['in khub, ast vali man', '، ', '،'],
+  ['in khub! ast vali man', '! ', '!'],
+  ['in khub: ast vali man', ': است ', ':'],
+  ['in khub ast vali man', ' است ', ''],
+])('keeps texts joined on purpose next to punctuation: %s', async (text, old, joinedText) => {
+  await openWith([]);
+  type([text]);
+  const at = output().value.indexOf(old);
+  expect(at).toBeGreaterThanOrEqual(0);
+  typeValue(output(), output().value.slice(0, at) + joinedText + output().value.slice(at + old.length), at + joinedText.length);
+  const before = output().value;
+  type([`${text}\nsib`]);
+  expect(output().value).toBe(`${before}\nسیب`);
+});
+
+it('adds no space next to one typed over deleted words', async () => {
+  await openWith([]);
+  type(['in ketab khub ast vali man']);
+  const at = output().value.indexOf(' خوب است ');
+  typeValue(output(), output().value.replace(' خوب است ', ''), at);
+  typeValue(output(), `${output().value.slice(0, at)} ${output().value.slice(at)}`, at + 1);
+  expect(output().value).toBe('این کتاب ولی من');
+  type(['in ketab khub ast vali man\nsib']);
+  expect(output().value).toBe('این کتاب ولی من\nسیب');
+});
