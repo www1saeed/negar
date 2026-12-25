@@ -131,3 +131,13 @@ describe('corrections of one word are still learned', () => {
     expect(session(SRC).over('خوب', 'عالی').over('است', 'بود').learned()).toEqual(['khub=عالی', 'ast=بود']);
   });
 });
+
+it('stays fast when a long text is typed over', () => {
+  const s = session('in ketab khub ast vali man raft '.repeat(700).trim());
+  const all = s.text();
+  const start = performance.now();
+  s.over(all, 'سلام');
+  // Searching the borders for each of the 9,800 segments took several seconds.
+  expect(performance.now() - start).toBeLessThan(1000);
+  expect(s.learned()).toEqual([]);
+}, 30_000);
