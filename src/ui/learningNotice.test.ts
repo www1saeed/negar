@@ -11,9 +11,10 @@ const output = () => field<HTMLTextAreaElement>('.editor--out');
 const notice = () => field('.notice');
 const undo = () => act(() => notice().querySelector('button')!.click());
 const saved = () => JSON.parse(localStorage.getItem(CORRECTIONS_STORAGE_KEY) ?? '{"entries":[]}').entries as { prev?: string; next?: string; value: string }[];
-function typeValue(el: HTMLTextAreaElement, text: string) {
+function typeValue(el: HTMLTextAreaElement, text: string, caret = text.length) {
   act(() => {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, text);
+    el.setSelectionRange(caret, caret);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
@@ -554,3 +555,96 @@ it('restores words after a replacement across them is gone', async () => {
   type(['in ketab bad ast vali man raft', 'in ketab bad ast ama man raft']);
   expect(output().value).toContain('بد است اما');
 });
+
+it('keeps a chosen spelling when its word is retyped and both neighbours change', async () => {
+  await openWith([{ key: 'daneshju', value: joined }]);
+  type(['in daneshju khub ast']);
+  splitFirst();
+  type(['in daneshj khub ast', 'in danesh khub ast', 'in daneshj khub ast', 'in daneshju khub ast']);
+  expect(output().value).toContain('دانش جو');
+  type(['ba daneshju khub ast', 'ba daneshju bud ast']);
+  expect(output().value).toContain('دانش جو');
+});
+
+async function reload() {
+  act(() => root.unmount());
+  vi.resetModules();
+  const { App: Fresh } = await import('./App');
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => { root.render(createElement(Fresh)); });
+}
+
+it('restores chosen spellings with the draft', async () => {
+  const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 400)); });
+  await openWith([{ key: 'daneshju', value: joined }]);
+  type(['in daneshju khub ast']);
+  splitFirst();
+  type(['ba daneshju khub ast', 'ba daneshju bud ast']);
+  const text = output().value;
+  expect(text).toContain('دانش جو');
+  await settle();
+  await reload();
+  expect(output().value).toBe(text);
+  // The restored choice still follows the text, and a reset is saved too.
+  type(['un daneshju bud ast', 'un daneshju raft ast']);
+  expect(output().value).toContain('دانش جو');
+  placeCaret(input(), 5);
+  altKey('KeyR');
+  const reset = output().value;
+  expect(reset).not.toContain('دانش جو');
+  await settle();
+  await reload();
+  expect(output().value).toBe(reset);
+  expect(localStorage.getItem('pinglish.draft-choices.v1')).toBeNull();
+}, 20_000);
+
+it('saves a reset before the page closes', async () => {
+  await openWith([]);
+  type(['in ketab khub ast']);
+  const automatic = output().value;
+  typeValue(output(), automatic.replace('کتاب', 'دفتر'));
+  await act(async () => { await new Promise((done) => setTimeout(done, 1600)); });
+  expect(localStorage.getItem('pinglish.draft-choices.v1')).toContain('دفتر');
+  placeCaret(input(), 5);
+  altKey('KeyR');
+  act(() => { window.dispatchEvent(new Event('beforeunload')); });
+  await reload();
+  expect(output().value).toBe(automatic);
+}, 20_000);
+
+it('releases a replacement across words as a whole when its first word is retyped', async () => {
+  await openWith([]);
+  type(['in ketab khub ast va man raftam']);
+  const replaced = output().value.replace('خوب است', 'عالیه');
+  typeValue(output(), replaced, replaced.indexOf('عالیه') + 'عالیه'.length);
+  type(['in medad khub ast va man raftam', 'in medad khub ast vali man raftam']);
+  expect(output().value).toContain('عالیه ولی');
+  type(['in medad khu ast vali man raftam', 'in medad khub ast vali man raftam']);
+  expect(output().value).not.toContain('عالیه است');
+});
+
+it('ends a paused choice when the word is replaced or its correction deleted', async () => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  await openWith([{ key: 'daneshju', value: joined }]);
+  const start = () => {
+    type(['', 'in daneshju khub ast']);
+    placeCaret(input(), 5);
+    if (barButton('Split')) act(() => barButton('Split').click());
+    type(['un daneshju khub ast', 'un daneshju bud ast']);
+    expect(output().value).toContain('دانش جو');
+  };
+  start();
+  type(['un ketab bud ast', 'un daneshju bud ast']);
+  expect(output().value).toContain(joined);
+  await openWith([{ key: 'daneshju', value: joined }]);
+  start();
+  type(['un daneshj bud ast']);
+  altKey('KeyK');
+  for (;;) {
+    const row = [...document.querySelectorAll('dialog tr')].find((e) => e.textContent?.includes('دانش جو'));
+    if (!row) break;
+    act(() => [...row.querySelectorAll('button')].find((b) => b.textContent === 'Delete')!.click());
+  }
+  type(['un daneshju bud ast']);
+  expect(output().value).toContain(joined);
+}, 20_000);

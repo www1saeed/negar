@@ -12,6 +12,8 @@ export interface Places {
   from: (number | undefined)[];
   /** Those followed through every edit. The others are a guess that is made again after the next edit. */
   followed: (number | undefined)[];
+  /** Words being retyped. Their choice returns once the word is complete again. */
+  paused: (number | undefined)[];
 }
 
 /**
@@ -21,12 +23,59 @@ export interface Places {
  */
 export function followChoices(state: OvState, last: Places | null, segs: Segment[]): Places {
   const initial = state.ov.map((v, i) => (v === undefined ? undefined : i));
-  if (state.segs === segs) return { segs, from: initial, followed: initial };
+  if (state.segs === segs) return { segs, from: initial, followed: initial, paused: [] };
   const original = carryOverrides(state.segs, initial, segs);
   const followed = last ? carryOverrides(last.segs, last.followed, segs) : original;
-  const placed = new Set(followed);
+  const paused = last ? carryOverrides(last.segs, last.paused, segs) : [];
+  const edited = last ? editedWord(last.segs, segs) : -1;
+  if (edited >= 0) {
+    const choice = last!.followed[edited] ?? last!.paused[edited];
+    paused[edited] = choice !== undefined && isRetyped(state, choice, segs[edited].src) ? choice : undefined;
+  }
+  paused.forEach((o, i) => {
+    if (o === undefined || segs[i].src !== state.segs[o].src) return;
+    followed[i] = o;
+    paused[i] = undefined;
+  });
+  const placed = new Set([...followed, ...paused]);
   const from = keepReplacements(state.ov, followed.map((o, i) => o ?? (placed.has(original[i]) ? undefined : original[i])));
-  return { segs, from, followed: followed.map((o, i) => (from[i] === undefined ? undefined : o)) };
+  return { segs, from, followed: followed.map((o, i) => (from[i] === undefined ? undefined : o)), paused };
+}
+
+/** Whether a word is being corrected rather than replaced. A replacement across several words is released as a whole. */
+function isRetyped({ segs, ov }: OvState, choice: number, src: string): boolean {
+  const original = segs[choice].src;
+  return ov[choice] !== '' && ov[choice + 1] !== '' && (src[0] === original[0] || src.at(-1) === original.at(-1));
+}
+
+/** The index of the only word that changed, or -1. */
+function editedWord(before: Segment[], now: Segment[]): number {
+  if (before.length !== now.length) return -1;
+  const changed = now.findIndex((s, i) => s.src !== before[i].src);
+  if (changed < 0 || now[changed].kind !== 'word' || before[changed].kind !== 'word') return -1;
+  return now.some((s, i) => i > changed && s.src !== before[i].src) ? -1 : changed;
+}
+
+/** Choices as they are saved with the draft: position and source of the segment, and its spelling. */
+export type SavedChoice = [start: number, src: string, value: string];
+
+export function packChoices(segs: Segment[], chosen: Overrides): SavedChoice[] {
+  let start = 0;
+  return segs.flatMap((s, i): SavedChoice[] => {
+    const at = start;
+    start += s.src.length;
+    const value = chosen[i];
+    return value === undefined ? [] : [[at, s.src, value]];
+  });
+}
+
+export function unpackChoices(segs: Segment[], saved: readonly SavedChoice[]): Overrides {
+  let start = 0;
+  return segs.map((s) => {
+    const at = start;
+    start += s.src.length;
+    return saved.find(([from, src]) => from === at && src === s.src)?.[2];
+  });
 }
 
 /** Text replacing several words sits in the first one and empties the others. Without it, they return. */
