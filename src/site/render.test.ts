@@ -193,3 +193,10 @@ describe('Beispiele und Inline-Markup', () => {
     expect(inline('a <b> & `x<y>` **z**')).toBe('a &lt;b&gt; &amp; <code dir="ltr">x&lt;y&gt;</code> <strong>z</strong>');
   });
 });
+
+it('puts one back-to-top button on every page with content', () => {
+  for (const { file, html } of renderPages(assets)) {
+    if (!file.endsWith('.html')) continue;
+    expect(html.split('class="to-top"').length - 1, file).toBe(file === '404.html' ? 0 : 1);
+  }
+});

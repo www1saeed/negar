@@ -9,6 +9,7 @@ import { version } from '../../../package.json';
 import { APP_NAME, APP_NAME_FA, AUTHOR } from '../../ui/i18n';
 import { OG_IMAGE, SITE_URL } from '../config';
 import { brand, dirOf, esc, googleTagManager, inline as inlineMarkup, langMenu, plain, stylesheetsOnly, type PageAssets } from '../render';
+import { toTop } from '../to-top';
 import { infoClient } from './client';
 import {
   CASCADE,
@@ -302,6 +303,7 @@ function shell(s: Shell): string {
         </p>
       </div>
     </footer>
+    ${toTop(s.lang)}
     <script>(${infoClient.toString()})();</script>
   </body>
 </html>

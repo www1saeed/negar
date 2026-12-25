@@ -14,6 +14,7 @@ import { CONTENT, EXAMPLES, langPath, OG_IMAGE, SITE_LANGS, SITE_URL } from './c
 import { INFO_LANGS, INFO_PAGES, infoLangFor, infoPath } from './info/config';
 import { infoTeaser, renderInfoPage } from './info/render';
 import type { BenchData } from './info/config';
+import { toTop } from './to-top';
 import type { SiteContent } from './types';
 
 export interface PageAssets {
@@ -368,6 +369,7 @@ export function renderLangPage(lang: Lang, assets: PageAssets): string {
       </section>
     </main>
     ${footer(c, lang)}
+    ${toTop(lang)}
   </body>
 </html>
 `;
@@ -428,6 +430,7 @@ export function renderRootPage(assets: PageAssets): string {
         </p>
       </div>
     </section>
+    ${toTop('en')}
   </body>
 </html>
 `;
