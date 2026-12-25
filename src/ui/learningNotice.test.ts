@@ -768,6 +768,19 @@ it.each<[string, [string, string][], string, string]>([
   expect(output().value).toBe(before);
 });
 
+it('saves a pending correction when the app is closed and nothing later', async () => {
+  await openWith([]);
+  type(['in ketab khub ast vali man']);
+  typeValue(output(), output().value.replace('است', 'عالی'));
+  expect(saved()).toEqual([]);
+  act(() => root.unmount());
+  expect(saved()).toContainEqual(expect.objectContaining({ key: 'ast', value: 'عالی' }));
+  localStorage.clear();
+  await new Promise((done) => setTimeout(done, 1600));
+  expect(saved()).toEqual([]);
+  root = createRoot(document.body);
+});
+
 const deleteText = (old: string) => {
   const at = output().value.indexOf(old);
   expect(at).toBeGreaterThanOrEqual(0);

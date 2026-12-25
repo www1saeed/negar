@@ -349,7 +349,10 @@ export function App({ page }: AppProps = {}) {
 
   useEffect(() => {
     window.addEventListener('beforeunload', flushLearn);
-    return () => window.removeEventListener('beforeunload', flushLearn);
+    return () => {
+      window.removeEventListener('beforeunload', flushLearn);
+      flushLearn(); // Leave no timer behind that saves after the app is gone.
+    };
   }, [flushLearn]);
 
   useLayoutEffect(() => outputEdits.current.follow(segments, overrides), [segments, overrides]);
