@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  applyOutputEdit,
   normalizeChars,
   normalizePersian,
   visibleOverrides,
@@ -18,6 +17,7 @@ import { browserKV } from '../storage/kv';
 import { loadDraft, loadDraftChoices, loadSettings, saveDraft, saveDraftChoices, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
 import { followChoices, packChoices, unpackChoices, type OvState, type Places } from './chosenSpellings';
+import { OutputEdits, PAUSE_MS } from './outputEdits';
 import { SplitHistory } from './splitHistory';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
@@ -34,7 +34,6 @@ import logoUrl from './logo.svg';
 
 /** Visible ZWNJ placeholder that preserves caret offsets. */
 const ZWNJ_VISIBLE = '·';
-const LEARN_DELAY_MS = 1200;
 const NOTICE_MS = 8000;
 
 /** A word changed by a learning step. */
@@ -139,6 +138,7 @@ export function App({ page }: AppProps = {}) {
   const faRef = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<number | null>(null);
   const pendingLearn = useRef(new Map<string, LearnEvent>());
+  const outputEdits = useRef(new OutputEdits());
   const learnTimer = useRef<number | undefined>(undefined);
 
   // Persist settings and drafts.
@@ -315,7 +315,7 @@ export function App({ page }: AppProps = {}) {
       if (!events.length) return;
       for (const ev of events) pendingLearn.current.set(learnId(ev.key, ev.prevKey, ev.nextKey), ev);
       window.clearTimeout(learnTimer.current);
-      learnTimer.current = window.setTimeout(flushLearn, LEARN_DELAY_MS);
+      learnTimer.current = window.setTimeout(flushLearn, PAUSE_MS);
     },
     [flushLearn],
   );
@@ -330,13 +330,12 @@ export function App({ page }: AppProps = {}) {
     (raw: string, caret: number) => {
       let next = normalizeChars(raw); // This preserves offsets (ي→ی, ك→ک).
       if (settings.showZwnj) next = next.replaceAll(ZWNJ_VISIBLE, ZWNJ);
-      const res = applyOutputEdit(segments, overrides, outputText, next, caret);
+      const res = outputEdits.current.apply(segments, overrides, outputText, next, caret);
       const touched = new Set(res.touched);
       setOvState({ segs: segments, ov: res.overrides.map((v, i) => (touched.has(i) ? v : chosen[i])) });
       pendingSelection.current = caret;
       // Drop intermediate corrections for these words.
-      for (const i of res.touched) {
-        const s = segments[i];
+      for (const s of [...res.touched.map((i) => segments[i]), ...res.replaced]) {
         if (s.key) pendingLearn.current.delete(learnId(s.key, s.prevKey, s.nextKey));
       }
       queueLearn(res.learn);

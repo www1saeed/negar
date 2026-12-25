@@ -46,15 +46,6 @@ function learnableSpacing(seg: Segment, value: string): boolean {
   return seg.candidates.includes(v) || [seg.auto, seg.base].some((a) => sameLetters(a, v));
 }
 
-/** Whether the text of segment i also stands for a neighbouring word, which was emptied with the space between them. */
-function replacesNeighbour(segs: Segment[], ov: Overrides, i: number): boolean {
-  return [-1, 1].some((step) => {
-    let j = i + step;
-    while (ov[j] === '' && segs[j].kind !== 'word') j += step;
-    return j !== i + step && ov[j] === '';
-  });
-}
-
 /**
  * @param caret Optional caret position after the edit.
  *              Disambiguates edits involving repeated characters.
@@ -117,6 +108,8 @@ export function applyOutputEdit(
       const isWord = (i: number) => i >= 0 && segs[i].kind === 'word';
       if (isWord(prev) && !/^\s/.test(inserted)) a = prev;
       else if (isWord(next) && !/\s$/.test(inserted)) a = next;
+      // Continue a replacement that began in a number or symbol and emptied the words behind it.
+      else if (empty >= 0 && ov[prev] !== undefined && /\S$/.test(outs[prev]) && !/^\s/.test(inserted)) a = prev;
       else if (empty >= 0) a = empty;
       else a = next >= 0 ? next : prev >= 0 ? prev : last;
       b = a;
@@ -162,7 +155,7 @@ export function applyOutputEdit(
     const seg = segs[i];
     if (ov[i] === seg.auto) ov[i] = undefined;
     const v = ov[i];
-    if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && (!/\s/.test(v) || learnableSpacing(seg, v)) && !replacesNeighbour(segs, ov, i)) {
+    if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && (!/\s/.test(v) || learnableSpacing(seg, v))) {
       learn.push({ src: seg.src, key: seg.key, prevKey: seg.prevKey, nextKey: seg.nextKey, value: v, base: seg.base });
     }
   }
