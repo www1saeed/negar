@@ -16,8 +16,8 @@ import { CorrectionsStore, type PartOptions, type Scope } from '../storage/corre
 import { browserKV } from '../storage/kv';
 import { loadDraft, loadDraftChoices, loadSettings, saveDraft, saveDraftChoices, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
-import { followChoices, packChoices, unpackChoices, type OvState, type Places } from './chosenSpellings';
-import { OutputEdits, PAUSE_MS } from './outputEdits';
+import { followChoices, packChoices, separatorsToRestore, unpackChoices, type OvState, type Places } from './chosenSpellings';
+import { hasContent, OutputEdits, PAUSE_MS } from './outputEdits';
 import { SplitHistory } from './splitHistory';
 import { CorrectionsDialog } from './CorrectionsDialog';
 import { GuideDialog } from './GuideDialog';
@@ -38,6 +38,8 @@ const NOTICE_MS = 8000;
 
 /** A word changed by a learning step. */
 interface UndoWord {
+  /** For a word that was deleted: its segment and the separators that returned with it. */
+  deleted?: { at: number; separators: number[] };
   key: string;
   prevKey?: string;
   nextKey?: string;
@@ -279,9 +281,20 @@ export function App({ page }: AppProps = {}) {
       undo: () => {
         const { segs, ov, chosen } = shown.current;
         const restored = segs.map((_, i) => chosen[i]);
+        const isAt = (w: UndoWord, s?: Segment) => s?.key === w.key && s.prevKey === w.prevKey && s.nextKey === w.nextKey;
+        // Words typed before a deleted word move it. Look for it again if it is the only one.
+        const findDeleted = (w: UndoWord, at: number) => {
+          if (isAt(w, segs[at])) return at;
+          const places = segs.flatMap((s, i) => (isAt(w, s) ? [i] : []));
+          return places.length === 1 ? places[0] : -1;
+        };
         segs.forEach((s, i) => {
-          const word = words.find((w) => s.key === w.key && s.prevKey === w.prevKey && s.nextKey === w.nextKey);
-          if (word && (word.value === undefined ? ov[i] === undefined : (ov[i] ?? s.auto) === word.value)) restored[i] = word.restore;
+          const word = words.find((w) => isAt(w, s));
+          if (word?.deleted && findDeleted(word, word.deleted.at) !== i) return;
+          if (word && (word.value === undefined ? ov[i] === undefined : (ov[i] ?? s.auto) === word.value)) {
+            restored[i] = word.restore;
+            for (const j of word.deleted?.separators.map((k) => k + i - word.deleted!.at) ?? []) if (segs[j] && !hasContent(segs[j]) && restored[j] === undefined) restored[j] = '';
+          }
         });
         for (const [key, entries] of saved) {
           for (const [id, ev] of pendingLearn.current) if (ev.key === key) pendingLearn.current.delete(id);
@@ -379,21 +392,27 @@ export function App({ page }: AppProps = {}) {
   };
 
   /** Chosen spellings with a new one for the active word. Words with the same neighbours follow the saved correction. */
-  const withActive = useCallback((value: string | undefined): Overrides => segments.map((s, i) => {
-    if (i === activeIndex) return value;
-    const twin = s.key && s.key === activeSeg?.key && s.prevKey === activeSeg.prevKey && s.nextKey === activeSeg.nextKey;
-    return twin ? overrides[i] : chosen[i];
-  }), [segments, activeIndex, activeSeg, overrides, chosen]);
+  const withActive = useCallback((value: string | undefined): { ov: Overrides; deleted?: UndoWord['deleted'] } => {
+    const ov = segments.map((s, i) => {
+      if (i === activeIndex) return value;
+      const twin = s.key && s.key === activeSeg?.key && s.prevKey === activeSeg.prevKey && s.nextKey === activeSeg.nextKey;
+      return twin ? overrides[i] : chosen[i];
+    });
+    if (chosen[activeIndex] !== '') return { ov };
+    const separators = separatorsToRestore(segments, ov, (word) => word === activeIndex);
+    for (const i of separators) ov[i] = undefined;
+    return { ov, deleted: { at: activeIndex, separators } };
+  }, [segments, activeIndex, activeSeg, overrides, chosen]);
 
   const pickCandidate = useCallback(
     (value: string, save?: () => void) => {
       if (!activeSeg || activeIndex < 0) return;
-      const ov = withActive(value === activeSeg.auto && !save ? undefined : value);
+      const { ov, deleted } = withActive(value === activeSeg.auto && !save ? undefined : value);
       setOvState({ segs: segments, ov });
       if (activeSeg.key) {
         pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
         const { key, prevKey: prev, nextKey: next, base, src } = activeSeg;
-        withUndo([{ key, prevKey: prev, nextKey: next, value, restore: chosen[activeIndex] }], () => {
+        withUndo([{ key, prevKey: prev, nextKey: next, value, restore: chosen[activeIndex], deleted }], () => {
           const hadPart = store.parts().has(key);
           if (save) save();
           else store.learn(key, value, { prev, next, base });
@@ -429,17 +448,17 @@ export function App({ page }: AppProps = {}) {
 
   const resetActive = useCallback(() => {
     if (!activeSeg || activeIndex < 0) return;
+    const { ov, deleted } = withActive(undefined);
     if (activeSeg.key) {
       pendingLearn.current.delete(learnId(activeSeg.key, activeSeg.prevKey, activeSeg.nextKey));
       const { key, prevKey, nextKey, src } = activeSeg;
-      withUndo([{ key, prevKey, nextKey, restore: chosen[activeIndex] }], () => {
+      withUndo([{ key, prevKey, nextKey, restore: chosen[activeIndex], deleted }], () => {
         const scope = store.forget(key, prevKey, nextKey);
         if (!scope) return undefined;
         const { forgottenHere, forgottenAll, forgottenGeneral } = t.notice;
         return (!store.entriesFor(key).length ? forgottenAll : scope === 'context' ? forgottenHere : forgottenGeneral)(ltr(src));
       });
     }
-    const ov = withActive(undefined);
     setOvState({ segs: segments, ov });
     if (active.field === 'out') {
       const pos = segmentStart(activeIndex, ov) + activeSeg.base.length;
