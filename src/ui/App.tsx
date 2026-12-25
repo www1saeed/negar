@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  carryOverrides,
   normalizeChars,
   normalizePersian,
   visibleOverrides,
@@ -38,8 +39,8 @@ const NOTICE_MS = 8000;
 
 /** A word changed by a learning step. */
 interface UndoWord {
-  /** For a word that was deleted: its segment and the separators that returned with it. */
-  deleted?: { at: number; separators: number[] };
+  /** For a word that was deleted: its segment, the separators that returned with it, and whether no other word had this context. */
+  deleted?: { at: number; separators: number[]; unique: boolean };
   key: string;
   prevKey?: string;
   nextKey?: string;
@@ -260,6 +261,13 @@ export function App({ page }: AppProps = {}) {
   const shown = useRef({ segs: segments, ov: overrides, chosen });
   shown.current = { segs: segments, ov: overrides, chosen };
 
+  /** Where the word of the last undo step is now, if it had been deleted. */
+  const undoPlace = useRef<{ segs: Segment[]; marks: (true | undefined)[] }>({ segs: [], marks: [] });
+  useLayoutEffect(() => {
+    const { segs, marks } = undoPlace.current;
+    if (marks.includes(true)) undoPlace.current = { segs: segments, marks: carryOverrides(segs, marks, segments) };
+  }, [segments]);
+
   /** Say whether a chosen spelling was saved or an earlier correction was dropped. */
   const learningNotice = useCallback((key: string, src: string, value: string) => {
     const left = store.entriesFor(key);
@@ -274,23 +282,25 @@ export function App({ page }: AppProps = {}) {
   const withUndo = useCallback((words: UndoWord[], change: () => string | undefined) => {
     const saved = [...new Set(words.map((w) => w.key))].map((key) => [key, store.entriesFor(key)] as const);
     const before = store.getVersion();
+    const { segs } = shown.current;
     const text = change();
     if (!text || store.getVersion() === before) return;
+    undoPlace.current = { segs, marks: segs.map((_, i) => (words.some((w) => w.deleted?.at === i) ? true : undefined)) };
     setNotice({
       text,
       undo: () => {
         const { segs, ov, chosen } = shown.current;
         const restored = segs.map((_, i) => chosen[i]);
         const isAt = (w: UndoWord, s?: Segment) => s?.key === w.key && s.prevKey === w.prevKey && s.nextKey === w.nextKey;
-        // Words typed before a deleted word move it. Look for it again if it is the only one.
-        const findDeleted = (w: UndoWord, at: number) => {
-          if (isAt(w, segs[at])) return at;
-          const places = segs.flatMap((s, i) => (isAt(w, s) ? [i] : []));
-          return places.length === 1 ? places[0] : -1;
+        // Other words may look the same, so only touch the one followed since. A retyped word is found by its context.
+        const findDeleted = (w: UndoWord) => {
+          const at = undoPlace.current.marks.indexOf(true);
+          if (at >= 0 && isAt(w, segs[at])) return at;
+          return w.deleted!.unique ? segs.findIndex((s) => isAt(w, s)) : -1;
         };
         segs.forEach((s, i) => {
           const word = words.find((w) => isAt(w, s));
-          if (word?.deleted && findDeleted(word, word.deleted.at) !== i) return;
+          if (word?.deleted && findDeleted(word) !== i) return;
           if (word && (word.value === undefined ? ov[i] === undefined : (ov[i] ?? s.auto) === word.value)) {
             restored[i] = word.restore;
             for (const j of word.deleted?.separators.map((k) => k + i - word.deleted!.at) ?? []) if (segs[j] && !hasContent(segs[j]) && restored[j] === undefined) restored[j] = '';
@@ -399,9 +409,10 @@ export function App({ page }: AppProps = {}) {
       return twin ? overrides[i] : chosen[i];
     });
     if (chosen[activeIndex] !== '') return { ov };
-    const separators = separatorsToRestore(segments, ov, (word) => word === activeIndex);
+    const separators = [...separatorsToRestore(segments, ov, (word) => word === activeIndex)];
     for (const i of separators) ov[i] = undefined;
-    return { ov, deleted: { at: activeIndex, separators } };
+    const same = segments.filter((s) => s.key === activeSeg?.key && s.prevKey === activeSeg?.prevKey && s.nextKey === activeSeg?.nextKey);
+    return { ov, deleted: { at: activeIndex, separators, unique: same.length === 1 } };
   }, [segments, activeIndex, activeSeg, overrides, chosen]);
 
   const pickCandidate = useCallback(
