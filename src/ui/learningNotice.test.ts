@@ -801,6 +801,11 @@ it('keeps words apart next to brackets and commas when the source changes', asyn
   deleteText(' است');
   type(['in khub, bud vali']);
   expect(output().value).toBe('این خوب، بود ولی');
+  altKey('KeyL');
+  type(['in khub, ast vali']);
+  deleteText('، است');
+  type(['in khub, bud vali']);
+  expect(output().value).toBe('این خوب، بود ولی');
 });
 
 it('picks a suggestion for a deleted word with its space and undoes both', async () => {

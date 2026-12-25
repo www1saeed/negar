@@ -112,19 +112,22 @@ export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (w
       for (const i of [open, close]) if (ov[i] === '') restore(i);
     }
   }
-  segs.forEach((s, i) => {
+  // First what belongs to returning words, then the spaces still missing between other texts.
+  for (const forReturned of [true, false]) segs.forEach((s, i) => {
     if (shown[i] !== '' || hasContent(s)) return;
     for (const step of [-1, 1]) {
       const beside = i - step;
       const outsideBracket = restored.has(beside) && (step < 0 ? opens(beside) : closes(beside));
-      const isReturned = outsideBracket || isBack(beside, i);
-      if (!isReturned && !(segs[beside] && hasContent(segs[beside]) && shown[beside] !== '' && wasApart(i))) continue;
+      const applies = forReturned
+        ? outsideBracket || isBack(beside, i)
+        : segs[beside] && hasContent(segs[beside]) && shown[beside] !== '' && wasApart(i);
+      if (!applies) continue;
       let next = i;
       while (shown[next] === '') next += step;
       const text = shown[next] ?? segs[next]?.auto;
       if (!text || (step > 0 ? closes(next) || NO_SPACE_BEFORE.test(text) : opens(next) || NO_SPACE_AFTER.test(text))) continue;
       for (let j = i; shown[j] === '' && !hasContent(segs[j]); j += step) {
-        if (isReturned ? shown[partner.get(j) ?? -1] !== '' : /^\s+$/.test(segs[j].auto)) restore(j);
+        if (forReturned ? shown[partner.get(j) ?? -1] !== '' : /^\s+$/.test(segs[j].auto)) restore(j);
       }
     }
   });
