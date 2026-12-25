@@ -8,7 +8,7 @@
 import { version } from '../../../package.json';
 import { APP_NAME, APP_NAME_FA, AUTHOR } from '../../ui/i18n';
 import { OG_IMAGE, SITE_URL } from '../config';
-import { brand, dirOf, esc, googleTagManager, inline as inlineMarkup, plain, stylesheetsOnly, type PageAssets } from '../render';
+import { brand, dirOf, esc, googleTagManager, inline as inlineMarkup, langMenu, plain, stylesheetsOnly, type PageAssets } from '../render';
 import { infoClient } from './client';
 import {
   CASCADE,
@@ -222,7 +222,7 @@ function shell(s: Shell): string {
         '@type': 'BreadcrumbList',
         '@id': `${url}#breadcrumb`,
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: APP_NAME, item: abs(`/${s.lang}/`) },
+          { '@type': 'ListItem', position: 1, name: s.lang === 'fa' ? APP_NAME_FA : APP_NAME, item: abs(`/${s.lang}/`) },
           { '@type': 'ListItem', position: 2, name: plain(c.nav[s.page]), item: url },
         ],
       },
@@ -235,9 +235,7 @@ function shell(s: Shell): string {
       return `<li><a href="${href}"${p === s.page ? ' aria-current="page"' : ''}>${esc(c.nav[p])}</a></li>`;
     })
     .join('');
-  const langs = INFO_LANGS.map(
-    (l) => `<li><a href="${infoPath(l, s.page)}" hreflang="${l}" lang="${l}"${l === s.lang ? ' aria-current="page"' : ''}>${LANG_LABEL[l]}</a></li>`,
-  ).join('');
+  const langs = INFO_LANGS.map((l) => ({ code: l, label: LANG_LABEL[l], href: infoPath(l, s.page) }));
   const others = INFO_PAGES.filter((p) => p !== s.page)
     .map((p) => `<li><a href="${infoPath(s.lang, p)}"><h3>${esc(c.teaser[p].title)}</h3><p>${inline(c.teaser[p].text)}</p></a></li>`)
     .join('');
@@ -288,7 +286,7 @@ function shell(s: Shell): string {
       <div class="wrap ihead__bar">
         ${brand(`/${s.lang}/`, s.lang)}
         <nav class="inav" aria-label="${esc(c.nav.label)}"><ul>${nav}</ul></nav>
-        <nav class="ilangs" aria-label="${esc(c.nav.languages)}"><ul>${langs}</ul></nav>
+        ${langMenu(c.nav.languages, s.lang, langs)}
       </div>
     </header>
     <main id="main">
@@ -312,7 +310,7 @@ function shell(s: Shell): string {
 
 function hero(eyebrow: string, h1: string, lead: string, extra = ''): string {
   return `<header class="ihero"><div class="wrap">
-        <span class="ihero__eyebrow">${esc(eyebrow)}</span>
+        <p class="ihero__meta"><span class="ihero__eyebrow">${esc(eyebrow)}</span> <span class="ihero__version">${productVersion(pageLang)}</span></p>
         <h1>${inline(h1)}</h1>
         <p class="ihero__lead">${inline(lead)}</p>
         ${extra}
@@ -537,7 +535,7 @@ function renderAlgorithm(lang: InfoLang, assets: PageAssets): string {
 
   const body = `${hero(
     c.nav.algorithm,
-    `${APP_NAME} ${version} · ${a.h1}`,
+    a.h1,
     a.lead,
     kpis([
       [f.int(facts.dictionaryWords), a.kpis.words],
@@ -567,7 +565,7 @@ function renderAlgorithm(lang: InfoLang, assets: PageAssets): string {
   return shell({
     lang,
     page: 'algorithm',
-    title: `${APP_NAME} ${version} · ${c.nav.algorithm}`,
+    title: `${productVersion(lang)} · ${c.nav.algorithm}`,
     description: a.description,
     body,
     assets,
@@ -627,7 +625,7 @@ function renderExtension(lang: InfoLang, assets: PageAssets): string {
     <div class="card"><h3>${esc(x.compat.limits)}</h3><ul class="checks crosses">${x.compat.limitsItems.map((i) => `<li>${inline(i)}</li>`).join('')}</ul></div></div>`;
   const faq = `<div class="faq-list">${x.faq.items.map((q) => `<details><summary>${inline(q.q)}</summary><p>${inline(q.a)}</p></details>`).join('')}</div>`;
 
-  const body = `${hero(c.nav.extension, `${APP_NAME} ${version} · ${x.h1}`, x.lead, `<ul class="stores">${storeCard('firefox')}${storeCard('chrome')}${storeCard('edge')}</ul>${demo}`)}
+  const body = `${hero(c.nav.extension, x.h1, x.lead, `<ul class="stores">${storeCard('firefox')}${storeCard('chrome')}${storeCard('edge')}</ul>${demo}`)}
     <div class="wrap ilayout">
       ${toc(c, { benefits: x.benefits.h2, install: x.install.h2, usage: x.usage.h2, shortcuts: x.shortcuts.h2, permissions: x.permissions.h2, compat: x.compat.h2, faq: x.faq.h2 })}
       <div>
@@ -644,7 +642,7 @@ function renderExtension(lang: InfoLang, assets: PageAssets): string {
   return shell({
     lang,
     page: 'extension',
-    title: `${APP_NAME} ${version} · ${c.nav.extension}`,
+    title: `${productVersion(lang)} · ${c.nav.extension}`,
     description: x.description,
     body,
     assets,
@@ -825,7 +823,7 @@ function renderBenchmark(lang: InfoLang, assets: PageAssets): string {
     [f.pct(QUALITY_RESULTS.final.wer, 2), b.kpis.wer],
   ])}<p>${esc(current.note)}</p><p><a href="${infoPath(lang, 'improvements')}">${esc(c.nav.improvements)}</a></p>`;
 
-  const body = `${hero(productVersion(lang), b.h1, b.lead, qualitySummary)}
+  const body = `${hero(c.nav.benchmark, b.h1, b.lead, qualitySummary)}
     <div class="wrap ilayout">
       ${toc(c, b.toc)}
       <div>
@@ -912,7 +910,7 @@ function renderImprovements(lang: InfoLang, assets: PageAssets): string {
       modelRows.map(({ label, values }) => [esc(label), f.kb(values[0])]), [1]),
   }], c);
   const cards = copy.topics.map(([heading, detail]) => `<li class="card"><h3>${esc(heading)}</h3><p>${esc(detail)}</p></li>`).join('');
-  const body = `${hero(c.nav.improvements, title, copy.description, kpis([
+  const body = `${hero(c.nav.improvements, c.teaser.improvements.title, copy.description, kpis([
     [f.pct(results.final.matches / results.items, 1), copy.exact],
     [f.pct(results.final.strict / results.items, 1), copy.strict],
     [f.pct(results.recall.final / results.recall.positions, 2), copy.recall],
