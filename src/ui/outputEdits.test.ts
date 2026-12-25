@@ -28,7 +28,7 @@ function session(src: string) {
       const changed = convertText(next);
       ov = carryOverrides(segs, ov, changed);
       segs = changed;
-      edits.follow(segs);
+      edits.follow(segs, ov);
       pending.clear();
       return self;
     },
@@ -76,11 +76,13 @@ describe('text that replaces several words is not learned for one', () => {
     ['edited again after input changes', (s) => s.over('خوب است', 'عالی').pause()
       .input('un ketab khub ast vali man raft').input('un ketab khub ast vali man bud').over('عالی', 'عالیه')],
     ['removed and typed again', (s) => { const at = s.text().indexOf('خوب'); s.over('خوب است', 'عالی').pause().backspace('عالی').insert(at, 'عالیه'); }],
+    ['changed later through the automatic spelling', (s) => s.over('خوب است', 'خوبه').pause().backspace('ه').insert(s.text().indexOf('خوب') + 3, 'ی')],
+    ['typed over later through the automatic spelling', (s) => s.over('خوب است', 'عالیه').pause().over('عالیه', 'خوبه')],
     ['three words', (s) => s.over('خوب است ولی', 'عالیه')],
   ])('%s', (_, run) => {
     const s = session(SRC);
     run(s);
-    expect(s.text()).toMatch(/عالیه|خوبه/);
+    expect(s.text()).toMatch(/عالیه|خوبه|خوبی/);
     expect(s.learned()).toEqual([]);
   });
 
@@ -129,3 +131,13 @@ describe('corrections of one word are still learned', () => {
     expect(session(SRC).over('خوب', 'عالی').over('است', 'بود').learned()).toEqual(['khub=عالی', 'ast=بود']);
   });
 });
+
+it('stays fast when a long text is typed over', () => {
+  const s = session('in ketab khub ast vali man raft '.repeat(700).trim());
+  const all = s.text();
+  const start = performance.now();
+  s.over(all, 'سلام');
+  // Searching the borders for each of the 9,800 segments took several seconds.
+  expect(performance.now() - start).toBeLessThan(1000);
+  expect(s.learned()).toEqual([]);
+}, 30_000);
