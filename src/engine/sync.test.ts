@@ -187,3 +187,49 @@ describe('segmentAt', () => {
     expect(segs[segmentAt(segs, [], 4)].src).toBe('to');
   });
 });
+
+describe('replacing several words with one', () => {
+  const segs = convertText('in khub ast vali');
+  const start = segmentsToText(segs, []);
+
+  /** Apply output texts one after the other, with the caret behind the edit, and collect everything learned. */
+  const editAll = (steps: [text: string, caret: number][]) => {
+    let ov: Overrides = [];
+    const learned: string[] = [];
+    for (const [text, caret] of steps) {
+      const r = applyOutputEdit(segs, ov, segmentsToText(segs, ov), text, caret);
+      ov = r.overrides;
+      learned.push(...r.learn.map((l) => `${l.key}=${l.value}`));
+    }
+    return { ov, learned, text: segmentsToText(segs, ov) };
+  };
+  const at = start.indexOf('خوب است');
+  const put = (middle: string): [string, number] => [start.replace('خوب است', middle), at + middle.length];
+
+  it('does not learn the replacement for a single word', () => {
+    const r = editAll([put('عالیه')]);
+    expect(r.text).toBe(start.replace('خوب است', 'عالیه'));
+    expect(r.learned).toEqual([]);
+  });
+
+  it('does not learn it when it is typed one character at a time', () => {
+    const r = editAll(['ع', 'عا', 'عال', 'عالی', 'عالیه'].map(put));
+    expect(r.text).toBe(start.replace('خوب است', 'عالیه'));
+    expect(r.learned).toEqual([]);
+  });
+
+  it('does not learn it for the last word when the first was deleted before', () => {
+    const r = editAll([['است'], ['عالیه']].map(([m]) => put(m)));
+    expect(r.text).toBe(start.replace('خوب است', 'عالیه'));
+    expect(r.learned).toEqual([]);
+  });
+
+  it('still learns one word when only the other one or the space was deleted', () => {
+    expect(editAll([put('خوب '), put('عالی ')]).learned).toEqual(['khub=عالی']);
+    expect(editAll([[put('خوباست')[0], at + 'خوب'.length], [put('عالیاست')[0], at + 'عالی'.length]]).learned).toEqual(['khub=عالی']);
+  });
+
+  it('still learns each word when the number of words stays the same', () => {
+    expect(editAll([put('عالی بود')]).learned).toEqual(['khub=عالی', 'ast=بود']);
+  });
+});

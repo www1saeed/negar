@@ -46,6 +46,15 @@ function learnableSpacing(seg: Segment, value: string): boolean {
   return seg.candidates.includes(v) || [seg.auto, seg.base].some((a) => sameLetters(a, v));
 }
 
+/** Whether the text of segment i also stands for a neighbouring word, which was emptied with the space between them. */
+function replacesNeighbour(segs: Segment[], ov: Overrides, i: number): boolean {
+  return [-1, 1].some((step) => {
+    let j = i + step;
+    while (ov[j] === '' && segs[j].kind !== 'word') j += step;
+    return j !== i + step && ov[j] === '';
+  });
+}
+
 /**
  * @param caret Optional caret position after the edit.
  *              Disambiguates edits involving repeated characters.
@@ -153,7 +162,7 @@ export function applyOutputEdit(
     const seg = segs[i];
     if (ov[i] === seg.auto) ov[i] = undefined;
     const v = ov[i];
-    if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && (!/\s/.test(v) || learnableSpacing(seg, v))) {
+    if (seg.kind === 'word' && seg.key && v !== undefined && v.trim() !== '' && (!/\s/.test(v) || learnableSpacing(seg, v)) && !replacesNeighbour(segs, ov, i)) {
       learn.push({ src: seg.src, key: seg.key, prevKey: seg.prevKey, nextKey: seg.nextKey, value: v, base: seg.base });
     }
   }

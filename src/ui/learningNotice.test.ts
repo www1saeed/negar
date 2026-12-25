@@ -648,3 +648,17 @@ it('ends a paused choice when the word is replaced or its correction deleted', a
   type(['un daneshju bud ast']);
   expect(output().value).toContain(joined);
 }, 20_000);
+
+it('keeps a replacement across words after a reload without learning it for one word', async () => {
+  await openWith([]);
+  type(['in ketab khub ast va man raftam']);
+  const replaced = output().value.replace('خوب است', 'عالیه');
+  typeValue(output(), replaced, replaced.indexOf('عالیه') + 'عالیه'.length);
+  await act(async () => { await new Promise((done) => setTimeout(done, 1600)); });
+  expect(localStorage.getItem('pinglish.corrections.v1') ?? '').not.toContain('عالیه');
+  await reload();
+  expect(output().value).toBe(replaced);
+  altKey('KeyL');
+  type(['in ketab khub ast']);
+  expect(output().value).toBe('این کتاب خوب است');
+}, 20_000);
