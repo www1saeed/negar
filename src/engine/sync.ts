@@ -49,6 +49,7 @@ function learnableSpacing(seg: Segment, value: string): boolean {
 /**
  * @param caret Optional caret position after the edit.
  *              Disambiguates edits involving repeated characters.
+ * @param emptiedIn Optional order in which segments were emptied. New text goes to the latest one.
  */
 export function applyOutputEdit(
   segs: Segment[],
@@ -56,6 +57,7 @@ export function applyOutputEdit(
   oldText: string,
   newText: string,
   caret?: number,
+  emptiedIn: (number | undefined)[] = [],
 ): EditResult {
   const ov: Overrides = segs.map((_, i) => overrides[i]);
   if (oldText === newText) return { overrides: ov, touched: [], learn: [] };
@@ -99,7 +101,7 @@ export function applyOutputEdit(
       let empty = -1; // Empty segment at the insertion point.
       for (let i = 0; i < segs.length; i++) {
         if (outs[i].length === 0) {
-          if (starts[i] === p && empty < 0 && i > prev) empty = i;
+          if (starts[i] === p && i > prev && (empty < 0 || (emptiedIn[i] ?? -1) > (emptiedIn[empty] ?? -1))) empty = i;
           continue;
         }
         if (end(i) === p) prev = i;

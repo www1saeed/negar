@@ -711,3 +711,26 @@ it.each([
   await settle();
   expect(new Set(saved().map((e) => e.key))).toEqual(new Set(['vali']));
 }, 20_000);
+
+it.each(['clearing the input', 'a reload'])('still learns a word next to a deleted one after undo and %s', async (way) => {
+  const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 1500)); });
+  const over = (old: string, text: string) => {
+    const at = output().value.indexOf(old);
+    expect(at).toBeGreaterThanOrEqual(0);
+    typeValue(output(), output().value.replace(old, text), at + text.length);
+  };
+  const text = 'in ketab khub ast vali man raftam';
+  await openWith([]);
+  type([text]);
+  over('است ', '');
+  await settle();
+  over('ولی', 'اما');
+  await settle();
+  undo();
+  expect(saved()).toEqual([]);
+  if (way === 'a reload') { await settle(); await reload(); }
+  else type(['', text]);
+  over('اما', 'لیکن');
+  await settle();
+  expect(new Set(saved().map((e) => `${e.key}=${e.value}`))).toEqual(new Set(['vali=لیکن']));
+}, 20_000);

@@ -32,6 +32,14 @@ function session(src: string) {
       pending.clear();
       return self;
     },
+    /** Clear the input and paste the same text again. */
+    leaveAndReturn: () => {
+      const before = { segs, ov };
+      self.input('');
+      ({ segs, ov } = before);
+      edits.follow(segs, ov);
+      return self;
+    },
     /** Open the saved draft again. */
     reload: () => { edits = new OutputEdits(); pending.clear(); return self; },
     reset: (key: string) => { ov = ov.map((v, i) => (segs[i].key === key ? undefined : v)); return self; },
@@ -114,6 +122,23 @@ describe('corrections of one word are still learned', () => {
     const s = session(SRC);
     const at = s.text().indexOf('خوب');
     expect(s.over(' است', '').pause().backspace('خوب').insert(at, 'عالی').learned()).toEqual(['khub=عالی']);
+  });
+
+  it('when it is typed after the words were deleted one after the other', () => {
+    const s = session(SRC);
+    const at = s.text().indexOf('خوب');
+    s.over(' است', '').pause().over('خوب', '').pause().insert(at, 'عالی');
+    expect(s.learned()).toEqual(['khub=عالی']);
+    expect(s.pause().over('عالی', 'قشنگ').learned()).toEqual(['khub=قشنگ']);
+    // The text stands for the word deleted last, not for the first one.
+    expect(session(SRC).over('خوب ', '').pause().over('است', '').pause().insert(at, 'بود').learned()).toEqual(['ast=بود']);
+  });
+
+  it('when a correction returns with a deleted word', () => {
+    const s = session(SRC).over('است ', '').pause().over('ولی', 'اما').pause();
+    expect(s.leaveAndReturn().over('اما', 'لیکن').learned()).toEqual(['vali=لیکن']);
+    const merged = session(SRC).over('خوب است', 'عالیه').pause();
+    expect(merged.leaveAndReturn().over('عالیه', 'قشنگ').learned()).toEqual([]);
   });
 
   it('behind a replacement or after the replacement was reset', () => {
