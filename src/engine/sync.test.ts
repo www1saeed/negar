@@ -187,3 +187,19 @@ describe('segmentAt', () => {
     expect(segs[segmentAt(segs, [], 4)].src).toBe('to');
   });
 });
+
+it('keeps text together when it replaces a number and the word behind it', () => {
+  const { segs, text } = setup('in 12 nafar bud');
+  const start = text.indexOf('۱۲');
+  const end = text.indexOf('نفر') + 3;
+  let ov: Overrides = [];
+  let shown = text;
+  for (const typed of ['گ', 'گر', 'گرو', 'گروه']) {
+    const next = text.slice(0, start) + typed + text.slice(end);
+    const r = edit(segs, ov, shown, next, start + typed.length);
+    expect(r.learn).toEqual([]);
+    ov = r.overrides;
+    shown = next;
+  }
+  expect(ov.filter((v) => v)).toEqual(['گروه']);
+});

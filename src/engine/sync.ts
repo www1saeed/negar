@@ -108,6 +108,8 @@ export function applyOutputEdit(
       const isWord = (i: number) => i >= 0 && segs[i].kind === 'word';
       if (isWord(prev) && !/^\s/.test(inserted)) a = prev;
       else if (isWord(next) && !/\s$/.test(inserted)) a = next;
+      // Continue a replacement that began in a number or symbol and emptied the words behind it.
+      else if (empty >= 0 && ov[prev] !== undefined && /\S$/.test(outs[prev]) && !/^\s/.test(inserted)) a = prev;
       else if (empty >= 0) a = empty;
       else a = next >= 0 ? next : prev >= 0 ? prev : last;
       b = a;

@@ -10,7 +10,7 @@ const input = () => field<HTMLTextAreaElement>('.editor--in');
 const output = () => field<HTMLTextAreaElement>('.editor--out');
 const notice = () => field('.notice');
 const undo = () => act(() => notice().querySelector('button')!.click());
-const saved = () => JSON.parse(localStorage.getItem(CORRECTIONS_STORAGE_KEY) ?? '{"entries":[]}').entries as { prev?: string; next?: string; value: string }[];
+const saved = () => JSON.parse(localStorage.getItem(CORRECTIONS_STORAGE_KEY) ?? '{"entries":[]}').entries as { key: string; prev?: string; next?: string; value: string }[];
 function typeValue(el: HTMLTextAreaElement, text: string, caret = text.length) {
   act(() => {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, text);
@@ -647,4 +647,42 @@ it('ends a paused choice when the word is replaced or its correction deleted', a
   }
   type(['un daneshju bud ast']);
   expect(output().value).toContain(joined);
+}, 20_000);
+
+it('keeps a replacement across words after a reload without learning it for one word', async () => {
+  await openWith([]);
+  type(['in ketab khub ast va man raftam']);
+  const replaced = output().value.replace('خوب است', 'عالیه');
+  typeValue(output(), replaced, replaced.indexOf('عالیه') + 'عالیه'.length);
+  await act(async () => { await new Promise((done) => setTimeout(done, 1600)); });
+  expect(localStorage.getItem('pinglish.corrections.v1') ?? '').not.toContain('عالیه');
+  await reload();
+  expect(output().value).toBe(replaced);
+  altKey('KeyL');
+  type(['in ketab khub ast']);
+  expect(output().value).toBe('این کتاب خوب است');
+}, 20_000);
+
+it('still tells a replacement from a deletion after undoing a learned correction', async () => {
+  const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 1500)); });
+  const over = (old: string, text: string) => {
+    const at = output().value.indexOf(old);
+    expect(at).toBeGreaterThanOrEqual(0);
+    typeValue(output(), output().value.replace(old, text), at + text.length);
+  };
+  await openWith([]);
+  type(['in ketab khub ast vali man raftam']);
+  over('خوب است', 'عالیه');
+  await settle();
+  over('ولی', 'اما');
+  await settle();
+  expect(saved().some((e) => e.key === 'vali')).toBe(true);
+  undo();
+  expect(saved()).toEqual([]);
+  over('عالیه', 'خوبه');
+  await settle();
+  expect(saved()).toEqual([]);
+  over('اما', 'لیکن');
+  await settle();
+  expect(new Set(saved().map((e) => e.key))).toEqual(new Set(['vali']));
 }, 20_000);
