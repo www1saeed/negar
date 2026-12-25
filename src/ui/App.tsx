@@ -325,6 +325,7 @@ export function App({ page }: AppProps = {}) {
     return () => window.removeEventListener('beforeunload', flushLearn);
   }, [flushLearn]);
 
+  useLayoutEffect(() => outputEdits.current.follow(segments), [segments]);
   // Editable Persian output.
   const applyEdit = useCallback(
     (raw: string, caret: number) => {

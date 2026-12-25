@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertText, segmentsToText, type Overrides } from '../engine';
+import { carryOverrides, convertText, segmentsToText, type Overrides } from '../engine';
 import { OutputEdits, PAUSE_MS } from './outputEdits';
 
 /** Edit the output like a user and return what is left to learn after the last edit. */
@@ -7,7 +7,7 @@ function session(src: string) {
   let segs = convertText(src);
   let ov: Overrides = [];
   let now = 0;
-  const edits = new OutputEdits();
+  let edits = new OutputEdits();
   const pending = new Map<string, string>();
   const text = () => segmentsToText(segs, ov);
   const put = (next: string, caret: number) => {
@@ -23,6 +23,18 @@ function session(src: string) {
     pause: () => { now += PAUSE_MS + 1; return self; },
     /** Convert again, as after learning a correction. */
     refresh: () => { segs = convertText(src); return self; },
+    /** Change the input. The spellings follow the text. */
+    input: (next: string) => {
+      const changed = convertText(next);
+      ov = carryOverrides(segs, ov, changed);
+      segs = changed;
+      edits.follow(segs);
+      pending.clear();
+      return self;
+    },
+    /** Open the saved draft again. */
+    reload: () => { edits = new OutputEdits(); pending.clear(); return self; },
+    reset: (key: string) => { ov = ov.map((v, i) => (segs[i].key === key ? undefined : v)); return self; },
     /** Select a passage and type over it one character at a time. An empty text deletes it. */
     over: (old: string, typed: string) => {
       const all = text();
@@ -60,6 +72,10 @@ describe('text that replaces several words is not learned for one', () => {
     ['first word changed, second deleted', (s) => s.over('خوب', 'خوبه').over(' است', '')],
     ['first word changed, second removed from the end', (s) => s.over('خوب', 'عالیه').backspace(' است')],
     ['second word changed, first deleted', (s) => s.over('است', 'عالیه').over('خوب ', '')],
+    ['edited again after a reload', (s) => s.over('خوب است', 'عالی').pause().reload().over('عالی', 'عالیه')],
+    ['edited again after input changes', (s) => s.over('خوب است', 'عالی').pause()
+      .input('un ketab khub ast vali man raft').input('un ketab khub ast vali man bud').over('عالی', 'عالیه')],
+    ['removed and typed again', (s) => { const at = s.text().indexOf('خوب'); s.over('خوب است', 'عالی').pause().backspace('عالی').insert(at, 'عالیه'); }],
     ['three words', (s) => s.over('خوب است ولی', 'عالیه')],
   ])('%s', (_, run) => {
     const s = session(SRC);
@@ -84,6 +100,23 @@ describe('corrections of one word are still learned', () => {
     expect(session(SRC).over(' است', '').pause().over('خوب', 'عالی').learned()).toEqual(['khub=عالی']);
     expect(session(SRC).over(' است', '').pause().refresh().over('خوب', 'عالی').learned()).toEqual(['khub=عالی']);
     expect(session('in khub ast\nvali raft').over('این خوب است\n', '').pause().over('ولی', 'اما').learned()).toEqual(['vali=اما']);
+  });
+
+  it('after a deletion and a reload or changes in the input', () => {
+    expect(session(SRC).over('است ', '').pause().reload().over('ولی', 'اما').learned()).toEqual(['vali=اما']);
+    const s = session(SRC).over('است ', '').pause().input('un ketab khub ast vali man raft').input('un ketab khub ast vali man bud');
+    expect(s.over('ولی', 'اما').learned()).toEqual(['vali=اما']);
+  });
+
+  it('when its neighbour was deleted and the word is removed and typed again', () => {
+    const s = session(SRC);
+    const at = s.text().indexOf('خوب');
+    expect(s.over(' است', '').pause().backspace('خوب').insert(at, 'عالی').learned()).toEqual(['khub=عالی']);
+  });
+
+  it('behind a replacement or after the replacement was reset', () => {
+    expect(session(SRC).over('خوب است ', 'عالیه ').pause().over('ولی', 'اما').learned()).toEqual(['vali=اما']);
+    expect(session(SRC).over('خوب است', 'عالیه').pause().reset('khub').over('خوب', 'عالی').learned()).toEqual(['khub=عالی']);
   });
 
   it('when a deletion went one letter too far', () => {
