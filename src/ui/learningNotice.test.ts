@@ -686,3 +686,28 @@ it('still tells a replacement from a deletion after undoing a learned correction
   await settle();
   expect(new Set(saved().map((e) => e.key))).toEqual(new Set(['vali']));
 }, 20_000);
+
+it.each([
+  ['its word is retyped', ['in ketab khu ast vali man raftam']],
+  ['the input is cleared and restored', ['']],
+])('does not learn a replacement for one word after %s in the input', async (_, between) => {
+  const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 1500)); });
+  const over = (old: string, text: string) => {
+    const at = output().value.indexOf(old);
+    expect(at).toBeGreaterThanOrEqual(0);
+    typeValue(output(), output().value.replace(old, text), at + text.length);
+  };
+  const text = 'in ketab khub ast vali man raftam';
+  await openWith([]);
+  type([text]);
+  over('خوب است', 'عالیه');
+  await settle();
+  type([...between, text]);
+  over('عالیه', 'قشنگ');
+  await settle();
+  expect(saved()).toEqual([]);
+  // The word behind it is still learned.
+  over('ولی', 'اما');
+  await settle();
+  expect(new Set(saved().map((e) => e.key))).toEqual(new Set(['vali']));
+}, 20_000);

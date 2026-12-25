@@ -28,7 +28,7 @@ function session(src: string) {
       const changed = convertText(next);
       ov = carryOverrides(segs, ov, changed);
       segs = changed;
-      edits.follow(segs);
+      edits.follow(segs, ov);
       pending.clear();
       return self;
     },
@@ -76,11 +76,13 @@ describe('text that replaces several words is not learned for one', () => {
     ['edited again after input changes', (s) => s.over('خوب است', 'عالی').pause()
       .input('un ketab khub ast vali man raft').input('un ketab khub ast vali man bud').over('عالی', 'عالیه')],
     ['removed and typed again', (s) => { const at = s.text().indexOf('خوب'); s.over('خوب است', 'عالی').pause().backspace('عالی').insert(at, 'عالیه'); }],
+    ['changed later through the automatic spelling', (s) => s.over('خوب است', 'خوبه').pause().backspace('ه').insert(s.text().indexOf('خوب') + 3, 'ی')],
+    ['typed over later through the automatic spelling', (s) => s.over('خوب است', 'عالیه').pause().over('عالیه', 'خوبه')],
     ['three words', (s) => s.over('خوب است ولی', 'عالیه')],
   ])('%s', (_, run) => {
     const s = session(SRC);
     run(s);
-    expect(s.text()).toMatch(/عالیه|خوبه/);
+    expect(s.text()).toMatch(/عالیه|خوبه|خوبی/);
     expect(s.learned()).toEqual([]);
   });
 

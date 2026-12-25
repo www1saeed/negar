@@ -21,26 +21,28 @@ export class OutputEdits {
   private written = new Set<number>();
   private last = -Infinity;
 
-  /** Keep the marks on their words when the input or the conversion changes. */
-  follow(segs: Segment[]): void {
-    if (segs === this.segs) return;
-    const sameText = segs.length === this.segs.length && segs.every((s, i) => s.src === this.segs[i].src);
-    if (!sameText) {
+  /** Keep the marks on their words when the input, the conversion or the chosen spellings change. */
+  follow(segs: Segment[], ov: Overrides): void {
+    let before = this.ov;
+    if (segs !== this.segs && (segs.length !== this.segs.length || segs.some((s, i) => s.src !== this.segs[i].src))) {
+      before = carryOverrides(this.segs, this.ov, segs);
       this.merged = carryOverrides(this.segs, this.merged, segs);
       this.endRun();
     }
     this.segs = segs;
+    this.ov = ov;
+    // Empty words that return without an edit come from a saved draft or a retyped input. A changed
+    // word next to them returned with them and is a replacement.
+    ov.forEach((v, i) => {
+      if (v !== '' || before[i] === '' || !hasContent(segs[i])) return;
+      for (const j of [this.neighbour(i, -1), this.neighbour(i, 1)]) if (ov[j]) this.merged[j] = true;
+    });
   }
 
   /** Apply an edit. `replaced` lists the words near it whose text also stands for a neighbour. */
   apply(segs: Segment[], ov: Overrides, oldText: string, newText: string, caret: number, now = Date.now()): EditResult & { replaced: Segment[] } {
-    this.follow(segs);
+    this.follow(segs, ov);
     if (now - this.last > PAUSE_MS) this.endRun();
-    // A restored draft has no marks yet. A changed word next to an empty one is a replacement there.
-    if (this.last === -Infinity) {
-      this.ov = ov;
-      this.merged = segs.map((_, i) => (ov[i] && this.emptyNextTo(i).length ? true : undefined));
-    }
     this.last = now;
 
     const result = applyOutputEdit(segs, ov, oldText, newText, caret);
@@ -50,8 +52,9 @@ export class OutputEdits {
         if (ov[i] !== '') this.emptied.add(i);
         continue;
       }
+      // The automatic spelling ends a replacement, unless typing only passes through it (خوبه → خوب → خوبی).
+      if (ov[i] === undefined && !this.written.has(i)) this.merged[i] = undefined;
       this.written.add(i);
-      if (ov[i] === undefined) this.merged[i] = undefined;
       // Text typed into a passage deleted earlier replaces all of it.
       if (ov[i] === '' && !this.emptied.has(i) && this.emptyNextTo(i).length) this.merged[i] = true;
     }
