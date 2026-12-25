@@ -859,14 +859,25 @@ it('leaves brackets away that were deleted without their word', async () => {
   expect(output().value).toBe('این خوب بود ولی');
 });
 
-it('decides again after each edit which spaces are needed', async () => {
+it.each<[string, string, string[], string[], string]>([
+  ['a word before it is removed', 'ketab bad ketab raft vali man', [' ولی'], ['ketab bad ketab vali man'], 'کتاب بد کتاب من'],
+  ['words are added next to it', 'khub man ast 12 raft 12', [' رفت'], ['man ast 12 raft 12', 'man ast 12 bud raft 12'], 'من است ۱۲ بود ۱۲'],
+  ['words between two of them are removed', 'khub bud bad sib, ast raft in 12', [' است رفت', 'بد '], ['khub bud bad ast raft in 12'], 'خوب بود این ۱۲'],
+  ['a word between two of them is replaced', 'ketab 12 man bud vali man', [' ۱۲', 'من بود '], ['ketab man bud vali man', 'ketab man bud sib man'], 'کتاب سیب من'],
+])('keeps one space around deleted words when %s', async (_, text, deleted, inputs, expected) => {
   await openWith([]);
-  type(['vali ast bud bad sib']);
-  deleteText('است بود ');
-  type(['vali raft bud bad sib']);
-  expect(output().value).toBe('ولی رفت بد سیب');
-  type(['vali raft bud ast bad sib']);
-  expect(output().value).toBe('ولی رفت است بد سیب');
+  type([text]);
+  deleted.forEach(deleteText);
+  type(inputs);
+  expect(output().value).toBe(expected);
+});
+
+it('keeps two spaces that were left on purpose', async () => {
+  await openWith([]);
+  type(['in ketab khub ast vali man']);
+  deleteText('است');
+  type(['un ketab khub ast vali man']);
+  expect(output().value).toBe('اون کتاب خوب  ولی من');
 });
 
 describe('undo with the same word and context twice', () => {

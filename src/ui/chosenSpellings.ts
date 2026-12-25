@@ -41,7 +41,8 @@ export function followChoices(state: OvState, last: Places | null, segs: Segment
   const placed = new Set([...followed, ...paused]);
   const kept = keepReplacements(state.ov, followed.map((o, i) => o ?? (placed.has(original[i]) ? undefined : original[i])));
   // Later edits decide again which separators are needed, so keep following the restored ones.
-  return { segs, from: restoreSeparators(state.ov, segs, kept), followed: followed.map((o, i) => (kept[i] === undefined ? undefined : o)), paused };
+  const from = hideDoubleSpaces(state.ov, segs, restoreSeparators(state, segs, kept));
+  return { segs, from, followed: followed.map((o, i) => (kept[i] === undefined ? undefined : o)), paused };
 }
 
 /** Whether a word is being corrected rather than replaced. A replacement across several words is released as a whole. */
@@ -50,19 +51,49 @@ function isRetyped({ segs, ov }: OvState, choice: number, src: string): boolean 
   return ov[choice] !== '' && ov[choice + 1] !== '' && (src[0] === original[0] || src.at(-1) === original.at(-1));
 }
 
+/**
+ * A deleted passage keeps only one of the spaces around it. If the input changes next to it, spaces
+ * can meet that were apart before. Hide one, unless both were left there on purpose.
+ */
+function hideDoubleSpaces(ov: Overrides, segs: Segment[], from: Places['from']): Places['from'] {
+  const isEmpty = (i: number) => from[i] !== undefined && ov[from[i]!] === '';
+  const isSpace = (i: number) => result[i] === undefined && /^\s+$/.test(segs[i]?.auto ?? '');
+  const result = [...from];
+  for (let start = 0; start < segs.length; start++) {
+    if (!isEmpty(start)) continue;
+    let end = start;
+    while (isEmpty(end + 1)) end++;
+    const [first, last] = [from[start]!, from[end]!];
+    const onPurpose = last - first === end - start && ov[first - 1] !== '' && ov[last + 1] !== '';
+    if (!onPurpose && isSpace(start - 1) && isSpace(end + 1)) {
+      const hidden = [start - 1, end + 1].find((i) => segs[i].auto === ' ');
+      if (hidden !== undefined) result[hidden] = first;
+    }
+    start = end;
+  }
+  return result;
+}
+
 /** Release separators deleted next to a word that returns because its source changed. */
-function restoreSeparators(ov: Overrides, segs: Segment[], from: Places['from']): Places['from'] {
+function restoreSeparators({ segs: original, ov }: OvState, segs: Segment[], from: Places['from']): Places['from'] {
   const now = from.map((o) => (o === undefined ? undefined : ov[o]));
-  const restored = separatorsToRestore(segs, now, (word, separator) => from[word] === undefined && ov[from[separator]! + word - separator] === '');
+  const wasDeleted = (word: number, separator: number) => from[word] === undefined && ov[from[separator]! + word - separator] === '';
+  // Without its separator, the text on both sides was joined on purpose only if it touched at the time of the choice.
+  const wasApart = (separator: number) => [-1, 1].some((step) => {
+    let i = from[separator]!;
+    while (ov[i] === '') i += step;
+    return i < 0 || i >= original.length || (ov[i] === undefined && !hasContent(original[i]));
+  });
+  const restored = separatorsToRestore(segs, now, wasDeleted, wasApart);
   return restored.size ? from.map((o, i) => (restored.has(i) ? undefined : o)) : from;
 }
 
 /**
  * Space and punctuation deleted together with a word that is shown again. They return with it if
  * the word would otherwise stick to the next text. Brackets and quotes only return in pairs.
- * A separator deleted on its own stays deleted.
+ * A separator deleted on its own stays deleted. A space also returns if texts meet that were apart.
  */
-export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (word: number, separator: number) => boolean): Set<number> {
+export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (word: number, separator: number) => boolean, wasApart = (_separator: number) => false): Set<number> {
   const restored = new Set<number>();
   if (!ov.some((v, i) => v === '' && !hasContent(segs[i]))) return restored;
   const shown = [...ov];
@@ -86,13 +117,14 @@ export function separatorsToRestore(segs: Segment[], ov: Overrides, returned: (w
     for (const step of [-1, 1]) {
       const beside = i - step;
       const outsideBracket = restored.has(beside) && (step < 0 ? opens(beside) : closes(beside));
-      if (!outsideBracket && !isBack(beside, i)) continue;
+      const isReturned = outsideBracket || isBack(beside, i);
+      if (!isReturned && !(segs[beside] && hasContent(segs[beside]) && shown[beside] !== '' && wasApart(i))) continue;
       let next = i;
       while (shown[next] === '') next += step;
       const text = shown[next] ?? segs[next]?.auto;
       if (!text || (step > 0 ? closes(next) || NO_SPACE_BEFORE.test(text) : opens(next) || NO_SPACE_AFTER.test(text))) continue;
       for (let j = i; shown[j] === '' && !hasContent(segs[j]); j += step) {
-        if (shown[partner.get(j) ?? -1] !== '') restore(j);
+        if (isReturned ? shown[partner.get(j) ?? -1] !== '' : /^\s+$/.test(segs[j].auto)) restore(j);
       }
     }
   });
