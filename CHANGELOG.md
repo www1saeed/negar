@@ -11,6 +11,10 @@ All notable changes to Negar are listed here. The format follows
 - Long website pages show a round button that leads back to the top. Its ring fills as you
   read. Next to the converter it stays hidden, so it never covers the text fields.
 
+### Fixed
+
+- In the extension's panels, the name Negar lines up with the title next to it.
+
 ## [1.4.0] – 2026-12-25
 
 ### Added
