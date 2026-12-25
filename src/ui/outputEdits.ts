@@ -3,7 +3,7 @@ import { applyOutputEdit, carryOverrides, type EditResult, type LearnEvent, type
 /** A longer pause ends a run of typing. */
 export const PAUSE_MS = 1200;
 
-const hasContent = (s: Segment) => /[\p{L}\p{N}]/u.test(s.auto);
+export const hasContent = (s: Segment) => /[\p{L}\p{N}]/u.test(s.auto);
 const spelling = (s: { src: string }, value = '') => `${s.src}\n${value}`;
 const sameContext = (s: Segment, e: LearnEvent) => s.key === e.key && s.prevKey === e.prevKey && s.nextKey === e.nextKey;
 

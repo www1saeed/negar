@@ -1,4 +1,5 @@
 import { carryOverrides, type Overrides, type Segment } from '../engine';
+import { hasContent } from './outputEdits';
 
 /** Spellings at the time of the last choice. */
 export interface OvState {
@@ -38,7 +39,7 @@ export function followChoices(state: OvState, last: Places | null, segs: Segment
     paused[i] = undefined;
   });
   const placed = new Set([...followed, ...paused]);
-  const from = keepReplacements(state.ov, followed.map((o, i) => o ?? (placed.has(original[i]) ? undefined : original[i])));
+  const from = restoreSeparators(state.ov, segs, keepReplacements(state.ov, followed.map((o, i) => o ?? (placed.has(original[i]) ? undefined : original[i]))));
   return { segs, from, followed: followed.map((o, i) => (from[i] === undefined ? undefined : o)), paused };
 }
 
@@ -46,6 +47,28 @@ export function followChoices(state: OvState, last: Places | null, segs: Segment
 function isRetyped({ segs, ov }: OvState, choice: number, src: string): boolean {
   const original = segs[choice].src;
   return ov[choice] !== '' && ov[choice + 1] !== '' && (src[0] === original[0] || src.at(-1) === original.at(-1));
+}
+
+/**
+ * A deleted word returns when it is changed in the input. If the space or punctuation next to it was
+ * deleted as well and the word would stick to the next one, they return too.
+ */
+function restoreSeparators(ov: Overrides, segs: Segment[], from: Places['from']): Places['from'] {
+  const isEmpty = (i: number) => from[i] !== undefined && ov[from[i]!] === '';
+  const result = [...from];
+  from.forEach((o, i) => {
+    if (o === undefined || !isEmpty(i) || hasContent(segs[i])) return;
+    for (const step of [-1, 1]) {
+      const word = i - step;
+      if (ov[o - step] !== '' || from[word] !== undefined || !segs[word] || !hasContent(segs[word])) continue;
+      let next = i;
+      while (isEmpty(next)) next += step;
+      const text = from[next] === undefined ? segs[next]?.auto : ov[from[next]!];
+      if (!text || !/[\p{L}\p{N}]/u.test(step > 0 ? text[0] : text[text.length - 1])) continue;
+      for (let j = i; isEmpty(j) && !hasContent(segs[j]); j += step) result[j] = undefined;
+    }
+  });
+  return result;
 }
 
 /** The index of the only word that changed, or -1. */

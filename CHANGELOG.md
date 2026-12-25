@@ -26,6 +26,8 @@ All notable changes to Negar are listed here. The format follows
   It also survives retyping the word and reloading the page.
 - Replacing several words with one is no longer learned for the first word alone
   (`khub ast` → عالیه changed every later `khub` in the same context).
+- A word deleted in the Persian text no longer sticks to the next one when it returns
+  because its Pinglish source was changed.
 - Joining a word again after splitting it restores its saved spelling and word part.
   Other places where the same word was split keep their spelling, even if their
   neighbouring words changed.
