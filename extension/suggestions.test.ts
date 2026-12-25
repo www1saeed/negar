@@ -77,3 +77,12 @@ it('marks words as Persian or Finglish inside a German panel', () => {
   expect(panel.querySelector<HTMLElement>('.correction')!.lang).toBe('fa');
   expect(panel.querySelector<HTMLElement>('.source')!.lang).toBe('fa-Latn');
 });
+
+it('marks every character key as Persian inside a German panel', () => {
+  const { panel } = open((field) => showFieldKeyboard(field, session));
+  const keys = () => [...panel.querySelectorAll<HTMLElement>('.keyboard button:not(.keyboard__fn)')];
+  expect(keys().map((key) => key.textContent)).toEqual(expect.arrayContaining(['آ', 'ء', 'ئ', 'ؤ', '،', '؟']));
+  expect(keys().filter((key) => key.lang !== 'fa')).toEqual([]);
+  panel.querySelector<HTMLButtonElement>('.keyboard__shift')!.click();
+  expect(keys().filter((key) => key.lang !== 'fa')).toEqual([]);
+});

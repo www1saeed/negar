@@ -25,6 +25,13 @@ export function persianKeyboard(edit: (key: string | null) => void, text = keybo
     return key;
   }
 
+  /** A key that types its character. Persian, whatever language the panel has. */
+  function characterKey(ch: string, label = ch) {
+    const key = keyButton(label, () => edit(ch), ch);
+    key.lang = 'fa';
+    return key;
+  }
+
   function render() {
     const layer = shifted ? SHIFT_LAYER : BASE_LAYER;
     const punctuation = shifted ? ['!'] : ['،', '؟'];
@@ -32,8 +39,7 @@ export function persianKeyboard(edit: (key: string | null) => void, text = keybo
       const row = document.createElement('div');
       row.className = 'keyboard__row';
       for (const { ch, label, hint } of definitions) {
-        const key = keyButton(label ?? ch, () => edit(ch), ch);
-        key.lang = 'fa';
+        const key = characterKey(ch, label);
         if (hint) {
           const pronunciation = document.createElement('span');
           pronunciation.className = 'keyboard__hint';
@@ -45,7 +51,7 @@ export function persianKeyboard(edit: (key: string | null) => void, text = keybo
       }
       if (index === layer.length - 1) {
         for (const mark of punctuation) {
-          row.append(keyButton(mark, () => edit(mark), mark));
+          row.append(characterKey(mark));
         }
       }
       return row;
@@ -68,8 +74,8 @@ export function persianKeyboard(edit: (key: string | null) => void, text = keybo
     halfSpace.className = 'keyboard__fn';
     const backspace = keyButton('⌫', () => edit(null), text.keyBackspace);
     backspace.className = 'keyboard__fn';
-    controls.append(shift, ...EXTRA_LEFT.map(({ ch }) => keyButton(ch, () => edit(ch))),
-      space, halfSpace, ...EXTRA_RIGHT.map(({ ch }) => keyButton(ch, () => edit(ch))), backspace);
+    controls.append(shift, ...EXTRA_LEFT.map(({ ch }) => characterKey(ch)),
+      space, halfSpace, ...EXTRA_RIGHT.map(({ ch }) => characterKey(ch)), backspace);
     keyboard.replaceChildren(...rows, controls);
   }
   render();
