@@ -90,6 +90,17 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
   const pairAlts = new Map<number, string[]>();
   let prevKey: string | undefined;
 
+  /**
+   * Stems for a group whose first word was typed on its own. A correction of that word also
+   * applies before a separate ending (logo → لوگو, so logo hay → لوگوهای).
+   */
+  const withLearnedHead = (item: Group): ReadonlyMap<string, string> | undefined => {
+    const head = canonical(item.words[0]);
+    if (item.words.length < 2 || head === 'mi' || head === 'nemi') return undefined;
+    const fa = opts.lookup?.(head, prevKey, undefined, true);
+    return fa === undefined ? undefined : new Map([...(opts.stems ?? []), [head, fa]]);
+  };
+
   /** Convert a word that contains a learned end or middle part, unless the engine already knows it. */
   const convertWithPart = (item: Group, ctx: WordContext, plain: WordResult): WordResult | undefined => {
     const word = canonical(item.words[0]);
@@ -117,9 +128,11 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       // Protect an exact learned reading even when it agrees with the
       // initial conversion. The pair and context passes can still change it.
       // Derived words only inherit the lock when the stem changes them.
-      const viaStem = stemLex ? convertGroup(item.words, stemLex, astMode, ctx) : null;
-      const stemAllowed = viaStem !== null && startApplies(item.words.length > 1 ? canonical(item.words[0]) : key, lex, opts.stems!, opts.parts, plain.fa);
-      const viaPart = opts.parts?.size ? convertWithPart(item, ctx, plain) : undefined;
+      const headStems = withLearnedHead(item);
+      const wordLex = headStems ? withStems(lex, headStems) : stemLex;
+      const viaStem = wordLex ? convertGroup(item.words, wordLex, astMode, ctx) : null;
+      const stemAllowed = viaStem !== null && (headStems !== undefined || startApplies(item.words.length > 1 ? canonical(item.words[0]) : key, lex, opts.stems!, opts.parts, plain.fa));
+      const viaPart = opts.parts?.size && !headStems ? convertWithPart(item, ctx, plain) : undefined;
       const stemUsed = stemAllowed && (opts.stems?.get(key) === viaStem.fa ||
         cleanZwnj(viaStem.fa) !== cleanZwnj(plain.fa));
       const r: WordResult = viaPart !== undefined ? { ...viaPart, alts: [plain.fa, ...plain.alts] }

@@ -18,6 +18,7 @@ import { browserKV } from '../storage/kv';
 import { loadDraft, loadDraftChoices, loadSettings, saveDraft, saveDraftChoices, saveSettings, type Settings } from '../storage/settingsStore';
 import { CandidateBar, ltr } from './CandidateBar';
 import { choicesAt, followChoices, packChoices, separatorsToRestore, spacesToRestore, unpackChoices, type OvState, type Places } from './chosenSpellings';
+import { outputOffset, useFollowCaret } from './followCaret';
 import { hasContent, OutputEdits, PAUSE_MS } from './outputEdits';
 import { SplitHistory } from './splitHistory';
 import { CorrectionsDialog } from './CorrectionsDialog';
@@ -257,6 +258,8 @@ export function App({ page }: AppProps = {}) {
       pendingSelection.current = null;
     }
   });
+
+  useFollowCaret(outRef, active.field === 'in' ? outputOffset(segments, overrides, active.pos) : null, display);
 
   const shown = useRef({ segs: segments, ov: overrides, chosen });
   shown.current = { segs: segments, ov: overrides, chosen };

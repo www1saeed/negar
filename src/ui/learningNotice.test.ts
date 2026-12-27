@@ -1028,3 +1028,19 @@ describe('text typed into a space next to a deleted word', () => {
     expect(output().value).toBe(start + own + end);
   });
 });
+
+it('keeps a corrected word when a separate ending follows', () => {
+  vi.useFakeTimers();
+  typeValue(input(), 'logo');
+  typeValue(output(), 'لوگو');
+  act(() => { vi.advanceTimersByTime(1300); });
+  typeValue(input(), 'logo hay');
+  expect(output().value).toBe('لوگوهای');
+  // The ending may also be written apart.
+  typeValue(output(), 'لوگو های');
+  act(() => { vi.advanceTimersByTime(1300); });
+  expect(saved().find((e) => e.key === 'logohay')?.value).toBe('لوگو های');
+  typeValue(input(), 'logo');
+  typeValue(input(), 'logo hay');
+  expect(output().value).toBe('لوگو های');
+});

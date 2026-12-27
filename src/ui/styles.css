@@ -169,6 +169,8 @@ body {
   line-height: 1.9;
   text-align: right;
   unicode-bidi: plaintext;
+  /* Keep the last line clear of the suggestions. */
+  padding-bottom: calc(var(--fa-size, 22px) * 1.9);
 }
 .editor:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); }
 

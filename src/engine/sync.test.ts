@@ -203,3 +203,11 @@ it('keeps text together when it replaces a number and the word behind it', () =>
   }
   expect(ov.filter((v) => v)).toEqual(['گروه']);
 });
+
+it('learns a changed word before an ending that was typed separately', () => {
+  const { segs, text } = setup('logo hay');
+  expect(edit(segs, [], text, 'لوگو های').learn).toMatchObject([{ key: 'logohay', value: 'لوگو های' }]);
+  // A new word next to it is not a spelling of this one.
+  expect(edit(segs, [], text, `خوب ${text}`).learn).toEqual([]);
+  expect(edit(segs, [], text, `${text} خوب`).learn).toEqual([]);
+});
