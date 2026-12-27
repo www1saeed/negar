@@ -103,11 +103,25 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
    */
   const withLearnedHead = (item: Group): ReadonlyMap<string, string> | undefined => {
     const head = canonical(item.words[0]);
-    if (item.words.length < 2 || head === 'mi' || head === 'nemi') return undefined;
+    if (head === 'mi' || head === 'nemi') return undefined;
     const fa = opts.lookup?.(head, prevKey, undefined, true);
     if (fa === undefined) return undefined;
     const link = /^y?e$/.test(canonical(item.words[1]));
     return new Map([...(opts.stems ?? []), [head, link ? fa : withoutEzafe(head, fa)]]);
+  };
+
+  /**
+   * Stems for an unknown word that is a corrected one with its attached Ezafe (logo → لوگو, so
+   * logoye → لوگوی). Known words such as paye (پایه) keep their spelling.
+   */
+  const withLearnedEzafe = (key: string, plain: WordResult): ReadonlyMap<string, string> | undefined => {
+    if (plain.source !== 'rule' || !/.[aou]ye$/.test(key)) return undefined;
+    const head = key.slice(0, -2);
+    // A correction that also applies as a word start, and its exceptions, are handled as a stem.
+    if (opts.stems?.has(head) || opts.parts?.get(head)?.except?.has(key)) return undefined;
+    const fa = opts.lookup?.(head, prevKey, undefined, true);
+    const bare = fa && withoutEzafe(head, fa);
+    return bare && /[او]$/.test(bare) ? new Map([...(opts.stems ?? []), [head, bare]]) : undefined;
   };
 
   /** Convert a word that contains a learned end or middle part, unless the engine already knows it. */
@@ -137,7 +151,7 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
       // Protect an exact learned reading even when it agrees with the
       // initial conversion. The pair and context passes can still change it.
       // Derived words only inherit the lock when the stem changes them.
-      const headStems = withLearnedHead(item);
+      const headStems = item.words.length > 1 ? withLearnedHead(item) : withLearnedEzafe(key, plain);
       const wordLex = headStems ? withStems(lex, headStems) : stemLex;
       const viaStem = wordLex ? convertGroup(item.words, wordLex, astMode, ctx) : null;
       const stemAllowed = viaStem !== null && (headStems !== undefined || startApplies(item.words.length > 1 ? canonical(item.words[0]) : key, lex, opts.stems!, opts.parts, plain.fa));

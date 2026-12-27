@@ -40,7 +40,7 @@ function isVerbGroup(groupCanon: string[]): boolean {
 }
 
 /** Decide whether to merge the next word into the current group. */
-function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): boolean {
+function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean, beforeHyphen = false): boolean {
   const last = groupCanon[groupCanon.length - 1];
   if (groupCanon.length === 1 && (last === 'mi' || last === 'nemi')) return true;
   if (next in DETACHED_SUFFIXES) return true;
@@ -50,6 +50,10 @@ function shouldMerge(groupCanon: string[], next: string, sepIsHyphen: boolean): 
   if (next === 'e' && /^(?:site|online|offline|file|mobile|game|drive|profile|code|update|page)$/.test(last)) return true;
   // Ezafe after a vowel; after a verb, ye is the article یه (vaght kardi ye zang → کردی یه) (#36)
   if (next === 'ye' && /[aeiou]$/.test(last) && last.length >= 2) return !isVerbGroup(groupCanon);
+  // The same link typed as a bare e (logo e sherkat), but not the start of e-mail.
+  if (next === 'e' && /[aeiou]$/.test(last) && last.length >= 2 && !sepIsHyphen) {
+    return !beforeHyphen && !NO_YE_LINK.has(last) && !NO_AUX_AFTER.has(last) && !isVerbGroup(groupCanon);
+  }
   return sepIsHyphen;
 }
 
@@ -145,7 +149,7 @@ export function group(tokens: RawToken[]): (RawToken | Group)[] {
       if (!sep || !next || next.type !== 'word') break;
       if (sep.type !== 'space' && !(sep.type === 'hyphen' && sep.text === '-')) break;
       const nc = canonical(next.text);
-      if (!shouldMerge(canon, nc, sep.type === 'hyphen')) break;
+      if (!shouldMerge(canon, nc, sep.type === 'hyphen', tokens[i + 2]?.type === 'hyphen')) break;
       g.words.push(next.text);
       g.src += sep.text + next.text;
       canon.push(nc);
@@ -369,6 +373,8 @@ export function convertGroup(words: string[], lex: LexLookup, astMode: AstMode, 
           source = 'morph';
         }
       }
+      // After a vowel the link is written, as for ye. A silent final e (site) leaves a consonant.
+      if (/[aeiou]$/.test(prev)) fa += fa.endsWith('ه') ? ZWNJ + 'ی' : /[او]$/.test(fa) ? 'ی' : '';
     } else if (c === 'ye') fa += fa.endsWith('ه') ? ZWNJ + 'ی' : 'ی';
     else fa += ZWNJ + convertWord(c, lex, astMode).fa;
   });

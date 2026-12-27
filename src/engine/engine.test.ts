@@ -405,3 +405,36 @@ describe('Corrections before a separately typed ending', () => {
     expect(p2f(src, { lookup: (k) => (k === key ? value : undefined) })).toBe(fa);
   });
 });
+
+describe('Ezafe after a vowel', () => {
+  it.each([
+    ['radio e man', 'رادیوی من'],
+    ['khane e man', `خانه${Z}ی من`],
+    ['abi e asemani', 'آبی آسمانی'],
+    ['site e man', 'سایت من'],
+  ])('writes the link of a separate e: %s → %s', (src, fa) => {
+    expect(p2f(src)).toBe(fa);
+  });
+
+  it('keeps a separate e apart from verbs, function words and e-mail', () => {
+    const words = (src: string) => convertText(src).filter((s) => s.kind === 'word').map((s) => s.src);
+    expect(words('kardi e man')).toEqual(['kardi', 'e', 'man']);
+    expect(words('hala e man')).toEqual(['hala', 'e', 'man']);
+    expect(words('khane e-mail')).toEqual(['khane', 'e-mail']);
+  });
+
+  const learn = (key: string, value: string) => (k: string) => (k === key ? value : undefined);
+  it.each([
+    ['logo e sherkat', 'logo', 'لوگو', 'لوگوی شرکت'],
+    ['logoye sherkat', 'logo', 'لوگو', 'لوگوی شرکت'],
+    ['logoye sherkat', 'logo', 'لوگوی', 'لوگوی شرکت'],
+  ])('applies a correction before Ezafe: %s (%s → %s)', (src, key, value, fa) => {
+    expect(p2f(src, { lookup: learn(key, value) })).toBe(fa);
+  });
+
+  it('keeps known words and exceptions that only look like an attached Ezafe', () => {
+    expect(p2f('paye miz', { lookup: learn('pa', 'پا') })).toBe(p2f('paye miz'));
+    const parts = new Map<string, WordPart>([['logo', { fa: 'لوگو', end: true, except: new Set(['logoye']) }]]);
+    expect(p2f('logoye', { lookup: learn('logo', 'لوگو'), parts })).toBe(p2f('logoye'));
+  });
+});
