@@ -74,6 +74,13 @@ function uniq(values: string[], exclude?: string): string[] {
   return out;
 }
 
+/** A word corrected in "khane man" may carry its Ezafe (خانه‌ی), which no plural or other ending follows. */
+function withoutEzafe(key: string, fa: string): string {
+  const bare = fa.replace(/\u0650$/, '').replace(/(?:ه(?:\u200Cی|\u0654)|ۀ)$/, 'ه');
+  // After ا and و, a final ی belongs to the word only if it was typed (pa → پای, but chay → چای).
+  return /[iey]$/.test(key) ? bare : bare.replace(/([او])ی$/, '$1');
+}
+
 const toKind = (t: RawToken['type']): SegmentKind =>
   t === 'space' || t === 'newline' ? 'space' : t === 'number' ? 'number' : t === 'raw' || t === 'literal' ? 'raw' : 'punct';
 
@@ -98,7 +105,9 @@ export function convertText(input: string, opts: ConvertOptions = {}): Segment[]
     const head = canonical(item.words[0]);
     if (item.words.length < 2 || head === 'mi' || head === 'nemi') return undefined;
     const fa = opts.lookup?.(head, prevKey, undefined, true);
-    return fa === undefined ? undefined : new Map([...(opts.stems ?? []), [head, fa]]);
+    if (fa === undefined) return undefined;
+    const link = /^y?e$/.test(canonical(item.words[1]));
+    return new Map([...(opts.stems ?? []), [head, link ? fa : withoutEzafe(head, fa)]]);
   };
 
   /** Convert a word that contains a learned end or middle part, unless the engine already knows it. */
