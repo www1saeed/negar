@@ -391,4 +391,17 @@ describe('Corrections before a separately typed ending', () => {
     expect(p2f('in logo ha', { lookup: inContext })).toBe('این لوگوها');
     expect(p2f('logo ha', { lookup: inContext })).toBe(p2f('logo ha'));
   });
+
+  it.each([
+    ['khane ha', 'khane', 'خانه‌ی', 'خانه‌ها'],
+    ['khane ha', 'khane', 'خانهٔ', 'خانه‌ها'],
+    ['khane ha', 'khane', 'خانۀ', 'خانه‌ها'],
+    ['khane ye man', 'khane', 'خانه‌ی', 'خانه‌ی من'],
+    ['ketab ha', 'ketab', 'کتابِ', 'کتاب‌ها'],
+    ['ketab e man', 'ketab', 'کتابِ', 'کتابِ من'],
+    ['logo ha', 'logo', 'لوگوی', 'لوگوها'],
+    ['chay ha', 'chay', 'چای', 'چای‌ها'],
+  ])('drops a learned Ezafe before other endings: %s (%s → %s)', (src, key, value, fa) => {
+    expect(p2f(src, { lookup: (k) => (k === key ? value : undefined) })).toBe(fa);
+  });
 });
