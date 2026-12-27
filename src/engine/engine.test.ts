@@ -360,3 +360,35 @@ describe('Direct Persian input', () => {
     expect(p2f('علي كتاب')).toBe('علی کتاب');
   });
 });
+
+describe('Corrections before a separately typed ending', () => {
+  const lookup = (k: string) => (({ logo: 'لوگو', ketab: 'کتابچه', mi: 'مای', khaste: 'خواسته' }) as Record<string, string>)[k];
+
+  it.each([
+    ['logo hay', 'لوگوهای'],
+    ['logo haye man', 'لوگوهای من'],
+    ['logo ha', 'لوگوها'],
+    ['logo ye man', 'لوگوی من'],
+    ['ketab ha', 'کتابچه‌ها'],
+    ['khaste am', 'خواسته‌ام'],
+  ])('%s → %s', (src, fa) => {
+    expect(p2f(src, { lookup })).toBe(fa);
+  });
+
+  it('leaves verb prefixes and attached spellings alone', () => {
+    expect(p2f('mi ravam', { lookup })).toBe(p2f('mi ravam'));
+    expect(p2f('logohay', { lookup })).toBe(p2f('logohay'));
+  });
+
+  it('prefers a correction of the whole group and offers the computed reading', () => {
+    const own = (k: string) => (k === 'logohay' ? 'نشان‌های' : lookup(k));
+    expect(p2f('logo hay', { lookup: own })).toBe('نشان‌های');
+    expect(convertText('logo hay', { lookup })[0].candidates).toContain('لگوهای');
+  });
+
+  it('uses the correction saved for the previous word', () => {
+    const inContext = (k: string, prev?: string) => (k === 'logo' && prev === 'in' ? 'لوگو' : undefined);
+    expect(p2f('in logo ha', { lookup: inContext })).toBe('این لوگوها');
+    expect(p2f('logo ha', { lookup: inContext })).toBe(p2f('logo ha'));
+  });
+});

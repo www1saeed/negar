@@ -8,7 +8,9 @@
  *  - realignOverrides keeps overrides on segments with source text shared by
  *    the beginning or end of the old and new input.
  */
+import { canonical } from './canonical';
 import type { Segment } from './engine';
+import { DETACHED_SUFFIXES } from './morphology';
 import { sameLetters } from './spacing';
 
 export type Overrides = (string | undefined)[];
@@ -36,13 +38,19 @@ function outputs(segs: Segment[], ov: Overrides): string[] {
 
 /**
  * Can an edit containing a space be learned for this word? Accept an offered reading
- * (دفعه یه) or the same letters spaced differently (کتابخانه → کتاب خانه). Other text,
+ * (دفعه یه), the same letters spaced differently (کتابخانه → کتاب خانه) or a separate ending. Other text,
  * such as a new word typed next to this one, stays a local edit.
  */
 function learnableSpacing(seg: Segment, value: string): boolean {
   if (/[\r\n]/.test(value)) return false;
   const v = value.trim();
   if (v === seg.auto) return false;
+  // An ending typed apart may stay apart while the word before it changes (logo hay: لگوهای → لوگو های).
+  const [, ending] = /^\S+[ \t]+(\S+)$/.exec(seg.src.trim()) ?? [];
+  if (ending && /^\S+ \S+$/.test(v)) {
+    const suffix = canonical(ending);
+    if (Object.hasOwn(DETACHED_SUFFIXES, suffix) && v.endsWith(` ${DETACHED_SUFFIXES[suffix]}`)) return true;
+  }
   return seg.candidates.includes(v) || [seg.auto, seg.base].some((a) => sameLetters(a, v));
 }
 
