@@ -421,6 +421,10 @@ describe('Ezafe after a vowel', () => {
     expect(words('kardi e man')).toEqual(['kardi', 'e', 'man']);
     expect(words('hala e man')).toEqual(['hala', 'e', 'man']);
     expect(words('khane e-mail')).toEqual(['khane', 'e-mail']);
+    // The colloquial copula stays visible.
+    expect(words('in abi e')).toEqual(['in', 'abi', 'e']);
+    expect(words('in abi e, na?')).toEqual(['in', 'abi', 'e', 'na']);
+    expect(words('chi e in')).toEqual(['chi', 'e', 'in']);
   });
 
   const learn = (key: string, value: string) => (k: string) => (k === key ? value : undefined);
