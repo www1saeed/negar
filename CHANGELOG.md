@@ -17,6 +17,8 @@ All notable changes to Negar are listed here. The format follows
   current line, so the suggestions no longer cover it.
 - A correction of a word also applies when its ending is typed separately: with `logo` →
   لوگو, `logo hay` becomes لوگوهای. Typing لوگو های in the output is learned as well.
+- A separately typed `e` after a vowel is read as Ezafe: `radio e man` becomes رادیوی من.
+  A correction also applies with an attached `-ye`: with `logo` → لوگو, `logoye` becomes لوگوی.
 - In the extension's panels, the name Negar lines up with the title next to it.
 
 ## [1.4.0] – 2026-12-25
